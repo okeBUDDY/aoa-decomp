@@ -38,6 +38,7 @@ Except those that the comment at the head of the file, or at a class, calls the 
 - AoAClientCode/AoA_PrefChange.hpp
 - AoAClientCode/AoA_RadarDisp.cpp
 - AoAClientCode/AoA_RadarDisp.hpp
+- AoAClientCode/AoA_RangeDisp.cpp
 - AoAClientCode/AoA_SquadListWin.cpp
 - AoAClientCode/AoA_SquadListWin.hpp
 - AoAClientCode/AoA_TgtWin.cpp
@@ -325,6 +326,7 @@ AoAClientCode/AoAGame.h
 - SWingTarget
 - SHitFlag
 - CAOAWorld::FreeNames()
+- CAOAWorld::SetTorpedoRunSpeed() (2.9.2; the parameter's name is the original's)
 - CAOAWorld::Init() 0x4A4AD0
 - CAOAWorld::SetHeldInZone() 0x4B1AD0
 - CAOAWorld::ShakeSelf() 0x4AEE60
@@ -398,7 +400,10 @@ AoAClientCode/AoAScene.h
 
 AoAClientCode/AoAWndProc.cpp
 
-- g_dwUnread 0x5E34DC
+- InitGameWindow() (2.7.1: 0x4774F0)
+- g_hSightCursor 0x5E34DC
+- g_hPrevActive 0x5E34E4
+- g_hCursorArrow 0x5E34E8
 - g_pabShiftHeap
 
 AoAClientCode/AoA_Client_Comm.cpp
@@ -443,6 +448,7 @@ AoAClientCode/AoA_Grid.hpp
 
 AoAClientCode/AoA_Scene.cpp
 
+- CAOAScene::SwitchToNewNebulae()
 - g_dwUnused12 0x5E35B4
 - g_dwUnread10 0x5E3534
 - s_fSeeRangeSq 0x5E35B0
@@ -470,6 +476,7 @@ AoAClientCode/ClientComm.h
 - CDataFileNames::AddName() 0x495B80
 - SSquadInvite
 - CClientComm::SendPings()
+- CRemoteMsgQueue::GetTotal() (2.9.2)
 - CClientComm::Init() 0x432F30
 - CClientComm::SetSquad() 0x433430
 - CClientComm::ReceiveTreatiesTo() 0x4361F0
@@ -648,9 +655,14 @@ AoAIncludeCode/AoA_Gunshot.hpp
 
 AoAIncludeCode/AoA_World.cpp
 
+- ArmTorpedo(), DisarmTorpedo() (2.9.2)
 - s_sLastLoadPlayer 0x5E3B60
 - s_apcRankPasswords 0x5D2C64
 - g_dwUnused1 0x5E3D90
+
+AoAIncludeCode/SquadMgr.cpp
+
+- ReadIds() (2.9.2)
 
 AoAIncludeCode/Collisions.cpp
 
@@ -667,6 +679,9 @@ AoAIncludeCode/Collisions.hpp
 AoAIncludeCode/FlightEngine.cpp
 
 - DotInOrder()
+- LimitInto()
+- TORPEDO_RUN_TURN_DIVISOR
+- TORPEDO_RUN_ACCEL_DIVISOR
 
 AoAIncludeCode/Joystick.hpp
 

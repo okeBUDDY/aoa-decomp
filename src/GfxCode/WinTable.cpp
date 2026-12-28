@@ -120,7 +120,8 @@ SWinTableImage* CWinTable::GetCellImage(int iRow, int iCol) {
 }
 
 SWinTableCol* CWinTable::GetLastColumn() {
-  return m_cCols.m_pcLastNode->m_pcItem;
+  CWinTableColNode* pcNode = m_cCols.m_pcLastNode;
+  return pcNode->m_pcItem;
 }
 
 // FUNCTION: AOA_2_8_0 0x5160B0
@@ -254,7 +255,7 @@ void CWinTable::Update() {
     psDraw->m_dwColData = pcCol->m_dwData;
     psDraw->m_psColor = &pcCol->m_sColor;
     psDraw->m_sScreen.left = pcCol->m_iIndent + iEdge;
-    psDraw->m_sScreen.right = iEdge + pcCol->m_iWidth - 1;
+    psDraw->m_sScreen.right = iEdge + pcItem->m_iWidth - 1;
     cCols[pcCol->m_iIndex] = pcCol;
     iEdge += m_iColGap + pcCol->m_iWidth;
   }
@@ -264,6 +265,9 @@ void CWinTable::Update() {
   // the rows that fit in the window
   for (CWinTableRowNode* pcRowNode = m_pcTopRow; pcRowNode;
        pcRowNode = pcRowNode->m_pcNext) {
+#if AOA_VERSION >= AOA_2_9_2
+    int iEdge;  // the bottom edge of the row
+#endif
     SWinTableRow* pcRow = pcRowNode->m_pcItem;
     if (pcRow->m_iHeight > 0)
       iEdge = pcRow->m_iHeight + iTop - 1;

@@ -16,17 +16,21 @@
 #endif
 #define FILES_STEP 100u  // how the lists grow
 
-// GLOBAL: 0x607818
 // GLOBAL: AOA_2_8_0 0x607818
 CGfxSfxMgr* CGfxSfxMgr::s_pcLast;
-// GLOBAL: 0x5DD8C8
 // GLOBAL: AOA_2_8_0 0x5DD8C8
 unsigned int CGfxSfxMgr::s_uNextGroup = 1u;
-#if AOA_VERSION < AOA_2_9_2
-// GLOBAL: 0x5DD8CC
+#if AOA_VERSION >= AOA_2_9_2
+int g_iUpAxis = 0;                              // for new smoke emitters
+static unsigned int s_uUnusedNextEmitter = 1u;  // nothing uses it any more
+#else
 // GLOBAL: AOA_2_8_0 0x5DD8CC
 unsigned int CGfxSfxMgr::s_uNextEmitter = 1u;
 #endif
+
+// A random number from 0 to 1. Nothing calls it and the linker dropped it from
+// 2.8.0 on; build 2.7.1 has it at 0x5A7090.
+float GetRandomPart() { return rand() * (1.0f / RAND_MAX); }
 
 // FUNCTION: AOA_2_8_0 0x527340
 // ??0CGfxSfxMgr@@QAE@XZ
@@ -118,7 +122,8 @@ CDxSmokeEmitter* CGfxSfxMgr::AddEmitter(unsigned int uGroup) {
 // ?RemoveEmitter@CGfxSfxMgr@@QAEXI@Z
 void CGfxSfxMgr::RemoveEmitter(unsigned int uId) {
   if (uId && m_cEmitters.IsUsed(uId)) {
-    CGfxSfx* pcGroup = Find(NULL, m_cEmitters[uId]->m_uGroup);
+    unsigned int uGroup = m_cEmitters[uId]->m_uGroup;
+    CGfxSfx* pcGroup = Find(NULL, uGroup);
     if (pcGroup) pcGroup->RemoveEmitter(uId, false);
     m_cOrder.RemoveItem(uId);
     m_cEmitters.Release(uId);
@@ -281,7 +286,8 @@ static inline bool IsSubDir(const WIN32_FIND_DATA& rsFind, const CStr& rcName) {
 #if AOA_VERSION >= AOA_2_9_2
 // whether a folder's name has its last slash
 static inline bool EndsInSlash(const CStr& rcDir) {
-  char cLast = rcDir.Str()[rcDir.GetLength() - 1u];
+  const char* pcDir = rcDir.Str();
+  char cLast = pcDir[rcDir.GetLength() - 1u];
   return cLast == '\\' || cLast == '/';
 }
 
@@ -317,8 +323,9 @@ unsigned int CGfxSfxMgr::LoadDir(const char* pcDir) {
           cFile.Load(cDir + "thermal\\" + cName.m_pcStr,
                      FILE_READ | FILE_BINARY);
           if (cFile.IsLoaded()) Load(psFile, GetData(cFile), true);
-        } else
+        } else {
           m_cFiles.Remove(uIndex, uIndex);
+        }
       }
     }
     bMore = FindNextFile(hFind, &sFind);
@@ -359,6 +366,7 @@ bool CGfxSfxMgr::LoadDir(const char* pcDir) {
 }
 #endif
 
+#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x528160
 // ??H@YA?AVCStr@@ABV0@PBD@Z
 CStr operator+(const CStr& rcLeft, const char* pcRight) {
@@ -370,6 +378,7 @@ CStr operator+(const CStr& rcLeft, const char* pcRight) {
   cResult.m_uLength = cResult.m_pcStr == NULL ? 0u : strlen(cResult.m_pcStr);
   return cResult;
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x528280
 // ?Load@CGfxSfxMgr@@QAE_NPAUSFxFile@@PAVCDataStream@@_N@Z
@@ -466,7 +475,7 @@ CGfxSfx* CGfxSfxMgr::Add(const char* pcFile, const CVector* pvPos,
   if (pvDir && pvUp) {
     CVector vRight;
     vRight.Cross(*pvDir, *pvUp);
-    vRight.Normalize();
+    vRight.DivideBy(vRight.GetLenDot());
     (CVector&)cMatrix.m_vRight = vRight;
     (CVector&)cMatrix.m_vUp = *pvDir;
     (CVector&)cMatrix.m_vDir = *pvUp;
@@ -876,3 +885,5 @@ bool CGfxSfxMgr::ReadOld(CDataStream* pcStream, unsigned int uVersion) {
 // ??1?$CIndexList@VCDxSmokeEmitter@@@@QAE@XZ
 // TEMPLATE: AOA_2_9_2 0x56C620
 // ?DeleteFree@?$CIndexList@VCDxSmokeEmitter@@@@QAEXXZ
+// TEMPLATE: AOA_2_9_2 0x56C0F0
+// ?GetNext@?$CIndexList@VCDxSmokeEmitter@@@@QAEPAVCDxSmokeEmitter@@XZ

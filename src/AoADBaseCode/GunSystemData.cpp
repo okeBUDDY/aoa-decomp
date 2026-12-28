@@ -43,10 +43,21 @@
 
 extern CTimer* g_pcTime;  // 0x5E350C
 // GLOBAL: AOA_2_8_0 0x5E4284
-DWORD g_dwGunsFiring;   // the own ship's gun groups that fire, a bit each
+DWORD g_dwGunsFiring;  // the own ship's gun groups that fire, a bit each
+#if AOA_VERSION >= AOA_2_9_2
+DWORD g_dwUnread13;  // nothing in the exe refers to it
+#else
 DWORD g_adwUnused5[2];  // 0x5E4288 nothing in the exe refers to it
+#endif
 
 // Compiled from headers in this file:
+#if AOA_VERSION >= AOA_2_9_2
+// GUESS: not in the exe, the linker dropped it. Known from: "ECM" stands here
+// in .data, between the texts of AoA_ShipSystem.cpp and this file's. Made up:
+// the rest.
+void SetECMName(CStr& rcName) { rcName = "ECM"; }
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4DBBC0
 // ?IsGunSystem@CGunSystemData@@UAE_NXZ
 // FUNCTION: AOA_2_8_0 0x4DBBD0

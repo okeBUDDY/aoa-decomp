@@ -55,7 +55,7 @@ class CDxBox : public CGfxNamed, public CLifeLinker {
   CMatrix m_cPlace;           // +0xD8
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CDxBoxSizeCheck[sizeof(CDxBox) == 0x118u ? 1 : -1];
 #endif
 

@@ -134,7 +134,9 @@ def write_csv(skip=True):
         used[here].add((orig, m[3]))
         if m[1] == 'FAIL': continue
         if m[4] not in objs:
-            path = os.path.join(OUT, 'obj', m[4] + '.obj'); o = Obj(open(path, 'rb').read(), path)
+            path = os.path.join(OUT, 'obj', m[4] + '.obj')
+            if not os.path.exists(path): continue    # a file of another build, not linked in this one
+            o = Obj(open(path, 'rb').read(), path)
             objs[m[4]] = o, {s.name: (sec, s.value) for sec in o.sections if sec.name.startswith('.text') for s in sec.syms if objdiff.is_func(s)}
         o, place = objs[m[4]]
         if m[3] not in place: continue

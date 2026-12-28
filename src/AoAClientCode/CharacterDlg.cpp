@@ -13,6 +13,14 @@
 #define IDC_CHARACTER_DELETE 0x55F
 #define IDC_CHARACTER_FRAME 0x56F  // where the pages sit
 
+// GUESS: not in the exe, the linker dropped it. Known from: GetWindowRect
+// stands in front of EnableWindow among the exe's imports, and that one is in
+// the first inline function behind the constructor; nothing of MFC42.DLL came
+// with it. Made up: the rest.
+void GetPageRect(const CWnd* pcFrame, CRect& rcPage) {
+  pcFrame->GetWindowRect(&rcPage);
+}
+
 // FUNCTION: AOA_2_9_2 0x401000
 // ??0CAoA_Character_mfc@@QAE@PAVCWnd@@@Z
 CAoA_Character_mfc::CAoA_Character_mfc(CWnd* pcParent)

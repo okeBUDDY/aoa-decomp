@@ -70,7 +70,7 @@ class CDxBillboard : public CLifeLinker, public CDxTexView {
   float m_fTurnDir;    // +0x204
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CDxBillboardSizeCheck[sizeof(CDxBillboard) == 0x208u ? 1 : -1];
 #endif
 

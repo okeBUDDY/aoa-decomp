@@ -35,11 +35,11 @@ class CComm {
   virtual ~CComm();
 
   void CloseSocket(SOCKET s);
-  // The TCP side. Nothing calls it, so it is not in the exe.
-  bool Listen(SOCKET s, int iBacklog);
-  SOCKET Accept(SOCKET s, CSockAddr* pcFrom);
-  bool GetLocalAddr(SOCKET s, CSockAddr* pcAddr);
-  bool HasData(SOCKET s);
+  // Nothing calls the next four, so they are not in the exe.
+  int PeekData(SOCKET s);
+  int Listen(SOCKET s, int iBacklog);
+  SOCKET Accept(SOCKET s, sockaddr_in* psFrom);
+  unsigned short GetLocalPort(SOCKET s);
   SOCKET OpenUdpSocket(unsigned short usPort, bool bBlocking);
   void DumpPacket(CSockAddr* pcPacket);
   void SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody);

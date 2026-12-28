@@ -9,6 +9,7 @@
 #include "ClientComm.h"
 #include "SquadMgr.hpp"
 #include "SquadTest.hpp"
+#include "TerrainNames.hpp"
 
 // FUNCTION: AOA_2_8_0 0x47D250
 // ?Run@CTestSquads@@QAEXXZ

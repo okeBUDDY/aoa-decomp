@@ -4,7 +4,7 @@ This explains how AoAClient can log in without the user typing anything: what tu
 first, the `params.aoa` table that supplies the port, and the `.lgn` player login file, exact enough to write one. `tools/make_lgn.py`
 writes a valid `.lgn` and the file that picks the server.
 
-It holds for 2.8.0 and 2.8.2: both work the same way and read and write the same files. Addresses in the text are those
+It holds for 2.8.0, 2.8.2 and 2.9.2: all three work the same way and read and write the same files. Addresses in the text are those
 of 2.8.0; [section 7](#7-addresses-in-each-build) has the others. All integers in the files are little-endian. Both ways to turn it on were run with
 the original exe of each build under Wine, up to the request to the station's server.
 
@@ -50,14 +50,15 @@ chosen this way: see step 4 below.
    3. otherwise `66.154.81.18`.
 
    For an empty text, `inet_addr` gives INADDR_NONE on Windows Server 2003 and later, so the second case holds and the client tries
-   255.255.255.255 (both builds did under Wine). On Windows XP and earlier it gives 0
+   255.255.255.255 (all three builds did under Wine). On Windows XP and earlier it gives 0
    ([Microsoft's page](https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-inet_addr)), so the third case holds there.
 
    It writes the address back to `m_cServerAddr`, logs `autologin [%s]` and calls `SetServerHost`.
 5. Before it picks the host, `LoginToStation` copies the login box into `m_acLastLogin`, saves `settings.aoa` (`CAOAWorld::FreeResources`, 0x4A7C60) and
    saves the `.lgn` (`SaveLoginInfo`, 0x455950). Afterwards it calls `SetLoginServer(host, port)` and `ConnectToStation`.
 
-If the server doesn't know the player, the client asks whether to make a new handle.
+If the server doesn't know the player, 2.8.x asks whether to make a new handle; from 2.9.2 on the login ends there, and accounts are made
+on a web page.
 
 ## 3. Settings record (`settings.aoa`)
 
@@ -94,7 +95,7 @@ only works after one manual login, which stores the name and writes `<name>\<nam
 ## 4. CParams and `params.aoa`
 
 `CParams` works on a static table at 0x5D75F8 of 0x44-byte entries (`char name[0x40]; float value;`), ended by one whose name starts
-with `~`. It has 115 names. Lookups (`GetIndexedLookup`, 0x4C2240) are case-insensitive. The overloads of
+with `~`. It has 115 names in 2.8.x and 120 from 2.9.2 on. Lookups (`GetIndexedLookup`, 0x4C2240) are case-insensitive. The overloads of
 `GetValue` convert the float to the type that the caller wants.
 
 `CParams::Init` (0x4C1F70), called when the world starts, reads the **text** file `params.aoa` from the current directory:
@@ -105,7 +106,7 @@ with `~`. It has 115 names. Lookups (`GetIndexedLookup`, 0x4C2240) are case-inse
 - **The last line is dropped if it has no trailing newline.**
 - If the file is missing, the built-in defaults stay.
 
-Port defaults, the same in both builds:
+Port defaults, the same in all three builds:
 
 | Name | Default |
 |---|---|
@@ -132,8 +133,8 @@ STATION_RUNONPORT 6033
   `CPlayerLoginInfo::Write` (0x47B380).
 - The file is plain: **no compression and no encryption**.
 
-Both builds write the same file but for the game's version in row 3. `make_lgn.py` writes the same bytes as 2.8.0, and
-with `--build 2` as 2.8.2.
+All three builds write the same file but for the game's version in row 3. `make_lgn.py` writes the same bytes as 2.8.0, and
+with `--build 2` as 2.8.2. Later builds read its file too, but take it for an older version's.
 
 ### CStr encoding
 
@@ -234,36 +235,36 @@ update dialog finish. Without that the client crashes when it enters the arena (
 
 ## 7. Addresses in each build
 
-| What | 2.8.0 | 2.8.2 |
-|---|---|---|
-| `CAoAClientApp::InitInstance` | 0x407AA0 | 0x406DB0 |
-| `CClientComm::Init` | 0x432F30 | 0x431D70 |
-| `CAOALoginDlg::SetLoginWnd` | 0x445AD0 | 0x4448B0 |
-| `CAOALoginDlg::FillFields` | 0x445D50 | 0x444B30 |
-| `CAOALoginDlg::LoginToStation` | 0x445E00 | 0x444BE0 |
-| `LoginDlgProc` | 0x446A20 | 0x445800 |
-| `CAOAScene::CheckLoginName` | 0x455500 | 0x454260 |
-| `CAOAScene::SaveLoginInfo` | 0x455950 | 0x4546B0 |
-| `CAOAScene::LoadLoginInfo` | 0x455C10 | 0x454970 |
-| `CPlayerLoginInfo::Reset` | 0x47AFE0 | 0x47BCC0 |
-| `CPlayerLoginInfo::Write` | 0x47B380 | 0x47C060 |
-| `CPlayerLoginInfo::Read` | 0x47B7B0 | 0x47C490 |
-| `CAOAWorld::FreeResources` | 0x4A7C60 | 0x4A8790 |
-| `CParams::Init` | 0x4C1F70 | 0x4C2560 |
-| `CParams::GetIndexedLookup` | 0x4C2240 | 0x4C2830 |
-| `CDataFile::Load` | 0x56A7E0 | 0x56BC70 |
-| `CDataHandler::CDataHandler` | 0x56A980 | 0x56BD90 |
-| the table of `CParams` | 0x5D75F8 | 0x5D7D70 |
-| `g_pcWorld` | 0x5E34F4 | 0x5E45C8 |
-| `g_bAutoLogin` | 0x5E3516 | 0x5E3CD2 |
-| `g_cLoginInfo` | 0x5E3848 | 0x5E4088 |
+| What | 2.8.0 | 2.8.2 | 2.9.2 |
+|---|---|---|---|
+| `CAoAClientApp::InitInstance` | 0x407AA0 | 0x406DB0 | 0x407BF0 |
+| `CClientComm::Init` | 0x432F30 | 0x431D70 | 0x42F0E0 |
+| `CAOALoginDlg::SetLoginWnd` | 0x445AD0 | 0x4448B0 | 0x442F60 |
+| `CAOALoginDlg::FillFields` | 0x445D50 | 0x444B30 | 0x4431E0 |
+| `CAOALoginDlg::LoginToStation` | 0x445E00 | 0x444BE0 | 0x443290 |
+| `LoginDlgProc` | 0x446A20 | 0x445800 | 0x443CB0 |
+| `CAOAScene::CheckLoginName` | 0x455500 | 0x454260 | 0x453150 |
+| `CAOAScene::SaveLoginInfo` | 0x455950 | 0x4546B0 | 0x4535A0 |
+| `CAOAScene::LoadLoginInfo` | 0x455C10 | 0x454970 | 0x453860 |
+| `CPlayerLoginInfo::Reset` | 0x47AFE0 | 0x47BCC0 | 0x478B20 |
+| `CPlayerLoginInfo::Write` | 0x47B380 | 0x47C060 | 0x478E30 |
+| `CPlayerLoginInfo::Read` | 0x47B7B0 | 0x47C490 | 0x479260 |
+| `CAOAWorld::FreeResources` | 0x4A7C60 | 0x4A8790 | 0x4A58F0 |
+| `CParams::Init` | 0x4C1F70 | 0x4C2560 | 0x4C11F0 |
+| `CParams::GetIndexedLookup` | 0x4C2240 | 0x4C2830 | 0x4C14C0 |
+| `CDataFile::Load` | 0x56A7E0 | 0x56BC70 | 0x5283B0 |
+| `CDataHandler::CDataHandler` | 0x56A980 | 0x56BD90 | 0x5284D0 |
+| the table of `CParams` | 0x5D75F8 | 0x5D7D70 | 0x5D8110 |
+| `g_pcWorld` | 0x5E34F4 | 0x5E45C8 | 0x5E7728 |
+| `g_bAutoLogin` | 0x5E3516 | 0x5E3CD2 | 0x5E6E2A |
+| `g_cLoginInfo` | 0x5E3848 | 0x5E4088 | 0x5E7208 |
 
-| Offset of | 2.8.0 | 2.8.2 |
-|---|---|---|
-| `CClientComm::m_iNotifyNumber` | +0x11F4 | +0x11F4 |
-| `CClientComm::m_bNotifyAutoLogin` | +0x11F8 | +0x11F8 |
-| `CClientComm::m_afNotifyPos` | +0x11FC | +0x11FC |
-| `CClientComm::m_cNotifyAddr` | +0x1208 | +0x1208 |
-| `CAOAWorld::m_pcPrefs` | +0xDDB64 | +0xDEC34 |
+| Offset of | 2.8.0 | 2.8.2 | 2.9.2 |
+|---|---|---|---|
+| `CClientComm::m_iNotifyNumber` | +0x11F4 | +0x11F4 | +0x11F8 |
+| `CClientComm::m_bNotifyAutoLogin` | +0x11F8 | +0x11F8 | +0x11FC |
+| `CClientComm::m_afNotifyPos` | +0x11FC | +0x11FC | +0x1200 |
+| `CClientComm::m_cNotifyAddr` | +0x1208 | +0x1208 | +0x120C |
+| `CAOAWorld::m_pcPrefs` | +0xDDB64 | +0xDEC34 | +0xDEF50 |
 
-The offsets in the settings record, in `g_cLoginInfo` and in the files are the same in both.
+The offsets in the settings record, in `g_cLoginInfo` and in the files are the same in all three.

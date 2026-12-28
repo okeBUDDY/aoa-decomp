@@ -15,6 +15,7 @@
 #include <windowsx.h>
 #include "AoAGame.h"
 #include "OCNameSearch.hpp"
+#include "TerrainNames.hpp"
 
 #define IDC_OC_NAME 0x473
 #define IDC_OC_SEARCH 0x443

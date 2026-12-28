@@ -95,7 +95,7 @@
 
 // The text in the player's language; the older builds have pcEnglish alone.
 #if AOA_VERSION >= AOA_2_9_2
-#define LOCAL_TEXT(uId, pcEnglish) g_pcLocalization->GetText(uId)
+#define LOCAL_TEXT(uId, pcEnglish) g_pcLocale->GetText(uId)
 #else
 #define LOCAL_TEXT(uId, pcEnglish) pcEnglish
 #endif
@@ -115,7 +115,7 @@ class CLocalization {
   DWORD m_dwLocale;  // +0x0 LOCALE_*
 };
 
-extern CLocalization* g_pcLocalization;  // 0x5E6DE4 of 2.9.2
+extern CLocalization* g_pcLocale;  // 0x5E6DE4 of 2.9.2
 #endif
 
 #endif

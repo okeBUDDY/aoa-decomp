@@ -92,7 +92,7 @@ class CDxMslDisplay : public CGfxWin,
   CLinkIDList<SMount> m_cMounts;         // +0x208
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CDxMslDisplaySizeCheck[sizeof(CDxMslDisplay) == 0x218u ? 1 : -1];
 #endif
 

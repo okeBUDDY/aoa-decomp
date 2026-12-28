@@ -1,9 +1,10 @@
-#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSmokeEmitter.cpp"
 // The emitters of the .sfx effects and the groups they belong to (original:
 // D:\dv\aoa\Src\DirectXCode\DxSmokeEmitter.cpp, 0x540CE0-0x5466DF).
 // clang-format off: the headers need each other in this order
 #if AOA_VERSION >= AOA_2_9_2
 #include <windows.h>  // the graphics library of 2.9.2 has no MFC
+#include <comdef.h>  // not used here, a guess: with it the copies of the header's
+                     // inlines come last, as in the exe (docs/pch.md)
 #else
 #include "StdAfx.h"
 #endif
@@ -14,6 +15,7 @@
 #include "AoA_Notify.hpp"
 
 #include "Random.hpp"
+#line 116 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSmokeEmitter.cpp"
 
 #define MIN_STEP_TIME 15u         // ms, shorter steps are put off
 #define MAX_STEP_TIME 250u        // longer ones are cut
@@ -64,9 +66,13 @@
 #define LEAST_VIEW_COS 0.5f
 #define SMOKE_NEAREST 2.0f
 #if AOA_VERSION >= AOA_2_9_2
+// SYNTHETIC: AOA_2_9_2 0x571970
+// $E
+// SYNTHETIC: AOA_2_9_2 0x571980
+// $E
 static CRandom s_cRandom;
 // which axis points up in new emitters; nothing sets it
-static int s_iUpAxis;
+extern int g_iUpAxis;
 #else
 extern CRandom* g_pcRandom;  // 0x5E34EC
 #endif
@@ -75,7 +81,7 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 // FUNCTION: AOA_2_9_2 0x571BB0
 // ?ChangeUpAxis@@YAXHHPAVCVector@@@Z
 // turns a vector for another axis that points up
-static void ChangeUpAxis(int iFrom, int iTo, CVector* pvVec) {
+void ChangeUpAxis(int iFrom, int iTo, CVector* pvVec) {
   if ((iFrom == FX_UP_AXIS_Y && iTo == FX_UP_AXIS_Z) ||
       (iFrom == FX_UP_AXIS_Z && iTo == FX_UP_AXIS_Y)) {
     pvVec->x = -pvVec->x;
@@ -114,7 +120,7 @@ CDxSmokeEmitter::CDxSmokeEmitter(int iUpAxis)
       m_cColors(true),
       m_cTurns(true) {
 #if AOA_VERSION >= AOA_2_9_2
-  m_iUpAxis = s_iUpAxis;
+  m_iUpAxis = g_iUpAxis;
   m_uId = 0u;
   m_uGroup = 0u;
 #else
@@ -276,7 +282,11 @@ void CDxSmokeEmitter::Assign(const CDxSmokeEmitter& rcOther) {
   m_bFillGaps = rcOther.m_bFillGaps;
   m_bThinOut = rcOther.m_bThinOut;
   m_bPushed = rcOther.m_bPushed;
+#if AOA_VERSION >= AOA_2_9_2
+  m_cList.Clear(false);
+#else
   m_cList.Reset();
+#endif
   m_dwVertices = 0u;
   m_dwAge = 0u;
   m_dwLastTime = 0u;
@@ -288,7 +298,7 @@ void CDxSmokeEmitter::Assign(const CDxSmokeEmitter& rcOther) {
   m_vUnusedB = rcOther.m_vUnusedB;
   m_vUnusedC = rcOther.m_vUnusedC;
 #if AOA_VERSION >= AOA_2_9_2
-  m_cParticles.RemoveAll();
+  m_cParticles.Remove(-1, -1);
   CVector vPos = m_cShape.m_vPos;
   ChangeUpAxis(rcOther.m_iUpAxis, m_iUpAxis, &vPos);
   m_cShape.SetPos(vPos);
@@ -351,7 +361,8 @@ bool CDxSmokeEmitter::IsDone() {
 }
 // where the smoke comes out, in the world
 static inline const CVector& GetWorldPos(const CFxShape& rcShape) {
-  return rcShape.m_vWorldPos;
+  const CVector& rvPos = rcShape.m_vWorldPos;
+  return rvPos;
 }
 
 // FUNCTION: AOA_2_8_0 0x541D20
@@ -493,7 +504,7 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView) {
     psNew->m_dwAge = 0u;
     float fSize = m_sSize.y * 0.5f;
     psNew->m_fSize = fSize;
-    psNew->m_dwLifetime = m_dwLifetime;
+    SetLifetime(psNew, m_dwLifetime);
     CopyVector(psNew->m_vDir, GetDir(m_cShape));
     m_cShape.Spread(psNew, GetKeyValue(m_cSpreads, fAt, 0.0f));
     CopyVector(psNew->m_vSpeed, m_cShape.m_vSpeed);
@@ -506,15 +517,15 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView) {
   // how far it has moved, and how many new ones that makes
   float fFollow = GetKeyValue(m_cFollows, 0.0f, 0.0f);
   const CVector& rvPos = GetWorldPos(m_cShape);
-  CVector& rvLast = m_vLastPos;
-  CVector vMove = rvPos - rvLast;
+  CVector vMove = rvPos - m_vLastPos;
   float fWay = (1.0f - fFollow) * vMove.GetLength() / fSeconds;
   float fRate = GetKeyValue(m_cRates, fWay, 0.0f);
-  DWORD dwNew = (DWORD)((dwTime + m_dwRest) * fRate / MS_PER_SECOND_F);
+  DWORD dwDue = dwTime + m_dwRest;
+  DWORD dwNew = (DWORD)(dwDue * fRate / MS_PER_SECOND_F);
   if (!m_bSingle && dwNew != 0u && m_dwAge < m_dwDuration) {
     // new ones along the way since the last picture
     CVector vStep = vMove / dwNew;
-    CVector vPos = rvLast + vStep;
+    CVector vPos = m_vLastPos + vStep;
     DWORD dwFirst = m_cParticles.AddNew(dwNew);
     for (DWORD i = 0u; i < dwNew; i++) {
       SFxParticle* psNew = &m_cParticles[dwFirst + i];
@@ -522,7 +533,7 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView) {
       psNew->m_dwAge = 0u;
       float fSize = m_sSize.y * 0.5f;
       psNew->m_fSize = fSize;
-      psNew->m_dwLifetime = m_dwLifetime;
+      SetLifetime(psNew, m_dwLifetime);
       CopyVector(psNew->m_vDir, GetDir(m_cShape));
       m_cShape.Spread(psNew, GetKeyValue(m_cSpreads, fAt, 0.0f));
 #if AOA_VERSION >= AOA_2_9_2
@@ -597,16 +608,24 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView) {
         SFxParticle* psParticle = &m_cParticles[iAdded + i];
         if (psParticle->m_dwShorten > 0u || i + 1 >= iCount) continue;
         SFxParticle* psNext = &m_cParticles[iAdded + i + 1];
+#if AOA_VERSION >= AOA_2_9_2
+        const CVector& rvHere = psParticle->m_vPos;
+        const CVector& rvThere = psNext->m_vPos;
+        float fX = rvHere.x - rvThere.x;
+        float fY = rvHere.y - rvThere.y;
+        float fZ = rvHere.z - rvThere.z;
+        if (psParticle->m_fSize / psNext->m_fSize <= 2.0f) {
+          float fDist = (float)sqrt(fX * fX + fY * fY + fZ * fZ);
+          float fTouch = GetSize(psParticle) + psNext->m_fSize;
+          float fOverlap = 1.0f - fDist / fTouch;
+#else
         float fX = psParticle->m_vPos.x - psNext->m_vPos.x;
         float fY = psParticle->m_vPos.y - psNext->m_vPos.y;
         float fZ = psParticle->m_vPos.z - psNext->m_vPos.z;
-#if AOA_VERSION >= AOA_2_9_2
-        if (psParticle->m_fSize / psNext->m_fSize <= 2.0f) {
-#else
         if (GetSize(psParticle) / GetSize(psNext) <= 2.0f) {
-#endif
           float fOverlap = 1.0f - (float)sqrt(fX * fX + fY * fY + fZ * fZ) /
                                       (GetSize(psParticle) + psNext->m_fSize);
+#endif
           if (fOverlap <= GAP_OVERLAP) {
             if (m_bFillGaps) {
               unsigned int uNew = m_cParticles.AddNew(1u);
@@ -664,7 +683,7 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView) {
     m_dwLastTime = dwNow;
     m_dwAge = m_dwAge + dwTime;
   }
-  CopyVector(rvLast, rvPos);
+  CopyVector(m_vLastPos, rvPos);
   return true;
 }
 
@@ -746,7 +765,7 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle,
 #if AOA_VERSION >= AOA_2_9_2
     const CVector& rvViewRight = (psView->*psView->m_pfnGetRight)();
     const CVector& rvViewUp = (psView->*psView->m_pfnGetUp)();
-    float fRight = GetDotFromY(psParticle->m_vDir, rvViewRight);
+    float fRight = GetDotFromY(rvViewRight, psParticle->m_vDir);
     float fUp = rvViewUp.x * psParticle->m_vDir.x +
                 rvViewUp.y * psParticle->m_vDir.y +
                 rvViewUp.z * psParticle->m_vDir.z;
@@ -784,12 +803,12 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle,
     float fTurn = GetKeyValue(m_cTurns, fAt, 0.0f);
     if (fTurn != 0.0f || psParticle->m_fAngle != 0.0f) {
       CVector vAxis;
-      const CVector& rvRight = psParticle->m_vRight;
-      const CVector& rvUp = psParticle->m_vUp;
-      vAxis.Cross(rvUp, rvRight);
+      vAxis.Cross(psParticle->m_vUp, psParticle->m_vRight);
       CMatrix cTurn;
-      cTurn.m_vRight = psParticle->m_vRight;
-      cTurn.m_vUp = psParticle->m_vUp;
+      const CVector& rvOldRight = psParticle->m_vRight;
+      const CVector& rvOldUp = psParticle->m_vUp;
+      cTurn.m_vRight = rvOldRight;
+      cTurn.m_vUp = rvOldUp;
       cTurn.m_vDir = vAxis;
       psParticle->m_fAngle += (float)(dwTime / MS_PER_SECOND_F) * fTurn;
       cTurn.RotateAbout(vAxis, psParticle->m_fAngle);
@@ -858,12 +877,13 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle,
     fMinU = (uFrame / uRows) * m_sTexSize.x;
     fMinV = (uFrame % uRows) * m_sTexSize.y;
   }
-  float fMaxU = fMinU + m_sTexSize.x;
-  float fMaxV = fMinV + m_sTexSize.y;
+  SFVFUV sMax;
+  sMax.u = fMinU + m_sTexSize.x;
+  sMax.v = fMinV + m_sTexSize.y;
   m_cList.SetVertexUV(iFirst, 0u, fMinU, fMinV);
-  m_cList.SetVertexUV(iFirst + 1, 0u, fMaxU, fMinV);
-  m_cList.SetVertexUV(iFirst + 2, 0u, fMaxU, fMaxV);
-  m_cList.SetVertexUV(iFirst + 3, 0u, fMinU, fMaxV);
+  m_cList.SetVertexUV(iFirst + 1, 0u, sMax.u, fMinV);
+  m_cList.SetVertexUV(iFirst + 2, 0u, sMax.u, sMax.v);
+  m_cList.SetVertexUV(iFirst + 3, 0u, fMinU, sMax.v);
 #else
   unsigned int uColumn = uFrame % m_iTexColumns;
   unsigned int uRow = uFrame / m_iTexColumns;
@@ -883,6 +903,13 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle,
 
 // FUNCTION: AOA_2_8_0 0x543C70
 // ?Blend@SGfxColor@@QAEXABU1@M@Z
+void SGfxColor::Blend(const SGfxColor& rsOther, float fOwn) {
+  float fOther = 1.0f - fOwn;
+  m_ucRed = (BYTE)(rsOther.m_ucRed * fOther + m_ucRed * fOwn + 0.5f);
+  m_ucGreen = (BYTE)(rsOther.m_ucGreen * fOther + m_ucGreen * fOwn + 0.5f);
+  m_ucBlue = (BYTE)(rsOther.m_ucBlue * fOther + m_ucBlue * fOwn + 0.5f);
+  m_ucAlpha = (BYTE)(rsOther.m_ucAlpha * fOther + m_ucAlpha * fOwn + 0.5f);
+}
 
 // FUNCTION: AOA_2_8_0 0x543D50
 // ?Draw@CDxSmokeEmitter@@QAEXPAUIDirect3DDevice7@@@Z
@@ -902,6 +929,20 @@ void CDxSmokeEmitter::Draw(IDirect3DDevice7* piDevice) {
 #define FX_GROUP_VERSION 0x10000u
 
 #define FX_EMITTER_MAGIC 0xE876DA7Au
+
+// frees a list of keys, in 2.9.2 without the wrapper around Remove
+#if AOA_VERSION >= AOA_2_9_2
+#define FREE_KEYS(cKeys) cKeys.Remove(-1, -1)
+#else
+#define FREE_KEYS(cKeys) cKeys.RemoveAll()
+#endif
+
+#if AOA_VERSION >= AOA_2_9_2
+inline SFxColorKey::SFxColorKey(float fAt, const SGfxColor& rsColor) {
+  m_fAt = fAt;
+  m_sColor = rsColor;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x543E00
 // ?Read@CDxSmokeEmitter@@QAE_NPAVCDataStream@@@Z
@@ -932,10 +973,10 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream) {
   pcStream->Read((CXYZ_f&)vPos);
   pcStream->Read((unsigned int&)m_dwDuration);
 #if AOA_VERSION >= AOA_2_9_2
-  SGfxColor sStartColor;
-  SGfxColor sEndColor;
-  pcStream->Read(sStartColor);
-  pcStream->Read(sEndColor);
+  unsigned int uStartColor;
+  unsigned int uEndColor;
+  pcStream->Read(uStartColor);
+  pcStream->Read(uEndColor);
 #else
   pcStream->Read(m_sStartColor);
   pcStream->Read(m_sEndColor);
@@ -946,10 +987,13 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream) {
   pcStream->Read((unsigned int&)m_dwLifetime);
   m_cShape.Read(pcStream);
   if (vPos.x != 0.0f || vPos.y != 0.0f || vPos.z != 0.0f) m_cShape.SetPos(vPos);
+#if AOA_VERSION >= AOA_2_9_2
+  pcStream->Skip(sizeof(unsigned int));  // an old count, always 0
+#else
   unsigned int uLegacyCount;
   pcStream->Read(uLegacyCount);
-#line 1092
   AOA_ASSERT(uLegacyCount == 0);
+#endif
   // what came in later; an older file gets what matches it best
   unsigned int uMinor = VERSION_MINOR(uVersion);
   if (uMinor >= FX_VER_DELAY) {
@@ -1053,26 +1097,26 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream) {
       m_cWidths.Set(uCount, NULL);
       pcStream->ReadData(&m_cWidths[0u], m_cWidths.m_uCount * sizeof(SFxKey));
     } else
-      m_cWidths.RemoveAll();
+      FREE_KEYS(m_cWidths);
     pcStream->Read(uCount);
     if (uCount != 0u) {
       m_cHeights.Set(uCount, NULL);
       pcStream->ReadData(&m_cHeights[0u], m_cHeights.m_uCount * sizeof(SFxKey));
     } else
-      m_cHeights.RemoveAll();
+      FREE_KEYS(m_cHeights);
     pcStream->Read(uCount);
     if (uCount != 0u) {
       m_cRates.Set(uCount, NULL);
       pcStream->ReadData(&m_cRates[0u], m_cRates.m_uCount * sizeof(SFxKey));
     } else
-      m_cRates.RemoveAll();
+      FREE_KEYS(m_cRates);
     pcStream->Read(uCount);
     if (uCount != 0u) {
       m_cColors.Set(uCount, NULL);
       pcStream->ReadData(&m_cColors[0u],
                          m_cColors.m_uCount * sizeof(SFxColorKey));
     } else
-      m_cColors.RemoveAll();
+      FREE_KEYS(m_cColors);
   } else {
     // the keys from the start and end values
     float fLife = m_dwLifetime / MS_PER_SECOND_F;
@@ -1088,8 +1132,8 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream) {
     m_cRates.Add(SFxKey(0.0f, m_fRate));
     m_cColors.Empty();
 #if AOA_VERSION >= AOA_2_9_2
-    m_cColors.Add(SFxColorKey(0.0f, sStartColor));
-    m_cColors.Add(SFxColorKey(1.0f, sEndColor));
+    m_cColors.Add(SFxColorKey(0.0f, *(SGfxColor*)&uStartColor));
+    m_cColors.Add(SFxColorKey(1.0f, *(SGfxColor*)&uEndColor));
 #else
     m_cColors.Add(SFxColorKey(0.0f, m_sStartColor));
     m_cColors.Add(SFxColorKey(1.0f, m_sEndColor));
@@ -1102,19 +1146,19 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream) {
       m_cSpreads.Set(uCount, NULL);
       pcStream->ReadData(&m_cSpreads[0u], m_cSpreads.m_uCount * sizeof(SFxKey));
     } else
-      m_cSpreads.RemoveAll();
+      FREE_KEYS(m_cSpreads);
     pcStream->Read(uCount);
     if (uCount != 0u) {
       m_cDrags.Set(uCount, NULL);
       pcStream->ReadData(&m_cDrags[0u], m_cDrags.m_uCount * sizeof(SFxKey));
     } else
-      m_cDrags.RemoveAll();
+      FREE_KEYS(m_cDrags);
     pcStream->Read(uCount);
     if (uCount != 0u) {
       m_cFollows.Set(uCount, NULL);
       pcStream->ReadData(&m_cFollows[0u], m_cFollows.m_uCount * sizeof(SFxKey));
     } else
-      m_cFollows.RemoveAll();
+      FREE_KEYS(m_cFollows);
   } else {
     m_cFollows.Empty();
     m_cFollows.Add(SFxKey(0.0f, 0.0f));
@@ -1130,7 +1174,7 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream) {
       m_cTurns.Set(uCount, NULL);
       pcStream->ReadData(&m_cTurns[0u], m_cTurns.m_uCount * sizeof(SFxKey));
     } else
-      m_cTurns.RemoveAll();
+      FREE_KEYS(m_cTurns);
     unsigned int uFlag;
     pcStream->Read(uFlag);
     m_bAlongPath = uFlag != 0u;
@@ -1145,10 +1189,18 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream) {
     if (uCount != 0u)
       pcStream->ReadData(&m_cRenderStates[0u],
                          m_cRenderStates.GetCount() * sizeof(SMeshState));
+#if AOA_VERSION >= AOA_2_9_2
+    SetMeshState(m_cRenderStates, D3DRENDERSTATE_LIGHTING, FALSE);
+#else
     SetState(&m_cRenderStates, D3DRENDERSTATE_LIGHTING, FALSE);
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+    pcStream->Skip(sizeof(uCount));  // the count of stages
+#else
     pcStream->Read(uCount);
 #line 1335
     AOA_ASSERT(uCount == 3);
+#endif
     for (int i = 0; i < FX_TEXTURE_STAGES; i++) {
       pcStream->Read(uCount);
       m_acStageStates[i].Set(uCount, NULL);
@@ -1178,12 +1230,14 @@ bool CDxSmokeEmitter::ReadOther(CDataStream* pcStream, unsigned int uVersion) {
 }
 #endif
 
+#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x5453C0
 // ??0SFxColorKey@@QAE@MABUSGfxColor@@@Z
 SFxColorKey::SFxColorKey(float fAt, const SGfxColor& rsColor) {
   m_fAt = fAt;
   m_sColor = rsColor;
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x5453E0
 // ?SetMeshState@@YAXAAV?$CVarArray@USMeshState@@@@KK@Z

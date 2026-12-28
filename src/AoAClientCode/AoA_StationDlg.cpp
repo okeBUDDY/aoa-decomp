@@ -9,6 +9,9 @@
 #if AOA_VERSION >= AOA_2_8_2
 #include <new>  // 2.8.2 has a header of the C++ library here
 #endif
+#if AOA_VERSION >= AOA_2_9_2
+#include <memory.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #include "StdAfx.h"
 
 #include <hlink.h>
@@ -22,6 +25,7 @@
 #include "AoAScene.h"
 #include "ClientComm.h"
 #include "Dx7Api.hpp"
+#include "TerrainNames.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include "AIScript.hpp"
 #include "FighterAI.hpp"
@@ -35,7 +39,7 @@
 #include "Timer.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 // Not used here: decides the order of two register reloads in LoginArena.
-#include "MissionProcessHdlr.hpp"
+#include "SquadRosterDlg.h"
 #endif
 
 #if AOA_VERSION >= AOA_2_9_2
@@ -633,63 +637,69 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcWing3->m_iOwnTeamSlot = DISPSLOT_ALLIED;
     pcWing3->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcWing3, pcGoodTeam);
-    CPlayer* pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
-    pcHostile->SetName("HST1", SETNAME_TELL_VIEWS);
-    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
-    pcHostile->m_sState.SetPos(6565.0f, 10851.0f, 174609.0f);
-    pcHostile->m_bAITarget = true;
-    CFighterAI* pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
-    pcAI->SetPrey(pcWing1);
-    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
-    pcWingAI1->SetPrey(pcHostile);
-    pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
-    pcHostile->SetName("HST2", SETNAME_TELL_VIEWS);
-    pcHostile->m_bAITarget = true;
-    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
-    pcHostile->m_sState.SetPos(4249.0f, 13748.0f, 164095.0f);
-    pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
-    pcAI->SetPrey(pcWing2);
-    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
-    pcWingAI2->SetPrey(pcHostile);
-    pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
-    pcHostile->SetName("HST3", SETNAME_TELL_VIEWS);
-    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
-    pcHostile->m_bAITarget = true;
-    pcHostile->m_sState.SetPos(4249.0f, 13748.0f, 162095.0f);
-    pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
-    pcAI->SetPrey(pcWing3);
-    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
-    pcWingAI3->SetPrey(pcHostile);
-    pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
-    pcHostile->SetName("HST4", SETNAME_TELL_VIEWS);
-    pcHostile->m_bAITarget = true;
-    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
-    pcHostile->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
-    pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
-    pcAI->SetPrey(pcWing1);
-    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
-    pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
-    pcHostile->SetName("HST7", SETNAME_TELL_VIEWS);
-    pcHostile->m_bAITarget = true;
-    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
-    pcHostile->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
-    pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
-    pcAI->SetPrey(pcWing2);
-    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
-    pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
-    pcHostile->m_bAITarget = true;
-    pcHostile->SetName("HST8", SETNAME_TELL_VIEWS);
-    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
-    pcHostile->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
-    pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
-    pcAI->SetPrey(pcWing3);
-    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
+    CPlayer* pcHostile1 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile1->SetName("HST1", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcHostile1, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile1->m_sState.SetPos(6565.0f, 10851.0f, 174609.0f);
+    pcHostile1->m_bAITarget = true;
+    CFighterAI* pcHostileAI1 =
+        (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+            pcHostile1, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcHostileAI1->SetPrey(pcWing1);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile1, pcBadTeam);
+    pcWingAI1->SetPrey(pcHostile1);
+    CPlayer* pcHostile2 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile2->SetName("HST2", SETNAME_TELL_VIEWS);
+    pcHostile2->m_bAITarget = true;
+    g_pcWorld->ChangeObjectVessel(pcHostile2, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile2->m_sState.SetPos(4249.0f, 13748.0f, 164095.0f);
+    CFighterAI* pcHostileAI2 =
+        (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+            pcHostile2, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcHostileAI2->SetPrey(pcWing2);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile2, pcBadTeam);
+    pcWingAI2->SetPrey(pcHostile2);
+    CPlayer* pcHostile3 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile3->SetName("HST3", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcHostile3, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile3->m_bAITarget = true;
+    pcHostile3->m_sState.SetPos(4249.0f, 13748.0f, 162095.0f);
+    CFighterAI* pcHostileAI3 =
+        (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+            pcHostile3, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcHostileAI3->SetPrey(pcWing3);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile3, pcBadTeam);
+    pcWingAI3->SetPrey(pcHostile3);
+    CPlayer* pcHostile4 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile4->SetName("HST4", SETNAME_TELL_VIEWS);
+    pcHostile4->m_bAITarget = true;
+    g_pcWorld->ChangeObjectVessel(pcHostile4, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile4->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
+    CFighterAI* pcHostileAI4 =
+        (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+            pcHostile4, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcHostileAI4->SetPrey(pcWing1);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile4, pcBadTeam);
+    CPlayer* pcHostile5 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile5->SetName("HST7", SETNAME_TELL_VIEWS);
+    pcHostile5->m_bAITarget = true;
+    g_pcWorld->ChangeObjectVessel(pcHostile5, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile5->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
+    CFighterAI* pcHostileAI5 =
+        (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+            pcHostile5, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcHostileAI5->SetPrey(pcWing2);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile5, pcBadTeam);
+    CPlayer* pcHostile6 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile6->m_bAITarget = true;
+    pcHostile6->SetName("HST8", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcHostile6, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile6->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
+    CFighterAI* pcHostileAI6 =
+        (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+            pcHostile6, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcHostileAI6->SetPrey(pcWing3);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile6, pcBadTeam);
     pObj = g_pcWorld->AllocNewObject(0, -1, 0u);
     pObj->SetName("Dkashi", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pObj, "ZCS", OBJECT_DATABASE_FILE);
@@ -3645,3 +3655,5 @@ DWORD* CAOAStationDlg::GetEligibleSquadList(unsigned int* puEntries) {
 // only in 2.9.2 at a place of their own
 // SYNTHETIC: AOA_2_9_2 0x4019D0
 // ??_ESSquadRequestEntry@@QAEPAXI@Z
+// FUNCTION: AOA_2_9_2 0x45C800
+// ?GetRequestList@CSquadMgr@@QAE?AV?$CVarArray@USSquadRequestEntry@@@@XZ

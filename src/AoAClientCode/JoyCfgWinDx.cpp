@@ -13,7 +13,7 @@
 #include "WinTypes.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include "Localization.hpp"
-#define RECALL_TEXT g_pcLocalization->GetText(LTEXT_JOYSTICK_CURVE_KEY)
+#define RECALL_TEXT g_pcLocale->GetText(LTEXT_JOYSTICK_CURVE_KEY)
 #else
 #define RECALL_TEXT "Joystick Curve display can be recalled using <F3>"
 #endif

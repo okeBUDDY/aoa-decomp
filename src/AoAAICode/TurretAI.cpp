@@ -6,6 +6,7 @@
 #include "GunSystemData.hpp"
 #include "ObjectAI.hpp"
 #include "Str.hpp"
+#include "TerrainNames.hpp"
 #include "WinTypes.hpp"
 
 #define SCAN_TIME 500u          // ms
@@ -319,3 +320,7 @@ void CTurretAI::SetObjectControlling(CGameShip* pcShip) {
 
 // TEMPLATE: AOA_2_8_0 0x4E9E10
 // ?GetItemAt@?$CPtrDataList@VCShipSystem@@@@QAEPAVCShipSystem@@I@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+DWORD g_dwUnused15;  // nothing in the exe refers to it
+#endif

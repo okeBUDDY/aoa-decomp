@@ -133,8 +133,12 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   // not when it is right at the camera
   m_vToQuad.SetDiff(vPos, psView->GetPos());
   m_fDist = m_vToQuad.GetLenRoot();
+#if AOA_VERSION >= AOA_2_9_2
+  if (m_fDist < MIN_VIEW_DIST) {
+#else
   float fDist = m_fDist;
   if (fDist < MIN_VIEW_DIST) {
+#endif
     m_bVisible = false;
     return false;
   }
@@ -179,8 +183,10 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
       m_bVisible = false;
       return false;
     }
-    if (fScreenSize > MAX_POINT_SIZE)
-      fCos = cosf((float)acos(fCos) - asinf(fSize * 0.5f / m_fDist));
+    if (fScreenSize > MAX_POINT_SIZE) {
+      float fHalfAngle = asinf(fSize * 0.5f / m_fDist);
+      fCos = cosf((float)acos(fCos) - fHalfAngle);
+    }
     if (fCos != 0.0f && fCos < psView->m_fMinCos) {
       m_bVisible = false;
       return false;
@@ -335,3 +341,13 @@ bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
   }
   return true;
 }
+
+// only in 2.9.2 at a place of their own
+// TEMPLATE: AOA_2_9_2 0x57A8E0
+// ??0?$CRefPtr@VCDxFVFGroupMgr@@@@QAE@PAVCDxFVFGroupMgr@@@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CDxQuadSizeCheck[sizeof(CDxQuad) == 0xE8u ? 1 : -1];
+#endif

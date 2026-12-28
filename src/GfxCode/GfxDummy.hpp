@@ -113,7 +113,7 @@ class CGfxDummy : public CGfxItemBase
   SUnusedPhysics m_sUnusedPhysics;
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CGfxDummySizeCheck[sizeof(CGfxDummy) == 0x2B4u ? 1 : -1];
 #endif
 

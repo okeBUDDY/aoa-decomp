@@ -179,7 +179,7 @@ class CDxObjMgr : public CPtrDataList<CDxObj> {
   CDxImageMgr* m_pcImageMgr;        // +0x28
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char
     CDxObjSizeCheck[sizeof(CDxObj) == 0xC0u && sizeof(CDxObjMgr) == 0x2Cu ? 1
                                                                           : -1];

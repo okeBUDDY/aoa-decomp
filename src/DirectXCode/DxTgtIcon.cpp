@@ -18,6 +18,7 @@
 #include "GfxObj.hpp"
 #include "Str.hpp"
 #include "TargetWindow.hpp"
+#include "TerrainNames.hpp"
 #include "WinTypes.hpp"
 
 #define NUMBER_WIDTH 16
@@ -86,6 +87,30 @@
 #define LINE_NEAR_COLOR 0xCD9B9B9Bu
 #define FOCUS_COLOR 0xFFA9FF98u
 #define NEAR_LEAD 20.0f  // a lead this close to its mark fades
+
+#if AOA_VERSION >= AOA_2_9_2
+// The list of the rings' free places copies with memcpy from the start.
+inline CVarArray<CIndexList<CDxPoster>::SFree>::CVarArray() {
+  m_uCount = 0u;
+  m_uFree = 0u;
+  m_uGrowBy = 2u;
+  m_pacList = NULL;
+  m_bSimpleCopy = true;
+}
+inline CIndexList<CDxPoster>::CIndexList() : m_cPtrList(true) {
+  m_cPtrList.SetGrowBy(INDEX_LIST_STEP);
+  m_cFree.SetGrowBy(INDEX_LIST_STEP);
+  m_uCurrent = (unsigned int)-1;
+  SkipFirst(false);
+}
+#endif
+
+// how a function keeps the first of its new vertices
+#if AOA_VERSION >= AOA_2_9_2
+typedef WORD VertexIndex;
+#else
+typedef int VertexIndex;
+#endif
 
 #define ROUND_FLOAT(x) ((float)((x) >= 0.0f ? (x) + 0.5 : (x) - 0.5))
 
@@ -162,6 +187,9 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
   for (CLinkIDNode<CGfxLinkItem, unsigned int>* pcNode = pcMarks->m_pcLastNode;
        pcNode; pcNode = pcNode->m_pcPrev) {
     CGfxLinkItem* psMark = pcNode->m_pcItem;
+#if AOA_VERSION >= AOA_2_9_2
+    if (!psMark->m_pcShip || !g_pcWorld->IsVisible(psMark->m_pcShip)) continue;
+#endif
     if (psMark->m_bInView) {
       SGfxPoint vPos;
       // a target gets a frame as large as it is, any other just a point
@@ -194,7 +222,12 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
   for (i = 0u; i < ceWindowCount; i++) {
     CGameShip* pcShip = pcTargets->GetEntry((BYTE)i);
     bool bShown = false;
+#if AOA_VERSION >= AOA_2_9_2
+    if (pcShip && g_pcWorld->IsVisible(pcShip) &&
+        pcShip->m_pcSceneObj->m_iObjClass == OBJCLASS_CAPSHIP) {
+#else
     if (pcShip && pcShip->m_pcSceneObj->m_iObjClass == OBJCLASS_CAPSHIP) {
+#endif
       CShipSystem* pcSystem = pcTargets->m_cWindows[(BYTE)i]->GetSystem();
       if (pcSystem) {
         CGfxItemBase* pcItem = (CGfxItemBase*)pcSystem->GetLinkByData(
@@ -203,16 +236,18 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
           CPlayer* pcOwn = g_pcWorld->GetSelf();
           CDx7Api::SView* psView = &g_pcGfx->m_cView;
 #if AOA_VERSION >= AOA_2_9_2
-          m_cRings[i]->Update(psView, pcItem->GetWorldMatrix());
+          CDxPoster* pcRing = m_cRings[i];
+          pcRing->Update(psView, pcItem->GetWorldMatrix());
 #else
           m_acRings[i].Update(psView, pcItem->GetWorldMatrix());
 #endif
           // and where to aim to hit it
           m_asLeads[i].Clear();
+          CShipSystemManager* pcSystems =
+              (CShipSystemManager*)pcOwn->m_pcSceneObj;
           CGfxItemBase* pcOwnItem = pcOwn->m_pcGfxObj;
           m_cPredictor.Predict(&m_asLeads[i], pcOwnItem, pcItem,
-                               (float)((CShipSystemManager*)pcOwn->m_pcSceneObj)
-                                   ->UpdateMuzzleSpeed());
+                               (float)pcSystems->UpdateMuzzleSpeed());
           CVector vPos = *(CVector*)pcItem->GetWorldPos();
           vPos -= g_pcGfx->m_cView.GetPos();
           ((CFrame*)&g_pcGfx->m_cView.m_cFrame.m_vRight)->TransformBack(&vPos);
@@ -270,7 +305,7 @@ void CDxTgtIcon::AddAttacker(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
 // ?AddDot@CDxTgtIcon@@QAEXPAVCGfxLinkItem@@PAUSGfxPoint@@@Z
 void CDxTgtIcon::AddDot(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
   CGfxList* pcIcons = &m_cLists[ceListIcons];
-  int iFirst = pcIcons->AddVertices(RECT_CORNERS, true);
+  VertexIndex iFirst = pcIcons->AddVertices(RECT_CORNERS, true);
   WORD* pwIndices = pcIcons->AddIndices(INDICES_PER_RECT, true);
   SGfxColor sColor = g_cDispMgr.m_cInfos[psMark->m_pcShip->m_iDisposition]
                          .m_asColors[DISPCOLOR_PLAIN]
@@ -299,7 +334,7 @@ void CDxTgtIcon::AddDot(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
 // from the target to the point to aim at
 static inline void AddLeadLine(CGfxList* pcLines, const SGfxPoint* pvPos,
                                const CVector& rvLead) {
-  int iLine = pcLines->AddVertices(2u, true);
+  VertexIndex iLine = pcLines->AddVertices(2u, true);
   WORD* pwIndices = pcLines->AddIndices(2u, true);
   pwIndices[0] = iLine;
   pwIndices[1] = iLine + 1;
@@ -439,7 +474,7 @@ void CDxTgtIcon::AddBrackets(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
   if (psMark->m_bFocus) {
     rrcMark.bottom += FOCUS_TEXT_GAP;
     CGfxList* pcTriangles = &m_cLists[ceListTriangles];
-    int iFirst = pcTriangles->AddVertices(FOCUS_CORNERS, true);
+    VertexIndex iFirst = pcTriangles->AddVertices(FOCUS_CORNERS, true);
     WORD* pwIndices = pcTriangles->AddIndices(INDICES_PER_RECT, true);
     for (WORD i = 0u; i < FOCUS_CORNERS; i++) pwIndices[i] = iFirst + i;
     pcTriangles->SetColor(iFirst, FOCUS_CORNERS, FOCUS_COLOR);
@@ -469,7 +504,7 @@ void CDxTgtIcon::AddArrow(CGfxLinkItem* psMark) {
   if (((CGfxItemBase*)pcGfxObj)->m_fEdgeCos >= IN_VIEW_COS) return;
   SGfxPoint vStep;
   SGfxPoint vEnd;
-  int iFirst;
+  VertexIndex iFirst;
   WORD* pwIndices;
   CGfxList* pcLines;
   SGfxPoint vOn;
@@ -488,7 +523,8 @@ void CDxTgtIcon::AddArrow(CGfxLinkItem* psMark) {
     pcTriangles = &m_cLists[ceListTriangles];
     iFirst = pcTriangles->AddVertices(TRIANGLE_CORNERS, true);
     pwIndices = pcTriangles->AddIndices(TRIANGLE_CORNERS, true);
-    dwColor = g_cDispMgr.m_cInfos[psMark->m_pcShip->m_iDisposition]
+    CGameShip* pcShip = psMark->m_pcShip;
+    dwColor = g_cDispMgr.m_cInfos[pcShip->m_iDisposition]
                   .m_asColors[DISPCOLOR_PLAIN]
                   .m_sColor.GetARGB();
     dwColor = (dwColor & COLOR_RGB_MASK) | (ARROW_ALPHA << ALPHA_SHIFT);
@@ -499,7 +535,7 @@ void CDxTgtIcon::AddArrow(CGfxLinkItem* psMark) {
     vOn.x = fX;
     vOn.y = fX * fSlope;
     float fLen = sqrtf((vWay.x * vWay.x) + (vWay.y * vWay.y));
-    vStep.Set(vWay.x * ARROW_SIZE / fLen, vWay.y * ARROW_SIZE / fLen);
+    vStep.Set((vWay.x * ARROW_SIZE) / fLen, (vWay.y * ARROW_SIZE) / fLen);
   }
   {
     // the arrow, in the ship's color
@@ -655,9 +691,21 @@ void CDxTgtIcon::Draw(IDirect3DDevice7* piDevice) {
 // ??1?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAE@XZ
 // TEMPLATE: AOA_2_9_2 0x4FF930
 // ??1?$CIndexList@VCDxPoster@@@@QAE@XZ
+// TEMPLATE: AOA_2_9_2 0x4FFA00
+// ?Add@?$CIndexList@VCDxPoster@@@@QAEPAVCDxPoster@@PAV2@PAI@Z
+// TEMPLATE: AOA_2_9_2 0x4FFBA0
+// ?SkipFirst@?$CIndexList@VCDxPoster@@@@QAEX_N@Z
 // SYNTHETIC: AOA_2_9_2 0x4FFB60
 // ??_GCDxPoster@@QAEPAXI@Z
 
 // only in 2.9.2 at a place of their own
 // FUNCTION: AOA_2_9_2 0x4FDD90
 // ??1CDxTgtIcon@@UAE@XZ
+// TEMPLATE: AOA_2_9_2 0x4FFBA0
+// ?SkipFirst@?$CIndexList@VCDxPoster@@@@QAEX_N@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CDxTgtIconSizeCheck[sizeof(CDxTgtIcon) == 0x1A0u ? 1 : -1];
+#endif

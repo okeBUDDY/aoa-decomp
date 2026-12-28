@@ -8,7 +8,12 @@
 // first, since its place decides the order of two loads in Apply
 #include "Random.hpp"
 
-#include <new>  // its operator delete throws nothing
+// their operator delete throws nothing
+#if AOA_VERSION >= AOA_2_9_2
+#include <set>
+#else
+#include <new>
+#endif
 #endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -23,6 +28,10 @@
 #include "Random.hpp"
 #include "ShipSysView.hpp"
 #include "ShipSystemsView.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+// not used here, it only sets the number of declarations
+#include "AIScript.hpp"
+#endif
 
 #define HIT_ROLLS 16  // s_acHitRows: the random numbers for a hit
 // Ran1() stays below 1, so the last row is never drawn
@@ -245,7 +254,7 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
   if (uVer == SYSTEMCONFIG_VER_FIRST) {
     uint32 uCount;
     rcStream.Read(uCount);
-    m_cEntries.Assign(uCount, NULL);
+    m_cEntries.Set(uCount, NULL);
     for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
@@ -259,7 +268,7 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
     rcStream.Read(uSize);
     uint32 uCount;
     rcStream.Read(uCount);
-    m_cEntries.Assign(uCount, NULL);
+    m_cEntries.Set(uCount, NULL);
     for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
@@ -273,7 +282,7 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
     rcStream.Read(uSize);
     uint32 uCount;
     rcStream.Read(uCount);
-    m_cEntries.Assign(uCount, NULL);
+    m_cEntries.Set(uCount, NULL);
     for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
@@ -288,11 +297,7 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
     rcStream.Read(uSize);
     uint32 uCount;
     rcStream.Read(uCount);
-#if AOA_VERSION >= AOA_2_9_2
-    m_cEntries.AddNew(uCount);
-#else
-    m_cEntries.Assign(uCount, NULL);
-#endif
+    m_cEntries.Set(uCount, NULL);
     for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
@@ -364,8 +369,10 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
 // FUNCTION: AOA_2_8_0 0x4DB560
 // ??0SSystemConfigEntry@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4DB580
+// TEMPLATE: AOA_2_9_2 0x4D9BD0
 // ??1?$CIndexList@V?$CPtrDataList@VCShipSystem@@@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4DB6D0
+// TEMPLATE: AOA_2_9_2 0x4D9D30
 // ?MakeAt@?$CIndexList@V?$CPtrDataList@VCShipSystem@@@@@@QAEPAV?$CPtrDataList@VCShipSystem@@@@I@Z
 // TEMPLATE: AOA_2_8_0 0x4DB820
 // ?DeleteAll@?$CIndexList@V?$CPtrDataList@VCShipSystem@@@@@@QAEXXZ
@@ -1946,9 +1953,11 @@ void CShipSystemManager::DamageSystems(float fDamage, int iMost,
 }
 #endif
 
+#if AOA_VERSION < AOA_2_9_2
 // GUESS: not in the exe, the linker dropped it. Known from: "ECM" stands behind
 // the texts of DoDamage. Made up: the rest.
 void SetECMName(CStr& rcName) { rcName = "ECM"; }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4DA6A0
 // ?FindMainSystems@CShipSystemManager@@QAEXXZ

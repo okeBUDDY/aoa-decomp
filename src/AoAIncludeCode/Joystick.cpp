@@ -31,6 +31,10 @@ const char* GetDIErrorName(HRESULT hr);  // 0x5650D0
 // $E
 // SYNTHETIC: AOA_2_8_0 0x5653E0
 // $E
+// SYNTHETIC: AOA_2_9_2 0x570CA0
+// $E
+// SYNTHETIC: AOA_2_9_2 0x570CC0
+// $E
 // GLOBAL: AOA_2_8_0 0x607C50
 CInputDx g_cJoystick;
 

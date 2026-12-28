@@ -1,5 +1,5 @@
-#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
 // Meshes (original: D:\dv\aoa\Src\GfxCode\GfxMesh.cpp).
+#pragma hdrstop  // nothing was precompiled here (docs/pch.md)
 #include "GfxMesh.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include <new>  // its operator delete can't throw
@@ -10,6 +10,7 @@
 #include "Random.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 140 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
 
 #define SIMPLE_STATES 3u  // of "SimpleTextured"
 #define SNAP_DIST 0.1f  // texture coordinates that near to a border go onto it
@@ -121,7 +122,6 @@ CGfxMesh::~CGfxMesh() {}
 // FUNCTION: AOA_2_8_0 0x4FE440
 // ?SetStageState@CGfxMesh@@QAEXHKK@Z
 void CGfxMesh::SetStageState(int iStage, DWORD dwType, DWORD dwValue) {
-#line 251
   AOA_ASSERT(m_pcActiveRenderConfig);
   CMeshStates& rcStates =
       m_pcActiveRenderConfig->m_cStageStates.m_pacList[iStage];
@@ -1033,4 +1033,20 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines,
 // ??0?$CLinkIDNode@VCMeshRenderConfig@@I@@QAE@PAV?$CLinkIDList@VCMeshRenderConfig@@I@@@Z
 // TEMPLATE: AOA_2_9_2 0x54D2D0
 // ?Set@?$CVarArray@USMeshPlane@@@@QAEXIPBUSMeshPlane@@@Z
+#endif
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x50F1E0
+// ??0SMeshUV@@QAE@XZ
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CGfxMeshSizeCheck[sizeof(CGfxMesh) == 0x298u &&
+                                       sizeof(SMeshVertex) == 0x40u &&
+                                       sizeof(SMeshFace) == 0x24u &&
+                                       sizeof(SMeshPlane) == 0x54u &&
+                                       sizeof(CMeshRenderConfig) == 0x78u
+                                   ? 1
+                                   : -1];
 #endif

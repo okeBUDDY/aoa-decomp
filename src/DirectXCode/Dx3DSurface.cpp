@@ -1,7 +1,3 @@
-#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\Dx3DSurface.cpp"
-#if AOA_VERSION >= AOA_2_9_2
-#line 2 "Z:\\src\\Dx7Api\\Dx3DSurface.cpp"
-#endif
 // D:\dv\aoa\Src\DirectXCode\Dx3DSurface.cpp: the Direct3D device and what it
 // draws to.
 #include "Dx3DSurface.hpp"
@@ -12,6 +8,10 @@
 #include "GfxMesh.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 15 "D:\\dv\\aoa\\Src\\DirectXCode\\Dx3DSurface.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 15 "Z:\\src\\Dx7Api\\Dx3DSurface.cpp"
+#endif
 
 #define PIXEL_BITS_HIGH 32  // of a pixel's depth, or of its color
 #define PIXEL_BITS_MIDDLE 24
@@ -333,11 +333,19 @@ static inline SRect CopyOf(const SRect& rcFrom) {
 int CDx3DSurface::Present(CDxSurface* pDest, int iX, int iY) {
   if (pDest->m_cSurfaceList[0u].sDDSD.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) {
     const SRect& rcTarget = m_pcTarget->m_rcArea;
+#if AOA_VERSION >= AOA_2_9_2
+    SRect rc;
+    rc.left = iX;
+    rc.top = iY;
+    rc.right = rc.left + (rcTarget.right - rcTarget.left);
+    rc.bottom = rc.top + (rcTarget.bottom - rcTarget.top);
+#else
     SRect rc = CopyOf(pDest->m_rcArea);
     rc.left += m_iX;
     rc.right = rc.left + (rcTarget.right - rcTarget.left);
     rc.top += m_iY;
     rc.bottom = rc.top + (rcTarget.bottom - rcTarget.top);
+#endif
     return m_pcTarget->BltTo(pDest->m_cSurfaceList[0u].piDxSurface, &rc, 0,
                              NULL);
   } else {

@@ -25,23 +25,60 @@ struct SDxColorValue : public D3DCOLORVALUE {
 // VTABLE: AOA_2_8_0 0x59F414
 class CDxMat : public IGfxMatTarget {
  public:
+#if AOA_VERSION >= AOA_2_9_2
+  CDxMat();
+#else
   CDxMat() {
     m_pcMgr = NULL;
     m_bUnused = true;
     memset(&m_sMat, 0, sizeof(m_sMat));
     m_bChanged = true;
   }
+#endif
   ~CDxMat();  // 0x535D10
 
-  virtual void SetAmount(WORD wAmount, DWORD dwWhich);             // 0x535CA0
-  virtual void SetColor(const SGfxColor* psColor, DWORD dwWhich);  // 0x535AE0
+  virtual void SetColor(const SGfxColor* psColor, DWORD dwWhich) {
+    switch (dwWhich) {
+      case CGfxMat::ceDiffuse:
+        SetDiffuse(*psColor);
+        break;
+      case CGfxMat::ceAmbient:
+        SetAmbient(*psColor);
+        break;
+      case CGfxMat::ceSpecular:
+        SetSpecular(*psColor);
+        break;
+    }
+  }
+
+  virtual void SetAmount(WORD wAmount, DWORD dwWhich) {
+    switch (dwWhich) {
+      case CGfxMat::ceShininess:
+        m_bChanged = true;
+        m_sMat.power = wAmount / PERCENT_PER_WHOLE;
+        break;
+      case CGfxMat::ceGlow: {
+        D3DMATERIAL7* psMat = &m_sMat;
+        float fAmount = wAmount / PERCENT_PER_WHOLE;
+        psMat->emissive.r = fAmount * psMat->diffuse.r;
+        psMat->emissive.g = fAmount * psMat->diffuse.g;
+        psMat->emissive.b = fAmount * psMat->diffuse.b;
+        psMat->emissive.a = fAmount * psMat->diffuse.a;
+        m_bChanged = true;
+      } break;
+    }
+  }
 
   void SetDiffuse(const SGfxColor& rsColor);  // 0x535D90
   void SetAmbient(const SGfxColor& rsColor);  // 0x535E20
+#if AOA_VERSION >= AOA_2_9_2
+  void SetSpecular(const SGfxColor& rsColor);
+#else
   void SetSpecular(const SGfxColor& rsColor) {
     m_sMat.specular = SDxColorValue(rsColor);
     m_bChanged = true;
   }
+#endif
   // the diffuse color, wPercent as bright
   void SetGlow(WORD wPercent) {
     float fScale = wPercent / PERCENT_PER_WHOLE;
@@ -99,7 +136,7 @@ class CDxMatMgr : public CLinkIDList<CDxMat> {
   static unsigned int s_uNextID;  // 0x607844
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char
     CDxMatSizeCheck[sizeof(CDxMat) == 0x5Cu && sizeof(CDxMatMgr) == 0x14u ? 1
                                                                           : -1];

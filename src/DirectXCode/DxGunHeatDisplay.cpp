@@ -4,8 +4,11 @@
 #endif
 // The round heat gauges of the guns (original:
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52FD60-0x5316FB).
-#include "DxGunHeatDisplay.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+#include <time.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #include <math.h>
+#include "DxGunHeatDisplay.hpp"
 #if AOA_VERSION >= AOA_2_8_2
 #include <new>  // its operator delete can't throw
 #endif
@@ -197,15 +200,24 @@ void CDxGunHeat::Build() {
 
   int iQuarter = m_iSegments >> 2;
   float fStep = MATRIX_PI / (iQuarter * 2.0f);
+#if AOA_VERSION >= AOA_2_9_2
+  int iPoints = iQuarter + 1;
+#else
+#define iPoints (iQuarter + 1)
+#endif
   m_cDiscEdge.SetSimpleCopy(true);
-  m_cDiscEdge.SetSize(iQuarter + 1);
+  m_cDiscEdge.SetSize(iPoints);
   m_cInnerEdge.SetSimpleCopy(true);
-  m_cInnerEdge.SetSize(iQuarter + 1);
+  m_cInnerEdge.SetSize(iPoints);
   m_cOuterEdge.SetSimpleCopy(true);
-  m_cOuterEdge.SetSize(iQuarter + 1);
+  m_cOuterEdge.SetSize(iPoints);
   float fRadius = GetRadius();
   float fAngle = 0.0f;
+#if AOA_VERSION >= AOA_2_9_2
+  for (i = 0u; i < m_cDiscEdge.m_uCount; i++) {
+#else
   for (i = 0u; i < m_cDiscEdge.GetCount(); i++) {
+#endif
     float fSin = (float)sin(fAngle);
     float fCos = (float)cos(fAngle);
     m_cDiscEdge[i].x = fSin * m_fInner;
@@ -222,8 +234,14 @@ void CDxGunHeat::Build() {
   WORD wDiscStride = m_cDisc.GetStride();
   WORD wRingStride = m_cRing.GetStride();
   for (i = 0u; i < iDiscVertices; i++) {
+#if AOA_VERSION >= AOA_2_9_2
+    WORD wAt = i * wDiscStride;
+    pfDisc[wAt + 2u] = 0.0f;
+    pfDisc[wAt + POSITION_FLOATS] = 1.0f;
+#else
     pfDisc[(WORD)(i * wDiscStride) + 2u] = 0.0f;
     pfDisc[(WORD)(i * wDiscStride) + POSITION_FLOATS] = 1.0f;
+#endif
   }
   for (i = 0u; i < m_cRing.GetVertexCount(); i++) {
     pfRing[(WORD)(i * wRingStride) + 2u] = 0.0f;
@@ -323,9 +341,12 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
   // the grade of the gun beside it
   CStr cGrade((unsigned int)TEXT_LENGTH);
   pcGun->AddGradeName(cGrade);
-  if (m_dwText)
-    g_pcGfx->GetTextMgr()->SetText(m_dwText, cGrade.m_pcStr);
+  if (m_dwText) g_pcGfx->GetTextMgr()->SetText(m_dwText, cGrade.m_pcStr);
+#if AOA_VERSION >= AOA_2_9_2
+  else if (CDx7Api::IsReady()) {
+#else
   else if (g_pcGfx && g_pcGfx->m_bActive) {
+#endif
     m_dwText = g_pcGfx->GetTextMgr()->CreateText(
         cGrade.m_pcStr, GAUGE_TEXT_FONT, true, TEXT_LENGTH);
 #if AOA_VERSION >= AOA_2_8_2
@@ -344,6 +365,27 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
 
   // the ring shows how much of the charge is there
   float fCharge = pcGun->GetEnergy();
+#if AOA_VERSION >= AOA_2_9_2
+  WORD wLit = (WORD)(m_cRing.GetVertexCount() * fCharge / pcGun->GetCapacity());
+  DWORD* pdwColor = m_cRing.GetDiffuse(0u);
+  WORD wStride = m_cRing.GetStride();
+  if (wLit > (WORD)m_cRing.GetVertexCount()) wLit = m_cRing.GetVertexCount();
+  WORD i;
+  for (i = 0u; i < wLit; i++) {
+    WORD wAt = (WORD)(i * wStride);
+    if (i % 2)
+      pdwColor[wAt] = CHARGED_OUTER;
+    else
+      pdwColor[wAt] = CHARGED_INNER;
+  }
+  for (i = wLit; i < (WORD)m_cRing.GetVertexCount(); i++) {
+    WORD wAt = (WORD)(i * wStride);
+    if (i % 2)
+      pdwColor[wAt] = EMPTY_OUTER;
+    else
+      pdwColor[wAt] = EMPTY_INNER;
+  }
+#else
   int iLit = (int)(m_cRing.GetVertexCount() * fCharge / pcGun->GetCapacity());
   DWORD* pdwColor = m_cRing.GetDiffuse(0u);
   WORD wStride = m_cRing.GetStride();
@@ -362,6 +404,7 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
     else
       pdwColor[wAt] = EMPTY_INNER;
   }
+#endif
   m_iCharge = (int)pcGun->GetEnergy();
 
   // the disc shows the heat, from blue to red
@@ -429,3 +472,7 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
 // emitted here from headers
 // SYNTHETIC: AOA_2_8_0 0x5316F0
 // ??_ECDxGunHeatDisplay@@WBCM@AEPAXI@Z
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x4F5590
+// ?DrawBackground@CDxGunHeatDisplay@@UAE_NXZ

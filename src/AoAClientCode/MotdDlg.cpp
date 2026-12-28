@@ -10,6 +10,7 @@
 #include "AoAGame.h"
 #include "ClientComm.h"
 #include "MotdDlg.hpp"
+#include "TerrainNames.hpp"
 
 #define MOTD_BACK_COLOR RGB(75, 75, 75)
 #define MOTD_TEXT_COLOR RGB(0, 255, 64)  // green

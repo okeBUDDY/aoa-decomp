@@ -125,6 +125,11 @@ class CFrame {
   void GetPos(D3DVECTOR* pvPos) const;  // 0x4FA3D0
   void SetRightUpDir(const D3DVECTOR& rvRight, const D3DVECTOR& rvUp,
                      const D3DVECTOR& rvDir) {
+#if AOA_VERSION >= AOA_2_9_2
+    m_vRight = rvRight;
+    m_vUp = rvUp;
+    m_vDir = rvDir;
+#else
     m_vRight.x = rvRight.x;
     m_vRight.y = rvRight.y;
     m_vRight.z = rvRight.z;
@@ -134,6 +139,7 @@ class CFrame {
     m_vDir.x = rvDir.x;
     m_vDir.y = rvDir.y;
     m_vDir.z = rvDir.z;
+#endif
   }
 
   D3DVECTOR m_vRight;  // +0x00
@@ -204,6 +210,11 @@ class CMatrix : public CFrame {
   void SetAxes(const D3DVECTOR& rvDir, const D3DVECTOR& rvRight,
                const D3DVECTOR& rvUp, const D3DVECTOR* pvPos)  // 0x41DF90
   {
+#if AOA_VERSION >= AOA_2_9_2
+    m_vRight = rvRight;
+    m_vUp = rvUp;
+    m_vDir = rvDir;
+#else
     m_vRight.x = rvRight.x;
     m_vRight.y = rvRight.y;
     m_vRight.z = rvRight.z;
@@ -213,6 +224,7 @@ class CMatrix : public CFrame {
     m_vDir.x = rvDir.x;
     m_vDir.y = rvDir.y;
     m_vDir.z = rvDir.z;
+#endif
     if (pvPos) {
       m_vPos.x = pvPos->x;
       m_vPos.y = pvPos->y;

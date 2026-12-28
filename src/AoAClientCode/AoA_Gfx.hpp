@@ -171,8 +171,12 @@ extern float g_fGfxFov;  // 0x5C5030 75 degrees
 // CAOAGfx::m_cHudTexts
 #define HUDTEXT_FPS 0u
 #define HUDTEXT_FPS_LABEL 1u
+#if AOA_VERSION >= AOA_2_9_2
+#define HUDTEXT_SHIELD 2u
+#else
 #define HUDTEXT_SHIP_NAME 2u
 #define HUDTEXT_SHIELD 3u
+#endif
 #define HUDTEXT_COUNT 4u
 
 // VTABLE: AOA_2_8_0 0x595344

@@ -803,5 +803,7 @@ void CSquadTreatyDlg::SetRank(int iRank) { m_iRank = iRank; }
 // ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinPanel@@$1?_GUID_53fa8d46_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
 // FUNCTION: AOA_2_8_0 0x403870
 // ?OnRequestDone@IChatListener@@UAEXU?$SIDQueueNode@USStationRequest@@@@@Z
+// FUNCTION: AOA_2_9_2 0x401BB0
+// ?OnUnusedAttribute@IChatListener@@UAEXUSAttributeKind@@@Z
 // TEMPLATE: AOA_2_9_2 0x401960
 // ??1?$_com_ptr_t@V?$_com_IIID@UISkinPanel@@$1?_GUID_53fa8d46_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@QAE@XZ

@@ -6,6 +6,7 @@
 #endif
 // clang-format off: the headers need each other in this order
 #include "StdAfx.h"
+#include <hlink.h>
 #include <windowsx.h>
 #include <stdio.h>
 #include <direct.h>
@@ -22,6 +23,7 @@
 #include "LoginDlg.h"
 #include "PlayerLoginInfo.hpp"
 #include "Str.hpp"
+#include "TerrainNames.hpp"
 
 #define WINDOWS_NT4 4u
 #define HOST_LEN 28             // of a server's name
@@ -44,6 +46,7 @@
 #define IDC_LOGIN_STATUS 0x434
 #define IDC_CREATE_ACCOUNT 0x43E  // "CreateAccountButton"
 #define IDD_ACCOUNT 0x89
+#define SIGNUP_URL_LEN 128  // room for the address of the sign-up page
 // The password-reminder control's text also serves as the connect status line.
 #define IDC_STATUS_LINE IDC_SEND_PASSWORD
 
@@ -73,6 +76,12 @@
 #define IDC_NEW_ACCOUNT_FOCUS 0x473
 #define IDC_NEW_ACCOUNT_EMAIL 0x475
 #define IDC_ACCOUNT_EMAIL 0x43F
+#define IDC_FORM_FIRST_NAME 0x41B
+
+// The processor speeds to choose from in the form for a new account, in MHz
+#define MIN_SPEED_CHOICE 300
+#define SPEED_CHOICE_STEP 100
+#define MAX_SPEED_CHOICE 9999
 
 // Controls of the resource update dialog (IDD_UPDATE).
 #define IDC_UPD_QUIT 0x40E
@@ -123,10 +132,10 @@ bool g_bNewLogin = false;
 // GLOBAL: AOA_2_8_0 0x5E34D1
 bool g_bNewVersion = false;
 
-// GUESS: not in the exe, the linker dropped it. Known from: the place of
-// DialogBoxParamA among the exe's imports. Made up: the rest.
-int AskLogin(HWND hParent) {
-  return DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN), hParent,
+// Nothing calls it and the linker dropped it from 2.8.0 on; build 2.7.1 has it
+// at 0x473100.
+int AskLogin(int iUnused, HWND hParent, HINSTANCE hInstance) {
+  return DialogBoxParam(hInstance, MAKEINTRESOURCE(IDD_LOGIN), hParent,
                         (DLGPROC)LoginDlgProc, 0);
 }
 
@@ -359,6 +368,15 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
         case CONNECT_NO_USER: {
           ShowWindow(m_hWnd, SW_HIDE);
           strcpy(cLogin.m_szName, cLogin.m_acEmail);
+#if AOA_VERSION >= AOA_2_9_2
+          MessageBox(
+              m_hWnd,
+              "Player does not exist, please select 'create new account' "
+              "to create it",
+              "Status", MB_OK);
+          ShowWindow(m_hWnd, SW_RESTORE);
+          goto Fail;
+#else
           int iAtSigns = 0;
           for (unsigned int i = 0u; i < strlen(cLogin.m_acEmail); i++) {
             if (cLogin.m_acEmail[i] == '@') iAtSigns++;
@@ -407,6 +425,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
                            "Handle may not contain '@'");
             goto Fail;
           }
+#endif
         }
 
         case CONNECT_BAD_EMAIL:
@@ -533,8 +552,27 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           EndDialog(hWnd, 0);
           return LOGINPROC_GO_ON;
 
+        case IDC_LOGIN:
+          return g_cAOALoginDlg.LoginToStation(false);
+
         case IDC_CREATE_ACCOUNT: {
           HWND hParent = GetParent(hWnd);
+#if AOA_VERSION >= AOA_2_9_2
+          // accounts are made on the web page now
+          WCHAR awUrl[SIGNUP_URL_LEN];
+          MultiByteToWideChar(CP_ACP, 0u,
+                              "http://www.aceofangels.com/cgi-local/"
+                              "wrapit_nolinks.pl?file='players/signup.html'",
+                              -1, awUrl, SIGNUP_URL_LEN);
+          IBindCtx* pBind = NULL;
+          CreateBindCtx(0u, &pBind);
+          if (pBind != NULL) {
+            HlinkSimpleNavigateToString(awUrl, NULL, NULL, NULL, pBind, NULL,
+                                        HLNF_OPENINNEWWINDOW, 0u);
+            pBind->Release();
+          }
+          return LOGINPROC_GO_ON;
+#else
           if (DialogBoxParam((HINSTANCE)GetWindowLong(hParent, GWL_HINSTANCE),
                              MAKEINTRESOURCE(IDD_ACCOUNT), hParent,
                              AccountDlgProc, 0) != IDOK)
@@ -549,10 +587,8 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           SetDlgItemText(hWnd, IDC_LOGIN_STATUS,
                          "Press 'Login' to connect to game...");
           return g_cAOALoginDlg.LoginToStation(false);
+#endif
         }
-
-        case IDC_LOGIN:
-          return g_cAOALoginDlg.LoginToStation(false);
 
         case IDC_SEND_PASSWORD: {
           char acEmail[EMAIL_LEN];
@@ -667,14 +703,53 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
   return LOGINPROC_GO_ON;
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: "Other", "Pentium
-// II", "Pentium III" and "Friend" stand here in .data, the choices of an
-// account form. Made up: the rest.
-void FillAccountLists(HWND hComputerList, HWND hHeardFromList) {
-  SendMessage(hComputerList, CB_ADDSTRING, 0u, (LPARAM) "Other");
-  SendMessage(hComputerList, CB_ADDSTRING, 0u, (LPARAM) "Pentium II");
-  SendMessage(hComputerList, CB_ADDSTRING, 0u, (LPARAM) "Pentium III");
-  SendMessage(hHeardFromList, CB_ADDSTRING, 0u, (LPARAM) "Friend");
+static inline void AddChoice(HWND hList, const char* pcText, int iValue) {
+  int iIndex = ComboBox_AddString(hList, pcText);
+  ComboBox_SetItemData(hList, iIndex, iValue);
+}
+
+// Fills in the form for a new account. Nothing calls it and the linker dropped
+// it from 2.8.0 on, when accounts moved to the web page; build 2.7.1 has it at
+// 0x475068, in the form's dialog function.
+void FillAccountForm(HWND hWnd, HWND hProcessor, HWND hSpeed, HWND hHeardFrom) {
+  AddChoice(hProcessor, "Other", 0);
+  AddChoice(hProcessor, "Pentium", 1);
+  AddChoice(hProcessor, "Pentium Pro", 2);
+  AddChoice(hProcessor, "Pentium II", 3);
+  AddChoice(hProcessor, "Pentium III", 4);
+  AddChoice(hProcessor, "AMD K6", 5);
+  AddChoice(hProcessor, "AMD K6-2", 6);
+  AddChoice(hProcessor, "AMD K6_3", 7);
+  AddChoice(hProcessor, "AMD K7", 8);
+  ComboBox_SetCurSel(hProcessor, g_cLoginInfo.m_iProcessor);
+
+  AddChoice(hSpeed, "< 300", MIN_SPEED_CHOICE);
+  AddChoice(hSpeed, "< 400", 400);
+  AddChoice(hSpeed, "< 500", 500);
+  AddChoice(hSpeed, "< 600", 600);
+  AddChoice(hSpeed, "< 700", 700);
+  AddChoice(hSpeed, "< 800", 800);
+  AddChoice(hSpeed, "< 900", 900);
+  AddChoice(hSpeed, "< 1000", 1000);
+  AddChoice(hSpeed, "> 1000", MAX_SPEED_CHOICE);
+  ComboBox_SetCurSel(hSpeed, (g_cLoginInfo.m_uProcessorMHz - MIN_SPEED_CHOICE) /
+                                 SPEED_CHOICE_STEP);
+
+  AddChoice(hHeardFrom, "Other Source", 0);
+  AddChoice(hHeardFrom, "Web Add", 1);
+  AddChoice(hHeardFrom, "Print Add", 2);
+  AddChoice(hHeardFrom, "Friend", 3);
+  AddChoice(hHeardFrom, "Search Engine", 4);
+  AddChoice(hHeardFrom, "Online Review", 5);
+  AddChoice(hHeardFrom, "DragonCon", 6);
+  AddChoice(hHeardFrom, "Other Convention", 7);
+  ComboBox_SetCurSel(hHeardFrom, g_cLoginInfo.m_iHeardFrom);
+
+  TIME_ZONE_INFORMATION sZone;
+  memset(&sZone, 0, sizeof(sZone));
+  GetTimeZoneInformation(&sZone);
+  g_cLoginInfo.m_iTimeZoneBias = sZone.Bias;
+  SetFocus(GetDlgItem(hWnd, IDC_FORM_FIRST_NAME));
 }
 
 // The name is from the dialog's own warning.
@@ -1148,11 +1223,41 @@ void BreakOutThumbnails() {
   }
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: the place of
-// MultiByteToWideChar among the exe's imports, and by the order of its import
-// table one more of KERNEL32.dll beside it that was dropped with it. Made up:
-// which one, and the rest.
-int ToWideText(WCHAR* pwcOut, int iOutLen, const char* pcText) {
-  MultiByteToWideChar(CP_ACP, 0u, pcText, -1, pwcOut, iOutLen);
-  return lstrlen(pcText);
+// Asks whether to open the web page for new accounts. Nothing calls it and the
+// linker dropped it from 2.8.0 on; build 2.7.1 has it at 0x476580.
+BOOL CALLBACK SignupDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
+                            LPARAM lParam) {
+  switch (uMsg) {
+    case WM_INITDIALOG:
+      SetFocus(GetDlgItem(hWnd, IDC_ACCOUNT_OK));
+      break;
+
+    case WM_SYSCOMMAND:
+      if (wParam == SC_CLOSE) EndDialog(hWnd, 0);
+      // fall through
+    case WM_COMMAND:
+      switch (LOWORD(wParam)) {
+        case IDC_ACCOUNT_CANCEL:
+          EndDialog(hWnd, IDCANCEL);
+          return -1;
+
+        case IDC_ACCOUNT_OK: {
+          WCHAR awUrl[SIGNUP_URL_LEN];
+          MultiByteToWideChar(
+              CP_ACP, 0u, "http://www.aceofangels.com/players/newaccount.html",
+              -1, awUrl, SIGNUP_URL_LEN);
+          IBindCtx* pBind = NULL;
+          CreateBindCtx(0u, &pBind);
+          if (pBind != NULL) {
+            HlinkSimpleNavigateToString(awUrl, NULL, NULL, NULL, pBind, NULL,
+                                        HLNF_OPENINNEWWINDOW, 0u);
+            pBind->Release();
+          }
+          EndDialog(hWnd, IDOK);
+          return -1;
+        }
+      }
+      break;
+  }
+  return FALSE;
 }

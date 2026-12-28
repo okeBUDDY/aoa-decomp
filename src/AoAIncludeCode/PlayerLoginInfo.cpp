@@ -102,10 +102,10 @@ void CPlayerLoginInfo::Reset() {
   m_uReticle = RETICLE_DOT;
   m_cResolution.Set("1024x768");
   m_cDevice.Set("Primary");
-  m_iUnusedA = 0;
-  m_uUnusedB = 0u;
-  m_iUnusedC = 0;
-  m_iUnusedD = 0;
+  m_iTimeZoneBias = 0;
+  m_uProcessorMHz = 0u;
+  m_iProcessor = 0;
+  m_iHeardFrom = 0;
   m_iId = -1;
   m_cPlayerMarks.Remove(-1, -1);
   m_fGamma = GAMMA_NORMAL;
@@ -189,10 +189,10 @@ void CPlayerLoginInfo::Write(CDataStream& rcStream) {
   rcStream.Write(m_cVessel);
   rcStream.Write(m_cDevice);
   rcStream.Write(m_cResolution);
-  rcStream.Write((uint32)m_iUnusedA);
-  rcStream.Write(m_uUnusedB);
-  rcStream.Write((uint32)m_iUnusedC);
-  rcStream.Write((uint32)m_iUnusedD);
+  rcStream.Write((uint32)m_iTimeZoneBias);
+  rcStream.Write(m_uProcessorMHz);
+  rcStream.Write((uint32)m_iProcessor);
+  rcStream.Write((uint32)m_iHeardFrom);
   rcStream.Write(m_fGamma);
   uint32 uCount = m_cPlayerMarks.GetCount();
   rcStream.Write(uCount);
@@ -252,12 +252,12 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
   if (VERSION_MINOR(uVer) >= LOGINVER_NUMBERS) {
     uint32 uValue;
     rcStream.Read(uValue);
-    m_iUnusedA = uValue;
-    rcStream.Read(m_uUnusedB);
+    m_iTimeZoneBias = uValue;
+    rcStream.Read(m_uProcessorMHz);
     rcStream.Read(uValue);
-    m_iUnusedC = uValue;
+    m_iProcessor = uValue;
     rcStream.Read(uValue);
-    m_iUnusedD = uValue;
+    m_iHeardFrom = uValue;
   }
   if (VERSION_MINOR(uVer) >= LOGINVER_GAMMA) rcStream.Read(m_fGamma);
   if (VERSION_MINOR(uVer) < LOGINVER_SAFE_ZONE)

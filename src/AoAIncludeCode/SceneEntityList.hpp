@@ -120,8 +120,8 @@ class CSceneEntityList : public CItemList<SEntityEntry> {
   void SetValidateCallback(PFN_ENTITYFILTER pCallback,
                            void* pvArg);  // 2.9.2: 0x4C2E70
 #endif
-  bool IsWanted(CGameShip* pcShip);      // 0x4C3EB0
-  void Fill();                           // 0x4C3F40
+  bool IsWanted(CGameShip* pcShip);  // 0x4C3EB0
+  void Fill();                       // 0x4C3F40
 
   void SetMostPerFrame(unsigned int uMostPerFrame) {
     m_cItems.SetMostPerFrame(uMostPerFrame);

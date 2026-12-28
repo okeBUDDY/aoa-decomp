@@ -404,10 +404,13 @@ void CGfxWin::RestoreState(bool bShowOnly) {
   }
 }
 
-// Inline here only: the other files call it out of line.
+// Before 2.9.2 inline here only: the other files call it out of line.
 // FUNCTION: AOA_2_8_0 0x512290
 // ?GetInnerScreenRect@CGfxWin@@QAEXPAUSRect@@@Z
-inline void CGfxWin::GetInnerScreenRect(SRect* psRect) {
+#if AOA_VERSION < AOA_2_9_2
+inline
+#endif
+    void CGfxWin::GetInnerScreenRect(SRect* psRect) {
   if (psRect) {
     if (m_pcParent) {
       m_pcParent->GetInnerScreenRect(psRect);

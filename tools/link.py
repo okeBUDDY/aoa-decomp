@@ -9,7 +9,7 @@ The functions are put in the original's order (tools/linkorder.py) if build/chec
 Without --strict the linker writes an exe even if symbols are missing (/FORCE).
 The exe gets the original's build time, so two links of the same objects are equal byte for byte.
 Prints the missing and the doubled symbols; the full output is build/link/link.log."""
-import array, os, re, shutil, struct, subprocess, sys, zipfile
+import array, glob, os, re, shutil, struct, subprocess, sys, zipfile
 from collections import defaultdict
 import pefile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -59,6 +59,28 @@ def libraries(libs, folder):
         log += tool('lib', ['/nologo', '/out:build\\%s\\%s' % (folder, name)] + objs)
     return log
 
+def old_import_library(name):
+    """make build/link/NAME, the toolchain's import library NAME in the format from before VC6, whose members are whole objects.
+    The tool stamp of 2.9.2 counts 29 objects without a compiler's mark more than the newer format gives, and lib.exe marks
+    its own, so the marks are cleared."""
+    out = os.path.join(OUT, name)
+    if os.path.exists(out): return
+    with open(next(f for f in glob.glob(os.path.join(os.path.dirname(os.path.dirname(shutil.which('cl'))), 'vc98', 'lib', '*'))
+                   if os.path.basename(f).lower() == name), 'rb') as f: data = f.read()
+    lines, dll, pos = [], None, 8
+    while pos < len(data):
+        size = int(data[pos + 48:pos + 58]); body = data[pos + 60:pos + 60 + size]; pos += 60 + size + size % 2
+        if body[:4] != b'\0\0\xff\xff': continue        # not a short import entry
+        number, kind = struct.unpack_from('<HH', body, 16)
+        symbol, dll = [s.decode() for s in body[20:].split(b'\0')[:2]]
+        by_name = kind >> 2 & 7                             # 0: the DLL is asked for the ordinal
+        lines.append('  %s%s%s\n' % (symbol.lstrip('_'), '' if by_name else ' @%d NONAME' % number, ' DATA' if kind & 3 == 1 else ''))
+    with open(os.path.join(OUT, 'old.def'), 'w') as f: f.write('LIBRARY %s\nEXPORTS\n' % dll + ''.join(lines))
+    log = tool('lib', ['/nologo', '/machine:I386', '/link50compat', '/def:build\\link\\old.def', '/out:build\\link\\' + name])
+    if not os.path.exists(out): sys.exit('lib.exe made no %s: %s' % (name, log))
+    with open(out, 'rb') as f: data = f.read()
+    with open(out, 'wb') as f: f.write(re.sub(rb'(@comp\.id)....', rb'\1\0\0\0\0', data, flags=re.S))
+
 def stamp(path):
     """give the exe the original's build time (2002-01-03 09:53:12 UTC) and the checksum that goes with it"""
     exe = pefile.PE(check.EXE, fast_load=True)
@@ -98,6 +120,7 @@ def main():
     if os.path.exists(exe): os.remove(exe)
     opts = OPTIONS + ['/map:build\\link\\AoAClient.map', '/out:build\\link\\AoAClient.exe']
     if '--strict' not in sys.argv: opts.append('/force')
+    for name in version.old_libraries(): old_import_library(name); opts.append('/libpath:build\\link')
     log = libraries(libs, 'link')
     log += tool('link', opts + objs + LIBS + ['build/link/AoAClient.res'])
     with open(os.path.join(OUT, 'link.log'), 'w') as f: f.write(log)

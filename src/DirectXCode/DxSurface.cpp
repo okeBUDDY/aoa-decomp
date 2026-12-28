@@ -1,12 +1,20 @@
-#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.cpp"
-#if AOA_VERSION >= AOA_2_9_2
-#line 2 "Z:\\src\\Dx7Api\\DxSurface.cpp"
+#if AOA_VERSION < AOA_2_9_2
+#line 3 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.cpp"
 #endif
 // DirectXCode\DxSurface.cpp: the DirectDraw surface wrapper.
 
+#define PIXEL_ROUTINES  // DxSurface.hpp
+
 #if AOA_VERSION == AOA_2_8_2
-#include <conio.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#include <assert.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #elif AOA_VERSION >= AOA_2_9_2
+// The copies of DxSurface.hpp's inlines stand at the end of the object there,
+// so much text stood in front of that header. These three are a guess.
+// clang-format off
+#include <comdef.h>
+#include "GfxItemBase.hpp"
+#include "DxMesh.hpp"
+// clang-format on
 #include <time.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 // the headers below need these first
@@ -35,6 +43,9 @@
 #define ARGB4444_BLUE 0xFu
 
 #include "GfxReportLog.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 46 "Z:\\src\\Dx7Api\\DxSurface.cpp"
+#endif
 
 // running count of surfaces made; each takes the next value as its ID
 // at 0x5DE490
@@ -540,132 +551,31 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
   return true;
 }
 
+// inlines of DxSurface.hpp
 // FUNCTION: AOA_2_8_0 0x549D00
 // ?Unsupported@CDxSurface@@QAEXXZ
-// In the original this is an inline in DxSurface.hpp (its assert names that
-// file), emitted out of line because the pixel-op table takes its address.
-void CDxSurface::Unsupported() {
-#line 432 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#line 432 "..\\..\\Src\\DirectXCode\\DxSurface.hpp"
-#endif
-#line 432
-  AOA_ASSERT(false);
-}
-
 // FUNCTION: AOA_2_8_0 0x549D30
 // ?SetPixel16@CDxSurface@@QAEXIIK@Z
-void CDxSurface::SetPixel16(unsigned int x, unsigned int y, DWORD dwColor) {
-  ((WORD*)m_pbBits)[m_uPitchPixels * y + x] = (WORD)dwColor;
-}
-
 // FUNCTION: AOA_2_8_0 0x549D50
 // ?SetPixelRGBA16@CDxSurface@@QAEXHHK@Z
-void CDxSurface::SetPixelRGBA16(int x, int y, DWORD dwColor) {
-  SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
-  ((WORD*)m_pbBits)[m_uPitchPixels * y + x] =
-      (WORD)(((((dwColor >> RED_SHIFT) & COLOR_BYTE_MASK) >>
-               (BITS_PER_COLOR - rcSurf.m_sRed.m_uBits))
-              << rcSurf.m_sRed.m_uShift) |
-             ((((dwColor >> GREEN_SHIFT) & COLOR_BYTE_MASK) >>
-               (BITS_PER_COLOR - rcSurf.m_sGreen.m_uBits))
-              << rcSurf.m_sGreen.m_uShift) |
-             (((dwColor & COLOR_BYTE_MASK) >>
-               (BITS_PER_COLOR - rcSurf.m_sBlue.m_uBits))
-              << rcSurf.m_sBlue.m_uShift) |
-             (((dwColor >> ALPHA_SHIFT) >>
-               (BITS_PER_COLOR - rcSurf.m_sAlpha.m_uBits))
-              << rcSurf.m_sAlpha.m_uShift));
-}
-
 // FUNCTION: AOA_2_8_0 0x549E00
 // ?SetPixel24@CDxSurface@@QAEXIIK@Z
-void CDxSurface::SetPixel24(unsigned int x, unsigned int y, DWORD dwColor) {
-  *(DWORD*)(m_pbBits + y * m_lPitch + x * RGB_BYTES) = dwColor;
-}
-
 // FUNCTION: AOA_2_8_0 0x549E20
 // ?SetPixel32@CDxSurface@@QAEXIIK@Z
-void CDxSurface::SetPixel32(unsigned int x, unsigned int y, DWORD dwColor) {
-  ((DWORD*)(m_pbBits + y * m_lPitch))[x] = dwColor;
-}
-
 // FUNCTION: AOA_2_8_0 0x549E40
 // ?SetPixel16@CDxSurface@@QAEXIK@Z
-void CDxSurface::SetPixel16(unsigned int i, DWORD dwColor) {
-  if (m_uWidth == m_uPitchPixels)
-    ((WORD*)m_pbBits)[i] = (WORD)dwColor;
-  else
-    ((WORD*)m_pbBits)[(i / m_uWidth) * m_uPitchPixels + i % m_uWidth] =
-        (WORD)dwColor;
-}
-
 // FUNCTION: AOA_2_8_0 0x549E90
 // ?SetPixelRGBA16@CDxSurface@@QAEXIK@Z
-void CDxSurface::SetPixelRGBA16(unsigned int i, DWORD dwColor) {
-  if (m_uWidth == m_uPitchPixels) {
-    SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
-    ((WORD*)m_pbBits)[i] =
-        (WORD)(((((dwColor >> RED_SHIFT) & COLOR_BYTE_MASK) >>
-                 (BITS_PER_COLOR - rcSurf.m_sRed.m_uBits))
-                << rcSurf.m_sRed.m_uShift) |
-               ((((dwColor >> GREEN_SHIFT) & COLOR_BYTE_MASK) >>
-                 (BITS_PER_COLOR - rcSurf.m_sGreen.m_uBits))
-                << rcSurf.m_sGreen.m_uShift) |
-               (((dwColor & COLOR_BYTE_MASK) >>
-                 (BITS_PER_COLOR - rcSurf.m_sBlue.m_uBits))
-                << rcSurf.m_sBlue.m_uShift) |
-               (((dwColor >> ALPHA_SHIFT) >>
-                 (BITS_PER_COLOR - rcSurf.m_sAlpha.m_uBits))
-                << rcSurf.m_sAlpha.m_uShift));
-  } else {
-    SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
-    ((WORD*)m_pbBits)[(i / m_uWidth) * m_uPitchPixels + i % m_uWidth] =
-        (WORD)(((((dwColor >> RED_SHIFT) & COLOR_BYTE_MASK) >>
-                 (BITS_PER_COLOR - rcSurf.m_sRed.m_uBits))
-                << rcSurf.m_sRed.m_uShift) |
-               ((((dwColor >> GREEN_SHIFT) & COLOR_BYTE_MASK) >>
-                 (BITS_PER_COLOR - rcSurf.m_sGreen.m_uBits))
-                << rcSurf.m_sGreen.m_uShift) |
-               (((dwColor & COLOR_BYTE_MASK) >>
-                 (BITS_PER_COLOR - rcSurf.m_sBlue.m_uBits))
-                << rcSurf.m_sBlue.m_uShift) |
-               (((dwColor >> ALPHA_SHIFT) >>
-                 (BITS_PER_COLOR - rcSurf.m_sAlpha.m_uBits))
-                << rcSurf.m_sAlpha.m_uShift));
-  }
-}
-
 // FUNCTION: AOA_2_8_0 0x54A000
 // ?SetPixel24@CDxSurface@@QAEXIK@Z
-void CDxSurface::SetPixel24(unsigned int i, DWORD dwColor) {
-  *(DWORD*)(m_pbBits + (i / m_uWidth) * m_lPitch + (i % m_uWidth) * RGB_BYTES) =
-      dwColor;
-}
-
 // FUNCTION: AOA_2_8_0 0x54A040
 // ?SetPixel32@CDxSurface@@QAEXIK@Z
-void CDxSurface::SetPixel32(unsigned int i, DWORD dwColor) {
-  ((DWORD*)(m_pbBits + (i / m_uWidth) * m_lPitch))[i % m_uWidth] = dwColor;
-}
-
 // FUNCTION: AOA_2_8_0 0x54A070
 // ?GetPixel16@CDxSurface@@QAEKHH@Z
-DWORD CDxSurface::GetPixel16(int x, int y) {
-  return *(DWORD*)(m_pbBits + y * m_lPitch + x * sizeof(WORD));
-}
-
 // FUNCTION: AOA_2_8_0 0x54A090
 // ?GetPixel24@CDxSurface@@QAEKHH@Z
-DWORD CDxSurface::GetPixel24(int x, int y) {
-  return *(DWORD*)(m_pbBits + y * m_lPitch + x * RGB_BYTES);
-}
-
 // FUNCTION: AOA_2_8_0 0x54A0B0
 // ?GetPixel32@CDxSurface@@QAEKHH@Z
-DWORD CDxSurface::GetPixel32(int x, int y) {
-  return ((DWORD*)(m_pbBits + y * m_lPitch))[x];
-}
 
 #line 681 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.cpp"
 #if AOA_VERSION >= AOA_2_9_2

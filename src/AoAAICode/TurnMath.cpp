@@ -132,9 +132,9 @@ void CTurnMath::TurnFrame(CGfxObj* pcGfx, const CVector& rvMaxRates,
   CVector vCross;
 
   // about the up axis, as fast as it takes to be there in one frame
-  vCross.x = rcFrame.m_vUp.y * vDir.z - rcFrame.m_vUp.z * vDir.y;
-  vCross.y = rcFrame.m_vUp.z * vDir.x - rcFrame.m_vUp.x * vDir.z;
-  vCross.z = rcFrame.m_vUp.x * vDir.y - rcFrame.m_vUp.y * vDir.x;
+  vCross.x = rcFrame.m_vUp.y * vDir.z - (rcFrame.m_vUp.z * vDir.y);
+  vCross.y = (rcFrame.m_vUp.z * vDir.x) - rcFrame.m_vUp.x * vDir.z;
+  vCross.z = (rcFrame.m_vUp.x * vDir.y) - rcFrame.m_vUp.y * vDir.x;
   fLen = vCross.GetLenRoot();
   vCross.DivideBy(fLen);
   float fCos = vCross.x * rcFrame.m_vRight.x + vCross.y * rcFrame.m_vRight.y +
@@ -173,9 +173,9 @@ void CTurnMath::TurnFrame(CGfxObj* pcGfx, const CVector& rvMaxRates,
   CVector vCross;
 
   // about the up axis
-  vCross.x = rcFrame.m_vUp.y * vDir.z - rcFrame.m_vUp.z * vDir.y;
-  vCross.y = rcFrame.m_vUp.z * vDir.x - rcFrame.m_vUp.x * vDir.z;
-  vCross.z = rcFrame.m_vUp.x * vDir.y - rcFrame.m_vUp.y * vDir.x;
+  vCross.x = rcFrame.m_vUp.y * vDir.z - (rcFrame.m_vUp.z * vDir.y);
+  vCross.y = (rcFrame.m_vUp.z * vDir.x) - rcFrame.m_vUp.x * vDir.z;
+  vCross.z = (rcFrame.m_vUp.x * vDir.y) - rcFrame.m_vUp.y * vDir.x;
   fLen = vCross.GetLenRoot();
   vCross.DivideBy(fLen);
   float fSide = vDir.Dot((CVector&)rcFrame.m_vRight);

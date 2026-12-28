@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxLinePath.cpp"
 // Flown paths (original: D:\dv\aoa\src\GfxCode\GfxLinePath.cpp).
 
 // the headers below need these first
@@ -10,6 +9,7 @@
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
 #include "GfxLinePath.hpp"
+#line 13 "D:\\dv\\aoa\\src\\GfxCode\\GfxLinePath.cpp"
 
 #define GFXLINEPATH_VERSION 0x10001u
 #define POINTS_STEP 100u   // how the list grows

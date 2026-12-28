@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxTex.cpp"
 // DirectXCode\DxTex.cpp: textures that smaller pictures
 // share, each in a frame of its own.
 #include "Dx7Api.hpp"
@@ -8,6 +7,7 @@
 #include "DxImageInfo.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 11 "D:\\dv\\aoa\\Src\\DirectXCode\\DxTex.cpp"
 
 #define MAX_STAGES 4u
 #define SCRATCH_SIZE 512, 512
@@ -30,6 +30,10 @@ inline CVarArray<char>::CVarArray() {
 // $E
 // SYNTHETIC: AOA_2_8_0 0x54E3E0
 // $E
+// SYNTHETIC: AOA_2_9_2 0x562570
+// $E
+// SYNTHETIC: AOA_2_9_2 0x562580
+// $E
 // GLOBAL: AOA_2_8_0 0x607900
 CDxSurface g_cDxTexSurface;
 
@@ -48,6 +52,7 @@ CDxTexView::CDxTexView() : m_cHandles(true) {
   m_cHandles.Fill(0u);
 }
 
+#if AOA_VERSION < AOA_2_9_2
 // Takes the texture's block with ID uId, or all of them, out of a frame. The
 // same as Detach 0x54F4C0, expanded in the destructor.
 inline void DetachAll(CDxTex* pcFrame, CDxTexView* pcTex, unsigned int uId) {
@@ -63,6 +68,7 @@ inline void DetachAll(CDxTex* pcFrame, CDxTexView* pcTex, unsigned int uId) {
   } else
     pcFrame->Release(uId, false);
 }
+#endif
 
 // SYNTHETIC: AOA_2_8_0 0x54E4C0
 // ??_GCDxTexView@@UAEPAXI@Z
@@ -72,7 +78,12 @@ CDxTexView::~CDxTexView() {
   CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.m_pcFirstNode;
   while (pcNode != NULL) {
     CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNext = pcNode->m_pcNext;
+#if AOA_VERSION >= AOA_2_9_2
+    SDxTexFrameRef* pRef = pcNode->m_pcItem;
+    pRef->m_pcFrame->Detach(this, pRef->m_uId, false);
+#else
     DetachAll(pcNode->m_pcItem->m_pcFrame, this, pcNode->m_pcItem->m_uId);
+#endif
     delete pcNode;
     pcNode = pcNext;
   }
@@ -310,6 +321,17 @@ void CDxTexView::AddFrame(CDxTex* pFrame, SDxFrameUse* psDesc) {
   m_cHandles[0u] = pFrame->m_dwHandle;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x562DC0
+// ?GetFrameIds@CDxTexView@@QAEXAAV?$CVarArray@I@@@Z
+void CDxTexView::GetFrameIds(CVarArray<unsigned int>& rcIds) {
+  for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode =
+           m_cFrames.m_pcFirstNode;
+       pcNode; pcNode = pcNode->m_pcNext)
+    rcIds.Add(pcNode->m_pcItem->m_uId);
+}
+
+#endif
 // FUNCTION: AOA_2_8_0 0x54EE40
 // ?RemoveFrames@CDxTexView@@QAEXK_N@Z
 void CDxTexView::RemoveFrames(DWORD dwHandle, bool bDetach) {
@@ -400,10 +422,14 @@ void CDxTex::SetName(const char* pcName) {
 // ?Detach@CDxTex@@QAEXPAVCDxTexView@@K_N@Z
 void CDxTex::Detach(CDxTexView* pcTex, DWORD dwHandle, bool bRemove) {
   CSimpleVarArray<unsigned int> cIds;
+#if AOA_VERSION >= AOA_2_9_2
+  pcTex->GetFrameIds(cIds);
+#else
   for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode =
            pcTex->m_cFrames.m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext)
     cIds.Add(pcNode->m_pcItem->m_uId);
+#endif
   if (dwHandle == 0u) {
     for (unsigned int i = 0u; i < cIds.GetCount(); i++)
       if (m_cUses.Find(cIds[i]) != NULL) Release(cIds[i], bRemove);
@@ -641,6 +667,15 @@ bool CDxTex::AllocCompatibleTexture(int lWidth, int lHeight,
   psBlock->rcArea.SetPosSize(0, 0, lWidth, lHeight);
   return true;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// GUESS: not in the exe, the linker dropped it. Known from: the names
+// of the large background and its stand-in stand here in .data.
+// Made up: the rest.
+const char* GetSpaceName(CStr& rcName) {
+  return rcName.Compare("Space4.tga", false) ? "Space4-2.tga" : NULL;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x550300
 // ?CreateContentFromRawData@CDxTex@@QAEPAUSDxFrameUse@@PBDHHH_N1PAVCDxTexView@@@Z

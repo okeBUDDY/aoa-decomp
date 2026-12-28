@@ -1,10 +1,10 @@
-#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMat.cpp"
 // Materials (original: D:\dv\aoa\Src\GfxCode\GfxMat.cpp).
 #include "GfxMat.hpp"
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 15 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMat.cpp"
 
 // Marks and versions of the stored forms.
 #define GFXMAT_DATAID 0x8A75DA7Au
@@ -54,7 +54,6 @@ CGfxMatStage* CGfxMat::SetStage(const char* pcName, long lStage) {
     }
     lStage = i;
   }
-#line 64
   AOA_ASSERT(lStage <= 4);
   if (lStage >= (long)m_cStages.m_uCount) {
     long lNew = lStage - m_cStages.m_uCount + 1u;
@@ -89,6 +88,7 @@ CGfxMatStage* CGfxMat::GetStage(unsigned int uStage) {
 // ?RemoveStages@CGfxMat@@QAEXXZ
 void CGfxMat::RemoveStages() { m_cStages.RemoveAll(); }
 
+#if AOA_VERSION < AOA_2_9_2
 inline void CGfxMatStage::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)GFXMATSTAGE_DATAID);
   rcStream.Write((uint32)GFXMAT_VERSION);
@@ -99,6 +99,7 @@ inline void CGfxMatStage::Write(CDataStream& rcStream) {
   rcStream.WriteData(&m_sBump, sizeof(m_sBump));
   rcStream.Write(m_uMapChannel);
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4FCD30
 // ?Write@CGfxMat@@QAEXAAVCDataStream@@@Z
@@ -151,6 +152,21 @@ void CGfxMat::Read(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4FD470
 // ?ReadOld@CGfxMat@@QAE_NAAVCDataStream@@I@Z
 bool CGfxMat::ReadOld(CDataStream& rcStream, uint32 uVersion) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (uVersion == 0u) {
+    m_cName.Read(rcStream);
+    rcStream.ReadData(&m_sData, sizeof(m_sData));
+    uint32 uStages;
+    rcStream.Read(uStages);
+    for (uint32 i = 0u; i < uStages; i++) {
+      CGfxMatStage cStage(NULL);
+      cStage.Read(rcStream);
+    }
+    Changed(ceAll);
+    return true;
+  }
+  return true;
+#else
   if (uVersion != 0u) return true;
   m_cName.Read(rcStream);
   rcStream.ReadData(&m_sData, sizeof(m_sData));
@@ -162,6 +178,7 @@ bool CGfxMat::ReadOld(CDataStream& rcStream, uint32 uVersion) {
   }
   Changed(ceAll);
   return true;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4FD670
@@ -182,6 +199,7 @@ CGfxMatStage::CGfxMatStage(const char* pcName) {
   m_uMapChannel = 0u;
 }
 
+#if AOA_VERSION < AOA_2_9_2
 inline void CGfxMatStage::ReadOld(CDataStream& rcStream, uint32 uVersion) {
   if (uVersion == 0u) {
     m_cName.Read(rcStream);
@@ -190,10 +208,37 @@ inline void CGfxMatStage::ReadOld(CDataStream& rcStream, uint32 uVersion) {
     m_uIndex = 0u;
   }
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4FD700
 // ??1CGfxMatStage@@QAE@XZ
 CGfxMatStage::~CGfxMatStage() {}
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5507D0
+// ??4CGfxMatStage@@QAEXABV0@@Z
+void CGfxMatStage::operator=(const CGfxMatStage& rcOther) {
+  m_cName = rcOther.m_cName;
+  m_sData = rcOther.m_sData;
+  m_dwType = rcOther.m_dwType;
+  m_uIndex = rcOther.m_uIndex;
+  m_sBump = rcOther.m_sBump;
+  m_uMapChannel = rcOther.m_uMapChannel;
+}
+
+// FUNCTION: AOA_2_9_2 0x550830
+// ?Write@CGfxMatStage@@QAEXAAVCDataStream@@@Z
+void CGfxMatStage::Write(CDataStream& rcStream) {
+  rcStream.Write((uint32)GFXMATSTAGE_DATAID);
+  rcStream.Write((uint32)GFXMAT_VERSION);
+  rcStream.Write(m_cName);
+  rcStream.Write((uint32)m_dwType);
+  rcStream.WriteData(&m_sData, sizeof(m_sData));
+  rcStream.Write(m_uIndex);
+  rcStream.WriteData(&m_sBump, sizeof(m_sBump));
+  rcStream.Write(m_uMapChannel);
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4FD710
 // ?Read@CGfxMatStage@@QAEXAAVCDataStream@@@Z
@@ -216,10 +261,25 @@ void CGfxMatStage::Read(CDataStream& rcStream) {
   m_dwType = uTemp;
   rcStream.ReadData(&m_sData, sizeof(m_sData));
   rcStream.Read(m_uIndex);
-  uVersion = VERSION_MINOR(uVersion);
-  if (uVersion >= STAGE_VER_BUMP) rcStream.ReadData(&m_sBump, sizeof(m_sBump));
-  if (uVersion >= STAGE_VER_CHANNEL) rcStream.Read(m_uMapChannel);
+  uint32 uMinor = VERSION_MINOR(uVersion);
+  if (uMinor >= STAGE_VER_BUMP) rcStream.ReadData(&m_sBump, sizeof(m_sBump));
+  if (uMinor >= STAGE_VER_CHANNEL) rcStream.Read(m_uMapChannel);
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5509B0
+// ?ReadOld@CGfxMatStage@@QAE_NAAVCDataStream@@I@Z
+bool CGfxMatStage::ReadOld(CDataStream& rcStream, uint32 uVersion) {
+  if (uVersion == 0u) {
+    m_cName.Read(rcStream);
+    rcStream.ReadData(&m_sData, sizeof(m_sData));
+    m_dwType = 0u;
+    m_uIndex = 0u;
+    return true;
+  }
+  return false;
+}
+#endif
 
 // TEMPLATE: AOA_2_8_0 0x4FDA30
 // ??1?$CVarArray@VCGfxMatStage@@@@QAE@XZ
@@ -229,3 +289,10 @@ void CGfxMatStage::Read(CDataStream& rcStream) {
 // ?Add@?$CVarArray@VCGfxMatStage@@@@QAEIIPBVCGfxMatStage@@@Z
 // FUNCTION: AOA_2_8_0 0x4FDEC0
 // ??_FCGfxMatStage@@QAEXXZ
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CGfxMatSizeCheck
+    [sizeof(CGfxMat) == 0x44u && sizeof(CGfxMatStage) == 0x3Cu ? 1 : -1];
+#endif

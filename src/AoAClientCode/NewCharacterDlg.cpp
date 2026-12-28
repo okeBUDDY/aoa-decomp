@@ -15,15 +15,7 @@
 #define IDC_SHOW_ALL_RACES 0x56F
 #define IDC_SHOW_ALL_NATIONS 0x570
 #define ATTRIBUTE_START 10.0f
-#define ATTRIBUTE_NAME_LEN 0x100
 
-// An attribute that every character has.
-struct SAttributeKind  // 0x108 bytes
-{
-  char m_acName[ATTRIBUTE_NAME_LEN];  // +0x000
-  DWORD m_dwId;                       // +0x100
-  unsigned int m_uCost;               // +0x104
-};
 struct SAttributeKinds {
   int m_iCount;               // +0x00
   SAttributeKind* m_psKinds;  // +0x04

@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxPoster.cpp"
 // The camera-facing pictures of an object (original:
 // D:\dv\aoa\src\DirectXCode\DxPoster.cpp).
 #include "DxPoster.hpp"
@@ -11,6 +10,7 @@
 #include "GfxDummy.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 369 "D:\\dv\\aoa\\src\\DirectXCode\\DxPoster.cpp"
 
 // GLOBAL: AOA_2_8_0 0x5DE354
 unsigned int CDxPoster::s_uNextGroup = 1u;
@@ -71,7 +71,6 @@ CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture,
   pcQuad->m_cName = pcName;
   m_cOrder.Add(SSortItem(0u, uSlot));
   SDxPosterGroup* psGroup = FindGroup(0u, pcTexture, true);
-#line 429
   AOA_ASSERT(psGroup);
   DWORD dwTexture = psGroup->m_dwTexture;
   pcQuad->m_dwTexture = dwTexture;

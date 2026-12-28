@@ -13,6 +13,11 @@
 // The defaults; params.aoa changes them.
 // GLOBAL: AOA_2_8_0 0x5D75F8
 static SParamEntry s_asParams[] = {
+#if AOA_VERSION >= AOA_2_9_2
+    {"MaxLoadRange", 500000.0f},
+    {"ArenaUnloadTimeout", 300000.0f},
+    {"ArenaUnloadCheck", 30000.0f},
+#endif
     {"MaxPerTeam", 5.0f},
     {"TargettingAIProcessCountPerFrame", 15.0f},
     {"FlagGameRadius", 275000.0f},
@@ -97,7 +102,11 @@ static SParamEntry s_asParams[] = {
     {"POSITIONALCORRECTIONCONSTANT", 0.03f},
     {"MaxPositionalErrorUntilJump", 5000.0f},
     {"SKEWREDUCTIONDIVISOR", 4.0f},
+#if AOA_VERSION >= AOA_2_9_2
+    {"MOSTBYTESTOSENDPERSECOND", 4500.0f},
+#else
     {"MOSTBYTESTOSENDPERSECOND", 3000.0f},
+#endif
     {"MOSTPACKETSTOSENDPERSECOND", 12.0f},
     {"PermitTransmitResetInterval", 1800.0f},
     {"WATCHDOGTIMEOUT", 1000.0f},
@@ -128,6 +137,10 @@ static SParamEntry s_asParams[] = {
     {"ECMSHIFTLOCKDEGRADEFACTOR", 3.0f},
     {"MISSILELOCKACCELFACTOR", 4.0f},
     {"LOCKACCUMPERSECOND", 8.0f},
+#if AOA_VERSION >= AOA_2_9_2
+    {"TorpedoRunSpeed", 1000.0f},
+    {"TorpedoRangeTime", 15.0f},
+#endif
     {"~", 0.0f},
 };
 
@@ -178,18 +191,6 @@ void CParams::Init(const char* pcFile) {
   }
   m_bLoaded = true;
   fclose(pFile);
-}
-
-// GUESS: not in the exe, the linker dropped it. Known from: the place of
-// strchr among the exe's imports, and by the order of its import table one more
-// of MSVCRT.dll that was dropped with it. In 2.8.2 that one comes behind strchr
-// in the linker's list, so it is called in front of it. Made up: which one,
-// that it stood here, and the rest.
-char* GetFirstWord(char* pcText) {
-  char* pcWord = strtok(pcText, " ");
-  char* pcEnd = strchr(pcWord, PARAMS_END);
-  if (pcEnd) *pcEnd = '\0';
-  return pcWord;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2100

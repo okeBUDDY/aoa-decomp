@@ -11,7 +11,7 @@
 #include "WinTypes.hpp"
 
 #define HEALTHWIN_SIZE 150, 14
-#define WIN_TOP 31  // of the screen
+#define HEALTH_WIN_TOP 31  // of the screen
 #define HEALTHWIN_FRAME_BORDER 4.0f
 #define HEALTHWIN_BAR_HEIGHT 5
 #define BAR_SIDE_SPACE 28  // left and right of the bar, for the two numbers
@@ -73,7 +73,7 @@ void CHealthDisplay::Setup(CDxTextMgr* pcText, CDxImageMgr* pcImages,
   m_pc3D = pc3D;
   m_pcImages = pcImages;
   MoveTo((int)(m_pc3D->m_pcTarget->m_dwSurfWidth - m_sWindow.GetWidth()) >> 1,
-         WIN_TOP);
+         HEALTH_WIN_TOP);
   m_dwMaxText = pcText->CreateText(WIDEST_HEALTH, DXFONT_SMALLEST, true, 0);
   m_dwHealthText = pcText->CreateText(WIDEST_HEALTH, DXFONT_SMALLEST, true, 0);
 }

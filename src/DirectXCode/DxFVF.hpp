@@ -147,10 +147,18 @@ class CGfxList {
     return (float*)&m_cDataArray[m_uStride * uVertex + m_uNormalIndex];
   }
   DWORD* GetDiffuse(unsigned int uVertex) {
+#ifdef AOA_GFX_LIBRARY  // even one more cast here turns functions of the game
+    return (DWORD*)&m_cDataArray[m_uStride * uVertex + m_uDiffuseIndex];
+#else
     return &m_cDataArray[m_uStride * uVertex + m_uDiffuseIndex];
+#endif
   }
   DWORD* GetSpecular(unsigned int uVertex) {
+#ifdef AOA_GFX_LIBRARY
+    return (DWORD*)&m_cDataArray[m_uStride * uVertex + m_uSpecularIndex];
+#else
     return &m_cDataArray[m_uStride * uVertex + m_uSpecularIndex];
+#endif
   }
   float* GetUV(unsigned int uVertex) {
 #if AOA_VERSION >= AOA_2_9_2
@@ -179,8 +187,15 @@ class CGfxList {
     m_cIndices.Empty();
   }
 
-  DWORD m_dwBuiltFVF;             // +0x00 the one the offsets are for
+  DWORD m_dwBuiltFVF;  // +0x00 the one the offsets are for
+#ifdef AOA_GFX_LIBRARY
+  // 2.9.2's library has an Add of its own for it (0x570880), so it isn't the
+  // DWORD whose Add the game has too. The game's files show no other type: one
+  // more template class turns six of their functions.
+  CVarArray<float> m_cDataArray;  // +0x04
+#else
   CVarArray<DWORD> m_cDataArray;  // +0x04
+#endif
   CVarArray<WORD> m_cIndices;     // +0x18
   CVarArray<CVector> m_cCenters;  // +0x2C of the triangles
   DWORD m_uFlags;                 // +0x40 the format

@@ -9,6 +9,7 @@
 #include "AIScript.hpp"
 #include "AoAGame.h"
 #include "ClientComm.h"
+#include "TerrainNames.hpp"
 #include "WingmanAI.hpp"
 #include "WingmanHdlr.hpp"
 

@@ -11,6 +11,7 @@
 #include "ExplosionHdlr.hpp"
 #include "ResMgr.hpp"
 #include "Str.hpp"
+#include "TerrainNames.hpp"
 #include "WinTypes.hpp"
 
 #define SHIELD_ALPHA 120u  // of a shield at the moment of the hit
@@ -236,6 +237,15 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos,
   pcMesh->m_bOn = true;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// GUESS: not in the exe, the linker dropped it. Known from: the
+// assert of SetVertex or GetVertex (GfxMesh.hpp) stands here in .data.
+// Made up: the rest.
+void SetFaceCorner(SMeshFace* psFace, unsigned int uCorner, WORD wVertex) {
+  psFace->SetVertex(uCorner, wVertex);
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x521CA0
 // ?SetShip@CDxCapShipMesh@@QAEXPAVCSceneObj@@PAVCGfxObj@@@Z
 void CDxCapShipMesh::SetShip(CSceneObj* pcSystems, CGfxObj* pcObj) {
@@ -458,3 +468,21 @@ void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj,
 // ??_G?$pair@$$CBVCStr@@K@std@@QAEPAXI@Z
 // SYNTHETIC: AOA_2_9_2 0x4F2A70
 // ??_GCNamedValues@@UAEPAXI@Z
+// TEMPLATE: AOA_2_9_2 0x4F2AF0
+// ?begin@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAE?AViterator@12@XZ
+// TEMPLATE: AOA_2_9_2 0x4F2B00
+// ?erase@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAE?AViterator@12@V312@@Z
+// TEMPLATE: AOA_2_9_2 0x4F2F10
+// ?_Erase@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@IAEXPAU_Node@12@@Z
+// TEMPLATE: AOA_2_9_2 0x4F2F60
+// ?_Inc@const_iterator@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAEXXZ
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char
+    CDxCapShipMeshSizeCheck[sizeof(CDxCapShipMesh) == 0x200u &&
+                                    sizeof(CDxCapShipMesh::SShield) == 0x20u
+                                ? 1
+                                : -1];
+#endif

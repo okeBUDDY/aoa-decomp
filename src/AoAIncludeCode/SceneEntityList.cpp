@@ -15,6 +15,7 @@
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "Random.hpp"
+#include "TerrainNames.hpp"
 
 // GLOBAL: AOA_2_8_0 0x5E41EC
 static CEntityListView* g_pcListView;

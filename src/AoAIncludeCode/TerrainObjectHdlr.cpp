@@ -23,6 +23,7 @@
 #include "Random.hpp"
 #include "ResMgr.hpp"
 #include "StrParser.hpp"
+#include "TerrainNames.hpp"
 #include "Timer.hpp"
 #include "ZoneHandler.hpp"
 
@@ -52,6 +53,15 @@ typedef CLinkIDNode<CGfxDummy, unsigned int> CGfxDummyNode;
 #define TERRAIN_OBJECT_NAME "%s%08X"  // database, net id
 #else
 #define TERRAIN_OBJECT_NAME "%s%08lX"
+#endif
+// 2.9.2 places turrets and flags otherwise, but the text for them still counts
+// for the inliner. Its words are those of 2.8.2, so the variant's name and the
+// way in which it is switched off are guesses.
+#if AOA_VERSION >= AOA_2_9_2
+#define PLACE_TURRETS_AND_FLAGS false
+#define DUMMY_VARIANT "Variant"
+#else
+#define PLACE_TURRETS_AND_FLAGS true
 #endif
 #define FLAG_SPIN_MIN 20
 #define FLAG_SPIN_MAX 60
@@ -273,6 +283,34 @@ static inline bool IsPassable(const CGfxDummy* pcDummy) {
 static inline CGfxItemBase::EType GetItemType(const CGfxItemBase* pcItem) {
   return pcItem->m_eType;
 }
+static inline CStr& GetItemName(CGfxDummy* pcDummy) { return pcDummy->m_cName; }
+// What a dummy stands for, and which kind of turret it is.
+#if AOA_VERSION >= AOA_2_9_2
+#define GetDummyKind(pcDummy) (pcDummy)->GetValue(DUMMY_CATEGORY)
+static inline DWORD GetVariant(CGfxDummy* pcDummy) {
+  return pcDummy->GetValue(DUMMY_VARIANT);
+}
+#else
+#define GetDummyKind(pcDummy) (pcDummy)->GetCategory()
+static inline DWORD GetVariant(CGfxDummy* pcDummy) {
+  return pcDummy->m_dwVariant;
+}
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+// Cuts off the number at the end of a name.
+static inline void CutNumber(CStr& rcName) {
+  if (rcName.GetLength()) {
+    for (int i = rcName.GetLength() - 1u; i >= 0; i--) {
+      BYTE byDigit = rcName.m_pcStr[i];
+      if (byDigit < '0' || byDigit > '9') {
+        rcName.m_pcStr[i + 1] = '\0';
+        rcName.UpdateLength();
+        break;
+      }
+    }
+  }
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x498630
 // ?CreateTerrainFromGfxInfo@CTerrainObjectHandler@@QAEXPAVCGfxItemBase@@PBVCMatrix@@@Z
@@ -296,8 +334,8 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
   CStr cText((unsigned int)NAME_LEN);
   CPtrIDList<CGameShip, CGfxDummy*> cShips;
   CGfxDummyNode* pcNode;
-  for (pcNode = ((CGfxObj*)pcGfx)->m_cDummies.m_pcFirstNode; pcNode;
-       pcNode = pcNode->m_pcNext) {
+  for (pcNode = ((CGfxObj*)pcGfx)->m_cDummies.GetFirstNode(); pcNode;
+       pcNode = pcNode->GetNext()) {
     CGameShip* pcShip = NULL;
     CGfxDummy* pcDummy = pcNode->GetItem();
     STerrainExtraInfo sInfo;
@@ -319,19 +357,20 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
     sInfo.m_vRight = vRight;
     // each dummy of the model stands for an object of the arena; its name says
     // which and what it is called
-    switch (pcDummy->GetCategory()) {
+    switch (GetDummyKind(pcDummy)) {
 #if AOA_VERSION >= AOA_2_9_2
       case DUMMY_SHIP_OBJECT:
-      case DUMMY_TURRET:
-      case DUMMY_FLAG:
 #endif
       case DUMMY_IGNORED_1:
       case DUMMY_IGNORED_8:
         break;
       case DUMMY_OBJECT:
         sInfo.m_iType = IsPassable(pcDummy) ? TERRAIN_PASSABLE : TERRAIN_SOLID;
-        cParser.SetText(pcDummy->m_cName.Str());
+        cParser.SetText(GetItemName(pcDummy).Str());
         cParser.GetWord(cName, 0u);
+#if AOA_VERSION >= AOA_2_9_2
+        CutNumber(cName);
+#else
         if (cName.GetLength()) {
           // cut off the number at the end of the name
           for (int i = cName.GetLength() - 1u; i >= 0; i--) {
@@ -343,21 +382,23 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
             }
           }
         }
+#endif
         pcShip = AddTerrainObject(OBJECT_DATABASE_FILE, cName.GetBuffer(),
                                   &sInfo, false);
         if (pcShip) {
           if (cParser.GetWordCount() > 1u)
-            pcShip->SetName(pcDummy->m_cName.Str() + cParser.GetWordPos(1u),
+            pcShip->SetName(GetItemName(pcDummy).Str() + cParser.GetWordPos(1u),
                             SETNAME_TELL_VIEWS);
           else
-            pcShip->SetName(pcDummy->m_cName.GetBuffer(), SETNAME_TELL_VIEWS);
+            pcShip->SetName(GetItemName(pcDummy).GetBuffer(),
+                            SETNAME_TELL_VIEWS);
           cName.MakeLower();
 #if AOA_VERSION >= AOA_2_9_2
           cName.Contains("astr");
 #else
           cName.Find("astr");
 #endif
-          CGfxObj* pcObj = pcShip->m_pcGfxObj;
+          CGfxObj* pcObj = pcShip->GetGfxObj();
           if ((WORD)pcObj->m_cDummies.GetCount())
             CreateTerrainFromGfxInfo(pcObj, NULL);
         } else {
@@ -371,12 +412,12 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
         sInfo.m_iType = TERRAIN_PASSABLE;
         pcShip = AddTerrainObject(OBJECT_DATABASE_FILE, "Buoy", &sInfo, false);
         if (pcShip)
-          pcShip->SetName(pcDummy->m_cName.GetBuffer(), SETNAME_TELL_VIEWS);
+          pcShip->SetName(GetItemName(pcDummy).GetBuffer(), SETNAME_TELL_VIEWS);
         break;
-#if AOA_VERSION < AOA_2_9_2
       case DUMMY_TURRET:
+        if (!PLACE_TURRETS_AND_FLAGS) break;
         sInfo.m_iType = TERRAIN_TURRET;
-        switch (pcDummy->m_dwVariant) {
+        switch (GetVariant(pcDummy)) {
           case 0u:
             cName.Set("TurretA");
             break;
@@ -389,18 +430,18 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
         pcShip = AddTerrainObject(OBJECT_DATABASE_FILE, cName.GetBuffer(),
                                   &sInfo, false);
         if (pcShip)
-          pcShip->SetName(pcDummy->m_cName.GetBuffer(), SETNAME_TELL_VIEWS);
+          pcShip->SetName(GetItemName(pcDummy).GetBuffer(), SETNAME_TELL_VIEWS);
         break;
       case DUMMY_FLAG:
+        if (!PLACE_TURRETS_AND_FLAGS) break;
         sInfo.m_iType = TERRAIN_FLAG;
         pcShip = AddTerrainObject(OBJECT_DATABASE_FILE, "Flag", &sInfo, false);
         if (pcShip) {
-          pcShip->SetName(pcDummy->m_cName.GetBuffer(), SETNAME_TELL_VIEWS);
+          pcShip->SetName(GetItemName(pcDummy).GetBuffer(), SETNAME_TELL_VIEWS);
           pcShip->m_sState.m_fTurnX =
               (float)g_pcRandom->RandInt(FLAG_SPIN_MIN, FLAG_SPIN_MAX);
         }
         break;
-#endif
       case DUMMY_WARPGATE:
         if (HasWarpGates()) {
           CGfxItemBase* pcTo =
@@ -410,10 +451,11 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
             sInfo.m_iType = TERRAIN_WARPGATE;
             pcShip = AddTerrainObject(OBJECT_DATABASE_FILE, "WarpGate", &sInfo,
                                       false);
-            cParser.SetText(pcDummy->m_cName.Str());
+            cParser.SetText(GetItemName(pcDummy).Str());
             if (cParser.GetWordCount() > 1u)
-              pcShip->SetName(pcDummy->m_cName.Str() + cParser.GetWordPos(1u),
-                              SETNAME_TELL_VIEWS);
+              pcShip->SetName(
+                  GetItemName(pcDummy).Str() + cParser.GetWordPos(1u),
+                  SETNAME_TELL_VIEWS);
             else
               pcShip->SetName("RailHead", SETNAME_TELL_VIEWS);
           }
@@ -427,15 +469,15 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
       default:
         g_cLog.Printf(
             "CTerrainObjectHandler::CreateTerrainFromGfxInfo Unhandled [%d]",
-            pcDummy->GetCategory());
+            GetDummyKind(pcDummy));
         break;
     }
     if (pcShip) cShips.Add(pcShip, false)->SetNodeID(pcDummy);
   }
 
   // objects whose dummies belong together belong together too
-  for (pcNode = ((CGfxObj*)pcGfx)->m_cDummies.m_pcFirstNode; pcNode;
-       pcNode = pcNode->m_pcNext) {
+  for (pcNode = ((CGfxObj*)pcGfx)->m_cDummies.GetFirstNode(); pcNode;
+       pcNode = pcNode->GetNext()) {
     CGfxDummy* pcDummy = pcNode->GetItem();
     CGfxItemBase* pcParent =
         (CGfxItemBase*)pcDummy->GetLinkByData(ceLinkItemParent);
@@ -776,6 +818,9 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
 #endif
   g_pcWorld->UpdateWarnings(1);
   if (bSave) WriteOutTerrain(TERRAIN_SAVE_FILE);
+#if AOA_VERSION >= AOA_2_9_2
+  g_pcWorld->SetObjectToRedTeam(pcShip);
+#endif
   return pcShip;
 }
 
@@ -1169,3 +1214,7 @@ void CTerrainObjectHandler::AddArenaObjects() {
 // ??0CStr@@QAE@PBD@Z
 // TEMPLATE: AOA_2_9_2 0x4988F0
 // ?find@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAE?AViterator@12@ABVCStr@@@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+DWORD g_dwUnused14;  // nothing in the exe refers to it
+#endif

@@ -69,7 +69,7 @@ class CDxTgtIcon : public CDxTexView  // 0x344 bytes
 #endif
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CDxTgtIconSizeCheck[sizeof(CDxTgtIcon) == 0x344u ? 1 : -1];
 #endif
 

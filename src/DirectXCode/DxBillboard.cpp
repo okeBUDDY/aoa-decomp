@@ -393,3 +393,9 @@ void CDxBillboardMgr::Draw(IDirect3DDevice7* piDevice) {
 // emitted here from headers
 // SYNTHETIC: AOA_2_8_0 0x51DAF0
 // ??_ECDxBillboard@@WCA@AEPAXI@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CDxBillboardSizeCheck[sizeof(CDxBillboard) == 0x21Cu ? 1 : -1];
+#endif

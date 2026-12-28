@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxImageMgr.cpp"
 // D:\dv\aoa\src\DirectXCode\DxImageMgr.cpp (0x533080-0x535354): the textures
 // and the surfaces with pictures.
 
@@ -15,6 +14,7 @@
 #include "DxImageInfo.hpp"
 #include "DxImageMgr.hpp"
 #include "GfxMesh.hpp"
+#line 18 "D:\\dv\\aoa\\src\\DirectXCode\\DxImageMgr.cpp"
 
 #define DEVICE_STAGES 8u
 #define TEXTURES_STEP 16u  // how the lists grow
@@ -567,9 +567,15 @@ CDxSurface* CDxImageMgr::GetTextureSurface(DWORD dwHandle, const char* pcName) {
   return NULL;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5662D0
+// ?MustNotCall@CDxImageMgr@@UAEHKPBD@Z
+int CDxImageMgr::MustNotCall(DWORD dwHandle, const char* pcName) {
+#else
 // FUNCTION: AOA_2_8_0 0x5349C0
 // ?MustNotCall@CDxImageMgr@@UAEHXZ
 int CDxImageMgr::MustNotCall() {
+#endif
 #line LINE_IN(681, 685, 685)
   AOA_ASSERT(false);
   return 0;

@@ -26,7 +26,7 @@ class CDxStarmap  // 0x1C bytes
   CVarArray<CGfxList> m_cLists;  // +0x08
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CDxStarmapSizeCheck
     [sizeof(CDxStarmap) == 0x1Cu && sizeof(SStar) == 0x10u ? 1 : -1];
 #endif

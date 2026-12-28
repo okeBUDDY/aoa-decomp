@@ -16,6 +16,9 @@
 #if AOA_VERSION >= AOA_2_9_2
 // Not used here: decides the order of two register reloads.
 #include "AoA_RadarDisp.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "Localization.hpp"  // not used here, it only sets the number of declarations
+#endif
 #endif
 // clang-format on
 

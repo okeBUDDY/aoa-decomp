@@ -172,3 +172,9 @@ void CDxBox::Draw(IDirect3DDevice7* piDevice, bool bPlace) {
         m_cVertices.GetCount(), (LPWORD)m_cPairs.GetList(), m_cPairs.GetCount(),
         0u);
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CDxBoxSizeCheck[sizeof(CDxBox) == 0x12Cu ? 1 : -1];
+#endif

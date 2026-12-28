@@ -144,6 +144,8 @@ BOOL CSquadsDlg::OnInitDialog() {
 }
 
 #if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_9_2 0x4060D0
+// ?OnSquadListArrived@CSquadsDlg@@UAEXIPAUSSquadListRecord@@@Z
 // FUNCTION: AOA_2_8_2 0x405470
 void CSquadsDlg::OnSquadListArrived(unsigned int uCount,
                                     SSquadListRecord* psSquads) {
@@ -151,22 +153,29 @@ void CSquadsDlg::OnSquadListArrived(unsigned int uCount,
     CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
     char acSquad[NAME_LEN + 1] = "";
     GetDlgItemText(IDC_SQUAD_COMBO, acSquad, NAME_LEN);
+#if AOA_VERSION < AOA_2_9_2
     g_cLog.Printf(
         "CAoA_Squad_mfc::OnSelfSquadListArrival Show current squad as [%s]",
         acSquad);
     for (unsigned int i = 0u; i < uCount; i++)
       g_cLog.Printf("#%d name[%s] priv[%d]", i, psSquads[i].m_acName,
                     psSquads[i].m_cRank);
+#endif
     pCombo->ResetContent();
     if (acSquad[0] == '\0') {
+#if AOA_VERSION < AOA_2_9_2
       g_cLog.Printf(
           "CAoA_Squad_mfc::OnSelfSquadListArrival Blank detected, assuming "
           "first entry default [%s]",
           psSquads->m_acName);
+#endif
       strcpy(acSquad, psSquads->m_acName);
       g_pcComm->SendGetSquadRoster(acSquad);
     }
     int iRank = RANK_MEMBER;
+#if AOA_VERSION >= AOA_2_9_2
+    unsigned int i;
+#endif
     for (i = 0u; i < uCount; i++) {
       pCombo->InsertString(-1, psSquads[i].m_acName);
       if (!strcmp(psSquads[i].m_acName, acSquad)) iRank = psSquads[i].m_cRank;
@@ -221,6 +230,8 @@ void CSquadsDlg::OnSquadDlgDone() {
   g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
 }
 
+// FUNCTION: AOA_2_9_2 0x406440
+// ?OnSquadLeft@CSquadsDlg@@UAEXXZ
 // FUNCTION: AOA_2_8_2 0x405840
 void CSquadsDlg::OnSquadLeft() {
   g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
@@ -334,6 +345,10 @@ void CSquadsDlg::OnSelChangeSquad() {
 
 // FUNCTION: AOA_2_8_0 0x405880
 void CSquadsDlg::OnClose() {
+#if AOA_VERSION >= AOA_2_9_2
+  m_pcSquadMgr->RemoveListener(this);
+  g_pcComm->RemoveChatListener(this);
+#endif
   DestroyWindow();
   CDialog::OnClose();
 }

@@ -58,8 +58,14 @@ class CDxFVFGroupMgr  // 0x98 bytes
   void UpdateAndRender(IDirect3DDevice7* piDevice);            // 0x52EC20
 
  private:
+#if AOA_VERSION >= AOA_2_9_2
+  // bAdd is always true and never read
+  SDxFVFLook* GetLook(const SDxFVFLook& rsLook, bool bAdd);  // 2.9.2: 0x56F300
+  unsigned int GetItem(DWORD dwFVF, bool bAdd);              // 2.9.2: 0x56F530
+#else
   SDxFVFLook* GetLook(const SDxFVFLook& rsLook);
   unsigned int GetItem(DWORD dwFVF);
+#endif
   void Draw(unsigned int uLook, SDxFVFItem* psItem, WORD wFirstVertex,
             WORD wVertices, WORD wFirstIndex, WORD wIndices);  // 0x52EED0
 
@@ -103,7 +109,11 @@ class CDxImageMgr  // 0x88 bytes
                      bool b3DDevice);  // slot 4 0x5345B0
   virtual CDxSurface* GetTextureSurface(DWORD dwHandle,
                                         const char* pcName);  // slot 5 0x5349A0
-  virtual int MustNotCall();     // slot 6 0x5349C0 not to be called
+#if AOA_VERSION >= AOA_2_9_2
+  virtual int MustNotCall(DWORD, const char*);
+#else
+  virtual int MustNotCall();  // slot 6 0x5349C0 not to be called
+#endif
   virtual void ForgetCurrent();  // slot 7 0x5349F0
 
   // the surface with that number, or else with that name
@@ -160,10 +170,6 @@ class CDxImageMgr  // 0x88 bytes
   DWORD m_dwColorArg2;    // +0x80
   DWORD m_dwTextSurface;  // +0x84 number of the surface of the texts
 };
-
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
-
-#endif
 
 // One glyph of a font (0x18 bytes).
 class CDxTexView;
@@ -316,6 +322,10 @@ class CDxTexView {
 
   // deletes the frames with handle dwHandle (0: all), detaching them from
   // their frame first when bDetach; clears slot 0
+#if AOA_VERSION >= AOA_2_9_2
+  // adds the IDs of its blocks to rcIds
+  void GetFrameIds(CVarArray<unsigned int>& rcIds);  // 2.9.2: 0x562DC0
+#endif
   void RemoveFrames(DWORD dwHandle, bool bDetach);  // 0x54EE40
   // adds frame psDesc->m_dwId of pFrame unless it is there
   void AddFrame(CDxTex* pFrame, SDxFrameUse* psDesc);  // 0x54EDA0
@@ -359,10 +369,12 @@ struct CDxTex {
   DWORD GetTextureID() const { return m_dwHandle; }
   // binds this frame to texture stage dwStage (DxTex.cpp)
   void Select(DWORD dwStage);
+#if AOA_VERSION < AOA_2_9_2
+  bool IsUsedBy(const unsigned int& ruId) { return m_cUses.Find(ruId) != NULL; }
+#endif
   // drops texture dwId's use of this frame
   // false when texture dwId does not use the frame; frees the frame on its
   // last use, removing it from the texture first when bRemove
-  bool IsUsedBy(const unsigned int& ruId) { return m_cUses.Find(ruId) != NULL; }
   bool Release(DWORD dwId, bool bRemove);  // 0x54F640
   void Free();                      // 0x54F1E0 its uses, blocks and surface
   void FindFreeBlocks();            // 0x550950
@@ -713,6 +725,10 @@ HRESULT WINAPI EnumModesCallback(LPDDSURFACEDESC2 pDesc, LPVOID pContext);
 HRESULT CALLBACK EnumDevicesCallback(LPSTR pcDesc, LPSTR pcName,
                                      LPD3DDEVICEDESC7 psDesc, LPVOID pContext);
 
+#if AOA_VERSION >= AOA_2_9_2
+extern class CDx7Api* g_pcGfx;
+#endif
+
 // VTABLE: AOA_2_8_0 0x59F0BC
 class CDx7Api {
  public:
@@ -746,6 +762,10 @@ class CDx7Api {
   void SelectImage(const char* pcFile);                 // 0x51C1C0
   void SetCamera(class CFrame* pcFrame, DWORD dwTime);  // 0x51C1E0
   bool IsActive() { return m_bActive; }
+#if AOA_VERSION >= AOA_2_9_2
+  // is there a screen to draw on? (our name)
+  static bool IsReady() { return g_pcGfx ? g_pcGfx->IsActive() : false; }
+#endif
   unsigned int GetWidth() { return m_uWidth; }
   int GetDriverCount() { return m_cDrivers.m_uCount; }
   const char* GetDriverName() { return m_cDrivers.m_acNames[m_iDriver].Str(); }
@@ -914,6 +934,9 @@ class CDx7Api {
   CDxFVFGroupMgrPtr m_cQuadBlocks;  // +0x25D0
 #else
   CDxFVFGroupMgr m_cQuadBlocks;  // +0x25C0
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+  class CGfxSfxMgr* GetSfxMgr() { return m_pcSfxMgr; }
 #endif
   class CGfxSfxMgr* m_pcSfxMgr;  // +0x2658 handed to the explosion handler
   class CDxGamma* m_pcGamma;     // +0x265C

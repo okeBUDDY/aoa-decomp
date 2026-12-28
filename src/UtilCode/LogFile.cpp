@@ -38,17 +38,54 @@ static inline bool GetLogNumber(char* pcFile, int& riNum) {
   return true;
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: ".\\%s\\" stands
-// between "0123456789" and "%s%s*%s", where GetNextLogName alone would put it
-// last, so a function above named the first two texts and the format of the new
-// name, but not the pattern. Made up: the rest.
-void GetFollowingLogName(CStr& rcOut, char* pcFile, const char* pcName,
-                         const char* pcDir) {
+// Gives the name with number 1 for a new log. The older logs move up by one
+// number first, and those from iKeep on are deleted. Nothing calls it and the
+// linker dropped it from 2.8.0 on; build 2.7.1 has it at 0x60A1A0.
+void RotateLogNames(CStr& rcOut, const char* pcName, const char* pcDir,
+                    int iKeep) {
+  int iNum = iKeep + SPARE_LOG_NAMES;
+  CStr* pcNames = new CStr[iNum];
   CStr cDir;
+  CStr cName;
   if (pcDir != NULL) cDir.Format(".\\%s\\", pcDir);
-  int iNum;
-  if (!GetLogNumber(pcFile, iNum)) return;
-  rcOut.Format("%s%s%d%s", cDir.Str(), pcName, iNum + 1, strchr(pcName, '.'));
+
+  const char* pcDot = strchr(pcName, '.');
+  cName.Set(pcName);
+  if (pcDot != NULL) {
+    cName.m_pcStr[pcDot - pcName] = '\0';
+    cName.UpdateLength();
+  }
+
+  WIN32_FIND_DATA sFind;
+  HANDLE hFind = FindFirstFile(cDir + cName, &sFind);
+  if (hFind != INVALID_HANDLE_VALUE) {
+    do {
+      int i;
+      if (GetLogNumber(sFind.cFileName, i)) {
+        if (i < iNum) pcNames[i] = sFind.cFileName;
+      }
+    } while (FindNextFile(hFind, &sFind));
+    FindClose(hFind);
+  }
+
+  CStr cDst;
+  CStr cSrc;
+  for (int i = iNum - 1; i >= 0; i--) {
+    if (!pcNames[i].IsEmpty()) {
+      cSrc.Format("%s%s%s", cDir.Str(), pcNames[i].m_pcStr, pcDot);
+      if (i >= iKeep)
+        DeleteFile(cSrc);
+      else {
+        cDst.Format("%s%s%d%s", cDir.Str(), pcName, i + 1, pcDot);
+        MoveFile(cSrc, cDst);
+      }
+    }
+  }
+
+  if (pcDir != NULL) _mkdir(pcDir);
+
+  rcOut.Format("%s%s1%s", cDir.Str(), cName.Str(), pcDot);
+  delete[] pcNames;
 }
 
 // The name for a new log: one number higher than the highest one there is.
@@ -87,6 +124,20 @@ void GetNextLogName(CStr& rcOut, const char* pcName, const char* pcDir) {
 
   rcOut.Format("%s%s%d%s", cDir.Str(), cName.Str(), iMax, pcDot);
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x526590
+// ??H@YA?AVCStr@@ABV0@PBD@Z
+CStr operator+(const CStr& rcLeft, const char* pcRight) {
+  unsigned int uLeft = rcLeft.m_uLength;
+  unsigned int uRight = pcRight ? strlen(pcRight) : 0u;
+  CStr cResult(uLeft + uRight + 1u, CStr::RAW_BUFFER);
+  if (uLeft) memcpy(cResult.m_pcStr, rcLeft.Str(), uLeft + 1u);
+  if (uRight) memcpy(cResult.m_pcStr + uLeft, pcRight, uRight + 1u);
+  cResult.m_uLength = cResult.m_pcStr == NULL ? 0u : strlen(cResult.m_pcStr);
+  return cResult;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x5691C0
 CLogFile::CLogFile() {

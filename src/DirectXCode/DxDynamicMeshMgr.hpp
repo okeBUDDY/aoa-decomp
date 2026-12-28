@@ -118,7 +118,11 @@ class CDxDynamicMesh : public IDxFVFSource {
   float m_fDist;           // +0x188 from the camera
   CVector m_vDir;          // +0x18C from the camera
   unsigned int m_uStride;  // +0x198
-  CSimpleVarArray<DWORD> m_cVertices;   // +0x19C of all shown versions
+#ifdef AOA_GFX_LIBRARY     // see CGfxList::m_cDataArray
+  CSimpleVarArray<float> m_cVertices;  // +0x19C of all shown versions
+#else
+  CSimpleVarArray<DWORD> m_cVertices;  // +0x19C of all shown versions
+#endif
   CSimpleVarArray<WORD> m_cIndices;     // +0x1B0
   CSimpleVarArray<WORD> m_cUnsorted;    // +0x1C4 the same before the sort
   CSimpleVarArray<CVector> m_cCenters;  // +0x1D8 of the triangles
@@ -137,7 +141,7 @@ class CDxDynamicMesh : public IDxFVFSource {
 #endif
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char
     CDxDynamicMeshSizeCheck[sizeof(CDxDynamicMesh) == 0x1ECu &&
                                     sizeof(CDxDynamicMesh::SLOD) == 0x74u

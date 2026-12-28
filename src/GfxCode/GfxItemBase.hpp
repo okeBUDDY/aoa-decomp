@@ -159,10 +159,9 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
   }  // this item alone
   // checks a size on the screen (the last one, if negative) against the limits
 #if AOA_VERSION >= AOA_2_9_2
-  bool CheckSize(float fSize);
-#else
-  void CheckSize(float fSize);  // 0x4F9B40
+  bool IsSizeInLimits(float fSize);
 #endif
+  void CheckSize(float fSize);  // 0x4F9B40
   // how the item looks from pcViewer
   void UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView);  // 0x4F9BB0
   // the box on the screen; false when it is too near
@@ -218,7 +217,7 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
   static int s_iNextId;  // 0x5DBE2C
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CGfxItemBaseSizeCheck[sizeof(CGfxItemBase) == 0x204u ? 1 : -1];
 #endif
 

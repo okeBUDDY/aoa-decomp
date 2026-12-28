@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\TgaReader.cpp"
 // Reads uncompressed true-color Targa images (original:
 // D:\dv\aoa\Src\GfxCode\TgaReader.cpp).
 #include "TgaReader.hpp"
@@ -6,22 +5,13 @@
 #include "GfxObj.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 14 "D:\\dv\\aoa\\Src\\GfxCode\\TgaReader.cpp"
 
 #define TRUE_COLOR_BYTES 3
 
 // FUNCTION: AOA_2_8_0 0x50E8C0
 // ??0CTgaInfo@@QAE@XZ
-CTgaInfo::CTgaInfo() {
-  m_iWidth = 0;
-  m_iHeight = 0;
-  m_iBits = 0;
-  m_iBytes = 0;
-  m_iPitch = 0;
-  m_iSize = 0;
-  m_iType = 0;
-  m_iDescriptor = 0;
-  m_bHdrOk = false;
-}
+CTgaInfo::CTgaInfo() { Reset(); }
 
 // 0x448020 (empty, folded)
 CTgaInfo::~CTgaInfo() {}
@@ -63,7 +53,6 @@ int CTgaInfo::ReadHeader(const char* pcFile) {
 // FUNCTION: AOA_2_8_0 0x50E900
 // ?CopyPixels@CTgaInfo@@QAEXPADPBD@Z
 void CTgaInfo::CopyPixels(char* pcDest, const char* pcPixels) {
-#line 61
   AOA_ASSERT(m_bHdrOk == true);
   switch (m_iDescriptor) {
     case TGA_TOP_DOWN:
@@ -121,7 +110,7 @@ void CTgaInfo::CopyPixels(char* pcDest, const char* pcPixels) {
     case TGA_TOP_DOWN | TGA_MIRRORED:
 #line 144
       AOA_ASSERT(0);
-      break;
+      // no break: 2.9.2's jump table shows that it goes on to the message
     default:
       g_cLog.Printf("Tga Descriptor [0x%.2x]", m_iDescriptor);
       AOA_ASSERT(0);
@@ -151,3 +140,10 @@ void CheckTextureMat(CGfxObj* pcObj) {
 // emitted here from headers
 // FUNCTION: AOA_2_8_0 0x448020
 // ??1CTgaInfo@@QAE@XZ
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char STgaHeaderSizeCheck[sizeof(STgaHeader) == 0x12u ? 1 : -1];
+typedef char CTgaInfoSizeCheck[sizeof(CTgaInfo) == 0x24u ? 1 : -1];
+#endif

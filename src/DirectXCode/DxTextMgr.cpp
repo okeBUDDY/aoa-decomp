@@ -1,10 +1,10 @@
-#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTextMgr.cpp"
 // DirectXCode\DxTextMgr.cpp: text strings drawn from bitmap fonts.
 #include "Dx7Api.hpp"
 #include "DxErrorString.hpp"
 #include "DxImageMgr.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 8 "D:\\dv\\aoa\\src\\DirectXCode\\DxTextMgr.cpp"
 
 // pixels, of a texture for texts and of a font's picture
 #define FONT_PAGE_SIZE 256
@@ -193,7 +193,8 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
       iCellWidth = CELL_SIZE;
       iLeft = ((i - 1u) & 1u) * FONT_WIDTH;
     }
-    SDxFont& rsFont = m_cFonts[i];
+    SDxFont* psFont = &m_cFonts[i];
+    SDxFont& rsFont = *psFont;
     m_cFonts[i].m_dwSurface = m_pcImageMgr->LoadPlainImage(
         rsFont.m_cFile, false, GetDxSurface(pcCompatibleSurface));
     SetFontSpacing(rsFont, i);
@@ -201,6 +202,9 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
         m_pcImageMgr->GetSurface(rsFont.m_dwSurface, NULL);
 #line 206
     AOA_ASSERT(pcTextSurface);
+#if AOA_VERSION >= AOA_2_9_2
+    if (pcTextSurface == NULL) continue;
+#endif
     if (!pcTextSurface->Lock(false, -1, NULL)) continue;
     SRect rcCell;
     rcCell.SetPosSize(iLeft, 0, iCellWidth, iCellHeight);
@@ -271,6 +275,9 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
         m_pcImageMgr->GetSurface(rsFont.m_dwSurface, NULL);
 #line 272
     AOA_ASSERT(pcCompatibleSurface);
+#if AOA_VERSION >= AOA_2_9_2
+    if (pcCompatibleSurface == NULL) continue;
+#endif
     for (; pcNode != NULL; pcNode = pcNode->m_pcNext)
       pcNode->m_pcItem->SetSurface(pcCompatibleSurface);
   }
@@ -391,11 +398,17 @@ void CDxTextMgr::PlaceText(int iLayer, DWORD dwId, const char* pcText,
 static inline CGfxList* GetBatch(CLinkIDList<CGfxList>* pcBatches, int iFilter,
                                  unsigned int dwTex) {
   unsigned int dwTexture = dwTex;
+#if AOA_VERSION >= AOA_2_9_2
+  CGfxList* pcFVF = pcBatches[iFilter].GetItem(dwTexture);
+  if (pcFVF == NULL) {
+    CLinkIDNode<CGfxList, unsigned int>* pcBatch = pcBatches[iFilter].AddNode();
+#else
   CLinkIDNode<CGfxList, unsigned int>* pcBatch =
       pcBatches[iFilter].Find(dwTexture);
   CGfxList* pcFVF;
   if (pcBatch == NULL || (pcFVF = pcBatch->m_pcItem) == NULL) {
     pcBatch = pcBatches[iFilter].AddNode();
+#endif
     pcBatch->SetNodeID(dwTexture);
     pcFVF = pcBatch->m_pcItem;
     pcFVF->m_ePrimType = D3DPT_TRIANGLELIST;
@@ -776,3 +789,9 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice) {
 // ?SetNodeID@?$CLinkIDNode@USDxTextDraw@@I@@UAEXABI@Z
 // FUNCTION: AOA_2_8_0 0x556080
 // ??0SLayer@CDxTextMgr@@QAE@XZ
+
+// g_cTextSurface's; here since a line more above moves the asserts
+// SYNTHETIC: AOA_2_9_2 0x55B8D0
+// $E
+// SYNTHETIC: AOA_2_9_2 0x55B8E0
+// $E

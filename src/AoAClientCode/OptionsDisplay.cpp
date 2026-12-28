@@ -15,6 +15,7 @@
 #include "DxSurface.hpp"
 #include "PlayerLoginInfo.hpp"
 #include "ResMgr.hpp"
+#include "TerrainNames.hpp"
 #include "Timer.hpp"
 #line 127 "D:\\dv\\aoa\\src\\AoAClientCode\\OptionsDisplay.cpp"
 #if AOA_VERSION >= AOA_2_9_2

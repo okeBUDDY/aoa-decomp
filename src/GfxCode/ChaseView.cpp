@@ -86,7 +86,10 @@ void CChaseView::SetEye(float fX, float fY, float fZ) {
 // ?SetDist@CChaseView@@QAEXM_N@Z
 void CChaseView::SetDist(float fDist, bool bFollow) {
 #if AOA_VERSION >= AOA_2_9_2
-  SetDistInRange(fDist);
+  // the same as SetDistInRange
+  m_fDist = fDist;
+  if (fDist < m_sRange.m_fMin) m_fDist = m_sRange.m_fMin;
+  if (m_fDist > m_sRange.m_fMax) m_fDist = m_sRange.m_fMax;
 #else
   m_fDist = fDist;
 #endif

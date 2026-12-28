@@ -85,7 +85,7 @@ class CDxShotHit : public CDxTexView,
   CLinkIDList<CItemHits, CGfxItemBase*> m_cItems;  // +0x78
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CDxShotHitSizeCheck
     [sizeof(CDxShotHit) == 0x88u && sizeof(CItemHits) == 0x9Cu ? 1 : -1];
 #endif

@@ -7,6 +7,7 @@ All 34 objects that the exe takes from it are byte-identical to the SDK's, so no
 |---|---|
 | 2.8.0 | 0x56DCC0–0x583F80 |
 | 2.8.2 | from 0x56EEB0 |
+| 2.9.2 | from 0x52B9F0 |
 
 - The objects stand together, in the library's order (control_win32.obj first, layerI.obj last).
 - memory.obj, fft.obj and event_forwarder.obj are in the library, but nothing needs them, so they are not in the exe.

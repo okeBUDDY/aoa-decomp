@@ -4,7 +4,11 @@
 #endif
 // Explosions (original: D:\dv\aoa\src\GfxCode\ExplosionHdlr.cpp).
 #if AOA_VERSION == AOA_2_8_2
-#include <assert.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#include <stddef.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#elif AOA_VERSION < AOA_2_8_2
+#include <tchar.h>  // the same
+#elif AOA_VERSION >= AOA_2_9_2
+#include <time.h>  // the same
 #endif
 // clang-format off: the headers need each other in this order
 #include "Str.hpp"
@@ -55,9 +59,9 @@
 #define CAP_PIECE_WIDTH 160.0f  // half of it, across
 #define CAP_PIECE_HEIGHT 100.0f
 #define CAP_BACK_COLOR 0xFFFFFF33u  // light yellow
-#define TUMBLE_PER_SPEED 0.001f     // the faster it flew the more it tumbles
+#define SPEED_PER_TUMBLE 1000.0f    // the faster it flew the more it tumbles
 #define MAX_TUMBLE 1.0f
-#define TUMBLE_PERCENT 0.01f
+#define PERCENT 100.0f
 #endif
 #define TEST_COLOR 0xFF00FF00u  // green
 // ranges for RandLess, in degrees a second
@@ -70,10 +74,10 @@
 #endif
 #if AOA_VERSION >= AOA_2_9_2
 #define CAP_PIECE_TURN 99, 50
-#define CAP_SPIN_PART 0.2f
+#define CAP_SPIN_SLOWER 5.0f
 #define CAP_TURN_RADIUS 2500.0f  // bigger pieces turn slower
 #define CAP_LEAST_TURN 0.2f      // but not slower than this
-#define CAP_BREAK_LENGTH 0.4f    // to each side of the ship's middle
+#define CAP_BREAK_PART 2.5f  // of the length, to each side of the ship's middle
 #endif
 #define PIECE_SPIN 119, 60
 #define PIECE_TURN_Y 219, 110
@@ -122,43 +126,6 @@ inline int RandTumble(int iMost, int iLess) {
 inline int RandTumbleCall(int iMost, int iLess) {
   iMost = g_pcRandom->RandInt(1, iMost) - iLess;
   return iMost;
-}
-
-// FUNCTION: AOA_2_9_2 0x50AD20
-// ?ExplodeCapShip@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
-void CExplosionHdlr::ExplodeCapShip(CGfxObj* pcObj, DWORD dwTime) {
-  if (!m_pcObjMgr || !pcObj) return;
-  CExplosionNode* pcNode = m_cExplosions.AddNode();
-  CExplosion* pcExplosion = pcNode->m_pcItem;
-  pcExplosion->m_eKind = CExplosion::ceCapShip;
-  pcExplosion->m_dwStart = dwTime;
-  pcExplosion->m_dwDelay = g_pcRandom->RandInt(MIN_DELAY, MAX_DELAY);
-  pcExplosion->m_dwLifetime = pcExplosion->m_dwDelay + CAP_BURN_TIME;
-  pcExplosion->m_uEffectId = 0u;
-  pcExplosion->m_dwBreakFrom = CAP_BREAK_FROM;
-  pcExplosion->m_dwBreakTime = CAP_BREAK_TIME;
-  pcExplosion->m_dwDebrisSpeed = CAP_PIECE_SPEED;
-  pcExplosion->m_iSpeedUpTime = SPEED_UP_TIME;
-  pcExplosion->m_fSpeedUp = CAP_SPEED_UP_FACTOR;
-  pcExplosion->m_fThickness = CAP_PIECE_THICKNESS;
-  pcExplosion->m_dwLastTime = dwTime;
-  pcExplosion->m_cObj.Copy(*pcObj);
-  pcExplosion->m_cObj.SetEnabled(true);
-  pcExplosion->m_cObj.SetVisible(true);
-  pcExplosion->m_cObj.m_bMeshLimits = false;
-
-  CModelFrame& rcFrame = pcExplosion->m_cObj.m_cNode.m_cFrame;
-  rcFrame.CopyAxes(*pcObj->m_cNode.GetMatrix());
-  float fTumble = pcObj->m_cNode.m_vVelocity.GetLength() * TUMBLE_PER_SPEED;
-  if (fTumble > MAX_TUMBLE) fTumble = MAX_TUMBLE;
-  rcFrame.SetSpin((RandTumble(CAP_SPIN) * fTumble * TUMBLE_PERCENT) * DEGREE,
-                  0.0f, false, 0.0f);
-  rcFrame.m_vSpeed.y =
-      (RandTumbleCall(CAP_TURN) * fTumble * TUMBLE_PERCENT) * DEGREE;
-  rcFrame.m_vSpeed.z =
-      (RandTumble(CAP_TURN) * fTumble * TUMBLE_PERCENT) * DEGREE;
-  m_pcObjMgr->AddRef(&pcExplosion->m_cObj, true);
-  pcObj->SetEnabled(false);
 }
 #endif
 
@@ -267,6 +234,59 @@ void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime) {
   }
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x50AD20
+// ?ExplodeCapShip@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
+void CExplosionHdlr::ExplodeCapShip(CGfxObj* pcObj, DWORD dwTime) {
+  if (!m_pcObjMgr || !pcObj) return;
+  CExplosionNode* pcNode = m_cExplosions.AddNode();
+  CExplosion* pcExplosion = pcNode->m_pcItem;
+  pcExplosion->m_eKind = CExplosion::ceCapShip;
+  pcExplosion->m_dwStart = dwTime;
+  pcExplosion->m_dwDelay = g_pcRandom->RandInt(MIN_DELAY, MAX_DELAY);
+  pcExplosion->m_dwLifetime = pcExplosion->m_dwDelay + CAP_BURN_TIME;
+  pcExplosion->m_uEffectId = 0u;
+  pcExplosion->m_dwBreakFrom = CAP_BREAK_FROM;
+  pcExplosion->m_dwBreakTime = CAP_BREAK_TIME;
+  pcExplosion->m_dwDebrisSpeed = CAP_PIECE_SPEED;
+  pcExplosion->m_iSpeedUpTime = SPEED_UP_TIME;
+  pcExplosion->m_fSpeedUp = CAP_SPEED_UP_FACTOR;
+  pcExplosion->m_fThickness = CAP_PIECE_THICKNESS;
+  pcExplosion->m_dwLastTime = dwTime;
+  pcExplosion->m_cObj.Copy(*pcObj);
+  pcExplosion->m_cObj.SetEnabled(true);
+  pcExplosion->m_cObj.SetVisible(true);
+  pcExplosion->m_cObj.m_bMeshLimits = false;
+
+  CModelFrame& rcFrame = pcExplosion->m_cObj.m_cNode.m_cFrame;
+  rcFrame.CopyAxes(*pcObj->m_cNode.GetMatrix());
+  float fTumble = pcObj->m_cNode.m_vVelocity.GetLength() / SPEED_PER_TUMBLE;
+  if (fTumble > MAX_TUMBLE) fTumble = MAX_TUMBLE;
+  rcFrame.SetSpin((RandTumble(CAP_SPIN) * fTumble / PERCENT) * DEGREE, 0.0f,
+                  false, 0.0f);
+  rcFrame.m_vSpeed.y = (RandTumbleCall(CAP_TURN) * fTumble / PERCENT) * DEGREE;
+  rcFrame.m_vSpeed.z = (RandTumble(CAP_TURN) * fTumble / PERCENT) * DEGREE;
+  m_pcObjMgr->AddRef(&pcExplosion->m_cObj, true);
+  pcObj->SetEnabled(false);
+}
+
+// sets a vector to another one times a number
+static inline void SetScaled(CVector* pvScaled, const CVector& rvVec,
+                             float fScale) {
+  pvScaled->Set(rvVec.x * fScale, rvVec.y * fScale, rvVec.z * fScale);
+}
+// moves an item on by its velocity: CGfxItemBase::Move without the operator,
+// since the exe calls CVector::Set for both vectors
+static inline void MoveOn(CGfxItemBase* pcItem, float fTime) {
+  CVector vVelocity = pcItem->GetVelocity();
+  CVector vMove;
+  SetScaled(&vMove, vVelocity, fTime);
+  const CVector& rvPos = pcItem->m_cNode.GetPos();
+  CVector vPos(vMove.x + rvPos.x, vMove.y + rvPos.y, vMove.z + rvPos.z);
+  pcItem->SetPos(&vPos);
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x507DD0
 // ?Update@CExplosionHdlr@@QAEXPAUSView@CDx7Api@@@Z
 void CExplosionHdlr::Update(CDx7Api::SView* psView) {
@@ -282,7 +302,11 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
        pcNode = pcNode->m_pcNext) {
     CExplosion* pcExplosion = pcNode->m_pcItem;
     CModelFrame* pcFrame = &pcExplosion->m_cObj.m_cNode.m_cFrame;
+#if AOA_VERSION >= AOA_2_9_2
+    MoveOn(&pcExplosion->m_cObj, fTime);
+#else
     pcExplosion->m_cObj.Move(fTime);
+#endif
     pcExplosion->m_cObj.SetTime(psView->m_dwTime);
     int iAge =
         psView->m_dwTime - pcExplosion->m_dwDelay - pcExplosion->m_dwStart;
@@ -325,7 +349,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
       } else {
         // anywhere along the middle part of the ship
         int iEnd =
-            (int)(GetBoxLength(pcExplosion->m_cObj.m_cBox) * CAP_BREAK_LENGTH);
+            (int)(GetBoxLength(pcExplosion->m_cObj.m_cBox) / CAP_BREAK_PART);
         pcNew = BreakCapShip(
             &pcExplosion->m_cObj, pcExplosion,
             CVector(0.0f, 0.0f, (float)g_pcRandom->RandInside(-iEnd, iEnd)), 1);
@@ -411,7 +435,8 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
           else if (fSlow < CAP_LEAST_TURN)
             fSlow = CAP_LEAST_TURN;
           pcDebrisFrame->SetSpin(
-              (RandTumbleCall(CAP_PIECE_TURN) * CAP_SPIN_PART) * fSlow * DEGREE,
+              (RandTumbleCall(CAP_PIECE_TURN) / CAP_SPIN_SLOWER) * fSlow *
+                  DEGREE,
               0.0f, false, 0.0f);
           pcDebrisFrame->m_vSpeed.y =
               RandTumbleCall(CAP_PIECE_TURN) * fSlow * DEGREE;
@@ -1102,3 +1127,10 @@ CDebrisNode* CExplosionHdlr::BreakCapShip(CGfxObj* pcFrom,
 // ?Set@?$CVarArray@USMeshFace@@@@QAEXIPBUSMeshFace@@@Z
 // TEMPLATE: AOA_2_9_2 0x50F4A0
 // ?Remove@?$CVarArray@USFaceEdges@@@@QAEXJJ@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CExplosionSizeCheck
+    [sizeof(CExplosion) == 0x37Cu && sizeof(SDebrisElement) == 0x2D8u ? 1 : -1];
+#endif

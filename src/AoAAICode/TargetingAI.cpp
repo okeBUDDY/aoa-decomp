@@ -14,6 +14,7 @@
 #include "WinTypes.hpp"
 #include <math.h>
 #include "AoAGame.h"
+#include "TerrainNames.hpp"
 #include "AIScript.hpp"
 #include "ObjectAI.hpp"
 // clang-format on
@@ -51,11 +52,7 @@ CUpdateCounter CTargetingAI::s_cCounter(UPDATE_SPREAD);
 #define TARGET_SOON_TIME 3.0f
 #define OBSTACLE_RADIUS 3000.0f  // larger things can hide a target
 // a ship smaller than this does not hide its own targets
-#if AOA_VERSION >= AOA_2_9_2
-static const float SELF_BLOCK_RADIUS = 200.0f;
-#else
 #define SELF_BLOCK_RADIUS 200.0f
-#endif
 // the line of sight begins this much behind the seeker
 #define SIGHT_START_BACK 10.0f
 #define SIGHT_BOX_RADIUS 500.0f
@@ -366,7 +363,7 @@ CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget) {
     if (pcSeeker->m_bFree) {
       CVector& rvDir = cDirs[i];
       rvDir.SetDiff(rvTarget, pcSeeker->GetGfx()->GetWorldPosRef());
-      SSortItem& rsItem = AddItem(cByDist, NULL);
+      SSortItem& rsItem = cByDist[cByDist.AddNew(1u)];
       rsItem.m_dwData = i;
       rsItem.m_dwKey = (int)Normalize(cDirs[i]);
     }

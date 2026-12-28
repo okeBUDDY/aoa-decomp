@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxBox.cpp"
 // A bounding box with its sphere (original:
 // D:\dv\aoa\Src\GfxCode\GfxBox.cpp).
 
@@ -10,6 +9,7 @@
 #include "WinTypes.hpp"
 
 #include "GfxBox.hpp"
+#line 56 "D:\\dv\\aoa\\Src\\GfxCode\\GfxBox.cpp"
 
 #define BOX_POINTS 8u
 
@@ -330,7 +330,6 @@ inline float DotXYZ(const CVector& rvA, const CVector& rvB) {
 // a function here that holds only this assert (docs/guesses.md); its name and
 // its arguments can't be told. Here it shows by this file's name, which stands
 // in front of the texts of HitEllipsoid.
-#line 376
 void HitBoxUnfinished() { AOA_ASSERT(false); }
 
 // FUNCTION: AOA_2_8_0 0x4F82C0
@@ -447,3 +446,9 @@ void CGfxBox::Read(CDataStream& rcStream) {
 // ?Inflate@CGfxBox@@QAEXMMM@Z
 // FUNCTION: AOA_2_9_2 0x544480
 // ?Scale@CGfxBox@@QAEXMMM@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CGfxBoxSizeCheck[sizeof(CGfxBox) == 0x2Cu ? 1 : -1];
+#endif

@@ -36,9 +36,9 @@ class CGamePlayer {
   long m_lScore;          // +0x4E kill score (gunshot trivia adds to it)
   BYTE m_abUnusedB[4];
 #if AOA_VERSION < AOA_2_9_2  // later at the end
-  float m_fX;          // +0x56 where the player starts
-  float m_fY;          // +0x5A
-  float m_fZ;          // +0x5E
+  float m_fX;                // +0x56 where the player starts
+  float m_fY;                // +0x5A
+  float m_fZ;                // +0x5E
 #endif
   char m_acPassword2[PLAYER_PASSWORD_LEN];  // +0x62 password of a newly created
                                             // account
@@ -65,7 +65,7 @@ class CGamePlayer {
   DWORD GetAccess() { return m_dwAccess; }
   DWORD GetSquad() { return m_dwSquad; }
   int GetDeaths() { return m_iDeaths; }
-#if AOA_VERSION >= AOA_2_9_2               // 0x15E bytes
+#if AOA_VERSION >= AOA_2_9_2         // 0x15E bytes
   BYTE m_abUnusedD[6];               // +0x10C
   char m_acSquad[PLAYER_SQUAD_LEN];  // +0x112 name of the own squad
   float m_fX;                        // +0x14E where the player starts
@@ -174,6 +174,16 @@ struct SStationRequest {
 struct SCharacter;  // (Character.hpp)
 struct SCharacterEntry;
 struct STraitEntry;
+
+#define ATTRIBUTE_NAME_LEN 0x100
+
+// An attribute that every character has.
+struct SAttributeKind  // 0x108 bytes
+{
+  char m_acName[ATTRIBUTE_NAME_LEN];  // +0x000
+  DWORD m_dwId;                       // +0x100
+  unsigned int m_uCost;               // +0x104
+};
 #endif
 
 // VTABLE: AOA_2_8_0 0x592A90
@@ -187,8 +197,13 @@ class IChatListener {
   }  // slot 3 (CAOAStationDlg 0x45F120)
   // slot 4: no such handle; offer to create it
   virtual void OnHandleMissing(const char* pcHandle, const char* pcPassword) {}
+#if AOA_VERSION >= AOA_2_9_2
+  // slot 5: empty everywhere; takes 0x108 bytes, the size of this type
+  virtual void OnUnusedAttribute(SAttributeKind sKind) {}
+#else
   // slot 5: empty everywhere; takes 0x19C bytes, the size of a queued request
   virtual void OnRequestDone(SIDQueueNode<SStationRequest> sNode) {}
+#endif
   virtual void OnRequestFailed(BYTE byType) {
   }  // slot 6: a station request got no full answer
   virtual void OnUnusedEvent(DWORD dwUnused) {

@@ -8,6 +8,7 @@
 #include "AoAGame.h"
 #include "ClientComm.h"
 #include "OCBankDlg.hpp"
+#include "TerrainNames.hpp"
 
 #define INVENTORYCOLUMN_ITEM 0
 #define INVENTORYCOLUMN_QUANTITY 1

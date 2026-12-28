@@ -19,11 +19,13 @@ AoAClientCode/CharacterStartPage.cpp >= 2.9.2
 AoAClientCode/NewCharacterDlg.cpp >= 2.9.2
 AoAClientCode/ChildView.cpp
 AoAClientCode/AoAMainWnd.cpp
+Unrecovered/Unrecovered12.cpp >= 2.9.2
 AoAClientCode/AoA_DamageDisp.cpp
 AoAClientCode/AoA_GameInfoDisp.cpp
 AoAClientCode/AoA_InfoWin.cpp
 AoAClientCode/AoA_KeyWin.cpp
 AoAClientCode/AoA_RadarDisp.cpp
+AoAClientCode/AoA_RangeDisp.cpp
 AoAClientCode/AoA_SquadListWin.cpp
 AoAClientCode/AoA_TgtWin.cpp
 AoAClientCode/AoA_TgtWinMgr.cpp
@@ -125,7 +127,10 @@ AoADBaseCode/AoA_ShipSystem.cpp
 AoADBaseCode/GunSystemData.cpp
 AoADBaseCode/MissileSystemData.cpp
 AoADBaseCode/MountSystemData.cpp
-AoAAICode/AIActions.cpp
+AoAAICode/ActionAcquireHostile.cpp
+AoAAICode/ActionEmit.cpp
+AoAAICode/ActionGuessTargetPosition.cpp
+AoAAICode/ActionIntercept.cpp
 AoAAICode/AIEvent.cpp
 AoAAICode/TurnMath.cpp
 AoAAICode/AIScript.cpp
@@ -168,7 +173,9 @@ GfxCode/GfxTgtBracket.cpp
 GfxCode/ChaseView.cpp
 GfxCode/GfxSpline.cpp
 GfxCode/GameWndMgr.cpp
+GfxCode/ImgFx.cpp >= 2.9.2
 GfxCode/TgaReader.cpp
+GfxCode/3dsRdr.cpp
 GfxCode/GfxDummy.cpp
 GfxCode/GfxLinePath.cpp
 GfxCode/WinBase.cpp
@@ -245,12 +252,13 @@ Unrecovered/Unrecovered06.cpp
 Unrecovered/Unrecovered07.cpp
 Unrecovered/Unrecovered08.cpp
 Unrecovered/Unrecovered09.cpp
-Unrecovered/Unrecovered10.cpp
+Unrecovered/Unrecovered10.cpp >= 2.9.2
 Unrecovered/Unrecovered11.cpp
-Unrecovered/Unrecovered12.cpp
-Unrecovered/Unrecovered13.cpp
-Unrecovered/Unrecovered14.cpp
-Unrecovered/Unrecovered15.cpp
+Unrecovered/Unrecovered13.cpp >= 2.9.2
+Unrecovered/Unrecovered14.cpp >= 2.9.2
+Unrecovered/Unrecovered15.cpp >= 2.9.2
+Unrecovered/Unrecovered16.cpp >= 2.9.2
+Unrecovered/Unrecovered17.cpp >= 2.9.2
 [UtilCode.lib]
 UtilCode/Str.cpp
 UtilCode/LogFile.cpp

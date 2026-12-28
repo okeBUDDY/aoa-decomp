@@ -4,8 +4,6 @@
 // clang-format on
 #include "Timer.hpp"
 
-DWORD g_adwUnused1[25];  // 0x608F8C nothing in the exe refers to it
-
 #if AOA_VERSION >= AOA_2_9_2
 DWORD CTimer::m_dwNow;
 #endif

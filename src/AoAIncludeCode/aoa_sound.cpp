@@ -18,7 +18,13 @@
 #include "DataFile.hpp"
 #include "Random.hpp"
 #include "SoundNames.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "Timer.hpp"  // not used here, it only sets the number of declarations
+#endif
 #include "aoa_sound.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "Localization.hpp"  // not used here, it only sets the number of declarations
+#endif
 #pragma comment(lib, "dsound.lib")
 
 #define SOUND_RANGE 40000.0f  // farther away than that nothing is heard

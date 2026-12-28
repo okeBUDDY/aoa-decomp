@@ -9,6 +9,7 @@
 #include "GunSystemData.hpp"
 #include "ObjectAI.hpp"
 #include "Random.hpp"
+#include "TerrainNames.hpp"
 #include "Timer.hpp"
 
 extern CTimer* g_pcTime;     // 0x5E350C

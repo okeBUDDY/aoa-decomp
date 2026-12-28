@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxKtx.cpp"
 // The node of a model (original: D:\dv\aoa\Src\GfxCode\GfxKtx.cpp).
 // clang-format off: functions change places otherwise (docs/pch.md)
 #include "Str.hpp"
@@ -8,6 +7,7 @@
 // clang-format on
 #include "GfxKtx.hpp"
 #include "DataStream.hpp"
+#line 60 "D:\\dv\\aoa\\Src\\GfxCode\\GfxKtx.cpp"
 
 // The first long of a node in a file; the low word of the second is the
 // version. Files older than version 1 have KTXOBJ_DATAID_OLD and no version.
@@ -80,7 +80,6 @@ void CGfxKtx::SetMatrix(CMatrix* pcMatrix, bool bPos) {
 // FUNCTION: AOA_2_8_0 0x4FB010
 // ?SetParent@CGfxKtx@@QAEXPAV1@@Z
 void CGfxKtx::SetParent(CGfxKtx* pcNode) {
-#line 132
   AOA_ASSERT(pcNode);
   m_pcParent = pcNode;
   m_uParentId = pcNode->m_uId;
@@ -159,8 +158,12 @@ void CGfxKtx::Read(CDataStream& rcStream) {
   rcStream.Read(uTemp);
   // its places in time; it begins at the first
   uint32 uKeys = uTemp;
+#if AOA_VERSION >= AOA_2_9_2
+  m_cKeys.SetSize(uKeys);
+#else
   m_cKeys.RemoveAll();
   m_cKeys.AddNew(uKeys);
+#endif
   for (uint32 i = 0u; i < uTemp; i++)
     rcStream.ReadData(&m_cKeys.m_pacList[i], sizeof(SGfxKey));
   m_vVelocity.Clear();
@@ -205,8 +208,12 @@ void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion) {
   m_cFrame.SetIdentity();
   rcStream.Read(uTemp);
   CVarArray<SGfxOldKey> cOldKeys(true);
+#if AOA_VERSION >= AOA_2_9_2
+  cOldKeys.SetSize(uTemp);
+#else
   cOldKeys.RemoveAll();
   cOldKeys.AddNew(uTemp);
+#endif
   if (uTemp) {
     rcStream.ReadData(cOldKeys.m_pacList, uTemp * sizeof(SGfxOldKey));
     SetKeyCount(uTemp);
@@ -218,7 +225,11 @@ void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion) {
       m_cKeys.m_pacList[i].m_dwUnused = cOldKeys.m_pacList[i].m_dwUnused;
       m_cKeys.m_pacList[i].m_dwTime = cOldKeys.m_pacList[i].m_dwTime;
     }
+#if AOA_VERSION >= AOA_2_9_2
+    SetPos(m_cKeys.m_pacList->m_vPos);
+#else
     SetPos(m_cKeys.m_pacList[0]);
+#endif
   } else
     m_cKeys.RemoveAll();
 }
@@ -238,3 +249,9 @@ void CGfxKtx::SetAxes(const CMatrix3& rcAxes) {}
 // ?Add@?$CVarArray@USGfxOldKey@@@@QAEIIPBUSGfxOldKey@@@Z
 // TEMPLATE: AOA_2_8_0 0x469FA0
 // ?Remove@?$CVarArray@USGfxOldKey@@@@QAEXJJ@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CGfxKtxSizeCheck[sizeof(CGfxKtx) == 0xDCu ? 1 : -1];
+#endif

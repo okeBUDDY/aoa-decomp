@@ -12,6 +12,15 @@ How far the precompiled part reached in a file hangs on the files that were comp
 - In all other files nothing shows, so they are compiled without: at most system headers were in it.
 - A `#line` row in front of the includes switches `/YX` off. In files with `#pragma hdrstop` it stands behind the includes.
 
+# The graphics library of 2.9.2
+
+All its files had their headers precompiled: copies of DxSurface.hpp's, DxMat.hpp's and GfxVector.hpp's inlines stand at the end of the objects there,
+in 2.8.x behind their first user. So `tools/check.py` compiles these files with `/YX` for 2.9.2 only (version.precompiled), without a `#pragma hdrstop`.
+Their `#line` row with the file's name stands behind the includes, since one in front leaves nothing precompiled. GfxMesh.cpp and FaceInfo.cpp have a `#pragma hdrstop` in
+front of the includes: nothing was precompiled there.
+A copy stands at the end only if the headers in front of its own are longer than the rest of the file; that is why DxSurface.cpp and DxSmokeEmitter.cpp
+include `<comdef.h>`, a guess.
+
 # Files without MFC
 
 Most files include `WinTypes.hpp` (guessed name: windows.h, small CSize and CPoint) and not `StdAfx.h`. The number in the

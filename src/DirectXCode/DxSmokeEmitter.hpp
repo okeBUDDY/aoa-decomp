@@ -30,14 +30,6 @@
 
 class CGfxSfxMgr;
 
-inline void SGfxColor::Blend(const SGfxColor& rsOther, float fOwn) {
-  float fOther = 1.0f - fOwn;
-  m_ucRed = (BYTE)(rsOther.m_ucRed * fOther + m_ucRed * fOwn + 0.5f);
-  m_ucGreen = (BYTE)(rsOther.m_ucGreen * fOther + m_ucGreen * fOwn + 0.5f);
-  m_ucBlue = (BYTE)(rsOther.m_ucBlue * fOther + m_ucBlue * fOwn + 0.5f);
-  m_ucAlpha = (BYTE)(rsOther.m_ucAlpha * fOther + m_ucAlpha * fOwn + 0.5f);
-}
-
 // A value that holds from a time (0 to 1 of the lifetime) or a distance on.
 struct SFxKey {
   SFxKey() {}
@@ -51,7 +43,8 @@ struct SFxKey {
 
 struct SFxColorKey {
   SFxColorKey() {}
-  SFxColorKey(float fAt, const SGfxColor& rsColor);  // 0x5453C0
+  // 0x5453C0; inline in DxSmokeEmitter.cpp of 2.9.2
+  SFxColorKey(float fAt, const SGfxColor& rsColor);
   SFxColorKey(float fAt, int iRed, int iGreen, int iBlue, int iAlpha) {
     m_fAt = fAt;
     m_sColor.Set(iRed, iGreen, iBlue, iAlpha);

@@ -4,6 +4,7 @@
 #include "AIScript.hpp"
 #include "ObjectAI.hpp"
 #include "Str.hpp"
+#include "TerrainNames.hpp"
 #include "WinTypes.hpp"
 
 #if AOA_VERSION >= AOA_2_8_2

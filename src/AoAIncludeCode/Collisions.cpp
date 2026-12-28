@@ -21,6 +21,7 @@
 #include "Random.hpp"
 #include "ResMgr.hpp"
 #include "Str.hpp"
+#include "TerrainNames.hpp"
 #include "Timer.hpp"
 #include "WinTypes.hpp"
 
@@ -331,7 +332,8 @@ void CCollisions::UpdateMissiles() {
       // the way that the missile went since the last frame
       const CVector& rvPos = pcGfx->GetPos();
       CVector vDir;
-      vDir.SetDiff(pcGfx->GetPos(), psMissile->m_vLastPos);
+      CVector& rvLastPos = psMissile->m_vLastPos;
+      vDir.SetDiff(rvPos, rvLastPos);
       float fMoved = NormalizeVec(vDir);
       for (CPtrDNode<SCollisionObj>* pcNode2 = m_cObjects.GetFirstNode();
            pcNode2; pcNode2 = pcNode2->GetNext()) {
@@ -369,8 +371,8 @@ void CCollisions::UpdateMissiles() {
         if (pcObj->GetSceneObj()->m_iObjClass == OBJCLASS_CAPSHIP) {
           // did it fly through systems (shields) of a capital ship?
           CGfxHitTest cTest;
-          if (pcObj->GetSceneObj()->HitTest(psMissile->m_vLastPos, vDir, fMoved,
-                                            &cTest, true)) {
+          if (pcObj->GetSceneObj()->HitTest(rvLastPos, vDir, fMoved, &cTest,
+                                            true)) {
             bHit = true;
             for (unsigned int i = 0u; i < cTest.m_cHitItemList.GetCount();
                  i++) {
@@ -498,7 +500,11 @@ void CCollisions::UpdateMissiles() {
         pcMissile->m_bShowDeath = false;
 #endif
       }
-      psMissile->m_vLastPos = rvPos;
+#if AOA_VERSION >= AOA_2_9_2
+      rvLastPos = rvPos;
+#else
+      rvLastPos = pcGfx->GetPos();
+#endif
       psMissile->m_dwLastTime = g_cFrameStats.m_dwTime;
     } else {
       psMissile->m_vLastPos = pcGfx->GetPos();

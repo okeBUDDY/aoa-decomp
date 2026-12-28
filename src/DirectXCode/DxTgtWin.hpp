@@ -146,7 +146,7 @@ class CDxTgtWin : public CGfxWin,
   static CDxTex* ms_pcTexture;
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CDxTgtWinSizeCheck[sizeof(CDxTgtWin) == 0xB98u ? 1 : -1];
 #endif
 

@@ -9,6 +9,7 @@
 
 #include "AoAGame.h"
 #include "GfxMatrix.hpp"
+#include "TerrainNames.hpp"
 #if AOA_VERSION >= AOA_2_8_2
 #include "GfxObj.hpp"
 #endif
@@ -78,6 +79,11 @@ struct SShipMotion {
 #define STRAIGHT_SLACK 0.01f  // so little difference is flying straight on
 // Turns the ship's speed toward the wanted one; only 2.8.0 does it this way
 #define STEER_ALONG_GOAL 0
+#if AOA_VERSION >= AOA_2_9_2
+// While a torpedo is armed the ship flies slowly and nearly straight
+#define TORPEDO_RUN_TURN_DIVISOR 10
+#define TORPEDO_RUN_ACCEL_DIVISOR 5.0f
+#endif
 
 // FUNCTION: AOA_2_8_0 0x48D3E0
 CFlightEngine::CFlightEngine() {
@@ -181,6 +187,15 @@ static inline float GetSide(float fSpeed, float fAlong) {
   if (fRest > 0.0f) fSide = (float)sqrt(fRest);
   return fSide;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// A change of speed along one axis, but not more than the engines can do
+static inline void LimitInto(float& rfLimited, const float& rfWanted,
+                             float fMost) {
+  rfLimited = rfWanted;
+  if (ABS(rfLimited) > fMost) rfLimited = rfLimited < 0.0f ? -fMost : fMost;
+}
+#endif
 
 // Brings the ship's place nearer to the server's
 static inline void NearServer(SShipState* psState, float fPart) {
@@ -306,8 +321,12 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   psState->m_dwTime = dwNow;
 
   // a ship that neither moves nor turns needs nothing
+#if AOA_VERSION >= AOA_2_9_2
+  if (!psState->m_dwControls && psState->m_vVelocity.x == 0.0f &&
+#else
   DWORD dwControls = psState->m_dwControls;
   if (!dwControls && psState->m_vVelocity.x == 0.0f &&
+#endif
       psState->m_vVelocity.y == 0.0f && psState->m_vVelocity.z == 0.0f &&
       psState->m_vWantVelocity.x == 0.0f &&
       psState->m_vWantVelocity.y == 0.0f &&
@@ -326,8 +345,32 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   float fAccel = ((psLimits->m_usAccel * fTime) * psState->m_fEnginePower) *
                  psState->m_sFlightScale.m_fAccel;
   float fMaxSpeed = psLimits->m_usMaxSpeed;
+#if AOA_VERSION >= AOA_2_9_2
+  bool bTorpedoRun = false;
+  CSceneObj* pcSceneObj = pcShip->GetSceneObj();
+  if (pcSceneObj && pcSceneObj->m_bArming && pcSceneObj->m_iArmTime >= 0) {
+    bTorpedoRun = true;
+    fMaxSpeed = g_pcWorld->m_fTorpedoRunSpeed;
+    if (psState->m_fTurnZ > psLimits->m_usTurnRateZ / TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTurnZ = psLimits->m_usTurnRateZ / TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTurnZ < psLimits->m_usTurnRateZ / -TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTurnZ = psLimits->m_usTurnRateZ / -TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTurnY > psLimits->m_usTurnRateY / TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTurnY = psLimits->m_usTurnRateY / TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTurnY < psLimits->m_usTurnRateY / -TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTurnY = psLimits->m_usTurnRateY / -TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTurnX > psLimits->m_usTurnRateX / TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTurnX = psLimits->m_usTurnRateX / TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTurnX < psLimits->m_usTurnRateX / -TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTurnX = psLimits->m_usTurnRateX / -TORPEDO_RUN_TURN_DIVISOR;
+    fAccel /= TORPEDO_RUN_ACCEL_DIVISOR;
+  }
+#endif
   CVector vVel(psState->m_vVelocity.x, psState->m_vVelocity.y,
                psState->m_vVelocity.z);
+#if AOA_VERSION >= AOA_2_9_2
+  CVector vVelBefore = vVel;
+#endif
   CVector vDir(psState->m_vDir.x, psState->m_vDir.y, psState->m_vDir.z);
   CVector vRight(psState->m_vRight.x, psState->m_vRight.y, psState->m_vRight.z);
   CVector vUp;
@@ -360,6 +403,9 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   bool bMoved = false;
   bool bTurned = false;
   bool bBraked = false;
+#if AOA_VERSION >= AOA_2_9_2
+  DWORD dwControls = psState->m_dwControls;
+#endif
 
   // Braking, also when the ship is faster than it may be: the velocity gets
   // shorter and keeps its direction
@@ -388,11 +434,19 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
     bool bStrafe = false;
     CVector vAlong;
     VClear(vAlong);
+#if AOA_VERSION >= AOA_2_9_2
+    CVector vMove;
+    CVector vOrth;
+    VClear(vMove);
+    vMove.Clear();
+    vOrth.Clear();
+#else
     CVector vOrth;
     CVector vMove;
     VClear(vMove);  // (cleared twice: with one of the two the operands
     vMove.Clear();  // of a later sum change places)
     vOrth.Clear();
+#endif
     // sideways and up or down: vMove is the way to go
     if (dwControls & CONTROL_LEFT) {
       bMove = bStrafe = true;
@@ -419,8 +473,13 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       vMove -= vUp;
       vOrth += vRight;
     }
+#if AOA_VERSION >= AOA_2_9_2
+    fMoveSq = vMove.GetLengthSq();
+    fOrthSq = vOrth.GetLengthSq();
+#else
     fMoveSq = DotInOrder(vMove, vMove);
     fOrthSq = DotInOrder(vOrth, vOrth);
+#endif
     if (bMove && (fMoveSq < NO_WAY_SQ || fOrthSq < NO_WAY_SQ)) bMove = false;
     bMoved = bMove;
     if (bMove) {
@@ -443,7 +502,11 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
         CVector vAside;
         vAside.Clear();
         vAside.Cross(vAlong, vMove);
+#if AOA_VERSION >= AOA_2_9_2
+        fLength = vAside.GetLenRoot();
+#else
         fLength = vAside.GetLenDot();
+#endif
         if (fLength != 0.0f) {
           vOrth = vAside / fLength;
         }
@@ -477,7 +540,11 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       vMove -= vDir;
       vOrth += vUp;
     }
+#if AOA_VERSION >= AOA_2_9_2
+    if ((dwControls & CONTROL_HOLD) || bTorpedoRun) {
+#else
     if (dwControls & CONTROL_HOLD) {
+#endif
       vOrth += vUp;
       if (!bMove && !(dwControls & CONTROL_BRAKE)) {
         bMove = true;
@@ -519,7 +586,11 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       // then speed up along it
       CVector vDrift;
       VCross(vDrift, vOrth, vMove);
+#if AOA_VERSION >= AOA_2_9_2
+      fLengthAhead = vDrift.GetLenRoot();
+#else
       fLengthAhead = vDrift.GetLenDot();
+#endif
       vDrift /= fLengthAhead;
       fDotAhead = DotInOrder(vMove, vVel);
       fSide = GetSide(fSpeed, fDotAhead);
@@ -547,7 +618,11 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       vVel += vMove * fPart;
     }
     if (bMoved) {
+#if AOA_VERSION >= AOA_2_9_2
+      SetSpeed(psState, vVel);
+#else
       VCopy(psState->m_vVelocity, vVel);
+#endif
       VCopy(psState->m_vWantVelocity, psState->m_vVelocity);
     }
   }
@@ -560,10 +635,15 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   bool bChange = Differs(vVel, vGoal);
   if (bChange && !bBraked) {
 #if AOA_VERSION >= AOA_2_8_2
+#if AOA_VERSION >= AOA_2_9_2
+    CVector vDiff = vGoal - vVel;
+#else
     CVector vDiff;
     vDiff = vGoal - vVel;
+#endif
     // 2.8.0's way to steer is switched off here. It leaves no code, but the
     // order of many operands in this function shows that it was still there.
+    // (Its words in 2.9.2 are a guess: only the number of variables shows.)
     if (STEER_ALONG_GOAL) {
 #endif
       fSpeedNow = GetLenXyz(vVel);
@@ -571,7 +651,12 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       if (fGoal != 0.0f) {
         VDiv(vGoal, vGoal, fGoal);
       } else if (fSpeedNow != 0.0f) {
-        vGoal = vVel / fSpeedNow;
+#if AOA_VERSION >= AOA_2_9_2
+        VCopy(vGoal, vVel);
+        vGoal /= fSpeedNow;
+#else
+      vGoal = vVel / fSpeedNow;
+#endif
       }
       CVector vNormal;
       vNormal.Cross(vVel, vGoal);
@@ -590,19 +675,37 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       if (fNow != 0.0f && fGoal > 0.0f) {
         if (vDrift.Dot(vVel) <= 0.0f) {
           vVel += vDrift * fNow;
-        } else
-          vVel -= vDrift * fNow;
+#if AOA_VERSION >= AOA_2_9_2
+        } else {
+          CVector vStep;
+          vStep = vDrift * fNow;
+          vVel -= vStep;
+        }
+#else
+      } else
+        vVel -= vDrift * fNow;
+#endif
       }
       if (fGoal > fLimit) fGoal = fLimit;
       fPart = fAccel;
       if (ABS(fDotGoal + fAccel) > fGoal) {
-        fPart = Abs(fDotGoal);
-        if (fPart > fGoal) {
-          if (fPart > fAccel) fPart = fAccel;
-          fPart = -fPart;
+#if AOA_VERSION >= AOA_2_9_2
+        if (ABS(fDotGoal) > fGoal) {
+          fPart = ABS(fDotGoal) > fAccel ? -fAccel : -ABS(fDotGoal);
         } else
-          fPart = fGoal - fPart;
+          fPart = fGoal - ABS(fDotGoal);
+#else
+      fPart = Abs(fDotGoal);
+      if (fPart > fGoal) {
+        if (fPart > fAccel) fPart = fAccel;
+        fPart = -fPart;
+      } else
+        fPart = fGoal - fPart;
+#endif
         if (fDotGoal < 0.0f) fPart = -fPart;
+#if AOA_VERSION >= AOA_2_9_2
+        if (ABS(fPart) > fAccel) fPart = fPart < 0.0f ? -fAccel : fAccel;
+#endif
       }
       if (fPart == 0.0f && fNow == 0.0f) {
         psState->m_vWantVelocity.x = psState->m_vVelocity.x;
@@ -623,12 +726,27 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       CGfxObj* pcGfxObj = pcShip->m_pcGfxObj;
       float fRight, fUp, fAhead;
       ToAxes(pcGfxObj->m_cNode.GetMatrix(), vDiff, fRight, fUp, fAhead);
+#if AOA_VERSION >= AOA_2_9_2
+      float fRightPart = fRight;
+      float fRightStep;
+      LimitInto(fRightStep, fRightPart, fSlide);
+      vVel += vRight * fRightStep;
+      float fUpPart = fUp;
+      float fUpStep;
+      LimitInto(fUpStep, fUpPart, fSlide);
+      vVel += vUp * fUpStep;
+      float fAheadPart = fAhead;
+      float fAheadStep;
+      LimitInto(fAheadStep, fAheadPart, fAccel);
+      vVel += vDir * fAheadStep;
+#else
       if (ABS(fRight) > fSlide) fRight = fRight < 0.0f ? -fSlide : fSlide;
       vVel += vRight * fRight;
       if (ABS(fUp) > fSlide) fUp = fUp < 0.0f ? -fSlide : fSlide;
       vVel += vUp * fUp;
       if (ABS(fAhead) > fAccel) fAhead = fAhead < 0.0f ? -fAccel : fAccel;
       vVel += vDir * fAhead;
+#endif
       VCopy(psState->m_vVelocity, vVel);
     } else {
       float fNowSq = vVel.Dot(vVel);
@@ -671,6 +789,16 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
     psState->m_vPos.z += fMove;
     psState->m_vServerPos.z += fMove;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  CVector vAccel = vVel;
+  vAccel.x -= vVelBefore.x;
+  vAccel.y -= vVelBefore.y;
+  vAccel.z -= vVelBefore.z;
+  vAccel /= fTime;
+  psState->m_vAccel.x = vAccel.x;
+  psState->m_vAccel.y = vAccel.y;
+  psState->m_vAccel.z = vAccel.z;
+#endif
   // draw the position nearer to the server's, or jump there when it is too far
   // away
   if (!bCarryOn) {
@@ -683,9 +811,13 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       if ((fDist > 0.0f &&
            fLengthPos > fDist * JUMP_DIST_PART + JUMP_LEAST_DIST) ||
           fLengthPos > m_fMaxPosError) {
+#if AOA_VERSION >= AOA_2_9_2
+        VCopy(psState->m_vPos, psState->m_vServerPos);
+#else
         psState->m_vPos.x = psState->m_vServerPos.x;
         psState->m_vPos.y = psState->m_vServerPos.y;
         psState->m_vPos.z = psState->m_vServerPos.z;
+#endif
       } else {
         NearServer(psState, fPartPos);
       }
@@ -740,7 +872,23 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   float fNoseY = 0.0f;
   float fNoseZ = 1.0f;
   float fScale = fTime * TURN_STEP;
-#if AOA_VERSION >= AOA_2_8_2
+#if AOA_VERSION >= AOA_2_9_2
+  float fYaw;
+  float fPitch;
+  float fRoll;
+  if (bTorpedoRun) {
+    fPitch = (fScale * psState->m_vTurnNow.y) / TORPEDO_RUN_TURN_DIVISOR;
+    fYaw = (fScale * psState->m_vTurnNow.x) / TORPEDO_RUN_TURN_DIVISOR;
+    fRoll = (fScale * psState->m_vTurnNow.z) / TORPEDO_RUN_TURN_DIVISOR;
+  } else {
+    fPitch = fScale * psState->m_vTurnNow.y;
+    fYaw = fScale * psState->m_vTurnNow.x;
+    fRoll = fScale * psState->m_vTurnNow.z;
+  }
+  fYaw *= psState->m_sFlightScale.m_fTurn;
+  fPitch *= psState->m_sFlightScale.m_fTurn;
+  fRoll *= psState->m_sFlightScale.m_fTurn;
+#elif AOA_VERSION >= AOA_2_8_2
   float fYaw =
       (fScale * psState->m_vTurnNow.x) * psState->m_sFlightScale.m_fTurn;
   float fPitch =
@@ -750,8 +898,10 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   float fPitch =
       fScale * psState->m_vTurnNow.y * psState->m_sFlightScale.m_fTurn;
 #endif
+#if AOA_VERSION < AOA_2_9_2
   float fRoll =
       (fScale * psState->m_vTurnNow.z) * psState->m_sFlightScale.m_fTurn;
+#endif
   g_fFrameYaw = fYaw;
   g_fFramePitch = fPitch;
   if (psState->m_sShake.m_fStrength > 0.0f) {
@@ -760,9 +910,14 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   bool bTurn = false;
   if (fRoll != 0.0f) {
     bTurn = true;
+#if AOA_VERSION >= AOA_2_9_2
+    fSideX = (float)cos(-fRoll);
+    fSideY = (float)sin(-fRoll);
+#else
     fAngle = -fRoll;
     fSideX = (float)cos(fAngle);
     fSideY = (float)sin(fAngle);
+#endif
   }
   if (fYaw != 0.0f) {
     bTurn = true;

@@ -318,7 +318,7 @@ class CGfxMesh : public CGfxItemBase {
   bool m_bDiffuse;
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CGfxMeshSizeCheck[sizeof(CGfxMesh) == 0x298u &&
                                        sizeof(SMeshVertex) == 0x40u &&
                                        sizeof(SMeshFace) == 0x24u &&

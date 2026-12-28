@@ -8,6 +8,9 @@
 #include <process.h>  // not used here either
 #endif
 #include <setjmp.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#if AOA_VERSION >= AOA_2_9_2
+#include <crtdbg.h>  // nor this one
+#endif
 #include <memory.h>
 #include "Str.hpp"
 #include "LogFile.hpp"

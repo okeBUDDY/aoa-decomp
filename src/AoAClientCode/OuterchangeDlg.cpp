@@ -10,6 +10,7 @@
 #include "OCHangerDlg.hpp"
 #include "OCStoreDlg.hpp"
 #include "OuterchangeDlg.hpp"
+#include "TerrainNames.hpp"
 
 // The pages of the window.
 #define OCTAB_ACCOUNT 0

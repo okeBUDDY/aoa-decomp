@@ -1,10 +1,10 @@
-#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
 // Rectangles and frames drawn from one vertex list (original:
 // D:\dv\aoa\src\DirectXCode\DxFVFBlock.cpp, 0x52C7C0-0x52E10F).
 #include "AoAAssert.hpp"
 #include "DxWin.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 206 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
 
 // FUNCTION: AOA_2_8_0 0x52C7C0
 // ??0CDxFVFBlock@@QAE@H@Z
@@ -21,17 +21,6 @@ CDxFVFBlock::CDxFVFBlock(int iUnused) {
   m_iUnused = iUnused;
   m_bPacked = true;
 }
-
-#if AOA_VERSION >= AOA_2_9_2
-// FUNCTION: AOA_2_9_2 0x55F280
-// ?Clear@CDxFVFBlock@@QAEXXZ
-void CDxFVFBlock::Clear() {
-  m_cBlocks.DeleteAll();
-  m_cVertices.Clear(true);
-  m_usIndices = 0u;
-  m_usVertices = 0u;
-}
-#endif
 
 // FUNCTION: AOA_2_8_0 0x52C8B0
 // ?Setup@CDxFVFBlock@@QAEX_N00I@Z
@@ -201,6 +190,17 @@ void CDxFVFBlock::Remove(int iBlock) {
   }
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x55F280
+// ?Clear@CDxFVFBlock@@QAEXXZ
+void CDxFVFBlock::Clear() {
+  m_cBlocks.DeleteAll();
+  m_cVertices.Clear(true);
+  m_usIndices = 0u;
+  m_usVertices = 0u;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x52D010
 // ?GetVertices@CDxFVFBlock@@QAEPAMHPAH@Z
 float* CDxFVFBlock::GetVertices(int iBlock, int* piStride) {
@@ -225,7 +225,6 @@ void CDxFVFBlock::Set3DRect(int iBlock, const CVector* pvCenter,
                             const CVector* pvRight, const CVector* pvUp) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
   if (psBlock != NULL) {
-#line 426
     AOA_ASSERT(psBlock->eType == ce3DRectangle);
     float* pfPos = m_cVertices.GetVertex(psBlock->m_usFirstVertex);
     unsigned int uSkip = m_cVertices.GetStride() - POSITION_FLOATS;

@@ -9,6 +9,8 @@
 // clang-format off: the headers need each other in this order
 #if AOA_VERSION == AOA_2_8_2
 #include <malloc.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#elif AOA_VERSION >= AOA_2_9_2
+#include <setjmp.h>  // the same
 #endif
 #include "StdAfx.h"
 #include "ClientComm.h"
@@ -17,6 +19,11 @@
 #include "AoAAssert.hpp"
 // decides the order of two register reloads.
 #include "KeyMgr.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "OCBankDlg.hpp"  // the same there
+#include "TerrainNames.hpp"
+#include "Localization.hpp"
+#endif
 // clang-format on
 
 #define LOW_STOCK_PART 4u   // a store that has less than this part pays more

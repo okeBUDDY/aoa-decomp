@@ -51,6 +51,7 @@ typedef CRefPtr<CNavScale> CNavScalePtr;
 class CNavItem  // 0x28 bytes
 {
  public:
+  CNavItem();
   virtual ~CNavItem() {}
   void Update(CDx7Api::SView* psView, CFrame* pcFrame);  // 0x523E90
 

@@ -1,5 +1,6 @@
 // Finds the edges that two faces of a mesh share (the exe has no name for this
 // file).
+#pragma hdrstop  // nothing was precompiled here (docs/pch.md)
 #include "FaceInfo.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include <new>  // its operator delete can't throw
@@ -14,6 +15,8 @@
 // Its initializer is the inlined constructor.
 // SYNTHETIC: AOA_2_8_0 0x503000
 // $E
+// SYNTHETIC: AOA_2_9_2 0x54F750
+// $E
 // GLOBAL: AOA_2_8_0 0x5E42F0
 static CRandomGen s_cRandom(0);  // not used
 
@@ -24,6 +27,16 @@ static inline WORD GetIndex(const SMeshFace& rsFace, int iCorner) {
 // whether a corner is the one in question
 static inline bool IsCorner(int iCorner, int iWhich) {
   return iCorner == iWhich;
+}
+// whether all edges of a face are shared, by way of its list of flags
+static inline bool AreAllShared(const SFaceEdges& rsEdges) {
+#if AOA_VERSION >= AOA_2_9_2
+  const bool* pbShared = rsEdges.m_abShared;
+  return (pbShared[SFaceEdges::ceEdge01] & pbShared[SFaceEdges::ceEdge02] &
+          pbShared[SFaceEdges::ceEdge12]) != 0;
+#else
+  return rsEdges.IsAllShared();
+#endif
 }
 // whether two points are at most fDistance apart
 static inline bool IsNear(const CVector& rvA, const CVector& rvB,
@@ -84,7 +97,11 @@ void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges,
     uint32 uNew = cMerged.Add(cVertices[i]);
     for (uint32 j = i + 1u; j < uVertices; j++) {
       if (cUsed[j]) continue;
+#if AOA_VERSION >= AOA_2_9_2
+      if (Distance(cVertices[j].m_vPos, cMerged[uNew].m_vPos) <= fDistance) {
+#else
       if (IsNear(cVertices[j].m_vPos, cMerged[uNew].m_vPos, fDistance)) {
+#endif
         cUsed[j] = true;
         ReplaceVertex(cFaces, j, uNew);
       }
@@ -96,16 +113,23 @@ void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges,
   rcEdges.SetSize(uFaces);
   rcEdges.Fill(0u);
   for (uint32 uFace = 0u; uFace < uFaces; uFace++) {
+#if AOA_VERSION >= AOA_2_9_2
+    const SMeshFace& rsOwn = cFaces.GetList()[uFace];
+    int iA = GetIndex(rsOwn, 0);
+    int iB = GetIndex(rsOwn, 1);
+    int iC = GetIndex(rsOwn, 2);
+#else
     int iA = GetIndex(cFaces.GetList()[uFace], 0);
     int iB = GetIndex(cFaces.GetList()[uFace], 1);
     int iC = GetIndex(cFaces.GetList()[uFace], 2);
+#endif
     SFaceEdges& rsEdges = rcEdges.m_pacList[uFace];
-    if (rsEdges.IsAllShared()) continue;
+    if (AreAllShared(rsEdges)) continue;
     for (uint32 uOther = uFace + 1u; uOther < uFaces; uOther++) {
       const SMeshFace* psFace = &cFaces.m_pacList[uOther];
       const SMeshFace& rsFace = *psFace;
       SFaceEdges& rsOther = rcEdges.m_pacList[uOther];
-      if (rsOther.IsAllShared()) continue;
+      if (AreAllShared(rsOther)) continue;
       int iCornerA = rsFace.FindCorner(iA);
       int iCornerB = rsFace.FindCorner(iB);
       int iCornerC = rsFace.FindCorner(iC);

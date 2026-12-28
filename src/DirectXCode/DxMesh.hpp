@@ -139,6 +139,9 @@ class CDxMeshMgr : public CLinkIDList<CDxMesh> {
   void Draw(IDirect3DDevice7* piDevice);  // 0x538EF0
 
   // the mesh with that name, first tried where the last one was
+#if AOA_VERSION >= AOA_2_9_2
+  CDxMeshNode* FindName(const CStr& rcName);  // 2.9.2: 0x56E7C0
+#else
   CDxMeshNode* FindName(const CStr& rcName) {
     if (m_pcCurrent && m_pcCurrent->m_pcItem->GetName() == rcName)
       return m_pcCurrent;
@@ -151,12 +154,13 @@ class CDxMeshMgr : public CLinkIDList<CDxMesh> {
     }
     return pcNode;
   }
+#endif
 
   CDxMeshNode* m_pcCurrent;  // +0x10 the last one found
   static int s_iNextName;    // 0x5DE0C0
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CDxMeshSizeCheck
     [sizeof(CDxMesh) == 0x20Cu && sizeof(CDxMeshMgr) == 0x14u ? 1 : -1];
 #endif

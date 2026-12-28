@@ -3,6 +3,7 @@
 
 #include "AoAGame.h"
 #include "ClientComm.h"
+#include "TerrainNames.hpp"
 
 #include "AutoPilot.hpp"
 #include "ObjectAI.hpp"

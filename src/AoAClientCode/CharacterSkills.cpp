@@ -520,19 +520,3 @@ void CCharacterSkills::ShowBackgrounds() {
   sprintf(acText, "%.0f", psCharacter->m_fPoints);
   SetDlgItemText(IDC_CHARACTER_POINTS, acText);
 }
-
-// Nothing of this window remains but its message map.
-class CCharacterUnusedWnd : public CWnd {
- public:
-  afx_msg void OnPaint();
-
-  DECLARE_MESSAGE_MAP()
-};
-
-BEGIN_MESSAGE_MAP(CCharacterUnusedWnd, CWnd)
-ON_WM_PAINT()
-END_MESSAGE_MAP()
-
-// FUNCTION: AOA_2_9_2 0x40D4A0
-// ?OnPaint@CCharacterUnusedWnd@@QAEXXZ
-void CCharacterUnusedWnd::OnPaint() { CPaintDC cDC(this); }

@@ -172,13 +172,19 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
         float* pfUV = pcStrip->GetUV(0u);
         unsigned int uStride = pcStrip->GetStride();
         psInfo->m_cPath.GetLast();
-        SLinePathPoint* psFirst = psInfo->m_cPath.GetAt(iFirst);
+        SLinePathPoint* psPoint = psInfo->m_cPath.GetAt(iFirst);
+        SLinePathPoint* psFirst = psPoint;
         float fLength = 0;
-        SLinePathPoint* psPoint = psInfo->m_cPath.GetNext();
+        psPoint = psInfo->m_cPath.GetNext();
+#if AOA_VERSION >= AOA_2_9_2
+        SetPoint((float*)pvPos,
+                 psFirst->m_vPos - psPoint->m_vDir * TRAIL_BEHIND);
+#else
         SetPoint((float*)pvPos,
                  psFirst->m_vPos - CVector(psPoint->m_vDir.x * TRAIL_BEHIND,
                                            psPoint->m_vDir.y * TRAIL_BEHIND,
                                            psPoint->m_vDir.z * TRAIL_BEHIND));
+#endif
         *pdwColor = 0u;
         pfUV[0] = 0;
         pfUV[1] = 0.5f;
@@ -189,8 +195,9 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
           DWORD dwAge = psView->m_dwTime - psPoint->m_dwTime;
           if (dwAge > dwLife) dwAge = dwLife;
           DWORD dwAlpha = COLOR_MAX - dwAge * COLOR_MAX / dwLife;
-          CVector vView;
-          vView.SetDiff(psPoint->m_vPos, psView->GetPos());
+          CVector vView(psPoint->m_vPos.x - psView->GetPos().x,
+                        psPoint->m_vPos.y - psView->GetPos().y,
+                        psPoint->m_vPos.z - psView->GetPos().z);
           float fDist = vView.Normalize();
           CVector vSide;
           vSide.Cross(psPoint->m_vDir, vView);
@@ -288,3 +295,7 @@ void CDxTrails::Draw(IDirect3DDevice7* piDevice) {
 // class CLinkIDNode<STrailInfo, unsigned int>
 // FUNCTION: AOA_2_8_0 0x55EB70
 // ??1STrailInfo@@QAE@XZ
+
+// only in 2.9.2 at a place of their own
+// TEMPLATE: AOA_2_9_2 0x507030
+// ?Remove@?$CVarArray@USLinePathPoint@@@@QAEXJJ@Z

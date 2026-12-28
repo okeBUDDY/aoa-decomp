@@ -20,6 +20,7 @@
 #include "Params.hpp"
 #include "RemoteXmitHdlr.hpp"
 #include "SquadMgr.hpp"
+#include "TerrainNames.hpp"
 #include "Timer.hpp"
 
 #define CONNECT_RETRY_TIME 2000u  // ms between two connect requests
@@ -622,6 +623,15 @@ void CAOAComm::Init(WORD wPort) {
   m_cSquadQueries.Clear();
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// (these two stand further down in the older builds)
+bool CAOAComm::IsPlayerKnown(const char* pcName, DWORD* pdwId) { return false; }
+
+void CAOAComm::ReceiveExtraPacket() {
+  g_cLog.Printf("No extra packet handler");
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x488070
 void CAOAComm::SendKeepAlive(BYTE ucSelf, int eAlive) {
   if (!g_pcWorld->m_acSelf[ucSelf].IsOnline()) return;
@@ -764,8 +774,10 @@ void CAOAComm::SendHitPowerup(DWORD dwNetId) {
             false);
 }
 
+#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x4886F0
 bool CAOAComm::IsPlayerKnown(const char* pcName, DWORD* pdwId) { return false; }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x488700
 // ?SendToggleRetryInterface@CAOAComm@@QAEXE@Z
@@ -777,6 +789,18 @@ void CAOAComm::SendToggleRetryInterface(BYTE bOn) {
       SendRetry(m_pcPeerAddr, sizeof(bool), cePacketToggleRetryInterface, 0u,
                 true);
     else {
+#if AOA_VERSION >= AOA_2_9_2
+      CSockAddr* pcPacket = m_pcPeerAddr;
+      pcPacket->SetSize(sizeof(bool));
+      pcPacket->SetType(cePacketToggleRetryInterface);
+      SendToPeer(pcPacket, false);
+      *pbMsg = false;
+      SendToPeer(m_pcPeerAddr, sizeof(bool), cePacketToggleRetryInterface,
+                 false);
+      *pbMsg = false;
+      SendToPeer(m_pcPeerAddr, sizeof(bool), cePacketToggleRetryInterface,
+                 false);
+#else
       SendToPeer(m_pcPeerAddr, sizeof(bool), cePacketToggleRetryInterface,
                  false);
       *pbMsg = false;
@@ -787,6 +811,7 @@ void CAOAComm::SendToggleRetryInterface(BYTE bOn) {
       pcPacket->SetSize(sizeof(bool));
       pcPacket->SetType(cePacketToggleRetryInterface);
       SendToPeer(pcPacket, false);
+#endif
     }
   }
   CPlayer* pcSelf = g_pcWorld->GetSelf();
@@ -794,11 +819,19 @@ void CAOAComm::SendToggleRetryInterface(BYTE bOn) {
     bool* pbMsg = PEER_MSG(bool, pcSelf);
     *pbMsg = bOn;
     if (bOn)
+#if AOA_VERSION >= AOA_2_9_2
+      SendRetry(&pcSelf->GetPeer()->m_cServer, sizeof(bool),
+                cePacketToggleRetryInterface, 0u, false);
+    else {
+      SendToPeer(&pcSelf->GetPeer()->m_cServer, sizeof(bool),
+                 cePacketToggleRetryInterface, false);
+#else
       SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(bool),
                 cePacketToggleRetryInterface, 0u, false);
     else {
       SendToPeer(&pcSelf->m_pcNet->m_cServer, sizeof(bool),
                  cePacketToggleRetryInterface, false);
+#endif
       *pbMsg = false;
       SendToPeer(&pcSelf->m_pcNet->m_cServer, sizeof(bool),
                  cePacketToggleRetryInterface, false);
@@ -809,10 +842,13 @@ void CAOAComm::SendToggleRetryInterface(BYTE bOn) {
   }
 }
 
+#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x4889B0
+// ?ReceiveExtraPacket@CAOAComm@@UAEXXZ
 void CAOAComm::ReceiveExtraPacket() {
   g_cLog.Printf("No extra packet handler");
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4889D0
 void CAOAComm::SetServerHost(const char* pcHost) {
@@ -820,15 +856,14 @@ void CAOAComm::SetServerHost(const char* pcHost) {
   strcpy(m_acServerHost, pcHost);
 }
 
-#if AOA_VERSION >= AOA_2_9_2
-// FUNCTION: AOA_2_9_2 0x486100
-// ?LoadAIFlags@CAOAComm@@QAEXXZ
-void CAOAComm::LoadAIFlags() { g_cLog.Printf("loading AI flags"); }
-#endif
-
 // Fills the offline arena: a flag for each fight, and two pairs of guards.
+// 2.9.2 only logs.
 // FUNCTION: AOA_2_8_0 0x488A10
+// ?RunOffline@CAOAComm@@QAEXXZ
 void CAOAComm::RunOffline() {
+#if AOA_VERSION >= AOA_2_9_2
+  g_cLog.Printf("loading AI flags");
+#else
   long lInterval;
   CGameShip* pcRing;
   for (int i = 0; g_asFlags[i].m_szName[0] != '~'; i++) {
@@ -867,6 +902,7 @@ void CAOAComm::RunOffline() {
                                   GUARD4_POS, lInterval);
   } else
     g_cLog.Printf("Nav2 not found");
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x488C70
@@ -2486,6 +2522,44 @@ void CAOAComm::SendRequestCustomConfig(DWORD dwSelf, DWORD dwConfig,
             cePacketRequestCustomConfig, (BYTE)dwSelf, false);
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x48A100
+// ?SendWingCommand@CAOAComm@@QAEXEKK@Z
+void CAOAComm::SendWingCommand(BYTE byCommand, DWORD dwUnused, DWORD dwTarget) {
+  CPlayer* pcSelf = g_pcWorld->GetSelf();
+  if (pcSelf->m_pcNet == NULL) {
+    g_cLog.Printf("WARNING ::SendWingCommand [%d] NULL Peer", 0);
+    return;
+  }
+  if (!pcSelf->IsOnline()) {
+    g_cLog.Printf("WARNING ::SendWingCommand [%d] Not Conected", 0);
+    return;
+  }
+  CSockAddr* pcAddr = &pcSelf->m_pcNet->m_cServer;
+  SWingCommand* psMsg = (SWingCommand*)pcAddr->m_abData;
+  memset(psMsg, 0, sizeof(*psMsg));
+  psMsg->m_byCommand = byCommand;
+  psMsg->m_dwTarget = dwTarget;
+  psMsg->m_dwUnused = dwUnused;
+  SendRetry(pcAddr, sizeof(SWingCommand), cePacketWingCommand, 0u, true);
+}
+
+// FUNCTION: AOA_2_9_2 0x48A1F0
+// ?SendChangeMyArena@CAOAComm@@QAEXK@Z
+void CAOAComm::SendChangeMyArena(DWORD dwArena) {
+  CPlayer* pcSelf = g_pcWorld->GetSelf();
+  if (!pcSelf->IsOnline()) {
+    g_cLog.Printf("CAOAComm::SendChangeMyArena not connected");
+    return;
+  }
+  SChangeMyArena* psMsg = PEER_MSG(SChangeMyArena, pcSelf);
+  memset(psMsg, 0, sizeof(*psMsg));
+  psMsg->m_dwArena = dwArena;
+  SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SChangeMyArena),
+            cePacketChangeMyArena, 0u, false);
+}
+#endif
+
 #if AOA_VERSION >= AOA_2_8_2
 // FUNCTION: AOA_2_9_2 0x48A1B0
 // ?SendStationReady@CAOAComm@@QAEXXZ
@@ -2646,44 +2720,6 @@ void CAOAComm::SendTransferFlag(DWORD dwFlag, DWORD dwHolder, BYTE bShow,
     }
   }
 }
-
-#if AOA_VERSION >= AOA_2_9_2
-// FUNCTION: AOA_2_9_2 0x48A100
-// ?SendWingCommand@CAOAComm@@QAEXEKK@Z
-void CAOAComm::SendWingCommand(BYTE byCommand, DWORD dwUnused, DWORD dwTarget) {
-  CPlayer* pcSelf = g_pcWorld->GetSelf();
-  if (pcSelf->m_pcNet == NULL) {
-    g_cLog.Printf("WARNING ::SendWingCommand [%d] NULL Peer", 0);
-    return;
-  }
-  if (!pcSelf->IsOnline()) {
-    g_cLog.Printf("WARNING ::SendWingCommand [%d] Not Conected", 0);
-    return;
-  }
-  CSockAddr* pcAddr = &pcSelf->m_pcNet->m_cServer;
-  SWingCommand* psMsg = (SWingCommand*)pcAddr->m_abData;
-  memset(psMsg, 0, sizeof(*psMsg));
-  psMsg->m_byCommand = byCommand;
-  psMsg->m_dwTarget = dwTarget;
-  psMsg->m_dwUnused = dwUnused;
-  SendRetry(pcAddr, sizeof(SWingCommand), cePacketWingCommand, 0u, true);
-}
-
-// FUNCTION: AOA_2_9_2 0x48A1F0
-// ?SendChangeMyArena@CAOAComm@@QAEXK@Z
-void CAOAComm::SendChangeMyArena(DWORD dwArena) {
-  CPlayer* pcSelf = g_pcWorld->GetSelf();
-  if (!pcSelf->IsOnline()) {
-    g_cLog.Printf("CAOAComm::SendChangeMyArena not connected");
-    return;
-  }
-  SChangeMyArena* psMsg = PEER_MSG(SChangeMyArena, pcSelf);
-  memset(psMsg, 0, sizeof(*psMsg));
-  psMsg->m_dwArena = dwArena;
-  SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SChangeMyArena),
-            cePacketChangeMyArena, 0u, false);
-}
-#endif
 
 // FUNCTION: AOA_2_8_0 0x48CFA0
 void CAOAComm::SendChatTextToStation(DWORD dwFrom, const char* pcText,

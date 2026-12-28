@@ -5,6 +5,7 @@
 #include "Dx7Api.hpp"
 #include "DxWin.hpp"
 #include "Str.hpp"
+#include "TerrainNames.hpp"
 #include "WinTypes.hpp"
 
 #define EDIT_MARGINS 3, 0, 3, 0
@@ -14,6 +15,17 @@
 #define TABLE_TEXT_COLOR 0x9Au, 0x97u, 0xB8u
 #define DROP_EDIT_TEXT_COLOR 0xD6u, 0x56u, 0x16u
 #define HOVERED_ENTRY_COLOR 255u, 0u, 0u
+
+#if AOA_VERSION >= AOA_2_9_2
+// GUESS: not in the exe, the linker dropped it. Known from: the names
+// "pcTgtSurface" and "pcFontSurface" stand here in .data, as in asserts.
+// Made up: the rest.
+void CopyDropFont(CDxSurface* pcTgtSurface, CDxSurface* pcFontSurface) {
+  AOA_ASSERT(pcTgtSurface);
+  AOA_ASSERT(pcFontSurface);
+  pcTgtSurface->Blit(pcFontSurface, NULL, NULL);
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x523ED0
 // ??0CDxDropList@@QAE@XZ

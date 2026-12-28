@@ -490,10 +490,15 @@ void CSquadMessagesDlg::OnRequestsChanged() {
 }
 
 #if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_9_2 0x4075A0
+// ?OnMessagesArrived@CSquadMessagesDlg@@UAEXIPAUSSquadMessageRecord@@@Z
 // FUNCTION: AOA_2_8_2 0x406940
 void CSquadMessagesDlg::OnMessagesArrived(unsigned int uCount,
                                           SSquadMessageRecord* psMessages) {
   CListBox* pcRequests = (CListBox*)GetDlgItem(IDC_MESSAGES_REQUESTS);
+#if AOA_VERSION >= AOA_2_9_2
+  if (pcRequests == NULL) return;
+#endif
   pcRequests->ResetContent();
   for (unsigned int i = 0u; i < uCount; i++) {
     int iItem = pcRequests->AddString(psMessages[i].m_acText);

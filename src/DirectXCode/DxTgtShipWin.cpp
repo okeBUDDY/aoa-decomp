@@ -18,6 +18,7 @@
 #include "GfxObj.hpp"
 #include "ResMgr.hpp"
 #include "TargetWindow.hpp"
+#include "TerrainNames.hpp"
 
 #define SHOWN_SIZE 10000.0f  // the diameter that near ships are shown at
 #define FAR_VIEW_PART 0.65f  // of the screen's height
@@ -27,6 +28,15 @@
 #define SYSTEM_BOX_COLOR 255u, 50u, 180u, 50u
 #define TURRET_PICTURE_1 SFVFUV(0.0f, 0.0f), SFVFUV(0.25f, 0.25f)
 #define TURRET_PICTURE_2 SFVFUV(0.5f, 0.0f), SFVFUV(0.75f, 0.25f)
+
+// the window's own meshes and marks
+#if AOA_VERSION >= AOA_2_9_2
+#define SHIP_MESHES m_pcMeshes
+#define SHIP_MARKS m_pcMarks
+#else
+#define SHIP_MESHES (&m_cMeshes)
+#define SHIP_MARKS (&m_cMarks)
+#endif
 
 extern CResMgr g_cResMgr;  // 0x5E4200
 
@@ -113,8 +123,8 @@ void CDxTgtShipWin::Update() {
     m_cPlace.PutPos(vPos + psView->GetPos());
     pcPlace = &m_cPlace;
   }
-  GetDynamicMeshes()->Update(psView, pcPlace);
-  GetMarks()->Update(psView, pcPlace);
+  SHIP_MESHES->Update(psView, pcPlace);
+  SHIP_MARKS->Update(psView, pcPlace);
   CAOATarget* pcTargets = g_pcWorld->m_pcTargets;
   BYTE ucWindow = pcTargets->m_cWindow;
   CTargetWindow* pcWindow = pcTargets->GetWindow(ucWindow);
@@ -212,7 +222,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   // drop what it showed before
   m_iPick = -1;
   for (unsigned int i = 0u; i < m_cModels.GetCount(); i++)
-    GetDynamicMeshes()->Remove(GetMeshId(m_cModels[i]));
+    SHIP_MESHES->Remove(GetMeshId(m_cModels[i]));
   m_cModels.Empty();
   m_pcSystems = pcSystems;
   m_pcLabel = pcGfxObj;
@@ -234,7 +244,11 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
     m_cPlace = *pcWorld;
   } else
     m_fScale = SHOWN_SIZE / (fRadius + fRadius);
+#if AOA_VERSION >= AOA_2_9_2
+  m_vDir = psView->GetDirAxis();
+#else
   m_vDir = (CVector&)psView->m_cFrame.m_vDir;
+#endif
   float fPart = fRadius > FAR_RADIUS ? FAR_VIEW_PART : NEAR_VIEW_PART;
   int iNewHeight = g_pcGfx->m_uHeight;
   float fHeight = fPart * iNewHeight;
@@ -242,7 +256,11 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   m_fDist = fScaled * fViewDist / (fHeight * VIEW_DIST_PART);
 
   // the ship, so that one can see through it
+#if AOA_VERSION >= AOA_2_9_2
+  CGfxDummy cDummy("");
+#else
   CGfxDummy cDummy;
+#endif
   CDxStageStates::MakePlainList(
       (CVarArray<SMeshState>*)&cDummy.m_cStageStates[0u], true);
   cDummy.SetState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
@@ -256,7 +274,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   CGfxMeshNode* pcNode = pcGfxObj->m_cMeshes.m_pcFirstNode;
   CDxDynamicMesh* pcMesh = NULL;
   if (pcNode && !m_bInPlace) {
-    pcMesh = GetDynamicMeshes()->Add(pcGfxObj, &cDummy);
+    pcMesh = SHIP_MESHES->Add(pcGfxObj, &cDummy);
     m_cModels.Add(pcMesh);
     pcMesh->m_bNearFirst = true;
     pcMesh->SetScaling(CDxDynamicMesh::ceScaleFull);
@@ -265,13 +283,13 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   m_cPicks.Empty();
   m_cPoints.Empty();
   m_cQuads.Empty();
-  GetMarks()->Clear();
+  SHIP_MARKS->Clear();
   // a mark that can be picked at each gun
   for (CShipSystem* pcSystem = pcSystems->Get(ceSystemGun); pcSystem;
        pcSystem = pcSystems->GetNext()) {
     CGfxItemBase* pcItem = (CGfxItemBase*)GetGfxLink(pcSystem);
     if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy) {
-      CDxQuad* pcQuad = GetMarks()->Add("turret", SHIP_ICON_TEXTURE, 0u);
+      CDxQuad* pcQuad = SHIP_MARKS->Add("turret", SHIP_ICON_TEXTURE, 0u);
       pcQuad->m_bTurns = true;
       pcQuad->m_bUpright = true;
       pcQuad->SetSize(SUBTARGET_MARK_SIZE, SUBTARGET_MARK_SIZE);
@@ -295,7 +313,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
        pcSystem = pcSystems->GetNext()) {
     CGfxItemBase* pcItem = (CGfxItemBase*)GetGfxLink(pcSystem);
     if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy) {
-      CDxQuad* pcQuad = GetMarks()->Add("turret", SHIP_ICON_TEXTURE, 0u);
+      CDxQuad* pcQuad = SHIP_MARKS->Add("turret", SHIP_ICON_TEXTURE, 0u);
       pcQuad->m_bTurns = true;
       pcQuad->m_bUpright = true;
       pcQuad->SetSize(SUBTARGET_MARK_SIZE, SUBTARGET_MARK_SIZE);
@@ -317,7 +335,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
       pcNode = pcGfxObj->m_cMeshes.m_pcFirstNode;
 #line LINE_IN(374, 374, 385)
       AOA_ASSERT(pcNode);
-      pcMesh = GetDynamicMeshes()->Add(pcGfxObj, &cDummy);
+      pcMesh = SHIP_MESHES->Add(pcGfxObj, &cDummy);
       m_cModels.Add(pcMesh);
       pcMesh->m_bNearFirst = true;
       CMatrix cPlace = *pcItem->m_cNode.GetMatrix();
@@ -330,7 +348,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
     }
   }
   pcGfxObj = m_pcLabel;
-  if (g_pcGfx && m_bVisible) m_cPlace = *pcGfxObj->GetWorldMatrix();
+  if (g_pcGfx && IsVisible()) m_cPlace = *pcGfxObj->GetWorldMatrix();
 }
 
 // TEMPLATE: AOA_2_8_0 0x5590A0
@@ -344,3 +362,9 @@ void CDxTgtShipWin::WinChangedVisibile(SWinRef* pcRef, bool bOn) {
     m_cModels[i]->m_bOn = bOn;
   for (i = 0u; i < m_cQuads.GetCount(); i++) m_cQuads[i]->m_bShown = bOn;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CDxTgtShipWinSizeCheck[sizeof(CDxTgtShipWin) == 0x1CCu ? 1 : -1];
+#endif

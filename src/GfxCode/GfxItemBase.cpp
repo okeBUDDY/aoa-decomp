@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxItemBase.cpp"
 // Items of the 3D scene (original: D:\dv\aoa\Src\GfxCode\GfxItemBase.cpp).
 #include "GfxItemBase.hpp"
 #include <math.h>
@@ -6,6 +5,7 @@
 #include "DataStream.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 63 "D:\\dv\\aoa\\Src\\GfxCode\\GfxItemBase.cpp"
 
 #define MAX_ITEM_SIZE 4000.0f   // on the screen, in pixels
 #define MIN_EDGE_SIZE 10.0f     // a smaller one is seen as a point
@@ -132,6 +132,15 @@ void CGfxItemBase::SetType(EType eType) {
   }
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x542920
+// ?IsSizeInLimits@CGfxItemBase@@QAE_NM@Z
+bool CGfxItemBase::IsSizeInLimits(float fSize) {
+  if (fSize < 0.0f) return m_fSize >= m_fMinSize && m_fSize < m_fMaxSize;
+  return fSize >= m_fMinSize && fSize < m_fMaxSize;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4F9220
 // ?IsDrawn@CGfxItemBase@@QAE_NXZ
 bool CGfxItemBase::IsDrawn() { return m_bVisible && m_bEnabled && m_bSizeOk; }
@@ -185,7 +194,6 @@ void CGfxItemBase::SetParent(CGfxItemBase* pcParent) {
     Unlink(pcOld, true);
   }
   // clang-format off: the text is compiled
-#line 251
   AOA_ASSERT(GetLinkByData( ceLinkItemParent ) == NULL);
   // clang-format on
   Link(pcParent, ceLinkItemParent, true);
@@ -222,8 +230,13 @@ CMatrix* CGfxItemBase::GetWorldMatrix() {
 D3DVECTOR* CGfxItemBase::GetWorldDir() {
   if (!m_bWorldDir) {
     CMatrix* pcFrame = m_cNode.GetMatrix();
+#if AOA_VERSION >= AOA_2_9_2
+    (D3DVECTOR&)m_vWorldDir = pcFrame->m_vDir;
+    if (m_pcParent) m_pcParent->m_cNode.GetMatrix()->Rotate(&m_vWorldDir);
+#else
     m_vWorldDir.Set(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
     if (m_pcParent) m_pcParent->m_cNode.GetMatrix()->Transform(&m_vWorldDir);
+#endif
     m_bWorldDir = true;
   }
   return &m_vWorldDir;
@@ -287,16 +300,8 @@ void CGfxItemBase::SetVisible(bool bVisible) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4F9B40
-#if AOA_VERSION >= AOA_2_9_2
-// ?CheckSize@CGfxItemBase@@QAE_NM@Z
-bool CGfxItemBase::CheckSize(float fSize) {
-  if (fSize < 0.0f) return m_fSize >= m_fMinSize && m_fSize < m_fMaxSize;
-  return fSize >= m_fMinSize && fSize < m_fMaxSize;
-}
-#else
 // ?CheckSize@CGfxItemBase@@QAEXM@Z
 void CGfxItemBase::CheckSize(float fSize) { m_bSizeOk = IsSizeInLimits(fSize); }
-#endif
 
 // FUNCTION: AOA_2_8_0 0x4F9BB0
 // ?UpdateView@CGfxItemBase@@QAEXPAVCGfxKtx@@PAUSView@CDx7Api@@@Z
@@ -344,11 +349,7 @@ void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView) {
     m_fEdgeCos = m_fCos;
   }
   m_bInRange = m_fDist > 0.0f && fEdge < MAX_ITEM_DIST;
-#if AOA_VERSION >= AOA_2_9_2
-  bool bSizeOk = CheckSize(m_fSize);
-#else
   bool bSizeOk = IsSizeInLimits(m_fSize);
-#endif
   SetVisible(m_bInView && bSizeOk && m_bEnabled && m_fSize > MIN_SHOWN_SIZE &&
              m_bInRange);
   m_bViewed = true;
@@ -361,9 +362,13 @@ bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter,
 #line 460
   AOA_ASSERT(psRect);
   if (!m_bScreen) {
+#if AOA_VERSION >= AOA_2_9_2
+    m_bScreen = true;
+#else
     bool& rbScreen = m_bScreen;  // stored through a reference: that decides the
                                  // order of factors below
     rbScreen = true;
+#endif
     CVarArray<CVector> cPoints(true);
     m_cBox.GetCorners(cPoints);
     OnBoxChanged(m_cBox);
@@ -392,7 +397,7 @@ bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter,
     float fMinX, fMaxX, fMinY, fMaxY;
     fMinX = fMaxX = cPoints.m_pacList[0].x;
     fMinY = fMaxY = cPoints.m_pacList[0].y;
-    for (i = 1u; i < cPoints.m_uCount; i++) {
+    for (i = 1u; i < cPoints.GetCount(); i++) {
       float fX = cPoints.m_pacList[i].x;
       if (fMinX > fX) fMinX = fX;
       if (fMaxX < fX) fMaxX = fX;
@@ -464,7 +469,13 @@ void CGfxItemBase::Write(CDataStream& rcStream) {
   rcStream.Write(m_fMinSize);
   rcStream.Write(m_fMaxSize);
   rcStream.Write(m_cText);
+#if AOA_VERSION >= AOA_2_9_2
+  // The code shows one variable more than before; what used the size has left
+  // nothing.
+  uint32 uSize = rcStream.EndBlock(uMark);
+#else
   rcStream.EndBlock(uMark);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4FA900
@@ -501,3 +512,9 @@ void CGfxItemBase::Read(CDataStream& rcStream) {
 // ?GetLength@CVector@@QBEMXZ
 // TEMPLATE: AOA_2_8_0 0x4FACD0
 // ?Add@?$CVarArray@USGfxHit@@@@QAEIIPBUSGfxHit@@@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CGfxItemBaseSizeCheck[sizeof(CGfxItemBase) == 0x204u ? 1 : -1];
+#endif

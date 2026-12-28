@@ -586,3 +586,9 @@ void CGfxTgtBracket::DrawSample(CDxSurface* pcSurface, SRect* prcArea) {
 }
 
 void CGfxTgtBracket::DrawUnused(CDxSurface* pcSurface) {}
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CGfxTgtBracketSizeCheck[sizeof(CGfxTgtBracket) == 0x940u ? 1 : -1];
+#endif

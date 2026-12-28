@@ -499,3 +499,9 @@ void CDxMslDisplay::Draw() {
 // ??1SMount@CDxMslDisplay@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x53B490
 // ??0?$CLinkIDNode@VCDxWinText@@I@@QAE@PAV?$CLinkIDList@VCDxWinText@@I@@@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CDxMslDisplaySizeCheck[sizeof(CDxMslDisplay) == 0x22Cu ? 1 : -1];
+#endif

@@ -12,6 +12,7 @@
 
 #include "AIScript.hpp"
 #include "AoA_Notify.hpp"
+#include "TerrainNames.hpp"
 
 #define QUOTED_TEXT_LEN 0x1000
 
@@ -798,14 +799,14 @@ int CAIScriptHdlr::ParseAcquireHostileAction(CTimeEvent* pcEvent) {
 
 // Aim at the waypoint, or at one that only has the name.
 inline void SetPoint(CActionIntercept* pcAction, SScriptWaypoint* psWaypoint,
-                     const CStr& cName) {
-  if (psWaypoint)
+                     const char* cName) {
+  if (psWaypoint) {
     pcAction->SetWaypoint(*psWaypoint);
-  else {
-    SAIWaypoint sWaypoint;
-    sWaypoint.m_cName.Set(cName);
-    pcAction->SetWaypoint(sWaypoint);
+    return;
   }
+  SAIWaypoint sWaypoint;
+  sWaypoint.m_cName = cName;
+  pcAction->SetWaypoint(sWaypoint);
 }
 // FUNCTION: AOA_2_8_0 0x4E3AE0
 // ??4SAIWaypoint@@QAEAAU0@ABU0@@Z

@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFGroupMgr.cpp"
 // Vertex lists that many small sources share, one for each vertex format, drawn
 // in the order of their looks (original:
 // D:\dv\aoa\src\DirectXCode\DxFVFGroupMgr.cpp, 0x52E210-0x52FA2F).
@@ -7,6 +6,7 @@
 #include "DxQuad.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 10 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFGroupMgr.cpp"
 
 #define LIST_VERTICES 0x1000u
 #define LIST_INDICES 0x2800u
@@ -35,6 +35,10 @@ inline CIndexList<SDxFVFBlock>::CIndexList() : m_cPtrList(true) {
 // $E
 // SYNTHETIC: AOA_2_8_0 0x52E240
 // $E
+// SYNTHETIC: AOA_2_9_2 0x56EEB0
+// $E
+// SYNTHETIC: AOA_2_9_2 0x56EEF0
+// $E
 // GLOBAL: AOA_2_8_0 0x607828
 CVarArray<SDxDrawStats> SDxDrawStats::s_cStats(true);
 
@@ -60,19 +64,38 @@ CDxFVFGroupMgr::CDxFVFGroupMgr() {
 CDxFVFGroupMgr::~CDxFVFGroupMgr() {}
 
 // the look that is the same, made if there is none
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x56F300
+// ?GetLook@CDxFVFGroupMgr@@AAEPAUSDxFVFLook@@ABU2@_N@Z
+SDxFVFLook* CDxFVFGroupMgr::GetLook(const SDxFVFLook& rsLook, bool bAdd) {
+#else
 inline SDxFVFLook* CDxFVFGroupMgr::GetLook(const SDxFVFLook& rsLook) {
+#endif
   for (SDxFVFLook* psLook = m_cLooks.GetFirst(); psLook;
        psLook = m_cLooks.GetNext())
     if (*psLook == rsLook) return psLook;
   unsigned int uLook = 0u;
+#if AOA_VERSION >= AOA_2_9_2
+  SDxFVFLook* psNew = m_cLooks.AddNew(&uLook);
+  *psNew = rsLook;
+  psNew->m_uNumber = uLook;
+  return psNew;
+#else
   psLook = m_cLooks.AddNew(&uLook);
   *psLook = rsLook;
   psLook->m_uNumber = uLook;
   return psLook;
+#endif
 }
 
 // the number of the list for a vertex format, made if there is none
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x56F530
+// ?GetItem@CDxFVFGroupMgr@@AAEIK_N@Z
+unsigned int CDxFVFGroupMgr::GetItem(DWORD dwFVF, bool bAdd) {
+#else
 inline unsigned int CDxFVFGroupMgr::GetItem(DWORD dwFVF) {
+#endif
   for (SDxFVFItem* psItem = m_cItems.GetFirst(); psItem;
        psItem = m_cItems.GetNext())
     if (psItem->cFVF.GetContentFlags() == dwFVF) return m_cItems.m_uCurrent;
@@ -88,8 +111,13 @@ inline unsigned int CDxFVFGroupMgr::GetItem(DWORD dwFVF) {
 // ?Add@CDxFVFGroupMgr@@QAEIABUSDxFVFLook@@HPAVIDxFVFSource@@@Z
 unsigned int CDxFVFGroupMgr::Add(const SDxFVFLook& rsLook, int iUnused,
                                  IDxFVFSource* pcSource) {
+#if AOA_VERSION >= AOA_2_9_2
+  SDxFVFLook* psLook = GetLook(rsLook, true);
+  unsigned int uItem = GetItem(psLook->m_dwFVF, true);
+#else
   SDxFVFLook* psLook = GetLook(rsLook);
   unsigned int uItem = GetItem(psLook->m_dwFVF);
+#endif
   SDxFVFItem* psItem = m_cItems.m_cPtrList[uItem];
 
   unsigned int uBlock = 0u;
@@ -100,7 +128,7 @@ unsigned int CDxFVFGroupMgr::Add(const SDxFVFLook& rsLook, int iUnused,
   psBlock->m_iUnused = iUnused;
   psBlock->m_pcSource = pcSource;
 #if AOA_VERSION >= AOA_2_9_2
-  if (pcSource) pcSource->m_cOwner = this;
+  if (pcSource) psBlock->m_pcSource->m_cOwner = this;
 #endif
   return uBlock;
 }
@@ -110,6 +138,7 @@ unsigned int CDxFVFGroupMgr::Add(const SDxFVFLook& rsLook, int iUnused,
 // ??1SDxFVFItem@@QAE@XZ
 #endif
 
+#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x52E710
 // ??4SDxFVFLook@@QAEAAU0@ABU0@@Z
 SDxFVFLook& SDxFVFLook::operator=(const SDxFVFLook& rsLook) {
@@ -143,6 +172,7 @@ bool SDxFVFLook::operator==(const SDxFVFLook& rsLook) const {
     if (m_cStates.m_pacList[j] != rsLook.m_cStates.m_pacList[j]) return false;
   return true;
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x52E8F0
 // ?Remove@CDxFVFGroupMgr@@QAEXIPAVIDxFVFSource@@@Z
@@ -345,3 +375,5 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem,
 // ??1CDxFVFGroupMgr@@UAE@XZ
 // TEMPLATE: AOA_2_9_2 0x570840
 // ?DeleteFree@?$CIndexList@USDxFVFItem@@@@QAEXXZ
+// FUNCTION: AOA_2_9_2 0x570AE0
+// ??1CRefCounted@@UAE@XZ

@@ -12,6 +12,7 @@
 
 #include <math.h>
 #include "AoAGame.h"
+#include "TerrainNames.hpp"
 
 #include "AOAStationDlg.h"
 #include "GfxObj.hpp"
@@ -79,11 +80,17 @@ static const float c_fViewShipMinX = -100.0f;
 static const float c_fViewShipMaxY = 150.0f;
 static const float c_fViewShipMinY = 50.0f;
 // GLOBAL: AOA_2_9_2 0x5E7528
-static float s_fViewShipX = c_fViewShipX;
+// SYNTHETIC: AOA_2_9_2 0x499F50
+// $E
+static float s_fViewShipSide = c_fViewShipX;
 // GLOBAL: AOA_2_9_2 0x5E752C
-static float s_fViewShipY = c_fViewShipY;
+// SYNTHETIC: AOA_2_9_2 0x499F60
+// $E
+static float s_fViewShipUp = c_fViewShipY;
 // GLOBAL: AOA_2_9_2 0x5E7524
-static float s_fViewShipZ = c_fViewShipZ;
+// SYNTHETIC: AOA_2_9_2 0x499F70
+// $E
+static float s_fViewShipBack = c_fViewShipZ;
 #endif
 
 #define ATTACKER_KEEP_TIME 100u  // ms after the last hit
@@ -285,7 +292,7 @@ void CGameShip::SetTerrainType(int iType) {
 #endif
 
 #if AOA_VERSION >= AOA_2_9_2
-#define VIEW_SHIP_SPEED 0.05f  // units per ms
+#define VIEW_SHIP_STEP_TIME 20.0f  // ms per unit
 #define RUN_SPEED_MARGIN 1.01f
 #endif
 
@@ -351,7 +358,7 @@ void CGameShip::Update(DWORD dwFrameTime) {
   // a torpedo is only armed on a slow, straight run
   if (m_pcSceneObj && m_pcSceneObj->m_bArming &&
       m_pcSceneObj->m_iArmTime >= 0 &&
-      g_pcWorld->m_fTorpedoRunSpeed * RUN_SPEED_MARGIN >= m_sState.m_fSpeed)
+      (g_pcWorld->m_fTorpedoRunSpeed * RUN_SPEED_MARGIN) >= m_sState.m_fSpeed)
     m_pcSceneObj->TickArmTime(dwFrameTime);
 #endif
 
@@ -367,47 +374,49 @@ void CGameShip::Update(DWORD dwFrameTime) {
       pcView->m_pcGfxObj->SetEnabled(true);
       g_pcFlightEngine->UpdateUp(&m_sState);
       // it swings to the side that the ship turns to, and back
-      float fStep = (int)m_dwFrameTime * VIEW_SHIP_SPEED;
+      float fStep = (int)m_dwFrameTime / VIEW_SHIP_STEP_TIME;
       if (m_sState.m_vTurnNow.x > 0.0f) {
-        if (s_fViewShipX > c_fViewShipX) fStep *= 2.0f;
-        s_fViewShipX -= fStep;
-        if (s_fViewShipX < c_fViewShipMinX) s_fViewShipX = c_fViewShipMinX;
+        if (s_fViewShipSide > c_fViewShipX) fStep *= 2.0f;
+        s_fViewShipSide -= fStep;
+        if (s_fViewShipSide < c_fViewShipMinX)
+          s_fViewShipSide = c_fViewShipMinX;
       } else if (m_sState.m_vTurnNow.x < 0.0f) {
-        if (s_fViewShipX < c_fViewShipX) fStep *= 2.0f;
-        s_fViewShipX += fStep;
-        if (s_fViewShipX > c_fViewShipMaxX) s_fViewShipX = c_fViewShipMaxX;
-      } else if (s_fViewShipX > c_fViewShipX) {
-        s_fViewShipX -= fStep * 2.0f;
-        if (s_fViewShipX < c_fViewShipX) s_fViewShipX = c_fViewShipX;
-      } else if (s_fViewShipX < c_fViewShipX) {
-        s_fViewShipX += fStep * 2.0f;
-        if (s_fViewShipX > c_fViewShipX) s_fViewShipX = c_fViewShipX;
+        if (s_fViewShipSide < c_fViewShipX) fStep *= 2.0f;
+        s_fViewShipSide += fStep;
+        if (s_fViewShipSide > c_fViewShipMaxX)
+          s_fViewShipSide = c_fViewShipMaxX;
+      } else if (s_fViewShipSide > c_fViewShipX) {
+        s_fViewShipSide -= (fStep * 2.0f);
+        if (s_fViewShipSide < c_fViewShipX) s_fViewShipSide = c_fViewShipX;
+      } else if (s_fViewShipSide < c_fViewShipX) {
+        s_fViewShipSide += (fStep * 2.0f);
+        if (s_fViewShipSide > c_fViewShipX) s_fViewShipSide = c_fViewShipX;
       }
       if (m_sState.m_vTurnNow.y > 0.0f) {
-        if (s_fViewShipY < c_fViewShipY) fStep *= 2.0f;
-        s_fViewShipY += fStep;
-        if (s_fViewShipY > c_fViewShipMaxY) s_fViewShipY = c_fViewShipMaxY;
+        if (s_fViewShipUp < c_fViewShipY) fStep *= 2.0f;
+        s_fViewShipUp += fStep;
+        if (s_fViewShipUp > c_fViewShipMaxY) s_fViewShipUp = c_fViewShipMaxY;
       } else if (m_sState.m_vTurnNow.y < 0.0f) {
-        if (s_fViewShipY > c_fViewShipY) fStep *= 2.0f;
-        s_fViewShipY -= fStep;
-        if (s_fViewShipY < c_fViewShipMinY) s_fViewShipY = c_fViewShipMinY;
-      } else if (s_fViewShipY > c_fViewShipY) {
-        s_fViewShipY -= fStep * 2.0f;
-        if (s_fViewShipY < c_fViewShipY) s_fViewShipY = c_fViewShipY;
-      } else if (s_fViewShipY < c_fViewShipY) {
-        s_fViewShipY += fStep * 2.0f;
-        if (s_fViewShipY > c_fViewShipY) s_fViewShipY = c_fViewShipY;
+        if (s_fViewShipUp > c_fViewShipY) fStep *= 2.0f;
+        s_fViewShipUp -= fStep;
+        if (s_fViewShipUp < c_fViewShipMinY) s_fViewShipUp = c_fViewShipMinY;
+      } else if (s_fViewShipUp > c_fViewShipY) {
+        s_fViewShipUp -= (fStep * 2.0f);
+        if (s_fViewShipUp < c_fViewShipY) s_fViewShipUp = c_fViewShipY;
+      } else if (s_fViewShipUp < c_fViewShipY) {
+        s_fViewShipUp += (fStep * 2.0f);
+        if (s_fViewShipUp > c_fViewShipY) s_fViewShipUp = c_fViewShipY;
       }
-      g_pcViewShip->m_sState.SetPos(
-          m_sState.m_vPos.x + m_sState.m_vDir.x * s_fViewShipZ +
-              m_sState.m_vRight.x * s_fViewShipX +
-              m_sState.m_vUp.x * s_fViewShipY,
-          m_sState.m_vPos.y + m_sState.m_vDir.y * s_fViewShipZ +
-              m_sState.m_vRight.y * s_fViewShipX +
-              m_sState.m_vUp.y * s_fViewShipY,
-          m_sState.m_vPos.z + m_sState.m_vDir.z * s_fViewShipZ +
-              m_sState.m_vRight.z * s_fViewShipX +
-              m_sState.m_vUp.z * s_fViewShipY);
+      float fX = m_sState.m_vPos.x + ((m_sState.m_vDir.x * s_fViewShipBack) +
+                                      (m_sState.m_vRight.x * s_fViewShipSide) +
+                                      (m_sState.m_vUp.x * s_fViewShipUp));
+      float fY = m_sState.m_vPos.y + ((m_sState.m_vDir.y * s_fViewShipBack) +
+                                      (m_sState.m_vRight.y * s_fViewShipSide) +
+                                      (m_sState.m_vUp.y * s_fViewShipUp));
+      float fZ = m_sState.m_vPos.z + ((m_sState.m_vDir.z * s_fViewShipBack) +
+                                      (m_sState.m_vRight.z * s_fViewShipSide) +
+                                      (m_sState.m_vUp.z * s_fViewShipUp));
+      g_pcViewShip->m_sState.SetPos(fX, fY, fZ);
       g_pcViewShip->m_sState.SetDirRight(
           m_sState.m_vDir.x, m_sState.m_vDir.y, m_sState.m_vDir.z,
           m_sState.m_vRight.x, m_sState.m_vRight.y, m_sState.m_vRight.z);
@@ -1798,6 +1807,7 @@ void CPlayer::Reset() {
   SetRefitted(this, false);
 }
 
+#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x49FD40
 // ?SetSquadList@CPlayer@@QAEXPAKH@Z
 void CPlayer::SetSquadList(DWORD* padwSquads, int iCount) {
@@ -1820,6 +1830,7 @@ void CPlayer::SetSquadList(DWORD* padwSquads, int iCount) {
     m_pcPlayer->m_dwFlags &= ~PLAYER_SQUAD_LEADER;
   }
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x49FE40
 // ?IsPlayer@CGameShip@@UAE_NXZ

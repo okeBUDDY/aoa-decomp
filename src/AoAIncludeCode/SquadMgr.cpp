@@ -14,6 +14,7 @@
 #include "AOAStationDlg.h"
 #include "ClientComm.h"
 #include "DataStream.hpp"
+#include "TerrainNames.hpp"
 #if AOA_VERSION >= AOA_2_8_2
 #include <new>  // its operator delete throws nothing
 #endif
@@ -30,6 +31,13 @@
 #define SQUAD_FILE_NAME "%010d"  // from the id
 #else
 #define SQUAD_FILE_NAME "%010ld"
+#endif
+
+#if AOA_VERSION >= AOA_2_9_2
+// A list of ids as it is stored in the stream.
+inline void ReadIds(CDataStream* pcStream, DWORD* pdwIds, unsigned int uCount) {
+  pcStream->ReadData(pdwIds, uCount * sizeof(DWORD));
+}
 #endif
 
 // FUNCTION: AOA_2_8_0 0x4C4C90
@@ -50,8 +58,12 @@ bool SSquadData::Read(CDataStream* pcStream) {
   pcStream->Read(uCount);
   if (uCount) {
     m_cMembers.Assign(uCount, NULL);
+#if AOA_VERSION >= AOA_2_9_2
+    ReadIds(pcStream, m_cMembers.GetList(), m_cMembers.GetCount());
+#else
     pcStream->ReadData(m_cMembers.GetList(),
                        m_cMembers.GetCount() * sizeof(DWORD));
+#endif
   } else
     m_cMembers.RemoveAll();
   return true;

@@ -18,10 +18,16 @@ static float s_aafIdentity[MATRIX_SIZE][MATRIX_SIZE] = {
     {0.0f, 0.0f, 0.0f, 1.0f},
 };
 
+#if AOA_VERSION < AOA_2_9_2
 // GLOBAL: AOA_2_8_0 0x5E4524
 float CMatrix::s_afSin[MATRIX_ANGLES] = {0.0f};
+#endif
 // GLOBAL: AOA_2_8_0 0x5F5E64
 float CMatrix::s_afCos[MATRIX_ANGLES] = {0.0f};
+#if AOA_VERSION >= AOA_2_9_2
+// GLOBAL: AOA_2_9_2 0x5FACAC
+float CMatrix::s_afSin[MATRIX_ANGLES] = {0.0f};
+#endif
 // GLOBAL: AOA_2_8_0 0x6077A4
 bool CMatrix::s_bTables = false;
 

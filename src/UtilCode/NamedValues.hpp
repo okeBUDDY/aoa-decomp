@@ -9,7 +9,7 @@
 
 // by the letters only, not by their case
 inline bool operator<(const CStr& rcLeft, const CStr& rcRight) {
-  return _stricmp(rcLeft.Str(), rcRight.Str()) < 0;
+  return stricmp(rcLeft.Str(), rcRight.Str()) < 0;
 }
 
 class CNamedValues {
@@ -25,8 +25,8 @@ class CNamedValues {
   // the value with that name, or 0
   DWORD GetValue(const char* pcName) {
     CValueMap::iterator cValue = m_cValues.find(pcName);
-    if (cValue == m_cValues.end()) return 0u;
-    return cValue->second;
+    if (cValue != m_cValues.end()) return cValue->second;
+    return 0u;
   }
   void Write(CDataStream& rcStream) {
     rcStream.Write((uint32)m_cValues.size());

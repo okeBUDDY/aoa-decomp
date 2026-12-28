@@ -3,6 +3,9 @@
 
 // the headers below need these first
 #include <math.h>
+#if AOA_VERSION >= AOA_2_9_2
+#include <string>
+#endif
 #include "AoAGame.h"
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -201,9 +204,15 @@ inline float DotFirstApart(const CVector& rvA, const CVector& rvB) {
 // Turns a vector from the given axes, or from those of a frame, into the world.
 inline void ToWorld(const CVector& rvRight, const CVector& rvUp,
                     const CVector& rvDir, CVector& rv) {
+#if AOA_VERSION >= AOA_2_9_2
+  float fZ = ((rvUp.z * rv.y) + (rvDir.z * rv.z)) + (rvRight.z * rv.x);
+  float fY = ((rvUp.y * rv.y) + (rvDir.y * rv.z)) + (rvRight.y * rv.x);
+  rv.x = ((rvUp.x * rv.y) + (rvDir.x * rv.z)) + (rvRight.x * rv.x);
+#else
   float fZ = (rvRight.z * rv.x + rvUp.z * rv.y) + rvDir.z * rv.z;
   float fY = (rvRight.y * rv.x + rvDir.y * rv.z) + rvUp.y * rv.y;
   rv.x = (rvRight.x * rv.x + rvDir.x * rv.z) + rvUp.x * rv.y;
+#endif
   rv.y = fY;
   rv.z = fZ;
 }
@@ -277,10 +286,10 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
   }
 
   // where to fly: to the target, or ahead of it
-  float fLead = 0.0f;
   float fOffWay = 0.0f;
   float fFactor = 0.0f;
   m_vMatch = vTarget;
+  float fLead = 0.0f;
   if (fTargetSpeed != 0.0f && m_bMeet) {
     // meet the target on its way
     CVector vBack;
@@ -398,7 +407,12 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
     m_pcWindow->SetRow(uRow++, cText.m_pcStr);
     cText.Format("Dist(%.1f) Dp(%.1f) DE(%.1f)", m_fDist / UNITS_PER_METER_F,
                  fOffWay / UNITS_PER_METER_F, fBrake / UNITS_PER_METER_F);
+#if AOA_VERSION >= AOA_2_9_2
+    m_pcWindow->SetRow(uRow, cText.m_pcStr);
+    uRow++;
+#else
     m_pcWindow->SetRow(uRow++, cText.m_pcStr);
+#endif
     cText.Format("Speed  %.1f  %.1f  Match %.1f)", fSpeed / UNITS_PER_METER_F,
                  fTargetSpeed / UNITS_PER_METER_F, fMatchTime);
     m_pcWindow->SetRow(uRow, cText.m_pcStr);

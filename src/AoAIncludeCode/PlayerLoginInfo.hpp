@@ -193,10 +193,11 @@ class CPlayerLoginInfo {
 
   int m_iId;  // +0x00 cached record index (-1 after Reset)
   CVarArray<SPlayerMark> m_cPlayerMarks;  // +0x04
-  int m_iUnusedA;                         // +0x18
-  unsigned int m_uUnusedB;                // +0x1C
-  int m_iUnusedC;                         // +0x20
-  int m_iUnusedD;                         // +0x24
+  // These four are of the form for a new account that build 2.7.1 still has.
+  int m_iTimeZoneBias;           // +0x18
+  unsigned int m_uProcessorMHz;  // +0x1C
+  int m_iProcessor;              // +0x20
+  int m_iHeardFrom;              // +0x24
   float GetGamma() const { return m_fGamma; }
   float m_fGamma;  // +0x28 GAMMA_NORMAL after Reset
   const CStr& GetNameStr() const { return m_cName; }

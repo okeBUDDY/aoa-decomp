@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GdiFont.cpp"
 // GDI font and text helper (original: D:\dv\aoa\src\GfxCode\GdiFont.cpp).
 
 // the headers below need these first
@@ -8,6 +7,7 @@
 #include "AoAAssert.hpp"
 #include "DxSurface.hpp"
 #include "GdiFont.hpp"
+#line 11 "D:\\dv\\aoa\\src\\GfxCode\\GdiFont.cpp"
 
 #define DEFAULT_FONT_COLOR 0xA0u, 0xA0u, 0xF0u, 0u
 #define LINE_GAP 3
@@ -95,11 +95,36 @@ void CGdiFont::Free() {
   m_hFont = NULL;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// GUESS: not in the exe, the linker dropped it. Known from: LocalFree stands
+// among the exe's imports between those of the Xaudio library and of
+// Dx7Api.cpp, and by the order of its import table one more of GDI32.dll,
+// GetCharWidthA, was dropped. Up to 2.8.2 Create has these lines. Made up: that
+// they became a function of their own.
+void CountCharWidths(HDC hDC, HFONT hFont, int* paiWidths) {
+  HGDIOBJ hOldFont = SelectObject(hDC, hFont);
+  if (!GetCharWidth(hDC, 0u, LAST_CHAR, paiWidths)) {
+    char* pcMsg;
+    FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM,
+                  NULL, GetLastError(),
+                  MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (char*)&pcMsg, 0u,
+                  NULL);
+    g_cLog.Printf("ERROR: %s", pcMsg);
+    LocalFree(pcMsg);
+  }
+  SelectObject(hDC, hOldFont);
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x50A4B0
 // ?Create@CGdiFont@@QAEXABVCStr@@HH@Z
 void CGdiFont::Create(const CStr& rcName, int iSize, int iWidth) {
   Free();
+#if AOA_VERSION >= AOA_2_9_2
+  m_cName = rcName.Str();
+#else
   m_cName = rcName;
+#endif
   m_iWidth = iWidth;
   m_iSize = iSize;
   m_iHeight = m_iSize + LINE_GAP;

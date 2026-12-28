@@ -8,10 +8,11 @@
 #include "Dx7Api.hpp"
 #include "GfxMatrix.hpp"
 #include "Str.hpp"
+#include "TerrainNames.hpp"
 #include "WinTypes.hpp"
 
 #define SPEEDWIN_SIZE 150, 14
-#define WIN_TOP 15  // of the screen
+#define SPEED_WIN_TOP 15  // of the screen
 #define SPEEDWIN_FRAME_BORDER 4.0f
 #define SPEEDWIN_BAR_HEIGHT 5
 #define BAR_SIDE_SPACE 28  // left and right of the bar, for the two numbers
@@ -75,7 +76,7 @@ void CSpeedDisplay::Setup(CDxTextMgr* pcText, CDxImageMgr* pcImages,
   m_pc3D = pc3D;
   m_pcImages = pcImages;
   MoveTo((int)(m_pc3D->m_pcTarget->m_dwSurfWidth - m_sWindow.GetWidth()) >> 1,
-         WIN_TOP);
+         SPEED_WIN_TOP);
   m_dwMaxText = pcText->CreateText(WIDEST_SPEED, DXFONT_SMALLEST, true, 0);
   m_dwSpeedText = pcText->CreateText(WIDEST_SPEED, DXFONT_SMALLEST, true, 0);
 }

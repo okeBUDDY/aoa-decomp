@@ -99,17 +99,21 @@ class CIndexList {
 #line LINE_IN(260, 260, 260)
     AOA_ASSERT(pcItem);
     unsigned int uSlot;
-    if (m_cFree.GetCount()) {
+    if (m_cFree.GetCount() != 0u) {
       unsigned int uLast = m_cFree.GetCount() - 1u;
-      SFree& rsFree = m_cFree[uLast];
-      T* pcOld = rsFree.m_pcObject;
-      uSlot = rsFree.m_uSlot;
-      if (pcOld) delete pcOld;
+      uSlot = m_cFree[uLast].m_uSlot;
+      if (m_cFree[uLast].m_pcObject != NULL) {
+        T* pcOld = m_cFree[uLast].m_pcObject;
+        delete pcOld;
+      }
       m_cFree.Remove(uLast, uLast);
-    } else
+    } else {
       uSlot = m_cPtrList.Add((T*)NULL);
+    }
     m_cPtrList[uSlot] = pcItem;
-    if (puSlot) *puSlot = uSlot;
+    if (puSlot != NULL) {
+      *puSlot = uSlot;
+    }
     return m_cPtrList[uSlot];
   }
 #endif
@@ -156,13 +160,13 @@ class CIndexList {
   }
   // gives the place up; with bKeep the next object there is the old one
   void Delete(DWORD uSlot, bool bKeep = false) {
-    if (IsUsed(uSlot)) {
+    if (uSlot < m_cPtrList.GetCount() && m_cPtrList[uSlot]) {
       if (!bKeep) {
         delete m_cPtrList[uSlot];
         m_cPtrList[uSlot] = NULL;
-        PutFree(uSlot);
+        m_cFree.Add(SFree(uSlot, m_cPtrList[uSlot]));
       } else {
-        PutFree(uSlot);
+        m_cFree.Add(SFree(uSlot, m_cPtrList[uSlot]));
         m_cPtrList[uSlot] = NULL;
       }
     }
@@ -256,6 +260,31 @@ T* CIndexList<T>::AddNew(unsigned int* puSlot, bool bAtEnd) {
   return m_cPtrList[uSlot];
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+template <class T>
+T* CIndexList<T>::MakeAt(unsigned int uIndex) {
+  if (m_cPtrList.GetCount() <= uIndex) {
+    unsigned int uOld = m_cPtrList.GetCount();
+    m_cPtrList.Add(uIndex - uOld + 1u, NULL);
+    for (unsigned int i = uOld; i <= uIndex; i++) {
+      m_cPtrList[i] = NULL;
+      m_cFree.Add(SFree(i, NULL));
+    }
+  } else {
+    for (unsigned int i = 0u; i < m_cFree.GetCount(); i++) {
+      if (m_cFree[i].m_uSlot == uIndex && m_cFree[i].m_pcObject != NULL) {
+        m_cPtrList[uIndex] = m_cFree[i].m_pcObject;
+        m_cFree.Remove(i, i);
+        return m_cPtrList[uIndex];
+      }
+    }
+  }
+#line LINE_IN(322, 322, 322)
+  AOA_ASSERT(NULL == m_cPtrList[uIndex]);
+  m_cPtrList[uIndex] = new T;
+  return m_cPtrList[uIndex];
+}
+#else
 template <class T>
 T* CIndexList<T>::MakeAt(unsigned int uSlot) {
   if (m_cPtrList.m_uCount <= uSlot) {
@@ -270,6 +299,7 @@ T* CIndexList<T>::MakeAt(unsigned int uSlot) {
   m_cPtrList[uSlot] = new T;
   return m_cPtrList[uSlot];
 }
+#endif
 
 template <class T>
 T* CIndexList<T>::GetNext() {

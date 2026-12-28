@@ -14,6 +14,7 @@
 #include "AoAClient.h"
 #include "AoAGame.h"
 #include "AoAMainWnd.h"
+#include "TerrainNames.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include "Localization.hpp"
 #include "MissionProcessHdlr.hpp"
@@ -31,23 +32,28 @@
 #define JOYSTICK_RANGE 100     // of an axis to each side
 #define JOYSTICK_DEAD_ZONE 10  // in percent
 
+// cursors in the resources of 2.7.1
+#define IDC_GAME_ARROW 102
+#define IDC_GAME_CROSS 103
+
 #define WM_AOA_SOCKET 0x800Au  // async socket notification for the client comm
 
 // GLOBAL: AOA_2_8_0 0x5E34D4
 HWND g_hMain;
 // GLOBAL: AOA_2_8_0 0x5E34D8
 HINSTANCE g_hInstance;
-// 0x5E34DC nothing in the exe refers to it
-DWORD g_dwUnread;
+HCURSOR g_hSightCursor;  // 0x5E34DC only InitGameWindow sets it
 // GLOBAL: AOA_2_8_0 0x5E34E0
 CFlightEngine* g_pcFlightEngine;
-DWORD g_dwUnused11;  // 0x5E34E4 nothing in the exe refers to it
-DWORD g_dwUnused10;  // 0x5E34E8 nothing in the exe refers to it
+// 0x5E34E4 the window that was in front when the game started; only
+// InitGameWindow sets it
+HWND g_hPrevActive;
+HCURSOR g_hCursorArrow;  // 0x5E34E8 only InitGameWindow sets it
 // GLOBAL: AOA_2_8_0 0x5E34EC
 CRandom* g_pcRandom;
 #if AOA_VERSION >= AOA_2_9_2
 // GLOBAL: AOA_2_9_2 0x5E6DE4
-CLocalization* g_pcLocalization;
+CLocalization* g_pcLocale;
 // GLOBAL: AOA_2_9_2 0x5E6DF4
 CMissionProcessHdlr* g_pcMissionHdlr;
 #endif
@@ -91,55 +97,56 @@ typedef char CheckClientComm[sizeof(CClientComm) == 0x1468u ? 1 : -1];
 typedef char CheckClientComm[sizeof(CClientComm) == 0x12C0u ? 1 : -1];
 #endif
 
-// What the new Win32 program of Visual C++ 6.0 has in its resources
-#define MAIN_NAME_LEN 100
-#define IDS_MAIN_TITLE 103
-#define IDS_MAIN_CLASS 109
-#define IDR_MAIN_KEYS 109
-
-// GUESS: the next three are not in the exe, the linker dropped them. Known
-// from: the places of CreateWindowExA and RegisterClassA among the exe's
-// imports, and by the order of its import table seven more of USER32.dll that
-// were dropped with them, and the name of COMCTL32.dll without an import. Made
-// up: the rest. A new Win32 program of Visual C++ calls just seven that the exe
-// doesn't import, the ones below.
-HWND MakeGameWindow() {
-  char acClass[MAIN_NAME_LEN], acTitle[MAIN_NAME_LEN];
-  LoadString(g_hInstance, IDS_MAIN_CLASS, acClass, MAIN_NAME_LEN);
-  LoadString(g_hInstance, IDS_MAIN_TITLE, acTitle, MAIN_NAME_LEN);
-  WNDCLASS sOldClass;
-  memset(&sOldClass, 0, sizeof(sOldClass));
-  sOldClass.lpfnWndProc = AoAWndProc;
-  sOldClass.hInstance = g_hInstance;
-  sOldClass.lpszClassName = acClass;
-  WNDCLASSEX sClass;
-  memset(&sClass, 0, sizeof(sClass));
-  sClass.cbSize = sizeof(sClass);
-  sClass.lpfnWndProc = AoAWndProc;
-  sClass.hInstance = g_hInstance;
-  sClass.lpszClassName = acClass;
-  InitCommonControls();
-  if (!RegisterClassEx(&sClass)) RegisterClass(&sOldClass);
-  return CreateWindow(acClass, acTitle, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, 0,
-                      CW_USEDEFAULT, 0, NULL, NULL, g_hInstance, NULL);
-}
-
-bool TranslateKeys(MSG* psMsg) {
-  HACCEL hKeys = LoadAccelerators(g_hInstance, MAKEINTRESOURCE(IDR_MAIN_KEYS));
-  return TranslateAccelerator(psMsg->hwnd, hKeys, psMsg) != 0;
-}
-
-void PaintGameWindow(HWND hWnd) {
-  PAINTSTRUCT sPaint;
-  if (!BeginPaint(hWnd, &sPaint)) PostQuitMessage(0);
-  EndPaint(hWnd, &sPaint);
-}
-
 // Empty in the original. The exe has them here, joined with other empty
 // functions at 0x448020.
 void LogCallback(const char* pcLine) {}
 
 void ReportLogCallback(const char* pcLine) {}
+
+// Makes the game's window, or brings that of a running game to the front.
+// Nothing calls it, since the window is one of MFC's now, and the linker
+// dropped it from 2.8.0 on; build 2.7.1 has it at 0x4774F0.
+bool InitGameWindow(const char* pcClass, const char* pcTitle,
+                    HINSTANCE hInstance, int iShow) {
+  g_hPrevActive = GetForegroundWindow();
+  HWND hRunning = FindWindow(pcClass, pcTitle);
+  if (hRunning != NULL) {
+    if (GetWindowThreadProcessId(GetForegroundWindow(), NULL) !=
+            GetWindowThreadProcessId(hRunning, NULL) ||
+        IsIconic(hRunning)) {
+      hRunning = GetLastActivePopup(hRunning);
+      if (IsIconic(hRunning)) ShowWindow(hRunning, SW_RESTORE);
+      BringWindowToTop(hRunning);
+      SetForegroundWindow(hRunning);
+    }
+    return false;
+  }
+
+  WNDCLASS sClass;
+  sClass.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
+  sClass.lpfnWndProc = AoAWndProc;
+  sClass.cbClsExtra = 0;
+  sClass.cbWndExtra = 0;
+  sClass.hInstance = hInstance;
+  sClass.hIcon = LoadIcon(hInstance, "AOA_ICON");
+  sClass.hCursor = NULL;
+  sClass.hbrBackground = NULL;
+  sClass.lpszMenuName = pcClass;
+  sClass.lpszClassName = pcClass;
+  if (!RegisterClass(&sClass)) return false;
+
+  g_hMain =
+      CreateWindowEx(WS_EX_APPWINDOW, pcClass, pcTitle, WS_POPUP | WS_SYSMENU,
+                     0, 0, 0, 0, NULL, NULL, hInstance, NULL);
+  if (g_hMain == NULL) return false;
+  ShowWindow(g_hMain, iShow);
+  UpdateWindow(g_hMain);
+  SetFocus(g_hMain);
+  g_hCursorArrow = LoadCursor(hInstance, MAKEINTRESOURCE(IDC_GAME_ARROW));
+  g_hSightCursor = LoadCursor(hInstance, MAKEINTRESOURCE(IDC_GAME_CROSS));
+  InitCommonControls();
+  return true;
+}
 
 // FUNCTION: AOA_2_8_0 0x448030
 LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
@@ -263,7 +270,7 @@ void InitAppResources() {
 #endif
   g_pcRandom = new CRandom;
 #if AOA_VERSION >= AOA_2_9_2
-  g_pcLocalization = new CLocalization(0u);
+  g_pcLocale = new CLocalization(0u);
 #endif
   g_pabShiftHeap =
       new BYTE[g_pcRandom->RandRange(HEAP_SHIFT_MIN, HEAP_SHIFT_MAX)];
@@ -342,7 +349,7 @@ void FreeAppResources() {
   g_cLog.Printf("[FreeAppResources] Test 8");
   SAFE_DELETE(g_pcRandom);
 #if AOA_VERSION >= AOA_2_9_2
-  SAFE_DELETE(g_pcLocalization);
+  SAFE_DELETE(g_pcLocale);
 #endif
   SAFE_DELETE(g_pabShiftHeap);
   g_cLog.Printf("EXIT [FreeAppResources]");

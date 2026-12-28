@@ -10,6 +10,10 @@
 #include "LogFile.hpp"
 #include "SockAddr.hpp"
 
+// WaitForData puts milliseconds where select takes microseconds
+#define MS_PER_SECOND 1000
+// what an Ethernet packet can hold; no socket buffer gets less
+#define MIN_SOCKET_ROOM 1460
 #define CIPHER_KEY_SIZE 256  // read from scrty.bin
 
 #define DUMP_LINE_LEN 100
@@ -243,42 +247,73 @@ void CComm::CloseSocket(SOCKET s) {
   if (m_bStarted) closesocket(s);
 }
 
-#define SHUTDOWN_SEND 1  // SD_SEND of winsock2.h
+// Nothing calls the next eight and the linker dropped them from 2.8.0 on; build
+// 2.7.1 has them at 0x60DFC0 to 0x60E1F5. Four of them don't use the object
+// and may have been members too, but with four names more in the class
+// COCStoreDlg::OnStorePods of 2.9.2 doesn't match.
 
-// GUESS: the next six are not in the exe, the linker dropped them. Known from:
-// the exe imports listen, accept, getsockname, select and WSAGetLastError, in
-// the order in which functions between CloseSocket and OpenUdpSocket named
-// them, and by the order of its import table two more of WSOCK32.dll around
-// WSAGetLastError. Made up: which two, and the rest.
-bool EndSend(SOCKET s) { return shutdown(s, SHUTDOWN_SEND) != SOCKET_ERROR; }
+void WINAPI SetRoom(SOCKET s, int iBytes, int iOption);
 
-int SetSendRoom(SOCKET s, int iBytes) {
-  if (setsockopt(s, SOL_SOCKET, SO_SNDBUF, (const char*)&iBytes,
-                 sizeof(iBytes)) == SOCKET_ERROR)
-    return WSAGetLastError();
-  return 0;
+void WINAPI SetSendRoom(SOCKET s, int iBytes) { SetRoom(s, iBytes, SO_SNDBUF); }
+
+void WINAPI SetRecvRoom(SOCKET s, int iBytes) { SetRoom(s, iBytes, SO_RCVBUF); }
+
+// Asks for a buffer of that size, and for half of it as long as that fails.
+void WINAPI SetRoom(SOCKET s, int iBytes, int iOption) {
+  int iGot = 0;
+  while (iBytes > MIN_SOCKET_ROOM) {
+    int iResult = setsockopt(s, SOL_SOCKET, iOption, (const char*)&iBytes,
+                             sizeof(iBytes));
+    if (iResult != SOCKET_ERROR) {
+      int iLen = sizeof(iGot);
+      getsockopt(s, SOL_SOCKET, iOption, (char*)&iGot, &iLen);
+      return;
+    }
+    int iError = WSAGetLastError();
+    if (iError == WSAENOPROTOOPT || iError == WSAEINVAL) return;
+    iBytes /= 2;
+  }
 }
 
-bool CComm::Listen(SOCKET s, int iBacklog) {
-  return listen(s, iBacklog) != SOCKET_ERROR;
+// The size of the packet that waits, 0 for none.
+int CComm::PeekData(SOCKET s) {
+  if (!m_bStarted) return 0;
+  int iSize = recvfrom(s, NULL, PACKET_MAX_DATA, MSG_PEEK, NULL, NULL);
+  if (iSize < 0) return 0;
+  return iSize;
 }
 
-SOCKET CComm::Accept(SOCKET s, CSockAddr* pcFrom) {
-  return accept(s, (sockaddr*)&pcFrom->m_cAddr, &pcFrom->m_iAddrLen);
+int CComm::Listen(SOCKET s, int iBacklog) { return listen(s, iBacklog); }
+
+SOCKET CComm::Accept(SOCKET s, sockaddr_in* psFrom) {
+  sockaddr_in cFrom;
+  int iLen = sizeof(cFrom);
+  SOCKET sNew = accept(s, (sockaddr*)&cFrom, &iLen);
+  if (psFrom != NULL) *psFrom = cFrom;
+  return sNew;
 }
 
-bool CComm::GetLocalAddr(SOCKET s, CSockAddr* pcAddr) {
-  return getsockname(s, (sockaddr*)&pcAddr->m_cAddr, &pcAddr->m_iAddrLen) !=
-         SOCKET_ERROR;
+// The port that the socket was bound to, 0 if there is none.
+unsigned short CComm::GetLocalPort(SOCKET s) {
+  sockaddr_in cAddr;
+  int iLen = sizeof(cAddr);
+  memset(&cAddr, 0, sizeof(cAddr));
+  if (getsockname(s, (sockaddr*)&cAddr, &iLen) != 0) return 0u;
+  return ntohs(cAddr.sin_port);
 }
 
-bool CComm::HasData(SOCKET s) {
+// Waits for data for that many seconds, or for ever with 0.
+int WINAPI WaitForData(SOCKET s, int iSeconds) {
   fd_set cRead;
-  timeval cNoWait = {0, 0};
-
-  FD_ZERO(&cRead);
-  FD_SET(s, &cRead);
-  return select(0, &cRead, NULL, NULL, &cNoWait) > 0;
+  cRead.fd_count = 1u;
+  cRead.fd_array[0] = s;
+  if (iSeconds != 0) {
+    timeval cTime;
+    cTime.tv_sec = 0;
+    cTime.tv_usec = iSeconds * MS_PER_SECOND;
+    return select(s + 1u, &cRead, NULL, NULL, &cTime);
+  }
+  return select(s + 1u, &cRead, NULL, NULL, NULL);
 }
 
 // FUNCTION: AOA_2_8_0 0x56C240

@@ -14,6 +14,7 @@
 #include "GfxObj.hpp"
 #include "Params.hpp"
 #include "ShotPredictor.hpp"
+#include "TerrainNames.hpp"
 #include "Timer.hpp"
 
 extern CTimer* g_pcTime;      // 0x5E350C

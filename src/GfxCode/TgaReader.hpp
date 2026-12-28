@@ -33,7 +33,7 @@ struct STgaHeader {
 #define TGA_TRUE_COLOR_BITS 24
 #define TGA_ALPHA_COLOR_BITS 32
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char STgaHeaderSizeCheck[sizeof(STgaHeader) == 0x12u ? 1 : -1];
 #endif
 
@@ -84,7 +84,7 @@ class CTgaInfo {
   bool m_bHdrOk;      // +0x20
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CTgaInfoSizeCheck[sizeof(CTgaInfo) == 0x24u ? 1 : -1];
 #endif
 

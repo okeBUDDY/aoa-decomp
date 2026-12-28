@@ -109,7 +109,7 @@ class CGfxBox {
   CVector m_vCenter;  // +0x20
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CGfxBoxSizeCheck[sizeof(CGfxBox) == 0x2Cu ? 1 : -1];
 #endif
 

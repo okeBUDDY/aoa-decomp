@@ -10,6 +10,7 @@
 #include "PlayerLoginInfo.hpp"
 #include "Str.hpp"
 #include "TargetWindow.hpp"
+#include "TerrainNames.hpp"
 #include "Timer.hpp"
 #include "WinTypes.hpp"
 

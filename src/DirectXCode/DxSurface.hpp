@@ -278,6 +278,111 @@ class CDxSurface {
            0u;
   }
 
+  // The routines of the pixel table. DxSurface.cpp takes their addresses. In
+  // 2.8.x other files see no bodies: with them two reloads swap in 12
+  // functions.
+#if AOA_VERSION >= AOA_2_9_2 || defined(PIXEL_ROUTINES)
+  void Unsupported() {
+#line 432 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 432 "..\\..\\Src\\DirectXCode\\DxSurface.hpp"
+#endif
+#line 432
+    AOA_ASSERT(false);
+  }
+
+  void SetPixel16(unsigned int x, unsigned int y, DWORD dwColor) {
+    ((WORD*)m_pbBits)[m_uPitchPixels * y + x] = (WORD)dwColor;
+  }
+
+  void SetPixelRGBA16(int x, int y, DWORD dwColor) {
+    SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
+    ((WORD*)m_pbBits)[m_uPitchPixels * y + x] =
+        (WORD)(((((dwColor >> RED_SHIFT) & COLOR_BYTE_MASK) >>
+                 (BITS_PER_COLOR - rcSurf.m_sRed.m_uBits))
+                << rcSurf.m_sRed.m_uShift) |
+               ((((dwColor >> GREEN_SHIFT) & COLOR_BYTE_MASK) >>
+                 (BITS_PER_COLOR - rcSurf.m_sGreen.m_uBits))
+                << rcSurf.m_sGreen.m_uShift) |
+               (((dwColor & COLOR_BYTE_MASK) >>
+                 (BITS_PER_COLOR - rcSurf.m_sBlue.m_uBits))
+                << rcSurf.m_sBlue.m_uShift) |
+               (((dwColor >> ALPHA_SHIFT) >>
+                 (BITS_PER_COLOR - rcSurf.m_sAlpha.m_uBits))
+                << rcSurf.m_sAlpha.m_uShift));
+  }
+
+  void SetPixel24(unsigned int x, unsigned int y, DWORD dwColor) {
+    *(DWORD*)(m_pbBits + y * m_lPitch + x * RGB_BYTES) = dwColor;
+  }
+
+  void SetPixel32(unsigned int x, unsigned int y, DWORD dwColor) {
+    ((DWORD*)(m_pbBits + y * m_lPitch))[x] = dwColor;
+  }
+
+  void SetPixel16(unsigned int i, DWORD dwColor) {
+    if (m_uWidth == m_uPitchPixels)
+      ((WORD*)m_pbBits)[i] = (WORD)dwColor;
+    else
+      ((WORD*)m_pbBits)[(i / m_uWidth) * m_uPitchPixels + i % m_uWidth] =
+          (WORD)dwColor;
+  }
+
+  void SetPixelRGBA16(unsigned int i, DWORD dwColor) {
+    if (m_uWidth == m_uPitchPixels) {
+      SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
+      ((WORD*)m_pbBits)[i] =
+          (WORD)(((((dwColor >> RED_SHIFT) & COLOR_BYTE_MASK) >>
+                   (BITS_PER_COLOR - rcSurf.m_sRed.m_uBits))
+                  << rcSurf.m_sRed.m_uShift) |
+                 ((((dwColor >> GREEN_SHIFT) & COLOR_BYTE_MASK) >>
+                   (BITS_PER_COLOR - rcSurf.m_sGreen.m_uBits))
+                  << rcSurf.m_sGreen.m_uShift) |
+                 (((dwColor & COLOR_BYTE_MASK) >>
+                   (BITS_PER_COLOR - rcSurf.m_sBlue.m_uBits))
+                  << rcSurf.m_sBlue.m_uShift) |
+                 (((dwColor >> ALPHA_SHIFT) >>
+                   (BITS_PER_COLOR - rcSurf.m_sAlpha.m_uBits))
+                  << rcSurf.m_sAlpha.m_uShift));
+    } else {
+      SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
+      ((WORD*)m_pbBits)[(i / m_uWidth) * m_uPitchPixels + i % m_uWidth] =
+          (WORD)(((((dwColor >> RED_SHIFT) & COLOR_BYTE_MASK) >>
+                   (BITS_PER_COLOR - rcSurf.m_sRed.m_uBits))
+                  << rcSurf.m_sRed.m_uShift) |
+                 ((((dwColor >> GREEN_SHIFT) & COLOR_BYTE_MASK) >>
+                   (BITS_PER_COLOR - rcSurf.m_sGreen.m_uBits))
+                  << rcSurf.m_sGreen.m_uShift) |
+                 (((dwColor & COLOR_BYTE_MASK) >>
+                   (BITS_PER_COLOR - rcSurf.m_sBlue.m_uBits))
+                  << rcSurf.m_sBlue.m_uShift) |
+                 (((dwColor >> ALPHA_SHIFT) >>
+                   (BITS_PER_COLOR - rcSurf.m_sAlpha.m_uBits))
+                  << rcSurf.m_sAlpha.m_uShift));
+    }
+  }
+
+  void SetPixel24(unsigned int i, DWORD dwColor) {
+    *(DWORD*)(m_pbBits + (i / m_uWidth) * m_lPitch +
+              (i % m_uWidth) * RGB_BYTES) = dwColor;
+  }
+
+  void SetPixel32(unsigned int i, DWORD dwColor) {
+    ((DWORD*)(m_pbBits + (i / m_uWidth) * m_lPitch))[i % m_uWidth] = dwColor;
+  }
+
+  DWORD GetPixel16(int x, int y) {
+    return *(DWORD*)(m_pbBits + y * m_lPitch + x * sizeof(WORD));
+  }
+
+  DWORD GetPixel24(int x, int y) {
+    return *(DWORD*)(m_pbBits + y * m_lPitch + x * RGB_BYTES);
+  }
+
+  DWORD GetPixel32(int x, int y) {
+    return ((DWORD*)(m_pbBits + y * m_lPitch))[x];
+  }
+#else
   // packs an 8-bit-per-channel ARGB color into the current surface's format
   void SetPixelRGBA16(int x, int y, DWORD dwColor);    // 0x549D50
   void SetPixelRGBA16(unsigned int i, DWORD dwColor);  // 0x549E90
@@ -295,6 +400,7 @@ class CDxSurface {
   void SetPixel16(unsigned int i, DWORD dwColor);  // 0x549E40
   void SetPixel24(unsigned int i, DWORD dwColor);  // 0x54A000
   void SetPixel32(unsigned int i, DWORD dwColor);  // 0x54A040
+#endif
 
   // for the routines a format has not got
   void NoGradient(SRect* prc, DWORD dwLeft, DWORD dwRight,

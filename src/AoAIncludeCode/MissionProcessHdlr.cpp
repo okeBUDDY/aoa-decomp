@@ -8,6 +8,7 @@
 #include "Str.hpp"
 #include "AoAScene.h"
 #include "AoAGame.h"
+#include "TerrainNames.hpp"
 #include "AoAClient.h"
 #include "ChatListener.h"
 #include "ClientComm.h"
@@ -206,8 +207,9 @@ bool CMissionProcessHdlr::LoadMission(CMission* pcMission) {
   if (!pcMission) return false;
   int i;
   for (i = 0; i < MAX_MISSION_RUNS; i++) {
-    if (m_apsRuns[i] && m_apsRuns[i]->m_pcMission &&
-        m_apsRuns[i]->m_pcMission->m_cName == pcMission->m_cName) {
+    SMissionRun*& rpsRun = m_apsRuns[i];
+    if (rpsRun && rpsRun->m_pcMission &&
+        rpsRun->m_pcMission->m_cName == pcMission->m_cName) {
       g_cLog.Printf("mission [%s] already loaded", pcMission->GetName());
       return false;
     }
@@ -492,3 +494,7 @@ void CMissionProcessHdlr::LoadGroupBots(SMissionGroup* psGroup,
   }
 }
 #endif
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x4BEC70
+// ??1SMissionRun@@QAE@XZ

@@ -21,6 +21,7 @@
 #include "AoAScene.h"
 #include "ChatMsg.h"
 #include "PlayerLoginInfo.hpp"
+#include "TerrainNames.hpp"
 
 #define IDC_CHAT_QUIT 0x3F5
 #define IDC_CHAT_ACTIVATE 0x3F6  // check box: give the game window the focus

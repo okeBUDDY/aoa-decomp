@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxObj.cpp"
 // Direct3D objects (original: D:\dv\aoa\Src\DirectXCode\DxObj.cpp).
 #include "DxObj.hpp"
 #include <d3d.h>
@@ -8,6 +7,7 @@
 #endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 125 "D:\\dv\\aoa\\Src\\DirectXCode\\DxObj.cpp"
 
 #define SMALL_SKIN_SIZE 128
 #define MEDIUM_SKIN_SIZE 256
@@ -184,7 +184,6 @@ void CDxObj::RemoveLights() {
 // FUNCTION: AOA_2_8_0 0x53BC50
 // ?Build@CDxObj@@QAEXPAVCGfxObj@@_NK@Z
 void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
-#line 301
   AOA_ASSERT(!m_bContentCreated);
   for (CGfxMeshNode* pcNode = pcObj->m_cMeshes.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
@@ -489,3 +488,11 @@ void CDxObjMgr::Add(CDxObj* pcDxObj) {
 // only in 2.9.2 at a place of their own
 // TEMPLATE: AOA_2_9_2 0x5690A0
 // ??1?$CLinkIDList@VCDxBox@@I@@QAE@XZ
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char
+    CDxObjSizeCheck[sizeof(CDxObj) == 0xC0u && sizeof(CDxObjMgr) == 0x2Cu ? 1
+                                                                          : -1];
+#endif

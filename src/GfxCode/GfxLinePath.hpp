@@ -18,9 +18,13 @@ struct SLinePathPoint {
 };
 
 // VTABLE: AOA_2_8_0 0x59EE40
+// VTABLE: AOA_2_9_2 0x59D68C
 class CGfxLinePath {
  public:
   CGfxLinePath();
+#if AOA_VERSION >= AOA_2_9_2
+  virtual ~CGfxLinePath() {}  // 2.9.2: 0x4E2AE0
+#endif
   virtual void Write(CDataStream& rcStream);
   virtual void Read(CDataStream& rcStream);
 

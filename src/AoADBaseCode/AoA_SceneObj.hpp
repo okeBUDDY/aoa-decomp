@@ -128,12 +128,14 @@ class CSceneObj : public CSceneObjName, public CShipSystemManager {
 #if AOA_VERSION >= AOA_2_9_2
   // ms until the torpedo may be fired, -1 while none is being armed
   int GetArmTime() const { return m_bArming ? m_iArmTime : -1; }
+  // the mount that the torpedo hangs on
+  int GetTorpedoMount() const { return m_bArming ? m_iTorpedoMount : -1; }
   int TickArmTime(DWORD dwTime);
 
   bool m_bArming;  // the pilot arms a torpedo
   bool m_bUnusedA;
-  int m_iUnused;
-  int m_iArmTime;  // (GetArmTime); -1 until the first tick
+  int m_iTorpedoMount;  // (GetTorpedoMount)
+  int m_iArmTime;       // (GetArmTime); -1 until the first tick
 #endif
   int m_iObjClass;              // +0x108 OBJCLASS_* of the vessel
   unsigned int m_uSerial;       // +0x10C

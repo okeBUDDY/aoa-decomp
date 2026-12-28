@@ -15,6 +15,7 @@
 #include "DxCapShipMesh.hpp"
 #include "DxShotHit.hpp"
 #include "DxSmokeEmitter.hpp"
+#include "TerrainNames.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include "GfxObj.hpp"
 #endif
@@ -429,3 +430,10 @@ void CDxShotHit::Draw(IDirect3DDevice7* piDevice) {
 // class CLinkIDNode<CItemHits, class CGfxItemBase *>
 // TEMPLATE: AOA_2_8_0 0x540C90
 // ??4?$CVarArray@VCVector@@@@QAEAAV0@ABV0@@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CDxShotHitSizeCheck
+    [sizeof(CDxShotHit) == 0x88u && sizeof(CItemHits) == 0x9Cu ? 1 : -1];
+#endif

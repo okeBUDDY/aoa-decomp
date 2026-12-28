@@ -12,6 +12,7 @@
 #include "AoAAssert.hpp"
 #include "WinTypes.hpp"
 #include "AoAGame.h"
+#include "TerrainNames.hpp"
 #include "KeyMgr.hpp"
 // clang-format on
 #include "AoA_Notify.hpp"
@@ -36,8 +37,7 @@ extern CTimer* g_pcTime;                    // 0x5E350C
 void ShowSceneMessage(const char* pcText);  // 0x449CD0
 #if AOA_VERSION >= AOA_2_9_2
 #include "Localization.hpp"
-#define SYSTEM_MESSAGE_TEXT \
-  g_pcLocalization->GetText(LTEXT_NOTIFY_SYSTEM_MESSAGE)
+#define SYSTEM_MESSAGE_TEXT g_pcLocale->GetText(LTEXT_NOTIFY_SYSTEM_MESSAGE)
 #else
 #define SYSTEM_MESSAGE_TEXT "NOTIFY: System Message (Comm Win)"
 #endif
@@ -1091,3 +1091,7 @@ void CGfxChatWin::OnDrawBtnUp(unsigned long dwTag, CGfxWinSurface* pcSurface,
 // emitted here from headers
 // FUNCTION: AOA_2_8_0 0x465B80
 // ?OnClick@IGfxTableNotify@@UAEXKHHPAVCGameWndMgr@@@Z
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x420A90
+// ?DrawContent@CGfxChatWin@@UAE_NXZ

@@ -13,6 +13,7 @@
 #include "ClientComm.h"
 #include "GunSystemData.hpp"
 #include "Random.hpp"
+#include "TerrainNames.hpp"
 #include "Timer.hpp"
 
 #define PACK_BUFFER_WORDS 5000u  // DWORDs
@@ -546,7 +547,11 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
   }
   // the point that the ship aims at
   if (IsDue(UPDATE_GUESS)) {
-#if AOA_VERSION >= AOA_2_8_2
+#if AOA_VERSION >= AOA_2_9_2
+    float fGuess = psSU->m_fGuessY;
+    fGuess += psSU->m_fGuessZ;
+    fGuess += psSU->m_fGuessX;
+#elif AOA_VERSION >= AOA_2_8_2
     float fGuess = psSU->m_fGuessX + (psSU->m_fGuessY + psSU->m_fGuessZ);
 #else
     float fGuess = psSU->m_fGuessX;

@@ -1,6 +1,9 @@
 // D:\dv\aoa\src\AoAClientCode\AoA_Gfx.cpp (0x43A0E0-0x443CBF): the
 // 3D view of the game, its marks, texts and head-up display.
 #if AOA_VERSION >= AOA_2_8_2
+#if AOA_VERSION >= AOA_2_9_2
+#include "Rect.hpp"  // here for the number of declarations
+#endif
 #include <new>  // 2.8.2 has a header of the C++ library here
 #endif
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
@@ -43,6 +46,7 @@
 #include "DataFile.hpp"
 #include "AoA_DispMgr.hpp"
 #include "AoAGame.h"
+#include "TerrainNames.hpp"
 #include <math.h>
 #include "DxShotHit.hpp"
 // clang-format on
@@ -85,9 +89,9 @@ static CDxFVFBlock s_cSpaceDust(0);  // the grid marks
 // $E
 // SYNTHETIC: AOA_2_9_2 0x437070
 // $E
-static CGfxList s_cHitFlash;   // covers the picture after a hit
-static int s_iLastShield = 0;  // percent of the shields in the last frame
-static int s_iHitTime = 0;     // ms that s_cHitFlash is still shown
+static CGfxList s_cScreenFlash;  // covers the picture after a hit
+static int s_iLastShield = 0;    // percent of the shields in the last frame
+static int s_iHitTime = 0;       // ms that s_cScreenFlash is still shown
 #endif
 
 // ms that a mark stays after its ship left the warning range
@@ -126,8 +130,9 @@ static int s_iHitTime = 0;     // ms that s_cHitFlash is still shown
 #define SHIELD_BAR_HEIGHT 7
 #define SHIELD_BAR_FRAME -1, -2
 #if AOA_VERSION >= AOA_2_9_2
-#define HIT_FLASH_TIME 1000  // ms
-#define HIT_FLASH_ALPHA 55   // at first
+#define HIT_FLASH_TIME 1000        // ms
+#define HIT_FLASH_ALPHA 55         // at first
+#define HIT_FLASH_SETUP_ALPHA 100  // until the first hit
 #endif
 #define SHIELD_TEXT_UP 18u  // from the bottom
 #define FPS_LABEL_X 22u
@@ -263,6 +268,9 @@ void SPlacedImage::MoveTo(int iLeft, int iTop) {
 // FUNCTION: AOA_2_8_0 0x43A2A0
 // ??0CAOAGfx@@QAE@XZ
 CAOAGfx::CAOAGfx() : m_cPreRenderItems(true), m_cMarkBlock(0) {
+#if AOA_VERSION >= AOA_2_9_2
+  g_pcGfx = this;
+#endif
   m_bShowTexts = true;
   m_bShowTgtIcon = true;
   m_bUnused = true;
@@ -571,8 +579,16 @@ void CAOAGfx::DrawArena(CAOATarget* pcTargets, CDx7Api::SView* pView) {
     CGfxLinkItem* pcItem = pcNode->GetItem();
     pcItem->m_sLead.Clear();
     CGameShip* pcObject = pcItem->m_pcShip;
+#if AOA_VERSION >= AOA_2_9_2
+    if (!pcObject) {
+      pcItem->m_bMarked = false;
+      pcItem->m_bInView = false;
+      continue;
+    }
+#else
 #line 538
     AOA_ASSERT(pcObject);
+#endif
     CGfxObj* pcGfxObj = pcObject->m_pcGfxObj;
     if (!pcGfxObj) {
       pcItem->m_bMarked = false;
@@ -580,7 +596,11 @@ void CAOAGfx::DrawArena(CAOATarget* pcTargets, CDx7Api::SView* pView) {
       continue;
     }
     pcItem->m_pcItem = pcGfxObj;
+#if AOA_VERSION >= AOA_2_9_2
+    if (!g_pcWorld->IsVisible(pcObject)) {
+#else
     if (!pcObject->m_bEnabled || pcObject->m_bHidden == true) {
+#endif
       pcItem->m_bMarked = false;
       pcItem->m_bInView = false;
       continue;
@@ -627,7 +647,11 @@ void CAOAGfx::DrawArena(CAOATarget* pcTargets, CDx7Api::SView* pView) {
     }
 
     // where to aim at it, and how near and far the picture has to reach
+#if AOA_VERSION >= AOA_2_9_2
+    if (IsInView(pcGfxObj)) {
+#else
     if (pcGfxObj->m_bInView) {
+#endif
       if (pcItem->m_iWindow >= 0) {
         CGfxObj* pcSelfGfx = pcSelf->m_pcGfxObj;
         unsigned int uSpeed = pcSelf->m_pcSceneObj->UpdateMuzzleSpeed();
@@ -797,6 +821,7 @@ void CAOAGfx::DrawArena(CAOATarget* pcTargets, CDx7Api::SView* pView) {
   CStr cText;
   CSceneObj* pcSystems = pcGame->GetSelf()->m_pcSceneObj;
   if (!pcSystems) return;
+#if AOA_VERSION < AOA_2_9_2
   // the name of the own ship, or of the one it watches
   if (pcSelf->m_bChaseTarget) {
     CStr cSpectating(OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
@@ -807,6 +832,7 @@ void CAOAGfx::DrawArena(CAOATarget* pcTargets, CDx7Api::SView* pView) {
   } else
     m_pcTextMgr->SetText(m_cHudTexts[HUDTEXT_SHIP_NAME],
                          pcSystems->GetTypeName());
+#endif
 
   // the shields, from green to red
   m_cColor.m_ucBlue = 0u;
@@ -932,11 +958,18 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcTargets) {
     CGfxLinkItem* pcItem = pcNode->GetItem();
     if (!pcItem->m_bMarked) continue;
     CGameShip* pcObject = pcItem->m_pcShip;
+#if AOA_VERSION >= AOA_2_9_2
+    if (!pcObject) continue;
+    if (!pcObject->m_iTerrainType) continue;
+    CGfxObj* pcGfxObj = pcObject->m_pcGfxObj;
+    if (!pcGfxObj) continue;
+#else
 #line 979
     AOA_ASSERT(pcObject);
     CGfxObj* pcGfxObj = pcObject->m_pcGfxObj;
 #line 982
     AOA_ASSERT(pcGfxObj);
+#endif
     // half the height of the ship on the screen: the texts stand above and
     // below it
     int iHalf =
@@ -1123,6 +1156,11 @@ void CAOAGfx::On3dGfxInitialized() {
   m_pcProjector->SetViewDist(pc3DSurface->GetViewDist());
   m_pcStarMap->SetViewDist(pc3DSurface->GetViewDist());
   m_pcTrails->LoadTexture();
+#if AOA_VERSION >= AOA_2_9_2
+  CGfxSfxMgr* pcSfxMgr = m_pcSfxMgr;
+  pcSfxMgr->m_fScale = UNITS_PER_METER_F;
+  m_pcSfxMgr->LoadArchive("fx.aoa");
+#endif
   rcRenderStates.SetDefault(D3DRENDERSTATE_AMBIENT, AMBIENT_LIGHT);
 
   // two lights from opposite sides, and a spotlight that goes with the ship
@@ -1251,7 +1289,7 @@ void CAOAGfx::On3dGfxInitialized() {
                 g_pcWorld->m_cBackground.Str());
 #line LINE_IN(1380, 1380, 1414)
   AOA_ASSERT(pcGfxObj);
-  CDxObj* pcDxObj = m_pcObjMgr->Add("DxSpaceBkgd");
+  CDxObj* pcDxObj = GetObjMgr()->Add("DxSpaceBkgd");
   AOA_ASSERT(pcDxObj);
   pcDxObj->SetGfxObj(pcGfxObj);
   pcDxObj->Show(false);
@@ -1296,6 +1334,7 @@ void CAOAGfx::On3dGfxInitialized() {
                            HUD_TEXT_COLOR, FPS_SIZE_UNUSED, &ptFps, true,
                            DXTEXT_CENTER);
   }
+#if AOA_VERSION < AOA_2_9_2
   m_cHudTexts[HUDTEXT_SHIP_NAME] = CreateLayeredText(
       m_pcTextMgr, "Ship Name", DXFONT_BANK_GOTHIC, SHIP_NAME_LEN);
   {
@@ -1304,6 +1343,7 @@ void CAOAGfx::On3dGfxInitialized() {
                            HUD_TEXT_COLOR, SHIP_NAME_SIZE_UNUSED, &ptName, true,
                            DXTEXT_RIGHT);
   }
+#endif
   m_cHudTexts[HUDTEXT_SHIELD] =
       CreateLayeredText(m_pcTextMgr, "Shield", DXFONT_BANK_GOTHIC, 0);
 
@@ -1493,6 +1533,16 @@ void CAOAGfx::On3dGfxInitialized() {
     }
   }
   m_cWinMgr.Restore();
+#if AOA_VERSION >= AOA_2_9_2
+  s_cScreenFlash.Setup(true, true, false, 1u);
+  s_cScreenFlash.AddRect(true);
+  SRect rcFlash = pc3DSurface->m_pcTarget->m_rcArea;
+  s_cScreenFlash.SetPosition(0, &rcFlash, 0.0f, 1.0f);
+  s_cScreenFlash.SetAllColors(
+      SGfxColor(COLOR_MAX, 0u, 0u, HIT_FLASH_SETUP_ALPHA));
+  s_cScreenFlash.SetTexCoords(0, 0, (const float*)&SFVFUV(0.0f, 0.0f),
+                              (const float*)&SFVFUV(1.0f, 1.0f));
+#endif
   g_cReportLog.Printf("Exiting On3dGfxInitialized()");
 }
 
@@ -1614,6 +1664,7 @@ void CAOAGfx::UpdateView(CDx7Api::SView* pView) {
 // FUNCTION: AOA_2_8_0 0x43E680
 // ?AddPreRenderItem@CAOAGfx@@QAEPAUSPlacedImage@@HH@Z
 SPlacedImage* CAOAGfx::AddPreRenderItem(int cx, int cy) {
+#if AOA_VERSION < AOA_2_9_2
   if (!m_cPreRenderZBuffer.m_bAllocated) return NULL;
   if (!m_dwPreRenderTexture) {
     IDirectDrawSurface7* piLike =
@@ -1641,13 +1692,20 @@ SPlacedImage* CAOAGfx::AddPreRenderItem(int cx, int cy) {
         cy);
     return NULL;
   }
+#endif
   long lIndex = m_cPreRenderItems.AddNew(1u);
   g_cLog.Printf("Status (CAOAGfx::AddPreRenderItem) lIndex(%d) size(%d %d)",
                 lIndex, cx, cy);
   SPlacedImage* psItem = &m_cPreRenderItems.m_pacList[lIndex];
   psItem->m_dwItemId = m_dwNextItemId++;
+#if AOA_VERSION >= AOA_2_9_2
+  // it gets its place in the texture later
+  psItem->uTextureID = 0u;
+  psItem->m_dwUseId = 0u;
+#else
   psItem->uTextureID = m_dwPreRenderTexture;
   psItem->m_dwUseId = psUse->GetId();
+#endif
   psItem->m_sSize.Set(cx, cy);
   psItem->m_rcPlace.SetSize(cx, cy);
   return psItem;
@@ -1876,13 +1934,18 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
         pcGfxObj->m_cBox.GetCorners(cCorners);
         GetItemFrame(pcGfxObj)->TransformAll(cCorners.GetList(),
                                              BILLBOARD_CORNERS);
+#if AOA_VERSION >= AOA_2_9_2
+        TransformBack(&pcBillboard->m_cMatrix, cCorners.m_pacList,
+                      BILLBOARD_CORNERS);
+#else
         CMatrix* pcMatrix = &pcBillboard->m_cMatrix;
         TransformBack(pcMatrix, cCorners.m_pacList, BILLBOARD_CORNERS);
+#endif
         for (int i = 0; i < BILLBOARD_CORNERS; i++) {
           const CVector& rvCorner = cCorners.m_pacList[i];
           float fScale = fViewDist / (rvCorner.z + fDist);
-          cScreen.m_pacList[i].x = rvCorner.x * fScale;
-          cScreen.m_pacList[i].y = -(rvCorner.y * fScale);
+          cScreen[i].x = rvCorner.x * fScale;
+          cScreen[i].y = -(rvCorner.y * fScale);
         }
         // the rectangle around the corners; the picture is as large to both
         // sides of its middle
@@ -2077,6 +2140,9 @@ Done:
 
 // FUNCTION: AOA_2_8_0 0x43FAA0
 // ??0CVector@@QAE@ABU_D3DVECTOR@@@Z
+// In 2.9.2 the exe has the copy of this file:
+// FUNCTION: AOA_2_9_2 0x43B5A0
+// ?GetLengthSq@CVector@@QBEMXZ
 CVector::CVector(const D3DVECTOR& rvVec) : D3DVECTOR(rvVec) {}
 
 // FUNCTION: AOA_2_8_0 0x43FAC0
@@ -2533,9 +2599,9 @@ void CAOAGfx::DrawHud(bool bScene) {
     rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_DISABLE);
     m_pcImageMgr->UnbindAll();
-    s_cHitFlash.SetAllColors(
+    s_cScreenFlash.SetAllColors(
         SGfxColor(255u, 0u, 0u, s_iHitTime * HIT_FLASH_ALPHA / HIT_FLASH_TIME));
-    s_cHitFlash.Draw(piDevice, (DWORD)-1);
+    s_cScreenFlash.Draw(piDevice, (DWORD)-1);
     s_iHitTime -= m_cView.m_dwElapsed;
   }
   s_iLastShield = (int)fShield;

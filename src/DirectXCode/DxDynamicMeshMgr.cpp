@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxDynamicMeshMgr.cpp"
 // Meshes that are put into the shared vertex lists (original:
 // D:\dv\aoa\src\DirectXCode\DxDynamicMeshMgr.cpp).
 #include "DxDynamicMeshMgr.hpp"
@@ -14,6 +13,7 @@
 #endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 17 "D:\\dv\\aoa\\src\\DirectXCode\\DxDynamicMeshMgr.cpp"
 
 #define MESHES_PER_FRAME 10u   // the others wait for their turn
 #define DEFAULT_MIN_SIZE 5.0f  // pixels
@@ -28,6 +28,10 @@
 // SYNTHETIC: AOA_2_8_0 0x524630
 // $E
 // SYNTHETIC: AOA_2_8_0 0x524650
+// $E
+// SYNTHETIC: AOA_2_9_2 0x576740
+// $E
+// SYNTHETIC: AOA_2_9_2 0x576760
 // $E
 // GLOBAL: AOA_2_8_0 0x6077D0
 CUpdateCounter CDxDynamicMesh::s_cCounter(MESHES_PER_FRAME);
@@ -161,7 +165,7 @@ void CDxDynamicMesh::SetColor(DWORD dwColor) {
     m_cLODList[i].cMesh.SetColor(0, m_cLODList[i].cMesh.GetVertexCount(),
                                  dwColor);
   if (m_cLODList.GetCount() == 0u || m_cVertices.GetCount() == 0u) return;
-  DWORD* pdwColor = &m_cVertices[m_cLODList[0u].cMesh.m_uDiffuseIndex];
+  DWORD* pdwColor = (DWORD*)&m_cVertices[m_cLODList[0u].cMesh.m_uDiffuseIndex];
   DWORD* pdwEnd = pdwColor + m_cVertices.GetCount();
   while (pdwColor < pdwEnd) {
     *pdwColor = dwColor;
@@ -177,7 +181,7 @@ void CDxDynamicMesh::SetFading(DWORD dwColor, const CVector* pvPos,
   float* pfPos = (float*)m_cVertices.GetList();
   DWORD dwAlpha = dwColor >> ALPHA_SHIFT;
   float fRangeSq = fRange * fRange;
-  DWORD* pdwColor = &m_cVertices[m_cLODList[0u].cMesh.m_uDiffuseIndex];
+  DWORD* pdwColor = (DWORD*)&m_cVertices[m_cLODList[0u].cMesh.m_uDiffuseIndex];
   for (unsigned int i = 0u; i < m_cLODList.GetCount(); i++) {
     SLOD* psLOD = &m_cLODList[i];
     if (!psLOD->m_bShown) continue;
@@ -777,3 +781,13 @@ void CDxDynamicMeshMgr::Update(CDx7Api::SView* psView, CMatrix* pcMatrix) {
 // only in 2.9.2 at a place of their own
 // TEMPLATE: AOA_2_9_2 0x578F40
 // ?SkipFirst@?$CIndexList@VCDxDynamicMesh@@@@QAEX_N@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char
+    CDxDynamicMeshSizeCheck[sizeof(CDxDynamicMesh) == 0x1F4u &&
+                                    sizeof(CDxDynamicMesh::SLOD) == 0x88u
+                                ? 1
+                                : -1];
+#endif

@@ -10,6 +10,7 @@ class CChildView : public CWnd {
   virtual ~CChildView();
 
  protected:
+  virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
   afx_msg void OnPaint();  // 0x40B100
   DECLARE_MESSAGE_MAP()
 };

@@ -22,7 +22,8 @@ class CDxTgtShipWin : public CGfxWin,
  public:
   // a system that can be targeted, and its mark
   struct SPick {
-    SPick() {
+    SPick() { Clear(); }
+    void Clear() {
       m_pcSystem = NULL;
       m_pcItem = NULL;
       m_pcQuad = NULL;
@@ -69,7 +70,7 @@ class CDxTgtShipWin : public CGfxWin,
   CMatrix m_cPlace;  // +0x274
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CDxTgtShipWinSizeCheck[sizeof(CDxTgtShipWin) == 0x2B4u ? 1 : -1];
 #endif
 

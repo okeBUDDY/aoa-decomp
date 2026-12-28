@@ -31,3 +31,7 @@ BOOL CCharacterStartPage::OnInitDialog() {
 }
 
 void CCharacterStartPage::OnClose() { CDialog::OnClose(); }
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x401950
+// ??1CCharacterStartPage@@UAE@XZ

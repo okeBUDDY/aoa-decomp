@@ -4,6 +4,9 @@
 #endif
 // Table window (original: D:\dv\aoa\src\GfxCode\GfxWinTable.cpp).
 // clang-format off: the headers need each other in this order
+#if AOA_VERSION >= AOA_2_9_2
+#include "Timer.hpp"  // not used here, it only sets the number of declarations
+#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -262,18 +265,10 @@ SGfxTableCol* CGfxWinTable::AddColumn(const CStr& rcText, int iWidth) {
     psColumn->m_iWidth = iWidth;
     int iTop = m_iRowGap + m_iHeaderHeight + m_rcClient.top;
     int iHeight = m_rcClient.bottom - iTop + 1;
-    if (!psColumn->m_bHidden) {
-      SRect& rrcPlace = psColumn->m_rcScreen;
-      rrcPlace.left = iX;
-      rrcPlace.top = iTop;
-      rrcPlace.right = iX + iWidth - 1;
-      rrcPlace.bottom = iTop + iHeight - 1;
-    } else {
-      psColumn->m_rcScreen.left = 0;
-      psColumn->m_rcScreen.top = 0;
-      psColumn->m_rcScreen.right = 0;
-      psColumn->m_rcScreen.bottom = 0;
-    }
+    if (!psColumn->m_bHidden)
+      psColumn->m_rcScreen.SetPosSize(iX, iTop, iWidth, iHeight);
+    else
+      psColumn->m_rcScreen.SetAll(0, 0, 0, 0);
   }
 #else
   if (iWidth >= 0) psColumn->m_iWidth = iWidth;

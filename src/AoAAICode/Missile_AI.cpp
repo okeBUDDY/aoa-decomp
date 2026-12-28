@@ -17,6 +17,7 @@
 #include "GfxItemBase.hpp"
 #include "MissileSystemData.hpp"
 #include "ObjectAI.hpp"
+#include "TerrainNames.hpp"
 
 extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 

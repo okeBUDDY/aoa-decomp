@@ -26,6 +26,9 @@ class CGfxObj : public CGfxItemBase {
   virtual ~CGfxObj();                  // 0x503C70
   virtual bool SetTime(DWORD dwTime);  // 0x5041F0
   void Clear();                        // 0x504260
+#if AOA_VERSION >= AOA_2_9_2
+  void ClearLists();  // empties the lists of parts, 2.9.2: 0x5467E0
+#endif
   // a new mesh that copies cMesh
   CGfxMesh* AddMesh(const CGfxMesh& cMesh);  // 0x504410
 #if AOA_VERSION >= AOA_2_8_2
@@ -80,6 +83,9 @@ class CGfxObj : public CGfxItemBase {
         return pcNode->GetItem();
     return NULL;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  float GetTimeToMeet() const { return m_fTimeToMeet; }
+#endif
   CGfxMesh* FindMesh(const char* szName) {
     for (CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode; pcNode;
          pcNode = pcNode->m_pcNext)

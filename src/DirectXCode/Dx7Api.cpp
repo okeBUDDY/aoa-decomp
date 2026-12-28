@@ -1,7 +1,3 @@
-#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\Dx7Api.cpp"
-#if AOA_VERSION >= AOA_2_9_2
-#line 2 "Z:\\src\\Dx7Api\\Dx7Api.cpp"
-#endif
 // D:\dv\aoa\src\DirectXCode\Dx7Api.cpp: the Direct3D 7 wrapper.
 
 // the headers below need these first
@@ -56,6 +52,10 @@
 #define SETTING_TEXT_LEN 0x20u
 
 #include "GfxReportLog.hpp"
+#line 59 "D:\\dv\\aoa\\src\\DirectXCode\\Dx7Api.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 59 "Z:\\src\\Dx7Api\\Dx7Api.cpp"
+#endif
 
 // SYNTHETIC: AOA_2_8_0 0x519760
 // $E

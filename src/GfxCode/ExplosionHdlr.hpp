@@ -126,7 +126,7 @@ class CExplosionHdlr {
   CGfxSfxMgr* m_pcSfxMgr;  // +0x24
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CExplosionSizeCheck
     [sizeof(CExplosion) == 0x37Cu && sizeof(SDebrisElement) == 0x2D8u ? 1 : -1];
 #endif

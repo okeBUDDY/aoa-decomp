@@ -13,6 +13,8 @@
 
 #define MAX_FOUND_WORD_LEN 0x3FF
 
+unsigned long g_adwUnused7[25];  // 0x608F90 nothing in the exe refers to it
+
 // FUNCTION: AOA_2_8_0 0x56D610
 void StrUpper(char* pcStr) {
   unsigned int uLen = strlen(pcStr);

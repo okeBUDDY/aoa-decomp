@@ -7,6 +7,7 @@
 #include "Dx7Api.hpp"
 #include "DxSurface.hpp"
 #include "Str.hpp"
+#include "TerrainNames.hpp"
 
 #define NAVMAP_FOV 0.52359879f  // 30 degrees
 #define NAVMAP_CAMERA_DIST 200.0f
@@ -47,6 +48,23 @@
 
 // GLOBAL: AOA_2_9_2 0x5E7DB0
 static CGfxList s_cLineGrid;  // nothing draws it
+
+// GUESS: not in the exe, the linker dropped it. Known from: "VBar",
+// "Base" and "NI_Fighter" stand here in .data, in front of LoadImages.
+// Made up: the rest.
+const char* GetNavImageName(int iImage) {
+  if (iImage == 0) return "VBar";
+  if (iImage == 1) return "Base";
+  return "NI_Fighter";
+}
+
+// GUESS: not in the exe, the linker dropped it. Known from: the class's vtable
+// (0x59E7B8) stands in front of CNavDisplay's, so the constructor was written
+// here. Made up: what it sets.
+CNavItem::CNavItem() {
+  m_pcShip = NULL;
+  m_pcMesh = NULL;
+}
 
 // SYNTHETIC: AOA_2_9_2 0x523DF0
 // ??_GCNavItem@@UAEPAXI@Z

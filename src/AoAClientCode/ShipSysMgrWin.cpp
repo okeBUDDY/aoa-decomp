@@ -594,3 +594,7 @@ void CShipSysMgrWin::SetRange(float fMin, float fMax) {
 // ?DrawPixelRGBA@CDxSurface@@QAEXHHK@Z
 // FUNCTION: AOA_2_8_0 0x430CD0
 // ?DrawHLineRGBA@CDxSurface@@QAEXHHHK@Z
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x42CD20
+// ?DrawVLineRGBA@CDxSurface@@QAEXHHHK@Z

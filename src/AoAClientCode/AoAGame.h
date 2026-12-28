@@ -1003,7 +1003,9 @@ class CPlayer : public CGameShip {
   // Logs "CPlayer::SetPlayerInfo" and stores a copy as m_pcPlayer.
   void SetPlayerInfo(CGamePlayer* pPlayer);  // 0x49FE80
   // SQUAD_ACTIVE in an entry marks the active squad.
-  void SetSquadList(DWORD* padwSquads, int iCount);      // 0x49FD40
+#if AOA_VERSION < AOA_2_9_2
+  void SetSquadList(DWORD* padwSquads, int iCount);  // 0x49FD40
+#endif
   DWORD* GetEligibleSquadList(unsigned int* puEntries);  // 0x49FE50
 
   CGameNet* m_pcNet;       // +0x348
@@ -1923,6 +1925,9 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   CTerrainObjectHandler* GetTerrainObjects() { return m_pcTerrainObjects; }
 #endif
   BYTE GetSelfCount() { return m_ucMaxPlayers; }
+#if AOA_VERSION >= AOA_2_9_2
+  void SetTorpedoRunSpeed(float fSpeed) { m_fTorpedoRunSpeed = fSpeed; }
+#endif
   WORD GetShipCount() { return m_usMaxObjects; }
   // the index of the first object that is not in use, lIndex if all are
   long FindFreeObject(long lIndex) {
@@ -2204,6 +2209,7 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   CVarArray<CGameShip*>
       m_cTableShips;  // +0x0DDADC ships with ids from SHIPID_TABLE on (type 4)
 #if AOA_VERSION >= AOA_2_9_2
+  float GetTorpedoRangeTime() const { return m_fTorpedoRangeTime; }
   float m_fTorpedoRunSpeed;               // server param "TorpedoRunSpeed"
   float m_fTorpedoRangeTime;              // server param "TorpedoRangeTime"
   class CUnusedBuffer* m_pcUnusedBuffer;  // nothing makes one

@@ -10,6 +10,7 @@
 #include "AoAGame.h"
 #include "AoA_ShipSystem.hpp"
 #include "Params.hpp"
+#include "TerrainNames.hpp"
 #include "ZoneHandler.hpp"
 
 // FUNCTION: AOA_2_8_0 0x494E70

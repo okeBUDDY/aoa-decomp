@@ -18,6 +18,7 @@
 #include "OptionsDisplay.hpp"
 #include "Point.hpp"
 #include "ResMgr.hpp"
+#include "TerrainNames.hpp"
 
 #define NAME_TEXT_SIZE_UNUSED 0x15u
 #line 50 "D:\\dv\\aoa\\src\\AoAClientCode\\FighterSelectWin.cpp"
@@ -1044,3 +1045,5 @@ void CFighterSelectWin::OnSlide(int iId, int iPos, SRect* psThumb) {
 // only in 2.9.2 at a place of their own
 // SYNTHETIC: AOA_2_9_2 0x4635C0
 // ??_GCFighterSelectWin@@UAEPAXI@Z
+// TEMPLATE: AOA_2_9_2 0x466FC0
+// ?Remove@?$CVarArray@USGfxHit@@@@QAEXJJ@Z

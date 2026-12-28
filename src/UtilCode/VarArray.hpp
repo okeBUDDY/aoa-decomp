@@ -43,7 +43,11 @@ class CVarArray {
     *this = rcOther;
   }
 #endif
+#if AOA_VERSION >= AOA_2_9_2
+  ~CVarArray() { Remove(-1, -1); }
+#else
   ~CVarArray() { RemoveAll(); }
+#endif
 
   void SetSimpleCopy(bool b) { m_bSimpleCopy = b; }
   void SetGrowBy(unsigned int uGrowBy) { m_uGrowBy = uGrowBy; }
@@ -67,15 +71,14 @@ class CVarArray {
     Add(uNum, NULL);
   }
   // replace the elements with a copy of uNum others
-  void Set(unsigned int uNum, const T* pcSrc) {
 #if AOA_VERSION >= AOA_2_9_2
-    m_uFree += m_uCount;
-    m_uCount = 0u;
+  void Set(unsigned int uNum, const T* pcSrc);
 #else
+  void Set(unsigned int uNum, const T* pcSrc) {
     Remove(-1, -1);
-#endif
     Add(uNum, pcSrc);
   }
+#endif
   // The same for the copy constructor. Set and Assign are one function in the
   // exe, but what gets expanded shows that one of them went through RemoveAll.
   void Assign(unsigned int uNum, const T* pcSrc) {
@@ -105,6 +108,13 @@ class CVarArray {
   }
   T* GetList() { return m_pacList; }
   unsigned int GetCount() const { return m_uCount; }
+#if AOA_VERSION >= AOA_2_9_2
+  // Three members more than before, by the order of the reloads in the
+  // functions behind this header. Which ones is not known, nothing calls them.
+  bool IsEmpty() const { return m_uCount == 0u; }
+  unsigned int GetFree() const { return m_uFree; }
+  unsigned int GetGrowBy() const { return m_uGrowBy; }
+#endif
   T& operator[](unsigned int uIndex) { return m_pacList[uIndex]; }
 
   unsigned int Add(unsigned int uNum, const T* pcSrc);
@@ -181,6 +191,15 @@ void CVarArray<T>::Remove(long lStart, long lEnd) {
   m_uCount = lStart;
   m_uFree = m_uFree + lRemoved;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+template <class T>
+void CVarArray<T>::Set(unsigned int uNum, const T* pcSrc) {
+  m_uFree += m_uCount;
+  m_uCount = 0u;
+  Add(uNum, pcSrc);
+}
+#endif
 
 template <class T>
 unsigned int CVarArray<T>::Add(unsigned int uNum, const T* pcSrc) {

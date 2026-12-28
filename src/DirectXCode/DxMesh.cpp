@@ -1,10 +1,10 @@
-#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
 #include "DxMesh.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include <new>  // its operator delete can't throw
 #endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 11 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
 
 #define DEFAULT_RHW 0.01f
 // the lines of the normals: one 10th of the radius
@@ -138,7 +138,6 @@ CDxMesh& CDxMesh::operator=(const CDxMesh& rcOther) {
 // FUNCTION: AOA_2_8_0 0x536AE0
 // ?SetMgr@CDxMesh@@QAEXPAVCDxMeshMgr@@@Z
 void CDxMesh::SetMgr(CDxMeshMgr* pcMgr) {
-#line 144
   AOA_ASSERT(pcMgr);
   AOA_ASSERT(m_pcMgr == NULL);
   m_pcMgr = pcMgr;
@@ -367,7 +366,7 @@ void CDxMesh::MakeFaceCenters() {
   m_cFaceCenters.SetSize(uIndices / TRIANGLE_CORNERS);
   WORD* pwIndex = m_cIndices.GetList();
   WORD* pwLast = pwIndex + m_cIndices.GetCount() - 1u;
-  DWORD* pdwData = m_cDataArray.GetList();
+  DWORD* pdwData = (DWORD*)m_cDataArray.GetList();
   unsigned int uStride = m_uStride;
   CVector* pvCenter = m_cFaceCenters.GetList();
   while (pwIndex <= pwLast) {
@@ -443,38 +442,51 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice,
   // the material, the textures and how they are combined
   if (m_pcMat) m_pcMat->Use(false);
   CDxStageStates* pcStates = &g_pcGfx->m_c3DSurface.m_cStageStates;
+#if AOA_VERSION >= AOA_2_9_2
+  if (pcMesh) {
+    if (m_bUseTextures) {
+#else
   if (pcMesh && m_bUseTextures) {
-    Select(0u);
-    for (unsigned int i = 0u; i < TEXTURE_STAGES; i++) {
-      if (pcMesh->m_pcActiveRenderConfig->m_cStageStates[i].GetCount() == 0u &&
-          !pcMesh->m_pcActiveRenderConfig->m_cMat.GetStage(i))
-        pcStates->Set(i, D3DTSS_COLOROP, D3DTOP_DISABLE);
-      else
-        pcStates->SetAll(i, &pcMesh->m_pcActiveRenderConfig->m_cStageStates[i],
-                         true);
-    }
-    CGfxMatStage* pcStage =
-        pcMesh->m_pcActiveRenderConfig->m_cMat.FindStage(MATSTAGE_BUMP);
-    // the bumps are weaker on a small object
-    if (pcStage && pcStage->m_sBump.m_bBySize) {
-      CGfxItemBase* pcParent =
-          (CGfxItemBase*)pcMesh->GetLinkByData(ceLinkItemParent);
-      if (pcParent) {
-        float fSize = pcParent->m_fSize;
-        if (fSize < pcStage->m_sBump.m_fMinSize)
-          fSize = pcStage->m_sBump.m_fMinSize;
-        float fScale = 1.0f - pcStage->m_sBump.m_fMinSize / fSize;
-        int iStage = pcStage->m_uIndex;
-        float f00 = fScale * pcStage->m_sBump.m_f00;
-        float f01 = fScale * pcStage->m_sBump.m_f01;
-        float f10 = fScale * pcStage->m_sBump.m_f10;
-        float f11 = fScale * pcStage->m_sBump.m_f11;
-        pcStates->Set(iStage, D3DTSS_BUMPENVMAT00, *(DWORD*)&f00);
-        pcStates->Set(iStage, D3DTSS_BUMPENVMAT01, *(DWORD*)&f01);
-        pcStates->Set(iStage, D3DTSS_BUMPENVMAT10, *(DWORD*)&f10);
-        pcStates->Set(iStage, D3DTSS_BUMPENVMAT11, *(DWORD*)&f11);
+#endif
+      Select(0u);
+      for (unsigned int i = 0u; i < TEXTURE_STAGES; i++) {
+        if (pcMesh->m_pcActiveRenderConfig->m_cStageStates[i].GetCount() ==
+                0u &&
+            !pcMesh->m_pcActiveRenderConfig->m_cMat.GetStage(i))
+          pcStates->Set(i, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        else
+          pcStates->SetAll(
+              i, &pcMesh->m_pcActiveRenderConfig->m_cStageStates[i], true);
       }
+      CGfxMatStage* pcStage =
+          pcMesh->m_pcActiveRenderConfig->m_cMat.FindStage(MATSTAGE_BUMP);
+      // the bumps are weaker on a small object
+      if (pcStage && pcStage->m_sBump.m_bBySize) {
+        CGfxItemBase* pcParent =
+            (CGfxItemBase*)pcMesh->GetLinkByData(ceLinkItemParent);
+        if (pcParent) {
+          float fSize = pcParent->m_fSize;
+          if (fSize < pcStage->m_sBump.m_fMinSize)
+            fSize = pcStage->m_sBump.m_fMinSize;
+          float fScale = 1.0f - pcStage->m_sBump.m_fMinSize / fSize;
+          int iStage = pcStage->m_uIndex;
+          float f00 = fScale * pcStage->m_sBump.m_f00;
+          float f01 = fScale * pcStage->m_sBump.m_f01;
+          float f10 = fScale * pcStage->m_sBump.m_f10;
+          float f11 = fScale * pcStage->m_sBump.m_f11;
+          pcStates->Set(iStage, D3DTSS_BUMPENVMAT00, *(DWORD*)&f00);
+          pcStates->Set(iStage, D3DTSS_BUMPENVMAT01, *(DWORD*)&f01);
+          pcStates->Set(iStage, D3DTSS_BUMPENVMAT10, *(DWORD*)&f10);
+          pcStates->Set(iStage, D3DTSS_BUMPENVMAT11, *(DWORD*)&f11);
+        }
+      }
+#if AOA_VERSION >= AOA_2_9_2
     }
+    if (pcMesh->GetStates()->GetCount() != 0u) {
+      CDxRenderStates* pcRender = &g_pcGfx->m_c3DSurface.m_cRenderStates;
+      pcRender->SetAll(pcMesh->GetStates(), true);
+    }
+#endif
   }
   // without an item: at each place where the mesh is used
   if (pcItem == NULL && pcMesh) {
@@ -623,7 +635,11 @@ void CDxMesh::SetFacingEdges(const CVector& rvDir) {
 void CDxMesh::ProjectTexture(unsigned int uStage, const CVector& rvCenter,
                              const CVector& rvDir, const CVector* pvUp) {
   if (uStage < m_uVertexUVCount) {
+#if AOA_VERSION >= AOA_2_9_2
+    CVarArray<float>& rcData = m_cDataArray;
+#else
     CVarArray<DWORD>& rcData = m_cDataArray;
+#endif
     CVector vRight;
     CVector vUp;
     if (pvUp == NULL) {
@@ -649,7 +665,7 @@ void CDxMesh::ProjectTexture(unsigned int uStage, const CVector& rvCenter,
 #else
     float* pfUV = (float*)&m_cDataArray[m_uTex1Index + uStage * 2u];
 #endif
-    DWORD* pdwPos = &rcData[0u];
+    DWORD* pdwPos = (DWORD*)&rcData[0u];
     unsigned int uStride = m_uStride;
     for (unsigned int i = 0u; i < GetVertexCount(); i++) {
       CVector* pvPos = (CVector*)pdwPos;
@@ -683,8 +699,24 @@ CDxMesh* CDxMeshMgr::Add() {
 }
 
 // FUNCTION: AOA_2_8_0 0x5387F0
+// FUNCTION: AOA_2_9_2 0x56E760
 // ?Add@CDxMeshMgr@@QAEPAVCDxMesh@@ABVCStr@@_N@Z
 CDxMesh* CDxMeshMgr::Add(const CStr& rcName, bool bShare) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (bShare) {
+    CDxMeshNode* pcNode = FindName(rcName);
+    if (pcNode) {
+      CDxMesh* pcMesh = pcNode->m_pcItem;
+      pcMesh->m_sUses.Add();
+      return pcMesh;
+    }
+  }
+  CDxMeshNode* pcNode = AddNode();
+  CDxMesh* pcMesh = pcNode->m_pcItem;
+  pcMesh->SetName(rcName);
+  pcMesh->SetMgr(this);
+  return pcMesh;
+#else
   CDxMeshNode* pcNode = bShare ? FindName(rcName) : NULL;
   CDxMesh* pcMesh;
   if (pcNode) {
@@ -696,7 +728,24 @@ CDxMesh* CDxMeshMgr::Add(const CStr& rcName, bool bShare) {
     pcMesh->SetMgr(this);
   }
   return pcMesh;
+#endif
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x56E7C0
+// ?FindName@CDxMeshMgr@@QAEPAV?$CLinkIDNode@VCDxMesh@@I@@ABVCStr@@@Z
+CDxMeshNode* CDxMeshMgr::FindName(const CStr& rcName) {
+  if (m_pcCurrent && m_pcCurrent->m_pcItem->GetName() == rcName)
+    return m_pcCurrent;
+  for (CDxMeshNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext) {
+    if (pcNode->m_pcItem->GetName() == rcName) {
+      m_pcCurrent = pcNode;
+      break;
+    }
+  }
+  return pcNode;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x538980
 // ?Remove@CDxMeshMgr@@QAEXPAVCDxMesh@@PAVCLifeLinker@@@Z
@@ -803,4 +852,12 @@ void CDxMeshMgr::Draw(IDirect3DDevice7* piDevice) {
 
 // emitted here from headers
 // SYNTHETIC: AOA_2_8_0 0x539330
+// SYNTHETIC: AOA_2_9_2 0x56EEA0
 // ??_ECDxMesh@@WCA@AEPAXI@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CDxMeshSizeCheck
+    [sizeof(CDxMesh) == 0x248u && sizeof(CDxMeshMgr) == 0x14u ? 1 : -1];
+#endif

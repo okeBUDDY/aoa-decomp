@@ -194,9 +194,6 @@ class CAOAComm : public CComm {
   int SendConnectRequest(CGamePlayer* pLogin, CSockAddr* pAddr,
                          char cWithAccount);  // 0x4899D0
   void SetServerHost(const char* pcHost);     // 0x4889D0
-#if AOA_VERSION >= AOA_2_9_2
-  void LoadAIFlags();  // only logs
-#endif
   void RunOffline();                              // 0x488A10
   void BeginConnect();                            // 0x488C70
   void EndConnect();                              // 0x488CB0
@@ -262,8 +259,9 @@ class CAOAComm : public CComm {
 #endif
 #if AOA_VERSION >= AOA_2_9_2
   // Has a client load or unload a mission.
-  void SendLoadMission(BYTE ucSelf, const char* pcName);    // AOA_2_9_2 0x489970
-  void SendUnloadMission(BYTE ucSelf, const char* pcName);  // AOA_2_9_2 0x489A10
+  void SendLoadMission(BYTE ucSelf, const char* pcName);  // AOA_2_9_2 0x489970
+  void SendUnloadMission(BYTE ucSelf,
+                         const char* pcName);  // AOA_2_9_2 0x489A10
 #endif
   void SendFireMissile(SObjectMissile* psMissile, BYTE ucSelf);  // 0x48BAB0
 #if AOA_VERSION >= AOA_2_9_2

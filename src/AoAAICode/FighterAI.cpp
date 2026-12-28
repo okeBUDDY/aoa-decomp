@@ -1,3 +1,7 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAAICode\\FighterAI.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAAICode\\FighterAI.cpp"
+#endif
 // Flies a computer player's fighter after one ship and shoots at it (0x4E3F00-
 // 0x4E49FB of 2.8.2, D:\dv\aoa\src\AoAAICode\FighterAI.cpp). 2.8.0 has nothing
 // of it.
@@ -17,6 +21,7 @@
 #include "GfxItemBase.hpp"
 #include "GunSystemData.hpp"
 #include "Random.hpp"
+#include "TerrainNames.hpp"
 
 extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 extern CRandom* g_pcRandom;   // 0x5E34EC
@@ -51,12 +56,15 @@ extern CRandom* g_pcRandom;   // 0x5E34EC
 // FUNCTION: AOA_2_8_2 0x4E3F00
 // ??0CFighterAI@@QAE@XZ
 // FUNCTION: AOA_2_8_2 0x4E4100
+// FUNCTION: AOA_2_9_2 0x4E2B30
 // ?GetKind@CFighterAI@@UAEHXZ
 // SYNTHETIC: AOA_2_8_2 0x4E4110
+// SYNTHETIC: AOA_2_9_2 0x4E2B40
 // ??_GCFighterAI@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_2 0x4E4130
 // ??1CGfxLinePath@@QAE@XZ
 // FUNCTION: AOA_2_8_2 0x4E4160
+// FUNCTION: AOA_2_9_2 0x4E2B60
 // ??1CFighterAI@@UAE@XZ
 CFighterAI::CFighterAI() {
   m_bUnknownA = false;
@@ -105,7 +113,11 @@ CFighterAI::CFighterAI() {
 
 // a dot product, the height last
 static inline float GetDot(const CVector& rvA, const CVector& rvB) {
+#if AOA_VERSION >= AOA_2_9_2
+  return rvA.y * rvB.y + (rvA.x * rvB.x + rvA.z * rvB.z);
+#else
   return rvA.y * rvB.y + ((rvA.x * rvB.x) + rvA.z * rvB.z);
+#endif
 }
 
 // FUNCTION: AOA_2_8_2 0x4E41A0
@@ -117,7 +129,11 @@ void CFighterAI::DoTick() {
   if (dwNow - m_dwThinkTime < m_dwThinkWait) return;
   if (!pcShip) return;
   CGfxItemBase* pcGfx = (CGfxItemBase*)pcShip->GetGfxObj();
+#if AOA_VERSION >= AOA_2_9_2
+  if (m_pcPrey && m_pcPrey->m_bActive) {
+#else
   if (m_pcPrey) {
+#endif
     CGfxItemBase* pcPreyGfx = (CGfxItemBase*)m_pcPrey->GetGfxObj();
     m_sShot.Clear();
     float fSpeed = pcShip->GetSceneObj()->UpdateMuzzleSpeed();
@@ -127,7 +143,7 @@ void CFighterAI::DoTick() {
     // how fast it comes nearer to the prey
     SLinePathPoint* pPathPoint =
         m_cPath.AddPoint(*(CVector*)pcPreyGfx->GetWorldPos(), dwNow);
-#line 126 "D:\\dv\\aoa\\src\\AoAAICode\\FighterAI.cpp"
+#line LINE_IN(126, 126, 131)
     AOA_ASSERT(pPathPoint);
     CVector vDir;
     vDir.SetDiff(pPathPoint->m_vPos, *(CVector*)pcGfx->GetWorldPos());
@@ -135,7 +151,11 @@ void CFighterAI::DoTick() {
     float fTime = NEVER;  // seconds to the prey
     CVector vPreySpeed = pcPreyGfx->m_cNode.m_vVelocity;
     CVector vSpeed = pcGfx->m_cNode.m_vVelocity;
+#if AOA_VERSION >= AOA_2_9_2
+    float fClosing = vSpeed.Dot(vDir) - GetDot(vPreySpeed, vDir);
+#else
     float fClosing = GetDot(vDir, vSpeed) - GetDot(vDir, vPreySpeed);
+#endif
     if (fClosing != 0.0f) {
       if (pcPreyGfx->GetRadius() + pcGfx->GetRadius() < fDist)
         fTime =
@@ -177,6 +197,17 @@ void CFighterAI::DoTick() {
         pcPilot->SetOffset(vAim.x, vAim.y, vAim.z);
         float fAngle =
             (float)acos(vDir.Dot((CVector&)pcGfx->m_cNode.m_cFrame.m_vDir));
+#if AOA_VERSION >= AOA_2_9_2
+        // GUESS: something here takes about 40 temporaries and leaves no code
+        // (the order of the sums above shows it), like the logs that other
+        // files of this build have switched off. The text is ours.
+        if (false)
+          g_cLog.Printf(
+              "Aim dist[%.2f] time[%.2f] closing[%.2f] angle[%.2f] "
+              "at[%.2f,%.2f,%.2f] miss[%.2f,%.2f,%.2f] speed[%.2f]",
+              fDist, fTime, fClosing, fAngle, vAim.x, vAim.y, vAim.z, m_vMiss.x,
+              m_vMiss.y, m_vMiss.z, fSpeed);
+#endif
         float fNear = (NEAR_DIST - fDist) * (1.0f / NEAR_DIST);
         if (fNear < 0.0f) fNear = 0.0f;
         if (fAngle < fNear * NEAR_ANGLE + (FAR_ANGLE - fNear * FAR_ANGLE)) {
@@ -196,6 +227,10 @@ void CFighterAI::DoTick() {
         pcShip->m_sState.m_dwControls &= ~CONTROL_FIRE;
       }
     }
+#if AOA_VERSION >= AOA_2_9_2
+  } else {
+    m_pcPrey = AquireHostileTarget();
+#endif
   }
   m_dwThinkTime = dwNow;
 }
@@ -240,5 +275,7 @@ void CFighterAI::OnUnusedEvent(DWORD dwUnused) {
 #endif
 
 // only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x4E2AE0
+// ??1CGfxLinePath@@UAE@XZ
 // SYNTHETIC: AOA_2_9_2 0x4E2B10
-// ??_GCFighterAI@@UAEPAXI@Z
+// ??_GCGfxLinePath@@UAEPAXI@Z

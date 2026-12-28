@@ -16,6 +16,7 @@
 #include "AoAGame.h"
 #include "ClientComm.h"
 #include "OCHangerDlg.hpp"
+#include "TerrainNames.hpp"
 
 // the hanger page
 #define IDC_OC_SAVE 0x443

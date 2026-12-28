@@ -23,6 +23,9 @@
 // Not used here: decides the order of two register reloads.
 #include "DxShotHit.hpp"
 #endif
+#if AOA_VERSION >= AOA_2_9_2
+#include "SoundNames.hpp"  // not used here either, for the same reason
+#endif
 // clang-format on
 
 #define BODY_TEX_SIZE 128, 16  // of the columns before the first is made
@@ -94,8 +97,8 @@
 
 void ShowSceneMessage(const char* pcText);  // 0x449CD0 (AoA_Scene.cpp)
 #if AOA_VERSION >= AOA_2_9_2
-#define TOO_LARGE_TEXT g_pcLocalization->GetText(LTEXT_USERLIST_TOO_LARGE)
-#define AT_EDGE_TEXT g_pcLocalization->GetText(LTEXT_USERLIST_AT_EDGE)
+#define TOO_LARGE_TEXT g_pcLocale->GetText(LTEXT_USERLIST_TOO_LARGE)
+#define AT_EDGE_TEXT g_pcLocale->GetText(LTEXT_USERLIST_AT_EDGE)
 #else
 #define TOO_LARGE_TEXT "Unable to reduce User List size (size restriction)."
 #define AT_EDGE_TEXT "Unable to increase User List size (too close to edge)."
@@ -401,7 +404,11 @@ void CUserListDx::Setup() {
     SUserColumn* psColumn = AddColumn(i);
     psColumn->m_iWidth = pcPanel->m_sWindow.GetWidth();
   }
+#if AOA_VERSION >= AOA_2_9_2
+  m_iHeaderHeight = m_cPanels.m_pacList[USERCOL_NAME].m_sWindow.GetHeight();
+#else
   m_iHeaderHeight = GetPanel(USERCOL_NAME).m_sWindow.GetHeight();
+#endif
   int iWidth = iX + m_iMarginRight + m_iBorder;
 
   // the button that closes the window

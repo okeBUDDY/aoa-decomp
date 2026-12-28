@@ -16,7 +16,12 @@
 #include "Str.hpp"
 
 #define LOG_FILES_KEPT 3  // old ones in the folder Logs
-#define FRAME_TIME 10     // ms from one picture to the next at least
+// ms from one picture to the next at least
+#if AOA_VERSION >= AOA_2_9_2
+#define FRAME_TIME 16
+#else
+#define FRAME_TIME 10
+#endif
 #define IDP_SOCKETS_INIT_FAILED 0x68
 
 // CStr's inline destructor (Str.hpp); the out-of-line COMDAT copy the linker
@@ -58,6 +63,7 @@ CStationDlg* g_pStationDlg = NULL;
 CLoginDlg* g_pLoginDlg = NULL;
 
 // FUNCTION: AOA_2_8_0 0x407AA0
+// ?InitInstance@CAoAClientApp@@UAEHXZ
 BOOL CAoAClientApp::InitInstance() {
   if (!AfxSocketInit()) {
     AfxMessageBox(IDP_SOCKETS_INIT_FAILED);
@@ -65,7 +71,9 @@ BOOL CAoAClientApp::InitInstance() {
   }
 
   AfxEnableControlContainer();
+#if AOA_VERSION < AOA_2_9_2
   Enable3dControls();
+#endif
   SetRegistryKey("Ace of Angels");
 
   g_hInstance = AfxGetInstanceHandle();
@@ -123,7 +131,12 @@ extern bool g_bAppActive;
 void FreeAppResources();  // 0x448770
 
 // FUNCTION: AOA_2_8_0 0x407E10
+// ?Run@CAoAClientApp@@UAEHXZ
 int CAoAClientApp::Run() {
+#if AOA_VERSION >= AOA_2_9_2
+  MSG msg;
+  msg.wParam = 0u;
+#endif
   LARGE_INTEGER liNow;
   LARGE_INTEGER liLast;
   LARGE_INTEGER liFreq;
@@ -132,7 +145,9 @@ int CAoAClientApp::Run() {
   __int64 iPeriod = liFreq.QuadPart * FRAME_TIME / MS_PER_SECOND;
   QueryPerformanceCounter(&liLast);
 
+#if AOA_VERSION < AOA_2_9_2
   MSG msg;
+#endif
   while (!g_bQuit) {
     if (PeekMessage(&msg, NULL, 0u, 0u, PM_REMOVE)) {
       if (msg.message == WM_QUIT) break;

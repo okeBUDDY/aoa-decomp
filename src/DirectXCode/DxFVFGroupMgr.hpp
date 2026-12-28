@@ -29,8 +29,41 @@ struct SDxFVFLook  // 0x64 bytes
 #else
   SDxFVFLook() : m_cStates(true) { m_iGroup = -1; }
 #endif
+#if AOA_VERSION >= AOA_2_9_2
+  SDxFVFLook& operator=(const SDxFVFLook& rsLook) {
+    m_uNumber = rsLook.m_uNumber;
+    m_dwTexture = rsLook.m_dwTexture;
+    m_dwFVF = rsLook.m_dwFVF;
+    m_bUnusedSwitch = rsLook.m_bUnusedSwitch;
+    m_iGroup = rsLook.m_iGroup;
+    for (int i = 0; i < ceTSSCount; i++)
+      m_acStageStates[i].CVarArray<SMeshState>::operator=(
+          rsLook.m_acStageStates[i]);
+    m_cStates = rsLook.m_cStates;
+    return *this;
+  }
+  bool operator==(const SDxFVFLook& rsLook) const {
+    if (m_dwTexture != rsLook.m_dwTexture || m_dwFVF != rsLook.m_dwFVF ||
+        m_bUnusedSwitch != rsLook.m_bUnusedSwitch ||
+        m_iGroup != rsLook.m_iGroup)
+      return false;
+    for (unsigned int i = 0u; i < ceTSSCount; i++) {
+      if (m_acStageStates[i].m_uCount != rsLook.m_acStageStates[i].m_uCount)
+        return false;
+      for (unsigned int j = 0u; j < m_acStageStates[i].m_uCount; j++)
+        if (m_acStageStates[i].m_pacList[j] !=
+            rsLook.m_acStageStates[i].m_pacList[j])
+          return false;
+    }
+    if (m_cStates.m_uCount != rsLook.m_cStates.m_uCount) return false;
+    for (unsigned int j = 0u; j < m_cStates.m_uCount; j++)
+      if (m_cStates.m_pacList[j] != rsLook.m_cStates.m_pacList[j]) return false;
+    return true;
+  }
+#else
   SDxFVFLook& operator=(const SDxFVFLook& rsLook);  // 0x52E710
   bool operator==(const SDxFVFLook& rsLook) const;  // 0x52E800
+#endif
 
   unsigned int m_uNumber;  // +0x00 its place in m_cLooks
   DWORD m_dwTexture;       // +0x04

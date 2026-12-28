@@ -6,6 +6,7 @@
 #endif
 #include "AoAGame.h"
 #include "Str.hpp"
+#include "TerrainNames.hpp"
 #include "WinTypes.hpp"
 
 #include "AIScript.hpp"
@@ -16,7 +17,7 @@
 #include "PracticeDrones.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include "Localization.hpp"
-#define TO_SAFE_ZONE_TEXT g_pcLocalization->GetText(LTEXT_TEAM_TO_SAFE_ZONE)
+#define TO_SAFE_ZONE_TEXT g_pcLocale->GetText(LTEXT_TEAM_TO_SAFE_ZONE)
 #else
 #define TO_SAFE_ZONE_TEXT "Reseting your team to safe zone"
 #endif

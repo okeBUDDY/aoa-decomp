@@ -198,6 +198,9 @@ class CRemoteMsgQueue {
   CStr GetMessage(int iIndex);            // 0x4C3070
   void SetMessageHasArrived(CStr cText);  // 0x4C3170
   void Clear();
+#if AOA_VERSION >= AOA_2_9_2
+  int GetTotal() const { return m_dwTotal; }
+#endif
 
   DWORD m_dwTotal;              // +0x00 -1 before the first
   CVarArray<CStr> m_cMessages;  // +0x04

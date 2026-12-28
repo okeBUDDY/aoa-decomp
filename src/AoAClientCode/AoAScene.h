@@ -312,6 +312,7 @@ class CAOAScene : public IKeyNotify, public CGameView {
 
 #if AOA_VERSION >= AOA_2_9_2
   void PresentWarpMenu(struct SWarpTarget* psTargets, int iCount);
+  void SwitchToNewNebulae(const char* pcName);  // 2.9.2: 0x44F380
   void StopForWarp();
 #endif
   void SetDefaultKeys();    // 0x451910

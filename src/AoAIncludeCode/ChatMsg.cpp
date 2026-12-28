@@ -14,6 +14,7 @@
 #include "AoAGame.h"
 #include "AoA_DispMgr.hpp"
 #include "ChatMsg.h"
+#include "TerrainNames.hpp"
 
 // A letter or a digit, in any locale.
 inline bool IsAlnum(BYTE c) {

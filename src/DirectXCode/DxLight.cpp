@@ -72,6 +72,8 @@ CDxLight::~CDxLight() {
 
 #if AOA_VERSION >= AOA_2_9_2
 // 0x569CA0, which other functions share
+// FUNCTION: AOA_2_9_2 0x569CA0
+// ?TurnOff@CDxLight@@QAEXXZ
 void CDxLight::TurnOff() { SetOn(false); }
 
 // FUNCTION: AOA_2_9_2 0x569CB0

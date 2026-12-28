@@ -47,6 +47,7 @@
 #include "ExplosionHdlr.hpp"
 #include "GammaWin.hpp"
 #include "GfxSlider.hpp"
+#include "TerrainNames.hpp"
 #if AOA_VERSION >= AOA_2_8_2
 #include "HyBattle.hpp"
 #endif
@@ -59,6 +60,9 @@
 #include "Localization.hpp"
 #include "MissionProcessHdlr.hpp"
 #include "WingmanHdlr.hpp"
+// not used here; the place of three hidden flags in .bss shows that it or a
+// header that needs it was here
+#include <string>
 #endif
 #include "MentorDisplay.hpp"
 #include "MusicEngine.hpp"
@@ -289,10 +293,10 @@ inline void CAOAScene::RecallKeymap(int iConfig) {
   CStr cText(SCREEN_MESSAGE_LEN);
   if (m_pcKeyMgr->RecallConfig(iConfig))
 #if AOA_VERSION >= AOA_2_9_2
-    cText.Format("%s [%d]", g_pcLocalization->GetText(LTEXT_KEYMAP_RECALLED),
+    cText.Format("%s [%d]", g_pcLocale->GetText(LTEXT_KEYMAP_RECALLED),
                  iConfig);
   else
-    cText.Format("%s [%d]", g_pcLocalization->GetText(LTEXT_KEYMAP_NOT_FOUND),
+    cText.Format("%s [%d]", g_pcLocale->GetText(LTEXT_KEYMAP_NOT_FOUND),
                  iConfig);
 #else
     cText.Format("Keymap[%d] Recalled.", iConfig);
@@ -328,8 +332,10 @@ extern DWORD g_dwFps;     // 0x5E451C
 // GLOBAL: AOA_2_8_0 0x5C6D8C
 bool g_bDrawGfxWins = true;
 // GLOBAL: AOA_2_8_0 0x5C6D8D
+#if AOA_VERSION < AOA_2_9_2
 bool g_bUnusedTrue = true;  // nothing uses it
-DWORD g_dwUnused12 = 0u;    // 0x5E35B4 nothing in the exe refers to it
+#endif
+DWORD g_dwUnused12 = 0u;  // 0x5E35B4 nothing in the exe refers to it
 // GLOBAL: AOA_2_8_0 0x5E35B8
 DWORD g_dwPlayTime = 0u;  // ms summed over frames
 // GLOBAL: AOA_2_8_0 0x5E35BC
@@ -342,13 +348,30 @@ bool g_bTerrainLoaded = false;
 // GLOBAL: AOA_2_8_0 0x5E35C4
 DWORD g_dwTickAhead = 0u;  // now + 21 ms
 
+#if AOA_VERSION >= AOA_2_9_2
+// GLOBAL: AOA_2_9_2 0x5E6F18
+static CVarArray<DWORD>
+    s_cRecentFrameDeltas;  // ms each of the last frames took
+// GLOBAL: AOA_2_9_2 0x5E6F30
+DWORD g_dwMeanFrameTime;
+#endif
+
 #if AOA_VERSION >= AOA_2_8_2
 // SYNTHETIC: AOA_2_8_2 0x448A10
 // $E
 // SYNTHETIC: AOA_2_8_2 0x448A30
 // $E
+// SYNTHETIC: AOA_2_9_2 0x446DD0
+// $E
+// SYNTHETIC: AOA_2_9_2 0x446DF0
+// $E
 // (VC6 sorts it by a hash of its name; this name of ours gives the exe's place)
+// GLOBAL: AOA_2_9_2 0x5E6E60
 CHyBattle g_cPracticeCombat;
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+// GLOBAL: AOA_2_9_2 0x5E6E5C
+static unsigned int s_uLastTimePos;  // counts the entries of the frame times
 #endif
 // SYNTHETIC: AOA_2_8_0 0x449C80
 // $E
@@ -356,9 +379,15 @@ CHyBattle g_cPracticeCombat;
 // $E
 // GLOBAL: AOA_2_8_0 0x5E3538
 CPracticeDrones g_cPracticeShips;  // from 2.8.2 on nothing uses them
-// 0x5E3534 nothing in the exe refers to these three
+// 0x5E3534 nothing in the exe refers to these
 DWORD g_dwUnread10;
+#if AOA_VERSION >= AOA_2_9_2
+DWORD g_adwUnread3[2];    // 0x5E6F10
+DWORD g_dwUnread47;       // 0x5E6F2C
+DWORD g_adwNotRead1[11];  // 0x5E6F3C
+#else
 DWORD g_adwNotRead1[12];  // 0x5E357C
+#endif
 
 // GLOBAL: AOA_2_8_0 0x595424
 static const float s_fMaxRange = 150000.0f;
@@ -396,17 +425,11 @@ VOID CALLBACK WakeupTimerProc(HWND hWnd, UINT uMsg, UINT uTimer, DWORD dwTime) {
 #if AOA_VERSION >= AOA_2_9_2
 #define FRAME_TIMES 5u  // frames that the mean frame time is taken from
 
-// GLOBAL: AOA_2_9_2 0x5E6F18
-static CVarArray<DWORD> s_cFrameTimes;  // ms each of the last frames took
-// GLOBAL: AOA_2_9_2 0x5E6E5C
-static unsigned int s_uFrameTime = 0u;  // counts the entries written there
-// GLOBAL: AOA_2_9_2 0x5E6F30
-DWORD g_dwMeanFrameTime = 0u;
-
 // The list in the HUD from which the player orders its wingmen.
 class CHudDropList : public CDxDropList {
  public:
   CHudDropList();
+  virtual ~CHudDropList();
   virtual void OnSelect(int iId, SWinDropItem* pcItem);
   void Setup();
 
@@ -428,8 +451,10 @@ CHudDropList::CHudDropList() {
 
 // SYNTHETIC: AOA_2_9_2 0x446FC0
 // ??_GCHudDropList@@UAEPAXI@Z
-// SYNTHETIC: AOA_2_9_2 0x447990
+
+// FUNCTION: AOA_2_9_2 0x447990
 // ??1CHudDropList@@UAE@XZ
+CHudDropList::~CHudDropList() {}
 
 // FUNCTION: AOA_2_9_2 0x447C60
 // ?Setup@CHudDropList@@QAEXXZ
@@ -445,30 +470,33 @@ void CHudDropList::Setup() {
   unsigned long dwTexture = m_pcTexture->m_dwHandle;
   CDxDropList::Setup(dwTexture, &pcSurface->m_rcArea, &sTexSize);
   SetSize(110, 16);
-  AddItem(WINGCMD_FORM_UP, 12, CStr(g_pcLocalization->GetText(LTEXT_FORM_UP)));
+  AddItem(WINGCMD_FORM_UP, 12, CStr(g_pcLocale->GetText(LTEXT_FORM_UP)));
   AddItem(WINGCMD_ATTACK_TARGET, 12,
-          CStr(g_pcLocalization->GetText(LTEXT_ATTACK_MY_TARGET)));
+          CStr(g_pcLocale->GetText(LTEXT_ATTACK_MY_TARGET)));
   AddItem(WINGCMD_ESCORT_TARGET, 12,
-          CStr(g_pcLocalization->GetText(LTEXT_ESCORT_MY_TARGET)));
-  AddItem(WINGCMD_PATROL, 12, CStr(g_pcLocalization->GetText(LTEXT_PATROL)));
+          CStr(g_pcLocale->GetText(LTEXT_ESCORT_MY_TARGET)));
+  AddItem(WINGCMD_PATROL, 12, CStr(g_pcLocale->GetText(LTEXT_PATROL)));
   AddItem(WINGCMD_FIRE_MISSILES, 12,
-          CStr(g_pcLocalization->GetText(LTEXT_FIRE_MISSILES)));
+          CStr(g_pcLocale->GetText(LTEXT_FIRE_MISSILES)));
   SetDropHeight(72);
   Show(false);
 }
 
+// SYNTHETIC: AOA_2_9_2 0x448030
+// $E
+// (that of s_cTypeNames)
 // FUNCTION: AOA_2_9_2 0x447EC0
 // ?OnSelect@CHudDropList@@UAEXHPAUSWinDropItem@@@Z
 void CHudDropList::OnSelect(int iId, SWinDropItem* pcItem) {
   CDxDropList::OnSelect(iId, pcItem);
   g_pcWorld->m_pcTargets->GetFocusShip();
   // the names of all capital ships, not read anywhere
-  static CVarArray<CStr> s_cCapShips;
-  if (!s_cCapShips.GetCount()) {
+  static CVarArray<CStr> s_cTypeNames;
+  if (!s_cTypeNames.GetCount()) {
     for (CSceneObj* pcType = g_cResMgr.GetFirstObjType(); pcType;
          pcType = g_cResMgr.GetNextObjType()) {
       if (pcType->m_iObjClass == OBJCLASS_CAPSHIP)
-        s_cCapShips.Add(1, &pcType->m_cTypeName);
+        s_cTypeNames.Add(1, &pcType->m_cTypeName);
     }
   }
   switch (pcItem->m_dwData) {
@@ -555,8 +583,8 @@ CAOAScene::CAOAScene() {
   m_dwFrameCount = 0u;
   m_dwFps = 0u;
 #if AOA_VERSION >= AOA_2_9_2
-  s_cFrameTimes.SetSize(FRAME_TIMES);
-  s_cFrameTimes.SetBytes();
+  s_cRecentFrameDeltas.Assign(FRAME_TIMES, NULL);
+  s_cRecentFrameDeltas.SetBytes();
 #endif
 #if AOA_VERSION >= AOA_2_8_2
   m_bUseTgtWinMgr = false;
@@ -593,7 +621,11 @@ CAOAScene::CAOAScene() {
   m_pcWndMgr->SetHideDelay(WINDOW_HIDE_DELAY);
 
   m_pcExplosions = new CExplosionHdlr;
+#if AOA_VERSION >= AOA_2_9_2
+  m_pcExplosions->SetSfxMgr(m_pcGfx->GetSfxMgr());
+#else
   m_pcExplosions->SetSfxMgr(m_pcGfx->m_pcSfxMgr);
+#endif
 
   m_pcUserListDx = new CUserListDx;
   m_pcWinMgr->Add(m_pcUserListDx, true);
@@ -981,11 +1013,12 @@ void CAOAScene::UpdateTime() {
   g_dwTickAhead = dwNow + TICK_AHEAD_TIME;
   m_dwFrameTime = m_dwLastTick ? dwNow - m_dwLastTick : 0u;
 #if AOA_VERSION >= AOA_2_9_2
-  s_cFrameTimes[s_uFrameTime++ % s_cFrameTimes.GetCount()] = m_dwFrameTime;
+  s_cRecentFrameDeltas[s_uLastTimePos++ % s_cRecentFrameDeltas.GetCount()] =
+      m_dwFrameTime;
   g_dwMeanFrameTime = 0u;
-  for (unsigned int i = 0u; i < s_cFrameTimes.GetCount(); i++)
-    g_dwMeanFrameTime += s_cFrameTimes[i];
-  g_dwMeanFrameTime /= s_cFrameTimes.GetCount();
+  for (unsigned int i = 0u; i < s_cRecentFrameDeltas.GetCount(); i++)
+    g_dwMeanFrameTime += s_cRecentFrameDeltas[i];
+  g_dwMeanFrameTime /= s_cRecentFrameDeltas.GetCount();
 #endif
   g_dwPlayTime += m_dwFrameTime;
   g_cFrameStats.Tick(dwNow);
@@ -1052,7 +1085,11 @@ inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
     m_pcGfx->SetCamera(pcGfxObj->GetWorldMatrix(), g_cFrameStats.m_dwTime);
     pcTarget->Project(pcSelf, &m_pcGfx->m_cView, false);
     // where the ship is on the screen
+#if AOA_VERSION >= AOA_2_9_2
+    if (g_pcWorld->m_pcTargets->HasShip(pcTarget->GetNetId()))
+#else
     if (g_pcWorld->m_pcTargets->HasShip(pcTarget->m_dwNetId))
+#endif
       pcTarget->m_pcGfxObj->Project(
           &pcGfxObj->m_cNode, (int)(m_pcGfx->m_c3DSurface.m_fViewDist + 0.5f),
           &m_pcGfx->m_ptCenter);
@@ -1149,7 +1186,8 @@ inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
   // what the displays show of the own ship
   CGfxKtx* pcModel = &pcGfxObj->m_cNode;
   pcSelf->m_dwFps = m_dwFps;
-  pcSelf->m_dwPing = pcSelf->m_pcNet->GetPing();
+  CGameNet* pcNet = pcSelf->m_pcNet;
+  pcSelf->m_dwPing = pcNet->GetPing();
   CDx7Api::SView* pView = &m_pcGfx->m_cView;
   pcSelf->Project(pcSelf, pView, true);
   CShipSystem* pcShields = pcSelf->GetSceneObj()->Get(ceSystemShield);
@@ -1159,7 +1197,7 @@ inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
   if (pcSelf->m_bInSafeZone) {
     if (!m_bWasInSafeZone) {
 #if AOA_VERSION >= AOA_2_9_2
-      AddMessageText(g_pcLocalization->GetText(LTEXT_ENTERING_SAFE_ZONE));
+      AddMessageText(g_pcLocale->GetText(LTEXT_ENTERING_SAFE_ZONE));
 #else
       AddMessageText("Entering Safe Zone");
 #endif
@@ -1170,7 +1208,7 @@ inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
   } else {
 #if AOA_VERSION >= AOA_2_9_2
     if (m_bWasInSafeZone)
-      AddMessageText(g_pcLocalization->GetText(LTEXT_LEAVING_SAFE_ZONE));
+      AddMessageText(g_pcLocale->GetText(LTEXT_LEAVING_SAFE_ZONE));
 #else
     if (m_bWasInSafeZone) AddMessageText("Leaving Safe Zone");
 #endif
@@ -1179,7 +1217,7 @@ inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
   if (pcSelf->m_bInHeatZone) {
 #if AOA_VERSION >= AOA_2_9_2
     if (!m_bWasInHeatZone)
-      AddMessageText(g_pcLocalization->GetText(LTEXT_ENTERING_HEAT_ZONE));
+      AddMessageText(g_pcLocale->GetText(LTEXT_ENTERING_HEAT_ZONE));
 #else
     if (!m_bWasInHeatZone) AddMessageText("Entering Heat Zone!");
 #endif
@@ -1187,7 +1225,7 @@ inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
   } else {
 #if AOA_VERSION >= AOA_2_9_2
     if (m_bWasInHeatZone)
-      AddMessageText(g_pcLocalization->GetText(LTEXT_LEAVING_HEAT_ZONE));
+      AddMessageText(g_pcLocale->GetText(LTEXT_LEAVING_HEAT_ZONE));
 #else
     if (m_bWasInHeatZone) AddMessageText("Leaving Heat Zone!");
 #endif
@@ -1196,7 +1234,7 @@ inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
   if (pcSelf->m_bInRadiationZone) {
 #if AOA_VERSION >= AOA_2_9_2
     if (!m_bWasInRadiationZone)
-      AddMessageText(g_pcLocalization->GetText(LTEXT_ENTERING_RADIATION_ZONE));
+      AddMessageText(g_pcLocale->GetText(LTEXT_ENTERING_RADIATION_ZONE));
 #else
     if (!m_bWasInRadiationZone) AddMessageText("Entering Radiation Zone!");
 #endif
@@ -1204,7 +1242,7 @@ inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
   } else {
 #if AOA_VERSION >= AOA_2_9_2
     if (m_bWasInRadiationZone)
-      AddMessageText(g_pcLocalization->GetText(LTEXT_LEAVING_RADIATION_ZONE));
+      AddMessageText(g_pcLocale->GetText(LTEXT_LEAVING_RADIATION_ZONE));
 #else
     if (m_bWasInRadiationZone) AddMessageText("Leaving Radiation Zone!");
 #endif
@@ -1570,6 +1608,13 @@ struct SScreenPoint : public POINT {
 // The length with y and z squared and added first
 struct CShipVector : public CVector {
   CShipVector(float fX, float fY, float fZ) : CVector(fX, fY, fZ) {}
+#if AOA_VERSION >= AOA_2_9_2
+  CShipVector(const D3DVECTOR& rvVec) {
+    x = rvVec.x;
+    y = rvVec.y;
+    z = rvVec.z;
+  }
+#endif
   float GetSquare() const {
     return (x * x) + ((float)(y * y) + (float)(z * z));
   }
@@ -1708,8 +1753,8 @@ void CAOAScene::DrawFlight() {
     GetMslDisplay()->Update();
     GetMslDisplay()->Draw();
     m_pcGfx->DrawHud(false);
-    GetUserListDx()->Update(g_pcTime->GetNow());
-    GetUserListDx()->Draw(piDevice);
+    m_pcUserListDx->Update(g_pcTime->GetNow());
+    m_pcUserListDx->Draw(piDevice);
     m_pcOptions->Render(piDevice, false);
 #if AOA_VERSION >= AOA_2_9_2
     m_pcTgtWins->Draw();
@@ -1729,11 +1774,19 @@ void CAOAScene::DrawFlight() {
 
   // the speed shown with the next picture
   CGameShip* pcSelf = g_pcWorld->GetSelf();
+#if AOA_VERSION >= AOA_2_9_2
+  CVector vVel(pcSelf->m_sState.GetVelocity().x,
+               pcSelf->m_sState.GetVelocity().y,
+               pcSelf->m_sState.GetVelocity().z);
+  float fSpeed = vVel.GetLenRoot();
+#else
   CShipVector vVel(pcSelf->m_sState.GetVelocity().x,
                    pcSelf->m_sState.GetVelocity().y,
                    pcSelf->m_sState.GetVelocity().z);
+  float fSpeed = vVel.GetLen();
+#endif
   GetSpeedDisplay()->SetSpeed(
-      (int)(vVel.GetLen() / UNITS_PER_METER_F),
+      (int)(fSpeed / UNITS_PER_METER_F),
       pcSelf->m_sState.m_sLimits.m_usMaxSpeed / UNITS_PER_METER);
 #if AOA_VERSION >= AOA_2_9_2
   float fLevel;
@@ -2146,11 +2199,19 @@ void CAOAScene::InitPlayerShipControls(CGameShip* pcObject) {
 }
 
 #if AOA_VERSION >= AOA_2_9_2
-// variables here, not the macros of AoAAssert.hpp: the code divides by them
-static const float s_fQuarterPi = QUARTER_PI;
-static const float s_fHalfPi = HALF_PI;
-#define SCAN_QUARTER s_fQuarterPi
-#define SCAN_HALF s_fHalfPi
+// Variables, not the macros of AoAAssert.hpp: the code divides by them. They
+// stand behind the numbers of this file's functions in .rdata, so they belonged
+// to inline functions.
+inline float GetQuarterPi() {
+  static const float s_fQuarterPi = QUARTER_PI;
+  return s_fQuarterPi;
+}
+inline float GetHalfPi() {
+  static const float s_fHalfPi = HALF_PI;
+  return s_fHalfPi;
+}
+#define SCAN_QUARTER GetQuarterPi()
+#define SCAN_HALF GetHalfPi()
 #else
 #define SCAN_QUARTER QUARTER_PI
 #define SCAN_HALF HALF_PI
@@ -2213,7 +2274,7 @@ void CAOAScene::SetMouseFlight(bool bOn) {
         (m_pcKeyMgr->m_byModifiers & ~KEYMOD_EXTENDED) == KEYMOD_SHIFT;
     m_pcWndMgr->SetCenter(m_pcGfx->m_uWidth >> 1, m_pcGfx->m_uHeight >> 1);
 #if AOA_VERSION >= AOA_2_9_2
-    AddMessageText(g_pcLocalization->GetText(LTEXT_FLIGHT_BY_MOUSE));
+    AddMessageText(g_pcLocale->GetText(LTEXT_FLIGHT_BY_MOUSE));
 #else
     AddMessageText("Switching to flight using mouse.");
 #endif
@@ -2223,7 +2284,7 @@ void CAOAScene::SetMouseFlight(bool bOn) {
     g_pcWorld->GetSelf()->m_sState.m_fTurnY = 0;
     g_pcWorld->SetSelfGunState(-1, false);
 #if AOA_VERSION >= AOA_2_9_2
-    AddMessageText(g_pcLocalization->GetText(LTEXT_FLIGHT_BY_JOYSTICK));
+    AddMessageText(g_pcLocale->GetText(LTEXT_FLIGHT_BY_JOYSTICK));
 #else
     AddMessageText("Switching to flight using joystick.");
 #endif
@@ -2394,9 +2455,7 @@ void CAOAScene::UpdatePlayerInfo() {
   sprintf(szText, " Velocity:%4.0fx %4.0fy %4.0fz     Speed:%4.0f",
           psState->m_vVelocity.x, psState->m_vVelocity.y,
           psState->m_vVelocity.z,
-          CShipVector(psState->m_vVelocity.x, psState->m_vVelocity.y,
-                      psState->m_vVelocity.z)
-              .GetLen());
+          CShipVector(psState->m_vVelocity).GetLength());
   m_cEntries[TEXTWIN_PLAYER_INFO].SetRow(1u, szText);
   // (never shown: the next text takes its place)
   sprintf(szText, "Joy:%3dx %3dy %3dr   Throt:%3d   B:%08X", g_cJoystick.m_lX,
@@ -2407,12 +2466,14 @@ void CAOAScene::UpdatePlayerInfo() {
           psState->m_vPos.y, psState->m_vPos.z);
   m_cEntries[TEXTWIN_PLAYER_INFO].SetRow(2u, szText);
   if (g_pcWorld->GetSelf()->IsOnline()) {
-    CGameNet* pcNet = g_pcWorld->GetSelf()->GetPeer();
-    sprintf(szText, "Tx %.2fp:%.2fB Rx %.2fp:%.2fB",
-            pcNet->m_cServer.GetRate(TRAFFIC_SENT_PACKETS),
-            pcNet->m_cServer.GetRate(TRAFFIC_SENT_BYTES),
-            pcNet->m_cServer.GetRate(TRAFFIC_RECV_PACKETS),
-            pcNet->m_cServer.GetRate(TRAFFIC_RECV_BYTES));
+    sprintf(
+        szText, "Tx %.2fp:%.2fB Rx %.2fp:%.2fB",
+        g_pcWorld->GetSelf()->GetPeer()->m_cServer.GetRate(
+            TRAFFIC_SENT_PACKETS),
+        g_pcWorld->GetSelf()->GetPeer()->m_cServer.GetRate(TRAFFIC_SENT_BYTES),
+        g_pcWorld->GetSelf()->GetPeer()->m_cServer.GetRate(
+            TRAFFIC_RECV_PACKETS),
+        g_pcWorld->GetSelf()->GetPeer()->m_cServer.GetRate(TRAFFIC_RECV_BYTES));
     m_cEntries[TEXTWIN_PLAYER_INFO].SetRow(3u, szText);
   }
 }
@@ -2718,7 +2779,6 @@ void CAOAScene::ResetHudDisplays() {
   if (!m_pcGfx || !m_pcGfx->m_bActive) return;
   g_cLog.Printf("[CAOAScene::ResetHudDisplays]");
   CPrefs* pcPrefs = g_pcWorld->m_pcPrefs;
-  CGfxWinBase* pcWin;
 
   // Each window goes where the settings say, or to its standard place when they
   // say nothing (an empty rectangle)
@@ -2759,9 +2819,9 @@ void CAOAScene::ResetHudDisplays() {
         true);
 #endif
     CGfxWin* pcUserList = m_pcUserListDx;
-    pcUserList->MoveTo(
-        m_pcGfx->m_uWidth - pcUserList->GetWidth() - USERLIST_MARGIN_X,
-        m_pcGfx->m_uHeight - pcUserList->GetHeight() - USERLIST_MARGIN_Y);
+    int iTop = m_pcGfx->m_uHeight - pcUserList->GetHeight() - USERLIST_MARGIN_Y;
+    int iLeft = m_pcGfx->m_uWidth - pcUserList->GetWidth() - USERLIST_MARGIN_X;
+    pcUserList->MoveTo(iLeft, iTop);
   } else {
 #if AOA_VERSION >= AOA_2_9_2
     m_pcUserListDx->MoveTo(pcPrefs->m_asOptions[HUD_USERS].m_rcWin.left,
@@ -2781,11 +2841,11 @@ void CAOAScene::ResetHudDisplays() {
   if ((pcPrefs->m_asOptions[HUD_RADAR].m_rcWin.left |
        pcPrefs->m_asOptions[HUD_RADAR].m_rcWin.top |
        pcPrefs->m_asOptions[HUD_RADAR].m_rcWin.right |
-       pcPrefs->m_asOptions[HUD_RADAR].m_rcWin.bottom) == 0)
-    pcRadar->SetWinPos(
-        (m_pcGfx->m_uWidth - pcRadar->GetWidth()) / 2u + RADAR_SHIFT_X,
-        m_pcGfx->m_uHeight - pcRadar->GetHeight() - RADAR_MARGIN_Y, true);
-  else
+       pcPrefs->m_asOptions[HUD_RADAR].m_rcWin.bottom) == 0) {
+    int iTop = m_pcGfx->m_uHeight - pcRadar->GetHeight() - RADAR_MARGIN_Y;
+    int iLeft = (m_pcGfx->m_uWidth - pcRadar->GetWidth()) / 2u + RADAR_SHIFT_X;
+    pcRadar->SetWinPos(iLeft, iTop, true);
+  } else
     pcRadar->SetWinPos(pcPrefs->m_asOptions[HUD_RADAR].m_rcWin.left,
                        pcPrefs->m_asOptions[HUD_RADAR].m_rcWin.top, true);
 
@@ -2794,30 +2854,31 @@ void CAOAScene::ResetHudDisplays() {
   if ((pcPrefs->m_asOptions[HUD_RANGE].m_rcWin.left |
        pcPrefs->m_asOptions[HUD_RANGE].m_rcWin.top |
        pcPrefs->m_asOptions[HUD_RANGE].m_rcWin.right |
-       pcPrefs->m_asOptions[HUD_RANGE].m_rcWin.bottom) == 0)
-    pcRange->SetWinPos(m_pcRadar->m_rcHit.left + m_pcMap->m_iOverlap -
-                           pcRange->GetWidth() - RANGE_RADAR_GAP,
-                       ((m_pcRadar->GetHeight() - m_pcMap->GetHeight()) >> 1) +
-                           m_pcRadar->m_rcHit.top,
-                       true);
-  else
+       pcPrefs->m_asOptions[HUD_RANGE].m_rcWin.bottom) == 0) {
+    int iTop = ((m_pcRadar->GetHeight() - m_pcMap->GetHeight()) >> 1) +
+               m_pcRadar->m_rcHit.top;
+    int iLeft = m_pcRadar->m_rcHit.left + m_pcMap->m_iOverlap -
+                pcRange->GetWidth() - RANGE_RADAR_GAP;
+    pcRange->SetWinPos(iLeft, iTop, true);
+  } else
     pcRange->SetWinPos(pcPrefs->m_asOptions[HUD_RANGE].m_rcWin.left,
                        pcPrefs->m_asOptions[HUD_RANGE].m_rcWin.top, true);
 
-  pcWin = m_pcWeaponGroups;
-  pcWin->SetVisible(pcPrefs->m_asOptions[HUD_WEAPONS].m_bOn);
+  CGfxWinBase* pcWeapons = m_pcWeaponGroups;
+  pcWeapons->SetVisible(pcPrefs->m_asOptions[HUD_WEAPONS].m_bOn);
   if (pcPrefs->m_asOptions[HUD_WEAPONS].m_rcWin.IsNull())
-    pcWin->SetWinPos(m_pcDamageDisp->m_rcWin.left,
-                     m_pcDamageDisp->m_rcWin.bottom + WEAPONS_DAMAGE_GAP, true);
+    pcWeapons->SetWinPos(m_pcDamageDisp->m_rcWin.left,
+                         m_pcDamageDisp->m_rcWin.bottom + WEAPONS_DAMAGE_GAP,
+                         true);
   else
-    pcWin->SetRect(&pcPrefs->m_asOptions[HUD_WEAPONS].m_rcWin);
+    pcWeapons->SetRect(&pcPrefs->m_asOptions[HUD_WEAPONS].m_rcWin);
 
-  pcWin = m_pcTextPages;
+  CGfxWinBase* pcPages = m_pcTextPages;
   if (pcPrefs->m_asOptions[HUD_GAME_INFO].m_rcWin.IsNull())
-    pcWin->SetWinPos((m_pcGfx->m_uWidth - pcWin->GetWidth()) / 2u,
-                     (m_pcGfx->m_uHeight - pcWin->GetHeight()) / 2u, true);
+    pcPages->SetWinPos((m_pcGfx->m_uWidth - pcPages->GetWidth()) / 2u,
+                       (m_pcGfx->m_uHeight - pcPages->GetHeight()) / 2u, true);
   else
-    pcWin->SetRect(&pcPrefs->m_asOptions[HUD_GAME_INFO].m_rcWin);
+    pcPages->SetRect(&pcPrefs->m_asOptions[HUD_GAME_INFO].m_rcWin);
 
   m_cEntries[TEXTWIN_DEBUG].SetVisible(pcPrefs->m_asOptions[HUD_DEBUG].m_bOn);
   if (pcPrefs->m_asOptions[HUD_DEBUG].m_rcWin.IsNull()) {
@@ -3016,6 +3077,15 @@ void CAOAScene::SaveSettings() {
 // ??1CDataStream@@QAE@XZ
 // FUNCTION: AOA_2_8_0 0x4518B0
 // ?Free@CDataStream@@QAEXXZ
+
+#if AOA_VERSION >= AOA_2_9_2
+// other nebulae in the background (the name that CAOAGfx has for it)
+// FUNCTION: AOA_2_9_2 0x44F380
+// ?SwitchToNewNebulae@CAOAScene@@QAEXPBD@Z
+void CAOAScene::SwitchToNewNebulae(const char* pcName) {
+  m_pcGfx->SwitchToNewNebulae(pcName);
+}
+#endif
 
 // The keys a new player starts with.
 // FUNCTION: AOA_2_8_0 0x451910
@@ -3239,7 +3309,7 @@ void CAOAScene::SetDefaultKeys() {
   m_pcKeyMgr->RestoreDefaults();
   g_cLog.Printf("Default keymap loaded successfully");
 #if AOA_VERSION >= AOA_2_9_2
-  AddMessageText(g_pcLocalization->GetText(LTEXT_DEFAULT_KEYMAP));
+  AddMessageText(g_pcLocale->GetText(LTEXT_DEFAULT_KEYMAP));
 #else
   AddMessageText("Default keymap loaded.");
 #endif
@@ -3443,9 +3513,9 @@ void CAOAScene::StoreShipSettings(int iConfig) {
     CStr cText(SCREEN_MESSAGE_LEN);
     pcSystems->StoreConfig(iConfig);
 #if AOA_VERSION >= AOA_2_9_2
-    cText.Format(
-        "%s [%d: %s]", g_pcLocalization->GetText(LTEXT_STORE_SHIP_SETTINGS),
-        iConfig + 1, pcSystems->GetNamedConfig(iConfig)->GetName().Str());
+    cText.Format("%s [%d: %s]", g_pcLocale->GetText(LTEXT_STORE_SHIP_SETTINGS),
+                 iConfig + 1,
+                 pcSystems->GetNamedConfig(iConfig)->GetName().Str());
 #else
     cText.Format("Store Ship Settings [%d: %s]", iConfig + 1,
                  pcSystems->GetNamedConfig(iConfig)->GetName().Str());
@@ -3463,8 +3533,7 @@ bool CAOAScene::RecallShipSettings(int iConfig) {
     CStr cText(SCREEN_MESSAGE_LEN);
     if (pcSystems->RecallConfig(iConfig)) {
 #if AOA_VERSION >= AOA_2_9_2
-      cText.Format("%s [%d]",
-                   g_pcLocalization->GetText(LTEXT_RECALL_SHIP_SETTINGS),
+      cText.Format("%s [%d]", g_pcLocale->GetText(LTEXT_RECALL_SHIP_SETTINGS),
                    iConfig + 1);
 #else
       cText.Format("Recall Ship Settings [%d]", iConfig + 1);
@@ -3554,8 +3623,7 @@ void CAOAScene::SaveKeymap(int iConfig) {
   SaveKeymaps();
   CStr cText(SCREEN_MESSAGE_LEN);
 #if AOA_VERSION >= AOA_2_9_2
-  cText.Format("%s [%d]", g_pcLocalization->GetText(LTEXT_KEYMAP_SAVED),
-               iConfig);
+  cText.Format("%s [%d]", g_pcLocale->GetText(LTEXT_KEYMAP_SAVED), iConfig);
 #else
   cText.Format("Keymap[%d] Saved.", iConfig);
 #endif
@@ -3656,8 +3724,7 @@ void CAOAScene::OnKeyDown(CKeyInfo* pcKey) {
       if (g_cLoginInfo.IsNewAccount() && g_cLoginInfo.IsOffline()) {
         if (!g_pcWorld->GetSelf()->m_bInSafeZone && !m_pcMentor->IsVisible())
 #if AOA_VERSION >= AOA_2_9_2
-          AddMessageText(
-              g_pcLocalization->GetText(LTEXT_MENTOR_NEEDS_SAFE_ZONE));
+          AddMessageText(g_pcLocale->GetText(LTEXT_MENTOR_NEEDS_SAFE_ZONE));
 #else
           AddMessageText("You must be in a Safe Zone to enter Mentor Mode");
 #endif
@@ -4036,7 +4103,7 @@ void CAOAScene::EndWakeupTimer() {
 void CAOAScene::ShowServerLost() {
   m_cEntries[TEXTWIN_MESSAGES].SetTimed(false, -1);
 #if AOA_VERSION >= AOA_2_9_2
-  AddMessageText(g_pcLocalization->GetText(LTEXT_SERVER_NOT_RESPONDING));
+  AddMessageText(g_pcLocale->GetText(LTEXT_SERVER_NOT_RESPONDING));
 #else
   AddMessageText("Server Not Responding");
 #endif
@@ -4319,6 +4386,16 @@ bool CAOAScene::LoadLoginInfo(CPlayerLoginInfo* pcInfo, const char* pcLogin) {
 // ?SetFrame@CMatrix@@QAEAAV1@PAVCFrame@@@Z
 
 // only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x44E890
+// ?SetAxes@CMatrix@@QAEXABU_D3DVECTOR@@00PBU2@@Z
+// SYNTHETIC: AOA_2_9_2 0x446D70
+// $E
+// SYNTHETIC: AOA_2_9_2 0x446DA0
+// $E
+// SYNTHETIC: AOA_2_9_2 0x446E00
+// $E
+// SYNTHETIC: AOA_2_9_2 0x446E20
+// $E
 // FUNCTION: AOA_2_9_2 0x44AC90
 // ??G@YA?AU_D3DVECTOR@@ABU0@0@Z
 // FUNCTION: AOA_2_9_2 0x44ACF0

@@ -1,4 +1,3 @@
-#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxDummy.cpp"
 // Placeholder items (original: D:\dv\aoa\src\GfxCode\GfxDummy.cpp).
 #include "GfxDummy.hpp"
 #if AOA_VERSION >= AOA_2_9_2
@@ -9,6 +8,7 @@
 #include "DataStream.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#line 277 "D:\\dv\\aoa\\src\\GfxCode\\GfxDummy.cpp"
 
 #define DEFAULT_LOGO_COLOR 0xFFu, 0xFFu, 0xFFu, 0xFFu
 // what each version added to the file
@@ -149,7 +149,6 @@ void CGfxDummy::Read(CDataStream& rcStream) {
   uint32 uVersion;
   rcStream.Read(uVersion);
   if (VERSION_MAJOR(uVersion) != VERSION_MAJOR(GFXDUMMY_VERSION))
-#line 417
     AOA_ASSERT(false);
   // later versions added more at the end
   uint32 uMinor = VERSION_MINOR(uVersion);
@@ -318,3 +317,15 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir,
 // ?_Insert@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@IAE?AViterator@12@PAU_Node@12@0ABU?$pair@$$CBVCStr@@K@2@@Z
 // TEMPLATE: AOA_2_9_2 0x54ED10
 // ?_Dec@const_iterator@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAEXXZ
+// TEMPLATE: AOA_2_9_2 0x54E270
+// ?erase@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAE?AViterator@12@V312@0@Z
+// TEMPLATE: AOA_2_9_2 0x54E320
+// ?_Init@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@IAEXXZ
+// SYNTHETIC: AOA_2_9_2 0x54EF60
+// ??_ECGfxDummy@@WCAE@AEPAXI@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CGfxDummySizeCheck[sizeof(CGfxDummy) == 0x2C8u ? 1 : -1];
+#endif

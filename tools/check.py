@@ -44,11 +44,11 @@ def run_cl(src, cpp, obj):
     if path.startswith('../../src/'): path = '../../Src/' + path[10:]
     # The original was built with /YX, all files sharing one precompiled header. How far it reached in a file hangs on the
     # files compiled before; it shows only in the places of the copies of its headers' inline functions (docs/pch.md).
-    # A file with such late copies has a #pragma hdrstop behind the last include that was in it.
+    # A file with such late copies has a #pragma hdrstop behind the last include that was in it; in the graphics library of 2.9.2 all are.
     pch = os.path.splitext(obj)[0] + '.pch'
     if os.path.exists(pch): os.remove(pch)
-    with open(cpp, encoding='latin1') as f: yx = ['/YX', '/Fp' + pch] if '\n#pragma hdrstop' in f.read() else []
-    r = subprocess.run(['cl'] + file_flags(src) + yx + inc + ['/Fo' + obj, path.replace('/', '\\')], cwd=BUILD, capture_output=True, text=True, errors='replace')
+    with open(cpp, encoding='latin1') as f: yx = ['/YX', '/Fp' + pch] if version.precompiled(src, f.read()) else []
+    r = subprocess.run([version.compiler(src)] + file_flags(src) + yx + inc + ['/Fo' + obj, path.replace('/', '\\')], cwd=BUILD, capture_output=True, text=True, errors='replace')
     if os.path.exists(pch): os.remove(pch)
     return r
 

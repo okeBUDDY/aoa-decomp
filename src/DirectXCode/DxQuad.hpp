@@ -106,7 +106,7 @@ class CDxQuad : public IDxFVFSource {
   CMatrix m_cPlace;      // +0xA0
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CDxQuadSizeCheck[sizeof(CDxQuad) == 0xE0u ? 1 : -1];
 #endif
 

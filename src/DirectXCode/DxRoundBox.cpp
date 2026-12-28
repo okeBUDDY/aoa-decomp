@@ -51,7 +51,7 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
   SetVertex(CORNER_HLL, fMax, fMin, fMin);
   SetVertex(CORNER_HLH, fMax, fMin, fMax);
   SetVertex(CORNER_HHL, fMax, fMax, fMin);
-  DWORD* pdwVertex = &m_cDataArray.m_pacList[m_uStride * BOX_CORNERS];
+  DWORD* pdwVertex = (DWORD*)&m_cDataArray.m_pacList[m_uStride * BOX_CORNERS];
   unsigned int uStride = m_uStride;
   SetVertex(CORNER_HHH, fMax, fMax, fMax);
 
@@ -123,8 +123,8 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
 
   // the corners of the faces, one step in from the edges
   int iVertex = m_wFirstFace;
-  pdwVertex =
-      &m_cDataArray.m_pacList[(m_wFirstFace + FACE_CORNERS) * m_uStride];
+  pdwVertex = (DWORD*)&m_cDataArray
+                  .m_pacList[(m_wFirstFace + FACE_CORNERS) * m_uStride];
   fSize = fStep - fMax;  // from here on the lower corner of a face
   SetVertex(iVertex++, fSize, fSize, fMin);
   SetVertex(iVertex++, fSize, fMin, fSize);
@@ -254,7 +254,7 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
   }
 
   // all of it around the center
-  pdwVertex = m_cDataArray.m_pacList;
+  pdwVertex = (DWORD*)m_cDataArray.m_pacList;
   for (i = 0u; i < GetVertexCount(); i++) {
     CVector* pvPos = (CVector*)pdwVertex;
     float fX = pvPos->x;
@@ -439,7 +439,7 @@ void CDxRoundBox::SetFaceColor(const SGfxColor& rsColor) {
 void CDxRoundBox::SetFace(WORD wFace, const float* pfFrom,
                           unsigned int uPitch) {
   WORD wVertex = GetFaceStart(wFace);
-  DWORD* pdwTo = &m_cDataArray.m_pacList[wVertex * m_uStride];
+  DWORD* pdwTo = (DWORD*)&m_cDataArray.m_pacList[wVertex * m_uStride];
   unsigned int uBytes = m_uStride * sizeof(DWORD);
   for (unsigned int i = 0u; i < m_wFacePoints; i++) {
     memcpy(pdwTo, pfFrom, uBytes);

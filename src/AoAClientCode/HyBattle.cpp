@@ -16,6 +16,7 @@
 #include "AIScript.hpp"
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
+#include "TerrainNames.hpp"
 #if AOA_VERSION >= AOA_2_8_2
 #include "AoAScene.h"
 #include "AoA_DispMgr.hpp"

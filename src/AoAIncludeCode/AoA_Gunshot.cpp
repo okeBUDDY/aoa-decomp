@@ -15,6 +15,7 @@
 #include "GunSystemData.hpp"
 #include "Params.hpp"
 #include "Random.hpp"
+#include "TerrainNames.hpp"
 #line 41 "Z:\\Src\\AoAIncludeCode\\AoA_Gunshot.cpp"
 #if AOA_VERSION >= AOA_2_8_2
 #line 44 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_Gunshot.cpp"
@@ -535,6 +536,12 @@ bool CGunshot::HitTest(CGunshotItem* pcShot, CGameShip* pcShip,
         }
         if (pcSystem != NULL && pcSystem->m_fLevel > 0.0f) {
           if (pcSystem->m_iType == ceSystemShield && psHull != NULL) break;
+#if AOA_VERSION >= AOA_2_9_2
+          g_cLog.Printf(
+              "Shot(%d) passing through system(%s:%.2f) before(C:%.2f D:%.2f)",
+              pcShot->m_dwSystemId, pcSystem->GetName().Str(),
+              pcSystem->GetLevel(), fCracking, fDeharm);
+#endif
           bStopped = pcSystem->TakeDamage(&fPercent, &fCracking, &fDeharm);
         }
         if (bStopped) {
@@ -544,6 +551,11 @@ bool CGunshot::HitTest(CGunshotItem* pcShot, CGameShip* pcShip,
           if (fDeharm < 0.0f) {
             fDeharm = 0;
           }
+#if AOA_VERSION >= AOA_2_9_2
+          g_cLog.Printf("Shot(%d) hit system(%s:%.2f) after(C:%.2f D:%.2f)",
+                        pcShot->m_dwSystemId, pcSystem->GetName().Str(),
+                        pcSystem->GetLevel(), fCracking, fDeharm);
+#endif
           pcShot->m_usCracking = (unsigned short)fCracking;
           pcShot->m_fDeharm = fDeharm;
           Notify(pcItem, pcShot, psHit);

@@ -1,7 +1,3 @@
-#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxFVF.cpp"
-#if AOA_VERSION >= AOA_2_9_2
-#line 2 "Z:\\src\\Dx7Api\\DxFVF.cpp"
-#endif
 // the headers below need these first
 #include "Dx7Api.hpp"
 #include "Str.hpp"
@@ -9,6 +5,10 @@
 
 #include "DxFVF.hpp"
 #include "GfxBox.hpp"
+#line 12 "D:\\dv\\aoa\\Src\\DirectXCode\\DxFVF.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 12 "Z:\\src\\Dx7Api\\DxFVF.cpp"
+#endif
 
 #define LISTS_STEP 128u  // how the lists grow
 #define NO_VERTEX 0xFFFFu
@@ -429,7 +429,7 @@ WORD CGfxList::MoveVertices(int iFrom, int iTo, int iCount, bool bFixIndices) {
   if (iTo == iFrom) return iTo;
   unsigned int uSize = m_uStride * iCount * sizeof(DWORD);
   DWORD* pdwSaved = (DWORD*)new BYTE[uSize];
-  DWORD* pdwFrom = &m_cDataArray[iFrom * m_uStride];
+  DWORD* pdwFrom = (DWORD*)&m_cDataArray[iFrom * m_uStride];
   memcpy(pdwSaved, pdwFrom, uSize);
   // the vertices that make room, and how far they go
   unsigned int uFirst;
@@ -447,7 +447,7 @@ WORD CGfxList::MoveVertices(int iFrom, int iTo, int iCount, bool bFixIndices) {
     uFirst = iTo;
     uLast = iFrom - 1;
     iShift = iCount;
-    DWORD* pdwTo = &m_cDataArray[iTo * m_uStride];
+    DWORD* pdwTo = (DWORD*)&m_cDataArray[iTo * m_uStride];
     memmove((BYTE*)pdwTo + uSize, pdwTo,
             (iFrom - iTo) * m_uStride * sizeof(DWORD));
     memcpy(pdwTo, pdwSaved, uSize);
@@ -502,7 +502,7 @@ WORD CGfxList::AddLine(const D3DVECTOR* pvEnd, DWORD dwEndColor,
   pwIndex[0] = wFirst;
   pwIndex[1] = wFirst + 1u;
   float* pfPos = (float*)&m_cDataArray[wFirst * m_uStride];
-  DWORD* pdwColor = &m_cDataArray[wFirst * m_uStride + m_uDiffuseIndex];
+  DWORD* pdwColor = (DWORD*)&m_cDataArray[wFirst * m_uStride + m_uDiffuseIndex];
   *pfPos++ = pvStart->x;
   *pfPos++ = pvStart->y;
   *pfPos = pvStart->z;
@@ -703,25 +703,24 @@ WORD CGfxListUncalled::AddFloorGrid(float fStep, int iLines) {
 WORD CGfxList::AddLineGrid(float fStep, unsigned int uLines) {
   unsigned int uPoints = uLines + 2u;
   unsigned int uCells = uLines + 1u;
-  unsigned int uIndices = uCells * uPoints * 2u * INDICES_PER_LINE;
   unsigned int uVertices = uPoints * uPoints;
+  unsigned int uIndices = uCells * uPoints * 2u * INDICES_PER_LINE;
   WORD wFirst = m_cDataArray.Add(m_uStride * uVertices, NULL);
   int iFirst = wFirst;
   iFirst /= (int)m_uStride;
   SetColor(iFirst, uVertices, FLOOR_GRID_COLOR);
 
   float fHalf = (float)uCells * fStep * 0.5f;
-  int iVertex = iFirst;
   float fZ = fHalf;
   unsigned int uRow, i;
   for (uRow = 0u; uRow < uPoints; uRow++) {
+    int iRowFirst = iFirst + uRow * uPoints;
     float fX = -fHalf;
     for (i = 0u; i < uPoints; i++) {
-      SetVertex(iVertex + i, fX, 0, fZ);
+      SetVertex(iRowFirst + i, fX, 0, fZ);
       fX += fStep;
     }
     fZ -= fStep;
-    iVertex += uPoints;
   }
 
   // the lines along x, then the ones along z
@@ -797,9 +796,9 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   unsigned int uColumns = cSegments.lx + 1;
   int uStride = m_uStride;
 #if AOA_VERSION >= AOA_2_9_2
-  float* pfRow = (float*)(m_cDataArray.m_pacList + iFirst * uStride);
+  float* pfRow = m_cDataArray.m_pacList + m_uStride * iFirst;
 #else
-  DWORD* pdwRow = &rcData[iFirst * uStride];
+  DWORD* pdwRow = (DWORD*)&rcData[iFirst * uStride];
   float* pfRow = (float*)pdwRow;
 #endif
   int uRow = m_uStride * uColumns;
@@ -867,7 +866,7 @@ void CGfxList::SetVertices(int iVertex, unsigned int uCount,
 #line 1002
   AOA_ASSERT(m_cDataArray.GetCount() > 0);
   AOA_ASSERT(uCount <= GetVertexCount());
-  DWORD* pdwPos = &m_cDataArray[m_uStride * iVertex];
+  DWORD* pdwPos = (DWORD*)&m_cDataArray[m_uStride * iVertex];
   for (unsigned int i = 0u; i < uCount; i++) {
     *(CVector*)pdwPos = *pvPos++;
     pdwPos += m_uStride;
@@ -1010,7 +1009,10 @@ void CGfxList::SetVertexColor(int iVertex, DWORD dwColor) {
   AOA_ASSERT(m_uFlags & D3DFVF_DIFFUSE);
 #line 1155
   AOA_ASSERT(m_cDataArray.GetCount() > 0);
-  m_cDataArray[m_uStride * iVertex + m_uDiffuseIndex] = dwColor;
+#if AOA_VERSION >= AOA_2_9_2
+  if (!(m_uFlags & D3DFVF_DIFFUSE)) return;
+#endif
+  *(DWORD*)&m_cDataArray[m_uStride * iVertex + m_uDiffuseIndex] = dwColor;
 }
 
 // FUNCTION: AOA_2_8_0 0x52C2A0
@@ -1024,7 +1026,8 @@ void CGfxList::SetColor(int iVertex, int iCount, DWORD dwColor) {
 #endif
 #line 1170
   AOA_ASSERT(m_cDataArray.GetCount() > 0);
-  DWORD* pdwColor = &m_cDataArray[m_uStride * iVertex + m_uDiffuseIndex];
+  DWORD* pdwColor =
+      (DWORD*)&m_cDataArray[m_uStride * iVertex + m_uDiffuseIndex];
   for (int i = 0; i < iCount; i++) {
     *pdwColor = dwColor;
     pdwColor += m_uStride;
@@ -1053,8 +1056,13 @@ void CGfxList::SetVertexUV(int iVertex, unsigned int uIndex, float fU,
   AOA_ASSERT(m_cDataArray.GetCount() > 0);
 #line 1223
   AOA_ASSERT(m_uTex1Index);
+#if AOA_VERSION >= AOA_2_9_2
+  float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex +
+                                      m_cTexCoordSets[uIndex].m_uIndex];
+#else
   float* pfUV =
       (float*)&m_cDataArray[m_uTex1Index + m_uStride * iVertex + uIndex * 2u];
+#endif
   *pfUV++ = fU;
   *pfUV = fV;
 }
@@ -1064,7 +1072,7 @@ void CGfxList::SetVertexUV(int iVertex, unsigned int uIndex, float fU,
 void CGfxList::AddToBox(CGfxBox* pcBox) {
 #line 1235
   AOA_ASSERT(pcBox);
-  DWORD* pdwPos = m_cDataArray.GetList();
+  DWORD* pdwPos = (DWORD*)m_cDataArray.GetList();
   for (unsigned int i = 0u; i < GetVertexCount(); i++) {
     pcBox->AddPoint((D3DVECTOR*)pdwPos);
     pdwPos += m_uStride;
@@ -1079,7 +1087,7 @@ void CGfxList::MakeCenters() {
   m_cCenters.SetSize(uIndices / TRIANGLE_CORNERS);
   WORD* pwIndex = m_cIndices.GetList();
   WORD* pwLast = pwIndex + m_cIndices.GetCount() - 1u;
-  DWORD* pdwData = m_cDataArray.GetList();
+  DWORD* pdwData = (DWORD*)m_cDataArray.GetList();
   unsigned int uStride = m_uStride;
   CVector* pvCenter = m_cCenters.GetList();
   while (pwIndex <= pwLast) {

@@ -19,6 +19,7 @@
 #include "AoA_SceneObj.hpp"
 #include "AoA_ShipSystem.hpp"
 #include "DataFile.hpp"
+#include "TerrainNames.hpp"
 #if AOA_VERSION >= AOA_2_8_2
 #include "DataHandler.hpp"
 #endif
@@ -600,18 +601,30 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
   }
 
   // the curves of the shields and the damage
+#if AOA_VERSION >= AOA_2_9_2
+  uCount = m_rcGraph.GetWidth();
+  uCount = uCount * 2;
+  m_aiShields.SetSize(uCount);
+  uCount = m_rcGraph.GetWidth();
+  uCount = uCount * 2;
+  m_aiDamage.SetSize(uCount);
+#else
   uCount = m_rcGraph.GetWidth() * 2;
   m_aiShields.Remove(-1, -1);
   m_aiShields.Add(uCount, NULL);
   uCount = m_rcGraph.GetWidth() * 2;
   m_aiDamage.Remove(-1, -1);
   m_aiDamage.Add(uCount, NULL);
+#endif
   // give back the places in the texture that an earlier file took
   if (ms_pcTexture) {
-    if (m_pcGraphBlock != NULL) ms_pcTexture->FreeUse(m_pcGraphBlock->uId);
+    if (m_pcGraphBlock != NULL) {
+      ms_pcTexture->FreeUse(m_pcGraphBlock->uId);
+    }
     for (i = 0u; i < m_cTexts.GetCount(); i++)
-      if (m_cTexts[i].psTexBlock)
+      if (m_cTexts[i].psTexBlock != NULL) {
         ms_pcTexture->FreeUse(m_cTexts[i].psTexBlock->uId);
+      }
   }
   // new ones in the sizes of this file
   CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
@@ -1035,3 +1048,9 @@ SRect* CDxTgtWin::GetViewRect() { return &m_rcView; }
 // ??1?$auto_ptr@D@std@@QAE@XZ
 // SYNTHETIC: AOA_2_9_2 0x506110
 // ??_ESTgtText@@QAEPAXI@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CDxTgtWinSizeCheck[sizeof(CDxTgtWin) == 0xBE8u ? 1 : -1];
+#endif

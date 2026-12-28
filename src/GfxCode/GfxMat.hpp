@@ -35,6 +35,9 @@ class CGfxMatStage : public CGfxNamed {
   const char* GetImageName() const { return m_cName.m_pcStr; }
 #endif
   ~CGfxMatStage();  // 0x4FD700
+#if AOA_VERSION >= AOA_2_9_2
+  void operator=(const CGfxMatStage& rcOther);
+#else
   CGfxMatStage& operator=(const CGfxMatStage& rcOther) {
     m_cName = rcOther.m_cName;
     m_sData = rcOther.m_sData;
@@ -44,12 +47,17 @@ class CGfxMatStage : public CGfxNamed {
     m_uMapChannel = rcOther.m_uMapChannel;
     return *this;
   }
+#endif
   bool IsFree() {
     return m_cName.m_pcStr == NULL || m_cName.m_pcStr[0] == '\0';
   }
   void Write(CDataStream& rcStream);
   void Read(CDataStream& rcStream);  // 0x4FD710
+#if AOA_VERSION >= AOA_2_9_2
+  bool ReadOld(CDataStream& rcStream, unsigned int uVersion);
+#else
   void ReadOld(CDataStream& rcStream, unsigned int uVersion);
+#endif
 
   DWORD m_dwType;              // +0x0C
   SData m_sData;               // +0x10
@@ -138,7 +146,7 @@ class CGfxMat : public CGfxNamed {
   CVarArray<CGfxMatStage> m_cStages;  // +0x30
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CGfxMatSizeCheck
     [sizeof(CGfxMat) == 0x44u && sizeof(CGfxMatStage) == 0x3Cu ? 1 : -1];
 #endif

@@ -5,7 +5,7 @@ numbers stay in the exe if another function uses the same ones, at the place of 
 met too early or a destructor that nothing near it needs shows that a function stood there, but not its name or its other lines.
 
 Each such function has a comment `// GUESS:` above it that says what it is known from and what is made up. The bodies are the
-simplest ones that leave the traces. None of them is in the linked exe, and no function that the game runs contains a guess of this kind.
+simplest ones that leave the traces. None of them is in the linked exe. The one guess inside a function that the game runs has a table of its own below.
 A guess stays only if every other function still matches and the order of the exe's texts, numbers, functions or imports gets closer to the original's.
 
 ## No longer guesses: written after the build of 2001-09-15 (2.7.1)
@@ -25,6 +25,16 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 | `DirectXCode/DxStageStates.cpp` | `GetTextureArgName` and eight more that name states | 0x5ECF80 to 0x5ED830 | not counted for those with a table of jumps; the three filters all | "TEXTURE" in this file's place |
 | `AoADBaseCode/AoA_ObjDBase.cpp` | `CResMgr::LoadDataFile` (from 2.9.2 on) | 0x534320 | not counted | GetFighterNames of 2.9.2 has one clean-up state less than ours without it: something above needed ~CDataStream |
 | `GfxCode/GfxBox.cpp` | `HitBoxUnfinished` | 0x56C700 | all | the file's name in front of the texts of HitEllipsoid. It holds only `AOA_ASSERT(false)`, so nothing else about it is known |
+| `UtilCode/LogFile.cpp` | `RotateLogNames` | 0x60A1A0 | not counted | ".\%s\" in front of "%s%s*%s" |
+| `AoAClientCode/ChildView.cpp` | `CChildView::PreCreateWindow` | 0x41DFE0 | not counted | the import LoadCursorA |
+| `AoAClientCode/LoginProc.cpp` | `AskLogin` | 0x473100 | not counted | the import DialogBoxParamA |
+| `AoAClientCode/LoginProc.cpp` | `FillAccountForm` | 0x475068, part of a dialog function | not counted | "Other", "Pentium II", "Pentium III", "Friend"; GetTimeZoneInformation is the one of KERNEL32.dll that the import table counts |
+| `AoAClientCode/LoginProc.cpp` | `SignupDlgProc` | 0x476580 | not counted | the import MultiByteToWideChar |
+| `AoAClientCode/AoAWndProc.cpp` | `InitGameWindow` | 0x4774F0 | not counted | the imports CreateWindowExA and RegisterClassA, the seven more of USER32.dll and the one of COMCTL32.dll that the import table counts, and three variables that nothing reads |
+| `UtilCode/Comm.cpp` | `SetSendRoom` to `WaitForData`, eight functions | 0x60DFC0 to 0x60E1F5 | not counted | the imports listen, accept, getsockname, select and WSAGetLastError, and the two more of WSOCK32.dll |
+| `DirectXCode/DxEffectMgr.cpp` | `GetRandomPart` | 0x5A7090 | not counted | rand is the one of MSVCRT.dll that the import table counts |
+| `GfxCode/3dsRdr.cpp` | the walk through a file of 3D Studio | 0x590470 to 0x598F00 | a small part of it | the import strchr |
+| `GfxCode/ImgFx.cpp` (2.9.2 only) | the whole class | 0x58EC10 to 0x58F8A5 | not counted | the graphics library |
 
 ## Known by their texts, numbers or an assert
 
@@ -35,25 +45,45 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 | `AoAClientCode/AoA_UsrLstWin.cpp` | `CheckRow` | "false" of an assert |
 | `AoAClientCode/AoA_Scene.cpp` | `STextureHolder::HasTexture` | "m_pcTexture" of an assert in front of the texts of the constructor |
 | `AoAClientCode/HyBattle.cpp` | `AttachRobot` | "scripts.aoa", "robot_ai.scr", "WARNING CAOAWorld::AddAI bad b", the number 3000; the exe's copy of CRandomGen::Ran1 (0x46A2D0) stands here, and the 4 bytes of Random.hpp's s_lSeedCount |
-| `AoAClientCode/LoginProc.cpp` | `FillAccountLists` | "Other", "Pentium II", "Pentium III", "Friend" |
 | `AoAClientCode/PracticeDrones.cpp` | `AddWingmen` | "eagle", "Phantom", "Wraith" |
 | `AoAClientCode/PracticeDrones.cpp` | `EnableAI` (from 2.8.2 on) | "robot_ai.scr" between the texts of Reset and OnObjectRemoved; 2.7.1 has the function at 0x4CCCB0 and calls it `CWingman::EnableAI` in a log text |
 | `AoAAICode/ScriptElement.cpp` | `WarnDamageMode` (from 2.8.2 on) | "Unhandled case in OnObjDamaged" in front of the file's texts; 2.7.1 has a second fighter AI there whose `OnObjDamaged` (0x551370) ends with it |
 | `AoAClientCode/MentorGoal.cpp` | `IsNearGoal` | the number 600; may have stood in PlayerLoginInfo.cpp or PointProjection.cpp in front of it |
 | `AoAIncludeCode/AoA_World.cpp` | `HitOffline` | "::CollideMissile Offline collision" |
-| `AoAIncludeCode/AoA_World.cpp` | `AddGuards` | "Mkulat", "Kafic" |
+| `AoAIncludeCode/AoA_World.cpp` | `AddGuards` | "Mkulat", "Kafic"; not in 2.9.2 |
 | `AoAIncludeCode/ShotPredictor.cpp` | `GetShotDistance` | the file's name in front of the texts of Predict |
 | `AoAIncludeCode/SystemPacker.cpp` | `GetAxisMean` | the number 1/3; may have stood up to six files earlier |
 | `AoAAICode/ScriptElement.cpp` | `GetWantedSpeed` | the number 0.86; may have stood in a file beside this one |
 | `AoADBaseCode/AoA_ShipSystem.cpp` | `SetSystemLink` | "bLinkFound", the assert of SetLinkData, between "%sPower" and "pcSystem" |
-| `AoADBaseCode/AoA_ShipSystem.cpp` | `SetECMName` | "ECM" behind the texts of DoDamage |
+| `AoADBaseCode/AoA_ShipSystem.cpp`, in 2.9.2 `GunSystemData.cpp` | `SetECMName` | "ECM" behind the texts of DoDamage; in 2.9.2 among those of GunSystemData.cpp |
 | `AoADBaseCode/AoA_ObjDBase.cpp` | `SOdbRecord::Write` | "Sco", "Gob", "Shs", "Msn" in front of the texts of Read |
 | `AoADBaseCode/AoA_SceneObj.cpp`, `AoA_ShipSystem.cpp` | `CSceneObj::Write`, `CShipSystemManager::Write` | only by the function above, which has to call something like them |
 | `GfxCode/FaceInfo.cpp` | `AddPieceFace` | "pcNewFace", the assert of a face's SetVertex, the numbers -18, 18 and 22, all as in CExplosionHdlr::Break |
 | `GfxCode/TgaReader.cpp` | `CheckTextureMat` | "Texture" and "pcMat"; may have stood at the start of GfxDummy.cpp |
 | `UtilCode/LogFile.cpp` | `WriteLogStart` | the header line of a new log in front of the text of Close; probably a constructor that took a file name |
-| `UtilCode/LogFile.cpp` | `GetFollowingLogName` | ".\%s\" stands in front of "%s%s*%s", so something above GetNextLogName named it, "0123456789" and "%s%s%d%s", but not the pattern |
 | `WinUtilCode/MyDialog.cpp` | `SetListText` | the file's name in front of the texts of OnCtrlCommand |
+
+Only in 2.9.2, where the texts of the linked exe were compared one by one:
+
+| File | Function | Trace |
+|---|---|---|
+| `AoAClientCode/AoA_Client_Comm.cpp` | `SyncResources` | the texts of HousekeepResourceSync in front of those of Poll, though only Poll runs it. It may as well have been HousekeepResourceSync itself: written a little shorter, the compiler expands it without the word `inline` and keeps a copy |
+| `AoAClientCode/NavDisplay.cpp` | `GetNavImageName` | "VBar", "Base", "NI_Fighter" in front of the texts of LoadImages |
+| `AoAClientCode/NavDisplay.cpp` | the constructor of `CNavItem` | its vtable stands in front of the one of CNavDisplay |
+| `AoAIncludeCode/AoA_World.cpp` | `SetObjectToBlueTeam` | "blue" behind the functions for "bot" and "red" |
+| `DirectXCode/DxCapShipMesh.cpp` | `SetFaceCorner` | the assert of a face's SetVertex |
+| `DirectXCode/DxDropList.cpp` | `CopyDropFont` | "pcTgtSurface" and "pcFontSurface" of two asserts |
+| `DirectXCode/DxTex.cpp` | `GetSpaceName` | "Space4.tga", "Space4-2.tga" |
+
+## Known by the order of the library files
+
+The linker takes a file from a library when something first refers to it, also something that it drops later. So the order of the library
+files in 2.9.2 shows two references that no function in the exe makes. Which function made them, and in which file, is made up.
+
+| File | Function | Trace |
+|---|---|---|
+| `AoAClientCode/AoA_RadarDisp.cpp` | `ReportRadarError` | DxReportError.cpp stands in front of DxTextMgr.cpp, so a file from AoA_DamageDisp.cpp to here refers to it |
+| `Unrecovered/Unrecovered11.cpp` | `ResetTgaInfo` | TgaReader.cpp stands behind GfxMat.cpp, so a file behind ExplosionHdlr.cpp refers to it |
 
 ## Known by the code around them
 
@@ -71,26 +101,63 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 
 The names of the imports stand in the exe in the order in which the linker first met them, also in functions that it dropped later. And it sorts the
 import table by DLL in a way that depends on how many imports of each DLL it saw, so the table shows how many more there were than the exe has, and
-mostly where: seven of USER32.dll, two of WSOCK32.dll, one each of KERNEL32.dll and MSVCRT.dll. COMCTL32.dll has its name in the exe, but no import: one
-of its functions was seen and dropped too. With these functions all names and all tables stand in the original's order, and the Rich header
-counts as many imports (413) and objects without a stamp (9) as the original's. Which functions the ones without a name were is made up.
+mostly where: in 2.8.0 seven of USER32.dll, two of WSOCK32.dll, one each of KERNEL32.dll, MSVCRT.dll and COMCTL32.dll, in 2.9.2 also one of GDI32.dll.
+Build 2.7.1 has the real functions behind all of these (above), and with them all names and tables of the three builds stand in the original's order.
+What is left are functions known by a name alone, for which 2.7.1 has not been searched yet or has nothing.
 
 | File | Function | Trace |
 |---|---|---|
-| `AoAClientCode/AoAMainWnd.cpp` | `GetArrowCursor` | LoadCursorA; between the end of StationDlg.cpp and here |
-| `AoAClientCode/LoginProc.cpp` | `AskLogin` | DialogBoxParamA; between the end of ShipSysMgrWin.cpp and here |
-| `AoAClientCode/LoginProc.cpp` | `ToWideText` | MultiByteToWideChar and one more of KERNEL32.dll in front of it; up to the middle of AoA_Scene.cpp |
-| `AoAClientCode/AoAWndProc.cpp` | `MakeGameWindow`, `TranslateKeys`, `PaintGameWindow` | CreateWindowExA, RegisterClassA and seven more of USER32.dll; the one of COMCTL32.dll (InitCommonControls) may have stood anywhere. The new Win32 program that Visual C++ 6.0 makes calls just seven functions of it that the exe doesn't import: LoadString, RegisterClassEx, LoadAccelerators, TranslateAccelerator, BeginPaint, EndPaint and PostQuitMessage |
+| `AoAClientCode/CharacterDlg.cpp` (from 2.9.2 on) | `GetPageRect` | GetWindowRect stands in front of EnableWindow, and no import of MFC42.DLL came with it |
+| `GfxCode/GdiFont.cpp` (from 2.9.2 on) | `CountCharWidths` | FormatMessageA and LocalFree between the imports of the Xaudio library and of Dx7Api.cpp, and one more of GDI32.dll. Up to 2.8.2 `CGdiFont::Create` has these lines |
 | `AoAClientCode/AoA_StationDlg.cpp` | `MakeSquadMgrWnd` | CreateDialogParamA, between DestroyWindows and InitControls |
 | `AoAClientCode/OCHangerDlg.cpp` | `SetListColors` | SetBkColor; from the end of AoA_StationDlg.cpp to here |
 | `AoAIncludeCode/AoAComm.cpp` | `ReadInterval` | atof; may have stood up to PingStats.cpp |
-| `AoAIncludeCode/Params.cpp` | `GetFirstWord` | strchr, and one more of MSVCRT.dll that may have stood elsewhere, behind strchr up to DxEffectMgr.cpp (2.8.2 shows that; 2.8.0 alone allows any place from MotdDlg.cpp on) |
-| `UtilCode/Comm.cpp` | `EndSend`, `SetSendRoom`, `Listen`, `Accept`, `GetLocalAddr`, `HasData` | the exe imports listen, accept, getsockname, select and WSAGetLastError, which it never calls, in this order between the imports of the functions around them, and two more of WSOCK32.dll around WSAGetLastError |
+
+## Lines inside a function that the game runs
+
+| File | Function | Line | Trace |
+|---|---|---|---|
+| `AoAAICode/FighterAI.cpp` | `DoTick`, 2.9.2 only | a log "Aim dist[...]" that is switched off | the order of the sums above it needs about 40 temporaries more than the code shows. 2.9.2 has switched off many logs that 2.8.2 still prints, and such a line leaves no code. That there was such a line is likely, its text is ours |
 
 ## Files that left nothing but a count
 
-The tool stamp ("Rich header") of the exe counts the object files that the linker read, by compiler. It has 15 C++ files and one
-C file more than we could recover. No code, data, text or import of them is in the exe, so all their functions were never called,
-or they were empty like the `StdAfx.cpp` that Visual C++ makes for a project. `src/Unrecovered/` holds 16 files with only a comment
-in their place. The count is proven. Names, contents and places are not, except that the C file can't be the first of the project,
-since the import tables would then have another order. If another build of the game shows what they were, they should be replaced.
+The tool stamp ("Rich header") of the exe counts the object files that the linker read, by compiler. In 2.8.0 and 2.8.2 it has 10 C++ files
+and one C file more than we could recover, in 2.9.2 17 C++ files and the C file. No code, data, text or import of most of them is in the exe, so all their
+functions were never called, or they were empty like the `StdAfx.cpp` that Visual C++ makes for a project. `src/Unrecovered/` holds files with only a
+comment in their place. The count is proven. Names, contents and places are not, except that the C file can't be the first of the project, since the
+import tables would then have another order. If another build of the game shows what they were, they should be replaced. That happened to some of the
+first 15: in 2.9.2 every file that included the header with the terrain types has its own copy of their names, which showed that the range display and
+three actions of the AI scripts were files of their own, and asserts in 2.7.1 name `ImgFx.cpp` and `3dsRdr.cpp`, whose functions the linker of 2.8.0 dropped.
+`3dsRdr.cpp` takes the place of one of the 15 in 2.8.0 and 2.8.2; that it was still in the project then is likely, not proven. `ImgFx.cpp` can't have been
+among the objects linked there as 2.7.1 has it: it refers to OffsetRect and SetRectEmpty, and the import tables count only seven more functions of
+USER32.dll, which `InitGameWindow` uses up. In 2.9.2 both would have been in the graphics library, from which nothing takes them.
+
+The asserts of 2.7.1 also show the real names of files that we named ourselves: `AoA_KeyConfig.cpp` (our `AoA_KeyWin.cpp`), `AoA_Entities.cpp`
+(`GameShip.cpp`), `TargetBase.cpp` (`TargetWindow.cpp`), `GfxMeshMdlr.cpp` (`FaceInfo.cpp`) and `WinEditBox.cpp` (`WinTextBox.cpp`).
+
+## Data that nothing reads
+
+`AoAIncludeCode/PlayerCharacter.cpp` has two tables of 2.9.2, five steps from 0.1 to 0.01 and the names of 36 values. Their contents are
+proven, the exe holds them. That they belong to this file is a guess: a character has 36 values (`PLAYER_CHARACTER_VALUES`), and the
+tables' place fits every file from `ShipState.cpp` to `ScenarioHdlr.cpp`. `TerrainNames.hpp` holds the names of the terrain types, which
+63 files of 2.9.2 carry. Two of them left nothing else in the exe. They stand behind `RobotAI.cpp` and behind
+`NavDisplay.cpp`, and `Unrecovered01.cpp` and `Unrecovered11.cpp` stand in for them.
+
+2.9.2 also shows what one more of the unknown files was: a dialog. Its message map and event sink map stand in .rdata behind those of
+`AoAMainWnd.cpp`, with 8 bytes of variables that nothing refers to. `Unrecovered12.cpp` stands in for it there, in place of `Unrecovered10.cpp`.
+
+The variables without a start value stand in .bss in an order that the compiler takes from their names. So the exe rules out most names, and
+ours were chosen to fit: `g_pcLocale`, `s_uLastTimePos`, `s_cRecentFrameDeltas`, `s_asTransfers`, `s_bTransfersLocked`, `s_cScreenFlash`,
+`s_fViewShipSide`, `s_fViewShipUp`, `s_fViewShipBack` and `s_cTypeNames` of 2.9.2. That they are the original's isn't proven. Those called
+`..Unused..`, `..Unread..` and `..NotRead..` fill gaps that nothing in the exe refers to; size and place are known, the file only to a few files.
+
+## Files that 2.9.2 no longer has
+
+`AoA_UsrLstWin.cpp`, `AoA_TgtWin.cpp`, `AoA_TgtWinMgr.cpp`, `TgtBracketKinds.cpp` and `GfxTgtBracket.cpp`: nothing in the exe refers to them,
+and without them its texts and tables stand in the original's order.
+
+## Text that 2.9.2 no longer runs
+
+`CTerrainObjectHandler::CreateTerrainFromGfxInfo`: in 2.9.2 the cases for turrets and flags do nothing, but which calls VC6 expands in the
+rest of the function shows that about as much text as they had in 2.8.2 still stood there. The words are those of 2.8.2, switched off
+with a constant (`PLACE_TURRETS_AND_FLAGS`); how the original did it, and the name `Variant`, are guesses.

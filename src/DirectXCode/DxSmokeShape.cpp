@@ -16,6 +16,10 @@
 #define SHAPE_VER_FALLOFF 3u
 #define SHAPE_VER_KEYS 4u
 #if AOA_VERSION >= AOA_2_9_2
+// SYNTHETIC: AOA_2_9_2 0x57B620
+// $E
+// SYNTHETIC: AOA_2_9_2 0x57B630
+// $E
 static CRandom s_cRandom;
 #else
 extern CRandom* g_pcRandom;  // 0x5E34EC
@@ -26,12 +30,19 @@ unsigned int CFxShapeList::s_uNextShape = 1u;
 // FUNCTION: AOA_2_8_0 0x5466E0
 // ??0CFxShape@@QAE@XZ
 CFxShape::CFxShape() : m_cKeys(true) {
+#if AOA_VERSION < AOA_2_9_2
   const float fDefault = 1.0f;
+#endif
   m_vPos.Clear();
   m_vDir.Set(0.0f, 1.0f, 0.0f);
   m_vSpeed.Clear();
+#if AOA_VERSION >= AOA_2_9_2
+  m_fStrength = 1.0f;
+  m_vFalloff.SetAll(1.0f);
+#else
   m_fStrength = fDefault;
   m_vFalloff.SetAll(fDefault);
+#endif
   m_vInner.Clear();
   m_vOuter.SetAll(DEFAULT_SHAPE_OUTER_SIZE);
   m_vUnusedScale.Set(1.0f, 1.0f, 0.2f);
@@ -236,13 +247,21 @@ void CFxShape::SetPos(float fX, float fY, float fZ) {
 // FUNCTION: AOA_2_8_0 0x547480
 // ?SetDir@CFxShape@@QAEXMMM@Z
 void CFxShape::SetDir(float fX, float fY, float fZ) {
+#if AOA_VERSION >= AOA_2_9_2
   m_vDir.Set(fX, fY, fZ);
+#else
+  m_vDir.Set(fX, fY, fZ);
+#endif
   m_vDir.Normalize();
 #if AOA_VERSION >= AOA_2_9_2
-  m_cFrame.m_vUp = m_vDir;
-  ((CVector&)m_cFrame.m_vDir).Set(-m_vDir.x, m_vDir.z, m_vDir.y);
-  ((CVector&)m_cFrame.m_vRight).Cross(m_cFrame.m_vUp, m_cFrame.m_vDir);
-  SetMatrix(&m_cMatrix);
+  const CVector& rvDir = m_vDir;
+  CMatrix& rcFrame = m_cFrame;
+  rcFrame.m_vUp = m_vDir;
+  ((CVector&)rcFrame.m_vDir).Set(-m_vDir.x, m_vDir.z, rvDir.y);
+  CVector& rvRight = (CVector&)rcFrame.m_vRight;
+  rvRight.Cross(rcFrame.m_vDir, rcFrame.m_vUp);
+  const CMatrix* pcMatrix = &m_cMatrix;
+  SetMatrix(pcMatrix);
 #else
   UpdateWorld();
 #endif
@@ -252,12 +271,15 @@ void CFxShape::SetDir(float fX, float fY, float fZ) {
 // ?Turn@CFxShape@@QAEXAAVCMatrix@@@Z
 void CFxShape::Turn(CMatrix& rcMatrix) {
   ((CFxMatrix&)rcMatrix).Rotate(&m_vDir);
+#if AOA_VERSION >= AOA_2_9_2
+  for (int i = 0; i < ceFrameAxes; i++)
+    ((CFxMatrix&)rcMatrix)
+        .Rotate((CVector*)&((SMatrixRow*)&m_cFrame)[i].m_vAxis);
+  SetMatrix(&m_cMatrix);
+#else
   for (int i = 0; i < ceFrameAxes; i++)
     ((CFxMatrix&)rcMatrix)
         .TurnAxis((CVector*)&((SMatrixRow*)&m_cFrame)[i].m_vAxis);
-#if AOA_VERSION >= AOA_2_9_2
-  SetMatrix(&m_cMatrix);
-#else
   UpdateWorld();
 #endif
 }
@@ -294,19 +316,35 @@ bool CFxShape::Read(CDataStream* pcStream) {
     return false;
   }
 #endif
+#if AOA_VERSION >= AOA_2_9_2
+  pcStream->Skip(sizeof(unsigned int));  // the size
+#else
   unsigned int uSize;
   pcStream->Read(uSize);
+#endif
   pcStream->Read((CXYZ_f&)m_vPos);
   pcStream->ReadDir((CXYZ_f&)m_vDir);
   m_vDir.NormalizeLen();
   const CVector& rvDir = m_vDir;
+#if AOA_VERSION >= AOA_2_9_2
+  m_cFrame.m_vUp = m_vDir;
+  ((CVector&)m_cFrame.m_vDir).Set(-m_vDir.x, m_vDir.z, rvDir.y);
+  ((CVector&)m_cFrame.m_vRight).Cross(m_cFrame.m_vDir, m_cFrame.m_vUp);
+#else
   m_cFrame.m_vUp = m_vDir;
   ((CVector&)m_cFrame.m_vDir).Set(-m_vDir.x, m_vDir.z, rvDir.y);
   ((CVector&)m_cFrame.m_vRight).Cross(m_cFrame.m_vUp, m_cFrame.m_vDir);
+#endif
   pcStream->Read(m_fStrength);
   float fFalloff;
   pcStream->Read(fFalloff);
-  if (fFalloff != 0.0f) m_vFalloff.SetAll(fFalloff);
+  if (fFalloff != 0.0f)
+#if AOA_VERSION >= AOA_2_9_2
+    m_vFalloff.Set(fFalloff, fFalloff, fFalloff);
+#else
+    m_vFalloff.SetAll(fFalloff);
+#endif
+
   pcStream->Read((CXYZ_f&)m_vInner);
   pcStream->Read((CXYZ_f&)m_vOuter);
   pcStream->Read((CXYZ_f&)m_vUnusedScale);
@@ -318,9 +356,17 @@ bool CFxShape::Read(CDataStream* pcStream) {
     pcStream->Read(uCount);
     if (uCount) {
       m_cKeys.Set(uCount, NULL);
+#if AOA_VERSION >= AOA_2_9_2
+      pcStream->ReadData(&m_cKeys[0u], m_cKeys.m_uCount * sizeof(SFxKey));
+#else
       pcStream->ReadData(m_cKeys.m_pacList, m_cKeys.m_uCount * sizeof(SFxKey));
+#endif
     } else
+#if AOA_VERSION >= AOA_2_9_2
+      m_cKeys.Remove(-1, -1);
+#else
       m_cKeys.RemoveAll();
+#endif
   } else {
     m_cKeys.Empty();
     m_cKeys.Add(SFxKey(0.0f, m_fStrength));
@@ -373,7 +419,11 @@ bool CFxShapeList::Read(CDataStream* pcStream) {
   pcStream->Read(uSize);
   unsigned int uCount;
   pcStream->Read(uCount);
+#if AOA_VERSION >= AOA_2_9_2
+  CLinkIDList<CFxShape, unsigned int>::RemoveAll();
+#else
   RemoveAll();
+#endif
   for (unsigned int i = 0u; i < uCount; i++) {
     AddShape()->Read(pcStream);
   }
@@ -393,6 +443,7 @@ bool CFxShapeList::ReadOther(CDataStream* pcStream, unsigned int uVersion) {
 // ?AddNode@?$CLinkIDList@VCFxShape@@I@@QAEPAV?$CLinkIDNode@VCFxShape@@I@@XZ
 
 // SYNTHETIC: AOA_2_8_0 0x548250
+// SYNTHETIC: AOA_2_9_2 0x57CEB0
 // ??_G?$CLinkIDNode@VCFxShape@@I@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59F56C
 // class CLinkIDNode<CFxShape, unsigned int>

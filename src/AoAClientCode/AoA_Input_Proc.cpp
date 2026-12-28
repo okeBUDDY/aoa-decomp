@@ -17,7 +17,14 @@
 #include "ClientComm.h"
 #include "KeyActions.hpp"
 #include "KeyMgr.hpp"
+#include "Localization.hpp"
 #include "PlayerLoginInfo.hpp"
+#include "TerrainNames.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "AoA_SceneObj.hpp"
+#include "GfxObj.hpp"
+#include "aoa_sound.hpp"
+#endif
 
 // GLOBAL: AOA_2_8_0 0x5E2F78
 int g_iJoyMode;  // JOYMODE_..
@@ -30,6 +37,13 @@ int g_iJoyMode;  // JOYMODE_..
 // How the flight keys move the camera behind the ship, per second
 #define CHASE_TURN_SPEED 0.8f  // radians
 #define CHASE_DIST_SPEED 720.0f
+
+#if AOA_VERSION >= AOA_2_9_2
+// A torpedo is armed while the fire key is held, and leaves when it is let go
+#define TORPEDO_ARM_TIME 10000  // ms
+#define TORPEDO_ARMED_TIME 999  // it is ready when no more than this is left
+#define TORPEDO_ARM_SECONDS 10  // for the countdown in CGameShip
+#endif
 
 // Remembers the disposition just given to the focus ship, if a player flies it.
 static inline void StoreFocusDisp(int iDisposition) {
@@ -327,6 +341,33 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey) {
   bool bChase = g_pcWorld->GetSelf()->m_bChaseTarget;
   if (!psState) psState = g_pcWorld->GetSelf()->GetState();
   switch (pcKey->GetAction()) {
+#if AOA_VERSION >= AOA_2_9_2
+    case ACTION_FIRE_MISSILE:
+      if (g_pcWorld->GetSelf()->m_pcSceneObj &&
+          g_pcWorld->GetSelf()->m_pcSceneObj->GetArmTime() >= 0) {
+        CGameShip* pcTgt = g_pcWorld->m_pcTargets->GetFocusShip();
+        if (pcTgt && pcTgt->m_pcGfxObj && !pcTgt->m_pcGfxObj->m_bInView)
+          ShowSceneMessage(g_pcLocale->GetText(LTEXT_TARGET_NOT_VISIBLE));
+        if (pcTgt && pcTgt->m_pcGfxObj && pcTgt->m_pcGfxObj->m_bInView &&
+            pcTgt->m_pcGfxObj->GetTimeToMeet() <=
+                g_pcWorld->GetTorpedoRangeTime() &&
+            g_pcWorld->GetSelf()->m_pcSceneObj->GetArmTime() <=
+                TORPEDO_ARMED_TIME) {
+          ShowSceneMessage(g_pcLocale->GetText(LTEXT_TORPEDO_AWAY));
+          g_pcSound->Play(ceSoundTORPEDO_FIRE, false, true);
+          g_pcWorld->LaunchTorpedo(
+              g_pcWorld->GetSelf()->m_pcSceneObj->GetTorpedoMount());
+          g_pcWorld->GetSelf()->m_pcSceneObj->m_bArming = false;
+        } else {
+          ShowSceneMessage(g_pcLocale->GetText(LTEXT_TORPEDO_ABORTED));
+          g_pcWorld->GetSelf()->m_pcSceneObj->m_iArmTime = -1;
+        }
+        CGameShip* pcSelf = g_pcWorld->GetSelf();
+        pcSelf->m_dwNextRangeText = 0u;
+        pcSelf->m_iArmText = TORPEDO_ARM_SECONDS;
+      }
+      break;
+#endif
     case ACTION_MATCH_TARGET_SPEED:
       psState->m_dwControls &= ~CONTROL_MATCH_SPEED;
       break;
@@ -425,6 +466,19 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
         }
         break;
       case ACTION_FIRE_MISSILE:
+#if AOA_VERSION >= AOA_2_9_2
+        if (g_pcWorld->GetSelf()->m_pcSceneObj &&
+            g_pcWorld->GetSelf()->m_pcSceneObj->GetTorpedoMount() >= 0) {
+          CGameShip* pcTgt = g_pcWorld->m_pcTargets->GetFocusShip();
+          if (pcTgt && pcTgt->m_pcGfxObj && !pcTgt->m_pcGfxObj->m_bInView)
+            ShowSceneMessage(g_pcLocale->GetText(LTEXT_TORPEDO_NOT_VISIBLE));
+          else {
+            ShowSceneMessage(g_pcLocale->GetText(LTEXT_TORPEDO_STARTING));
+            g_pcWorld->GetSelf()->m_pcSceneObj->m_iArmTime = TORPEDO_ARM_TIME;
+          }
+          break;
+        }
+#endif
         g_pcWorld->LaunchActiveMissiles(g_pcWorld->GetSelf());
         break;
       case ACTION_RECALL_DISPOSITIONS:
@@ -584,7 +638,9 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
         break;
       }
       if (g_pcWorld->GetSelf()->m_bInSafeZone)
-        ShowSceneMessage("You are too fast to brake instantly (>500)");
+        ShowSceneMessage(
+            LOCAL_TEXT(LTEXT_TOO_FAST_TO_BRAKE,
+                       "You are too fast to brake instantly (>500)"));
       psState->m_dwControls |= CONTROL_BRAKE;
       break;
     case ACTION_FIRE:

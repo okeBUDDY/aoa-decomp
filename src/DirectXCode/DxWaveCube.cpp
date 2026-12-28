@@ -21,6 +21,13 @@
 #define SHADE_PER_UNIT -1.7187499f  // it is brighter the farther it is out
 #define FADE_WIDTHS 4u  // so many widths of the cube away it has faded out
 
+// where the camera is, for the distances of the sides: 2.9.2 copies it first
+#if AOA_VERSION >= AOA_2_9_2
+#define VIEW_POS vEye
+#else
+#define VIEW_POS psView->GetPos()
+#endif
+
 // the distance of two points, the second by its parts
 inline float GetPointDistance(const CVector& rvPos, float fX, float fY,
                               float fZ) {
@@ -174,19 +181,22 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView) {
     uAlpha = ceMaxAlpha - uDist * ceMaxAlpha / uRange;
   // the order in which the sides are drawn: the farthest first
   float fHalf = m_sSize.u * 0.5f;
+#if AOA_VERSION >= AOA_2_9_2
+  CVector vEye = psView->GetPos();
+#endif
   float afDist[ceFaceCount];
-  afDist[SIDE_Z_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x,
-                                         m_vCenter.y, m_vCenter.z + fHalf);
-  afDist[SIDE_Z_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x,
-                                        m_vCenter.y, m_vCenter.z - fHalf);
-  afDist[SIDE_X_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x - fHalf,
-                                        m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_X_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x + fHalf,
-                                         m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_Y_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x,
-                                         m_vCenter.y + fHalf, m_vCenter.z);
-  afDist[SIDE_Y_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x,
-                                        m_vCenter.y - fHalf, m_vCenter.z);
+  afDist[SIDE_Z_HIGH] =
+      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y, m_vCenter.z + fHalf);
+  afDist[SIDE_Z_LOW] =
+      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y, m_vCenter.z - fHalf);
+  afDist[SIDE_X_LOW] =
+      GetPointDistance(VIEW_POS, m_vCenter.x - fHalf, m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_X_HIGH] =
+      GetPointDistance(VIEW_POS, m_vCenter.x + fHalf, m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_Y_HIGH] =
+      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y + fHalf, m_vCenter.z);
+  afDist[SIDE_Y_LOW] =
+      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y - fHalf, m_vCenter.z);
   m_cOrder.SetSize(ceFaceCount);
   int i;
   for (i = 0; i < ceFaceCount; i++) m_cOrder[i] = i;
@@ -288,17 +298,19 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
   if (m_dwTime && psView->m_dwTime - m_dwTime < ceUpdateTime) return;
   int iStride = m_acFaces[SIDE_Z_HIGH].GetStride();
   m_cOrder.Empty();
-  // the nearer, the less can be seen through it
-  unsigned int uDist = (unsigned int)psView->GetPos().GetDistance(m_vCenter);
-  if (uDist > ceMaxDist) return;
+  // first the distance, then what can be seen: the nearer, the less
+  DWORD dwAlpha = (DWORD)psView->GetPos().GetDistance(m_vCenter);
+  if (dwAlpha > ceMaxDist) return;
   unsigned int uRange = (unsigned int)m_sSize.u * FADE_WIDTHS + FADE_MARGIN;
-  DWORD dwAlpha;
-  if (uDist > uRange)
+  if (dwAlpha > uRange)
     dwAlpha = 0u;
   else
-    dwAlpha = ceMaxAlpha - uDist * ceMaxAlpha / uRange;
+    dwAlpha = ceMaxAlpha - dwAlpha * ceMaxAlpha / uRange;
   dwAlpha <<= ALPHA_SHIFT;
   m_dwTime = psView->m_dwTime;
+#if AOA_VERSION >= AOA_2_9_2
+  CVector vEye = psView->GetPos();
+#endif
   {
     SGfxColor sColor;
     sColor.Set(BOX_COLOR, (BYTE)(dwAlpha >> ALPHA_SHIFT));
@@ -308,28 +320,35 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
   // the order in which the sides are drawn: the farthest first
   float fHalf = m_sSize.u * 0.5f;
   float afDist[ceFaceCount];
-  afDist[SIDE_Z_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x,
-                                         m_vCenter.y, m_vCenter.z + fHalf);
-  afDist[SIDE_Z_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x,
-                                        m_vCenter.y, m_vCenter.z - fHalf);
-  afDist[SIDE_X_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x - fHalf,
-                                        m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_X_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x + fHalf,
-                                         m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_Y_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x,
-                                         m_vCenter.y + fHalf, m_vCenter.z);
-  afDist[SIDE_Y_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x,
-                                        m_vCenter.y - fHalf, m_vCenter.z);
+  afDist[SIDE_Z_HIGH] =
+      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y, m_vCenter.z + fHalf);
+  afDist[SIDE_Z_LOW] =
+      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y, m_vCenter.z - fHalf);
+  afDist[SIDE_X_LOW] =
+      GetPointDistance(VIEW_POS, m_vCenter.x - fHalf, m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_X_HIGH] =
+      GetPointDistance(VIEW_POS, m_vCenter.x + fHalf, m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_Y_HIGH] =
+      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y + fHalf, m_vCenter.z);
+  afDist[SIDE_Y_LOW] =
+      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y - fHalf, m_vCenter.z);
   m_cOrder.SetSize(ceFaceCount);
   unsigned int i;
   for (i = 0u; i < ceFaceCount; i++) m_cOrder[i] = i;
   for (i = 0u; i < ceFaceCount; i++) {
     for (unsigned int j = i + 1u; j < ceFaceCount; j++) {
+#if AOA_VERSION >= AOA_2_9_2
+      DWORD dwFace = m_cOrder[j];
+      if (afDist[dwFace] > afDist[m_cOrder[i]]) {
+        DWORD dwOther = m_cOrder[i];
+        m_cOrder[i] = dwFace;
+#else
       int* psOrder = m_cOrder.GetList();
       DWORD dwFace = psOrder[j];
       if (afDist[dwFace] > afDist[psOrder[i]]) {
         DWORD dwOther = psOrder[i];
         psOrder[i] = dwFace;
+#endif
         m_cOrder[j] = dwOther;
       }
     }
@@ -362,11 +381,12 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
       float fWave = 0.0f;
       for (int iCorner = 0; iCorner < RECT_CORNERS; iCorner++) {
         if (afWave[iCorner] <= fReach) {
-          afWave[iCorner] =
+          float fHeight =
               (1.0f - afWave[iCorner] / fReach) *
               sinf(afWave[iCorner] * (WAVES_IN_REACH * PI) / fReach - fPhase) *
               WAVE_HEIGHT;
-          fWave += afWave[iCorner];
+          afWave[iCorner] = fHeight;
+          fWave += fHeight;
         }
       }
       for (iFace = 0; iFace < ceFaceCount; iFace++) {
@@ -396,8 +416,7 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
             break;
         }
         float* pfPoints = (float*)m_acFaces[iFace].m_cDataArray.m_pacList;
-        float fAt = fMiddle + fMove;
-        fAt += fSide;
+        float fAt = fMiddle + fMove + fSide;
         pfPoints[(iY * iColumns + iX) * iStride + iAxis] = fAt;
         pfPoints[(iY * iColumns + iRight) * iStride + iAxis] = fAt;
         pfPoints[(iBottom * iColumns + iRight) * iStride + iAxis] = fAt;

@@ -9,7 +9,7 @@ works on that build; run from the repo itself (tools/check.py) it works on 2.8.0
 The addresses of a build's functions are in its docs/addresses.txt, beside those of 2.8.0 that the marks in src/ have:
     00401100 00401120          the function at 0x401100 of 2.8.0 is the one at 0x401120 here
 A function that 2.8.0 doesn't have is marked in src/ with the build: // FUNCTION: AOA_2_8_2 0x401120"""
-import os, sys
+import os, shutil, sys
 TOP = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))      # the repo
 
 def build_folder():
@@ -55,9 +55,20 @@ TARGET = target(NAME)
 LIBRARY_2_9_2 = '''Dx3DSurface Dx7Api DxBox DxDynamicMeshMgr DxEffectMgr DxErrorString DxFVF DxFVFBlock DxFVFGroupMgr DxGamma DxImageMgr DxLight
 DxMat DxMatrix DxMesh DxObj DxPoster DxQuad DxRenderStates DxReportError DxSmokeEmitter DxSmokeShape DxStageStates DxSurface DxTex DxTextMgr
 ChaseView FaceInfo GdiFont GfxBox GfxBoxItem GfxDummy GfxDummyPhysics GfxFrame GfxItemBase GfxKtx GfxLight GfxLinePath GfxMat GfxMatrix GfxMesh
-GfxObj GfxSpline Joystick TgaReader'''.split()
+GfxObj GfxSpline ImgFx Joystick TgaReader 3dsRdr'''.split()
+
+# All files of GfxCode.lib were still the objects that service pack 4 had made: the exe's stamp counts 18 such C++ objects,
+# as many as the exe took from that library.
+# <xtree> has a lock more since service pack 5, and that decides what is expanded in the range erase of GfxDummy's map (0x54E270).
+SP4_2_9_2 = '''ChaseView FaceInfo GdiFont GfxBox GfxBoxItem GfxDummy GfxDummyPhysics GfxFrame GfxItemBase GfxKtx GfxLight GfxLinePath GfxMat
+GfxMatrix GfxMesh GfxObj GfxSpline ImgFx TgaReader 3dsRdr'''.split()
 
 DEFINES = ['/D%s=%d' % (target(n), number(n)) for n in BUILDS] + ['/DAOA_VERSION=' + target(NAME)]
+
+def precompiled(src, text):
+    """whether a source file is compiled with /YX (docs/pch.md): those with a #pragma hdrstop, and all of the graphics library in 2.9.2 only"""
+    if os.path.splitext(os.path.basename(src))[0] in LIBRARY_2_9_2: return NAME == '2.9.2'
+    return '\n#pragma hdrstop' in text
 
 def link_order():
     """the rows of tools/link_order.txt for this build, or of its own docs/link_order.txt, and the names of all files in it. ">= 2.8.2" or "< 2.9.2" behind a file's
@@ -74,15 +85,27 @@ def link_order():
 
 def libraries():
     """the libraries behind the objects, in the linker's order"""
-    return ['urlmon.lib', 'build/link/UtilCode.lib', 'winmm.lib', 'build/link/xaudio.lib'] + ['build/link/DxGfx.lib'] * (NAME == '2.9.2')
+    return ['urlmon.lib', 'build/link/UtilCode.lib', 'winmm.lib', 'build/link/xaudio.lib'] + ['build/link/GfxCode.lib', 'build/link/DirectXCode.lib'] * (NAME == '2.9.2')
+
+def old_libraries():
+    """the import libraries that were in the format from before VC6 when the exe was linked (tools/link.py makes them)"""
+    return ['wsock32.lib'] if NAME == '2.9.2' else []
 
 def defines(src):
     """the macros on cl's command line for a source file"""
     name = os.path.splitext(os.path.basename(src))[0]
-    return DEFINES + (['/DAOA_NO_ASSERT', '/DAOA_GFX_LIBRARY', '/Ob1', '/MT'] if NAME == '2.9.2' and name in LIBRARY_2_9_2 else [])
+    return DEFINES + (['/DAOA_NO_ASSERT', '/DAOA_GFX_LIBRARY', '/Ob1', '/ML'] if NAME == '2.9.2' and name in LIBRARY_2_9_2 else [])
 
 def places():
     """{address in 2.8.0: address in this build}, None for 2.8.0 itself"""
     if NAME == '2.8.0': return None
     with open(os.path.join(ROOT, 'docs', 'addresses.txt')) as f:
         return {int(l.split()[0], 16): int(l.split()[1], 16) for l in f if l.strip() and l[0] != '#'}
+
+def compiler(src):
+    """the cl for a source file: that of service pack 4 for the few of 2.9.2 that need it, from the folder vc6sp4 beside vc6sp5; else the one in PATH"""
+    cl = shutil.which('cl')
+    if NAME == '2.9.2' and cl and os.path.splitext(os.path.basename(src))[0] in SP4_2_9_2:
+        old = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(cl))), 'vc6sp4', 'bin', 'cl')
+        if os.path.exists(old): return old
+    return 'cl'

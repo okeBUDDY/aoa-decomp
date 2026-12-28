@@ -27,7 +27,7 @@ The linked exe is the original byte for byte (`tools/samebytes.py`, sha256 809ec
 - The resources, which `tools/link.py` takes out of the original exe, and the build time that it writes into the header.
 - The order of the functions, which the linker gets as a list, as a linker script would give it: which of several equal functions
   it keeps depends on functions that the original dropped without a trace (`tools/linkorder.py`).
-- Code and files that the game never uses are guesses where only traces of them are left (`docs/guesses.md`), among them 16 empty
+- Code and files that the game never uses are guesses where only traces of them are left (`docs/guesses.md`), among them 12 empty
   files in `src/Unrecovered/`, of which the exe holds nothing but their number.
 
 Two functions keep `#pragma auto_inline(off)`, 0x4c7b00 and 0x4af420, with the reason beside them. The linked exe has been

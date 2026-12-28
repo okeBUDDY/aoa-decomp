@@ -11,6 +11,7 @@
 #endif
 #include "AoAGame.h"
 #include "Str.hpp"
+#include "TerrainNames.hpp"
 #include "WinTypes.hpp"
 
 #include "AoAAssert.hpp"
