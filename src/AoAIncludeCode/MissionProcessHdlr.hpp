@@ -59,7 +59,8 @@ class CMissionProcessHdlr {
   void ProceedOnCourse(CAutoPilot* pcPilot, SMissionWaypoint* psWaypoint,
                        CMission* pcMission);
   void UpdateShip(CMission* pcMission, CGameShip* pcShip);
-  void LoadGroupBots(SMissionGroup* psGroup, CMission* pcMission);
+  void LoadMissionGroupObjectMembers(SMissionGroup* psGroup,
+                                     CMission* pcMission);
 
   SMissionRun* m_apsRuns[MAX_MISSION_RUNS];  // +0x000
   DWORD m_dwNextUpdate;                      // +0x190

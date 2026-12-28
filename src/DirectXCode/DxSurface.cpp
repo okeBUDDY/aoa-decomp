@@ -41,6 +41,11 @@
 #define ARGB4444_RED 0xF00u
 #define ARGB4444_GREEN 0xF0u
 #define ARGB4444_BLUE 0xFu
+// from the upper four bits of each color in 32 bits to its place there
+#define ALPHA_TO_4444_SHIFT 16
+#define RED_TO_4444_SHIFT 12
+#define GREEN_TO_4444_SHIFT 8
+#define BLUE_TO_4444_SHIFT 4
 
 #include "GfxReportLog.hpp"
 #if AOA_VERSION >= AOA_2_9_2
@@ -2307,10 +2312,10 @@ void CDxSurface::SetImage_32to4444(const void* pSrcBuf, SRect* prcSrc,
   for (int y = 0; y < prcSrc->GetHeight(); y++) {
     for (int x = 0; x < prcSrc->GetWidth(); x++) {
       DWORD dwColor = *pdwSrc++;
-      *pwDest++ = (WORD)(((dwColor >> 16) & ARGB4444_ALPHA) |
-                         ((dwColor >> 12) & ARGB4444_RED) |
-                         ((dwColor >> 8) & ARGB4444_GREEN) |
-                         ((dwColor >> 4) & ARGB4444_BLUE));
+      *pwDest++ = (WORD)(((dwColor >> ALPHA_TO_4444_SHIFT) & ARGB4444_ALPHA) |
+                         ((dwColor >> RED_TO_4444_SHIFT) & ARGB4444_RED) |
+                         ((dwColor >> GREEN_TO_4444_SHIFT) & ARGB4444_GREEN) |
+                         ((dwColor >> BLUE_TO_4444_SHIFT) & ARGB4444_BLUE));
     }
     pwDest += iDestSkip;
     pdwSrc = (const DWORD*)((const BYTE*)pdwSrc + uSrcSkip);

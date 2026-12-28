@@ -161,7 +161,7 @@ CGameShip::CGameShip() {
   m_bImmobile = false;
   m_bClipping = false;
   SetName("---", SETNAME_TELL_VIEWS);
-  m_sState.m_fEnginePower = 1.0f;
+  m_sState.m_fEngineOutput = 1.0f;
   m_iTerrainType = TERRAIN_NONE;
 #if AOA_VERSION >= AOA_2_9_2
   m_iSentTerrainType = 0;
@@ -364,7 +364,7 @@ void CGameShip::Update(DWORD dwFrameTime) {
 
   if (this != g_pcWorld->GetSelf()) {
     PredictState();
-    TriggerGunshots();
+    TriggerNonPCGunshots();
   } else if (!m_bChaseTarget) {
     UpdateSelf();
 #if AOA_VERSION >= AOA_2_9_2
@@ -375,12 +375,12 @@ void CGameShip::Update(DWORD dwFrameTime) {
       g_pcFlightEngine->UpdateUp(&m_sState);
       // it swings to the side that the ship turns to, and back
       float fStep = (int)m_dwFrameTime / VIEW_SHIP_STEP_TIME;
-      if (m_sState.m_vTurnNow.x > 0.0f) {
+      if (m_sState.m_vTurnRate.x > 0.0f) {
         if (s_fViewShipSide > c_fViewShipX) fStep *= 2.0f;
         s_fViewShipSide -= fStep;
         if (s_fViewShipSide < c_fViewShipMinX)
           s_fViewShipSide = c_fViewShipMinX;
-      } else if (m_sState.m_vTurnNow.x < 0.0f) {
+      } else if (m_sState.m_vTurnRate.x < 0.0f) {
         if (s_fViewShipSide < c_fViewShipX) fStep *= 2.0f;
         s_fViewShipSide += fStep;
         if (s_fViewShipSide > c_fViewShipMaxX)
@@ -392,11 +392,11 @@ void CGameShip::Update(DWORD dwFrameTime) {
         s_fViewShipSide += (fStep * 2.0f);
         if (s_fViewShipSide > c_fViewShipX) s_fViewShipSide = c_fViewShipX;
       }
-      if (m_sState.m_vTurnNow.y > 0.0f) {
+      if (m_sState.m_vTurnRate.y > 0.0f) {
         if (s_fViewShipUp < c_fViewShipY) fStep *= 2.0f;
         s_fViewShipUp += fStep;
         if (s_fViewShipUp > c_fViewShipMaxY) s_fViewShipUp = c_fViewShipMaxY;
-      } else if (m_sState.m_vTurnNow.y < 0.0f) {
+      } else if (m_sState.m_vTurnRate.y < 0.0f) {
         if (s_fViewShipUp > c_fViewShipY) fStep *= 2.0f;
         s_fViewShipUp -= fStep;
         if (s_fViewShipUp < c_fViewShipMinY) s_fViewShipUp = c_fViewShipMinY;
@@ -612,8 +612,8 @@ void CGameShip::TriggerPCGunshots() {
 // The same for the other ships, which have no heat: only what is seen and
 // heard.
 // FUNCTION: AOA_2_8_0 0x49D5E0
-// ?TriggerGunshots@CGameShip@@QAEXXZ
-void CGameShip::TriggerGunshots() {
+// ?TriggerNonPCGunshots@CGameShip@@QAEXXZ
+void CGameShip::TriggerNonPCGunshots() {
   CGunSystemData* pcGun;
   if (m_bInSafeZone) return;
   // the turrets fire on their own
@@ -1288,7 +1288,8 @@ signed char CGameShip::GetDamageLevel() {
 float CGameShip::GetECM() {
   if (m_bHasECM) return m_fECM;
   CShipSystem* pcSystem = m_pcSceneObj->Get(ceSystemECM);
-  if (pcSystem) return (float)sqrt(pcSystem->m_fEnergy) / ECM_ROOT_DIVISOR;
+  if (pcSystem)
+    return (float)sqrt(pcSystem->m_fCurrentCharge) / ECM_ROOT_DIVISOR;
   return 0.0f;
 }
 
@@ -1297,7 +1298,8 @@ float CGameShip::GetECM() {
 float CGameShip::GetECCM() {
   if (m_bHasECCM) return m_fECCM;
   CShipSystem* pcSystem = m_pcSceneObj->Get(ceSystemScanner);
-  if (pcSystem) return (float)sqrt(pcSystem->m_fEnergy) / ECM_ROOT_DIVISOR;
+  if (pcSystem)
+    return (float)sqrt(pcSystem->m_fCurrentCharge) / ECM_ROOT_DIVISOR;
   return 0.0f;
 }
 
@@ -1484,7 +1486,7 @@ void CGameShip::PredictState() {
     m_pcSceneObj->TickSystems();
   UpdateTimers(m_dwFrameTime);
   if (m_bChaseTarget) return;
-  m_sState.m_fEnginePower = 1.0f;
+  m_sState.m_fEngineOutput = 1.0f;
   if (m_bTerrain) {
     switch (m_iTerrainType) {
       case TERRAIN_SOLID:
@@ -1613,9 +1615,9 @@ void CGameShip::UpdateSelf() {
   // a damaged engine gives less thrust
   CShipSystem* pcEngine = m_pcSceneObj->Get(ceSystemEngine);
   if (pcEngine) {
-    m_sState.m_fEnginePower = pcEngine->m_fLevel / pcEngine->m_fMax;
-    if (m_sState.m_fEnginePower < LEAST_ENGINE_POWER)
-      m_sState.m_fEnginePower = LEAST_ENGINE_POWER;
+    m_sState.m_fEngineOutput = pcEngine->m_fLevel / pcEngine->m_fMax;
+    if (m_sState.m_fEngineOutput < LEAST_ENGINE_POWER)
+      m_sState.m_fEngineOutput = LEAST_ENGINE_POWER;
   }
   if (this == g_pcWorld->GetSelf())
     m_pcTargetShip =
@@ -1642,14 +1644,14 @@ void CGameShip::UpdateSelf() {
                                     &pcTargets->GetFocusShip()->m_sState);
     g_pcFlightEngine->GetNoseCosine(
         &m_sState, &g_pcWorld->m_pcTargets->GetFocusShip()->m_sState);
-    m_sState.m_vWantVelocity.x =
-        g_pcWorld->m_pcTargets->GetFocusShip()->m_sState.m_vWantVelocity.x;
-    m_sState.m_vWantVelocity.y =
-        g_pcWorld->m_pcTargets->GetFocusShip()->m_sState.m_vWantVelocity.y;
-    m_sState.m_vWantVelocity.z =
-        g_pcWorld->m_pcTargets->GetFocusShip()->m_sState.m_vWantVelocity.z;
+    m_sState.m_vTargetVelocity.x =
+        g_pcWorld->m_pcTargets->GetFocusShip()->m_sState.m_vTargetVelocity.x;
+    m_sState.m_vTargetVelocity.y =
+        g_pcWorld->m_pcTargets->GetFocusShip()->m_sState.m_vTargetVelocity.y;
+    m_sState.m_vTargetVelocity.z =
+        g_pcWorld->m_pcTargets->GetFocusShip()->m_sState.m_vTargetVelocity.z;
   }
-  if (m_pcSceneObj) m_pcSceneObj->TickPower(m_bInSafeZone);
+  if (m_pcSceneObj) m_pcSceneObj->ProcessTick(m_bInSafeZone);
   // Docked: every now and then some shield and one repaired system. A custom
   // vessel is put on once per dock; any other ship gets missiles.
   if (m_bDocked && g_pcTime->m_dwNow > m_dwNextRepair) {
@@ -1834,9 +1836,9 @@ void CPlayer::SetSquadList(DWORD* padwSquads, int iCount) {
 
 // FUNCTION: AOA_2_8_0 0x49FE40
 // ?IsPlayer@CGameShip@@UAE_NXZ
-bool CGameShip::IsPlayer() { return false; }
+INLINE_FROM_2_9_2 bool CGameShip::IsPlayer() { return false; }
 
-bool CGameShip::IsOnline()  // folded into 0x49FE40
+INLINE_FROM_2_9_2 bool CGameShip::IsOnline()  // folded into 0x49FE40
 {
   return false;
 }
@@ -1865,7 +1867,7 @@ void CPlayer::SetPlayerInfo(CGamePlayer* pPlayer) {
   SetName(m_pcPlayer->m_szName, SETNAME_TELL_VIEWS);
 #if AOA_VERSION < AOA_2_8_2
   if (pPlayer->m_dwSquad) {
-    SSquadData* psSquad =
+    CSquadInfo* psSquad =
         g_pcWorld->GetSquadMgr()->FindSquadById(pPlayer->m_dwSquad);
     if (psSquad) m_cSquadName = psSquad->m_cName;
   }
@@ -1874,7 +1876,7 @@ void CPlayer::SetPlayerInfo(CGamePlayer* pPlayer) {
 
 // FUNCTION: AOA_2_8_0 0x49FFB0
 // ?IsOnline@CPlayer@@UAE_NXZ
-bool CPlayer::IsOnline() { return m_bOnline; }
+INLINE_FROM_2_9_2 bool CPlayer::IsOnline() { return m_bOnline; }
 
 // Compiled from the headers (inlines, template members and deleting
 // destructors).

@@ -85,7 +85,7 @@ void CMentorText::Setup() {
                                    0.0f, PRACTICE_SHIP_DIST);
   m_pcShip->m_sState.SetDirRight(0.0f, 0.0f, -1.0f, -1.0f, 0.0f, 0.0f);
   g_pcFlightEngine->UpdateAxes(&m_pcShip->m_sState);
-  g_pcFlightEngine->UpdateServerAxes(&m_pcShip->m_sState);
+  g_pcFlightEngine->UpdateTargetAxes(&m_pcShip->m_sState);
   m_pcShip->SetEnabled(m_bShown);
   if (m_bShown)
     g_pcWorld->m_pcTargets->SetTarget(m_pcShip, TARGETWINDOW_CURRENT);
@@ -279,12 +279,12 @@ void CMentorText::ResetShips() {
   g_pcWorld->GetSelf()->m_sState.SetDirRight(0.0f, 0.0f, 1.0f, 1.0f, 0.0f,
                                              0.0f);
   g_pcFlightEngine->UpdateAxes(&m_pcShip->m_sState);
-  g_pcFlightEngine->UpdateServerAxes(&m_pcShip->m_sState);
+  g_pcFlightEngine->UpdateTargetAxes(&m_pcShip->m_sState);
   g_pcFlightEngine->UpdateAxes(&g_pcWorld->GetSelf()->m_sState);
-  g_pcFlightEngine->UpdateServerAxes(&g_pcWorld->GetSelf()->m_sState);
+  g_pcFlightEngine->UpdateTargetAxes(&g_pcWorld->GetSelf()->m_sState);
   g_pcWorld->m_pcTargets->SetTarget(m_pcShip, TARGETWINDOW_CURRENT);
   m_pcShip->m_sState.SetVelocity(0.0f, 0.0f, 0.0f);
-  m_pcShip->m_sState.SetWantVelocity(0.0f, 0.0f, 0.0f);
+  m_pcShip->m_sState.SetTargetVelocity(0.0f, 0.0f, 0.0f);
   m_pcShip->m_sState.StopTurning();
   m_pcShip->m_sState.StopTurn();
   m_pcShip->GetAutoPilot()->SetActive(false, m_pcShip);

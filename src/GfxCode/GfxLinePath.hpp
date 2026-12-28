@@ -30,9 +30,10 @@ class CGfxLinePath {
 
   void SetLimits(float fBend, DWORD dwMaxSpan);
 #if AOA_VERSION >= AOA_2_8_2
-  void SetUnused(float fA, float fB) {
-    m_fMinLineLen = fA;
-    m_fMaxLineLen = fB;
+  // a line shorter or longer than these gets no new point
+  void SetLineLengths(float fMin, float fMax) {
+    m_fMinLineLen = fMin;
+    m_fMaxLineLen = fMax;
   }
   void SetMaxAge(DWORD dwMaxAge) { m_dwMaxAge = dwMaxAge; }
 #endif

@@ -1086,7 +1086,7 @@ void CKeyMgr::SaveConfig(CKeyList* pcKeys, unsigned int uConfig) {
 
 // FUNCTION: AOA_2_8_0 0x4BE910
 // ??4CKeyInfo@@QAEAAV0@ABV0@@Z
-CKeyInfo& CKeyInfo::operator=(const CKeyInfo& rcOther) {
+INLINE_FROM_2_9_2 CKeyInfo& CKeyInfo::operator=(const CKeyInfo& rcOther) {
   memcpy(&m_sData, &rcOther.m_sData, sizeof(m_sData));
   m_sData.iHeldTime = 0;
   m_uDownTime = 0u;
@@ -1182,7 +1182,7 @@ void CKeyMgr::ShowGroup(int iGroup) {
 
 // FUNCTION: AOA_2_8_0 0x4BF300
 // ?FindKeyById@CKeyList@@QAEPAVCKeyInfo@@H@Z
-CKeyInfo* CKeyList::FindKeyById(int iId) {
+INLINE_FROM_2_9_2 CKeyInfo* CKeyList::FindKeyById(int iId) {
   CKeyNode* pcNode = FindNodeById(iId);
   return pcNode ? pcNode->GetItem() : NULL;
 }

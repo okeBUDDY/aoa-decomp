@@ -287,8 +287,8 @@ void CFxShape::Turn(CMatrix& rcMatrix) {
 // FUNCTION: AOA_2_8_0 0x547770
 // ?SetMatrix@CFxShape@@QAEXPBVCMatrix@@@Z
 void CFxShape::SetMatrix(const CMatrix* pcMatrix) {
-  m_cMatrix =
-      pcMatrix[0];  // with *pcMatrix it is so short that VC6 expands it in Read
+  // [0], since with *pcMatrix it is so short that VC6 expands it in Read
+  m_cMatrix = pcMatrix[0];
   UpdateWorld();
 }
 

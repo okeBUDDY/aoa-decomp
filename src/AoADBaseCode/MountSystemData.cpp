@@ -175,8 +175,8 @@ bool CMountSystemData::IsAttachable(int iType) {
       return (m_dwTypes & MOUNT_TAKES_MISSILES) ? true : false;
     case OBJCLASS_TURRET:
       return (m_dwTypes & MOUNT_TAKES_TURRETS) ? true : false;
-    case OBJCLASS_UNUSED_5005:
-      return (m_dwTypes & MOUNT_TAKES_UNUSED_5005) ? true : false;
+    case OBJCLASS_GUN:
+      return (m_dwTypes & MOUNT_TAKES_GUNS) ? true : false;
   }
   g_cLog.Printf("WARNING CMountSystemData::IsAttachable unhandled [%d]", iType);
   return false;

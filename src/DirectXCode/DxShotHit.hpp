@@ -49,19 +49,22 @@ class CItemHits : public CLifeLinker  // 0x9C bytes
 
 // VTABLE: AOA_2_8_0 0x59F52C CGunshotNotify
 // VTABLE: AOA_2_8_0 0x59F530 CDxTexView
-class CDxShotHit : public CDxTexView,
-                   public CGunshotNotify  // 0x88 bytes
+// (the class's name and UpdateHitEffects are the original's, from a log text of
+// 2.7.1)
+class CDxShotHitMgr : public CDxTexView,
+                      public CGunshotNotify  // 0x88 bytes
 {
  public:
-  CDxShotHit();                            // 0x53F800
-  virtual ~CDxShotHit();                   // 0x53F920
+  CDxShotHitMgr();                         // 0x53F800
+  virtual ~CDxShotHitMgr();                // 0x53F920
   void SetTarget(CDx3DSurface* pcTarget);  // 0x53FA50
   // a shot hit pcItem; psHit says where, if that is known
   virtual void OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshotItem* pcShot,
                      SGfxHit* psHit);  // 0x53FAA0
   // puts the flashes that can be seen in the lists
-  void Update(DWORD dwTime,
-              void* pvUnused);  // 0x53FE50 (DrawArena passes its list of ships)
+  void UpdateHitEffects(
+      DWORD dwTime,
+      void* pvUnused);  // 0x53FE50 (DrawArena passes its list of ships)
   void RemoveOld(DWORD dwTime);           // 0x5407A0
   void Draw(IDirect3DDevice7* piDevice);  // 0x5408A0
 
@@ -86,8 +89,8 @@ class CDxShotHit : public CDxTexView,
 };
 
 #if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
-typedef char CDxShotHitSizeCheck
-    [sizeof(CDxShotHit) == 0x88u && sizeof(CItemHits) == 0x9Cu ? 1 : -1];
+typedef char CDxShotHitMgrSizeCheck
+    [sizeof(CDxShotHitMgr) == 0x88u && sizeof(CItemHits) == 0x9Cu ? 1 : -1];
 #endif
 
 #endif

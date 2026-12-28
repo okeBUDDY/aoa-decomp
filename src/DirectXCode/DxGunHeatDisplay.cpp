@@ -364,9 +364,10 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
   }
 
   // the ring shows how much of the charge is there
-  float fCharge = pcGun->GetEnergy();
+  float fCharge = pcGun->GetCurrentCharge();
 #if AOA_VERSION >= AOA_2_9_2
-  WORD wLit = (WORD)(m_cRing.GetVertexCount() * fCharge / pcGun->GetCapacity());
+  WORD wLit =
+      (WORD)(m_cRing.GetVertexCount() * fCharge / pcGun->GetMaxCharge());
   DWORD* pdwColor = m_cRing.GetDiffuse(0u);
   WORD wStride = m_cRing.GetStride();
   if (wLit > (WORD)m_cRing.GetVertexCount()) wLit = m_cRing.GetVertexCount();
@@ -386,7 +387,7 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
       pdwColor[wAt] = EMPTY_INNER;
   }
 #else
-  int iLit = (int)(m_cRing.GetVertexCount() * fCharge / pcGun->GetCapacity());
+  int iLit = (int)(m_cRing.GetVertexCount() * fCharge / pcGun->GetMaxCharge());
   DWORD* pdwColor = m_cRing.GetDiffuse(0u);
   WORD wStride = m_cRing.GetStride();
   if (iLit > (int)m_cRing.GetVertexCount()) iLit = m_cRing.GetVertexCount();
@@ -405,7 +406,7 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
       pdwColor[wAt] = EMPTY_INNER;
   }
 #endif
-  m_iCharge = (int)pcGun->GetEnergy();
+  m_iCharge = (int)pcGun->GetCurrentCharge();
 
   // the disc shows the heat, from blue to red
   PALETTEENTRY sDisc;

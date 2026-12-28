@@ -127,7 +127,7 @@ class CDx3DSurface {
     }
   }
   void FreeTarget() {
-    if (m_bOwnTarget && m_pcTarget) {
+    if (m_bManageRenderTarget && m_pcTarget) {
       m_pcTarget->Free();
       delete m_pcTarget;
       m_pcTarget = NULL;
@@ -158,10 +158,10 @@ class CDx3DSurface {
   IDirect3DDevice7* GetDevice() { return m_piDevice; }
   float GetViewDist() { return m_fViewDist; }
 
-  CDxSurface* m_pcZBuffer;  // +0x000 always owned
-  CDxSurface* m_pcTarget;   // +0x004 nothing is projected until this is set
-  bool m_bOwnTarget;        // +0x008
-  IDirect3D7* m_piD3D;      // +0x00C
+  CDxSurface* m_pcZBuffer;     // +0x000 always owned
+  CDxSurface* m_pcTarget;      // +0x004 nothing is projected until this is set
+  bool m_bManageRenderTarget;  // +0x008 m_pcTarget is its own (2.7.1's name)
+  IDirect3D7* m_piD3D;         // +0x00C
   IDirect3DDevice7* m_piDevice;   // +0x010
   SDx3DDeviceEnum m_sDeviceEnum;  // +0x014 (original name)
   D3DDEVICEDESC7 m_sCaps;         // +0x02C of the device in use

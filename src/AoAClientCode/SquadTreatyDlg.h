@@ -34,7 +34,7 @@ class CSquadTreatyDlg : public CDialog,
   virtual void DoDataExchange(CDataExchange* pDX);          // 0x4010F0
   virtual BOOL OnCommand(WPARAM wParam, LPARAM lParam);     // 0x402830
   void ShowSquad(CString strSquad);                         // 0x4031A0
-  void SetRank(int iRank);                                  // 0x403270
+  void SetCurrentPrivLevel(int iRank);                      // 0x403270
 
   afx_msg void OnContextMenu(CWnd* pWnd, CPoint pos);   // 0x402270
   afx_msg void OnShowWindow(BOOL bShow, UINT nStatus);  // 0x402320

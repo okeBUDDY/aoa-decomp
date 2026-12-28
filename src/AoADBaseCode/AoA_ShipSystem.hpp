@@ -49,20 +49,22 @@
 #define ceSystemNone 0x1F  // of a new CShipSystem
 
 // CMountSystemData::m_dwTypes
-#define MOUNT_TAKES_UNUSED_5005 0x01u  // OBJCLASS_UNUSED_5005
+#define MOUNT_TAKES_GUNS 0x01u
 #define MOUNT_TAKES_TURRETS 0x02u
 #define MOUNT_TAKES_MISSILES 0x04u
 #define MOUNT_TAKES_FIGHTERS 0x08u
 #define MOUNT_TAKES_BOMBERS 0x10u
 
 // The classes of objects (CSceneObj::m_iObjClass, CMountSlot::m_iType); the
-// words are those of the records in the game's AoAObjects.odb
+// words are those of the records in the game's AoAObjects.odb; the log of
+// build 2.7.1 has the same ones, with Gunboat and Big Ship for 0x5001 and
+// 0x5002
 #define OBJCLASS_FIGHTER 0x5000
 #define OBJCLASS_BOMBER 0x5001
 #define OBJCLASS_CAPSHIP 0x5002
 #define OBJCLASS_MISSILE 0x5003
 #define OBJCLASS_TURRET 0x5004
-#define OBJCLASS_UNUSED_5005 0x5005  // no object has it
+#define OBJCLASS_GUN 0x5005  // no object has it
 #define OBJCLASS_MINE_POD1 0x5006
 #define OBJCLASS_MINE_POD2 0x5007
 #define OBJCLASS_MINE_POD3 0x5008
@@ -79,11 +81,11 @@
 #define OBJCLASS_ECM_POD 0x5013
 #define OBJCLASS_ECCM_POD 0x5014
 #define OBJCLASS_FUEL_POD 0x5015
-#define OBJCLASS_TURRET_MINE_POD 0x5016
-#define OBJCLASS_ENTANGLE_POD 0x5017
+#define OBJCLASS_TURRET_MINE_GUN 0x5016
+#define OBJCLASS_ENTANGLE_GUN 0x5017
 #define OBJCLASS_NUKE_POD 0x5018
 #define OBJCLASS_MOD_POD 0x5019
-#define OBJCLASS_SHIELD_ENFORCE_POD 0x501A
+#define OBJCLASS_SHIELD_ENFORCER_POD 0x501A
 // a gun in the original's code too, but nothing says which kind
 #define ceSystemOtherGun 0xE
 #define NO_SYSTEM_ID 0xFFFFu
@@ -111,45 +113,45 @@ struct SGunSystemRec {
 // The definition record a system is set up from and saved to
 // (SetDefinition / GetDefinition). 0x11C bytes; nothing reads the end of it.
 struct SShipSystemDef {
-  int eSystemType;         // +0x00 (original name)
-  float m_fMax;            // +0x04
-  float m_fCapacity;       // +0x08
-  float m_fWantedPower;    // +0x0C
-  float m_fDrawnPower;     // +0x10
-  float m_fMaxRate;        // +0x14
-  float m_fMinPower;       // +0x18
-  SGunSystemRec m_sGuns;   // +0x1C gun systems only
-  BYTE m_abPadding[0xEB];  // +0x31
+  int eSystemType;             // +0x00 (original name)
+  float m_fMax;                // +0x04
+  float m_fMaxCharge;          // +0x08
+  float m_fDesiredCharge;      // +0x0C
+  float m_fBaseCharge;         // +0x10
+  float m_fMaxChargePerSec;    // +0x14
+  float m_fMinChargeRequired;  // +0x18
+  SGunSystemRec m_sGuns;       // +0x1C gun systems only
+  BYTE m_abPadding[0xEB];      // +0x31
 };
 
 // The system record from the object database (CShipSystem::Load).
 struct SShipSystemRec {
-  int m_iType;           // +0x00
-  float m_fMax;          // +0x04
-  float m_fCapacity;     // +0x08
-  DWORD m_dwUnused;      // +0x0C
-  float m_fWantedPower;  // +0x10
-  float m_fDrawnPower;   // +0x14
-  DWORD m_dwUnusedB;     // +0x18
-  float m_fMaxRate;      // +0x1C
-  float m_fMinPower;     // +0x20
-  DWORD m_adwUnused[2];  // +0x24
-  BYTE m_abGuns[1];      // +0x2C start of the gun record (SGunSystemRec)
+  int m_iType;                 // +0x00
+  float m_fMax;                // +0x04
+  float m_fMaxCharge;          // +0x08
+  DWORD m_dwUnused;            // +0x0C
+  float m_fDesiredCharge;      // +0x10
+  float m_fBaseCharge;         // +0x14
+  DWORD m_dwUnusedB;           // +0x18
+  float m_fMaxChargePerSec;    // +0x1C
+  float m_fMinChargeRequired;  // +0x20
+  DWORD m_adwUnused[2];        // +0x24
+  BYTE m_abGuns[1];            // +0x2C start of the gun record (SGunSystemRec)
 };
 
 // A system's running state (GetState).
 struct SShipSystemState {
-  float m_fMax;          // +0x00
-  float m_fCapacity;     // +0x04
-  float m_fWantedPower;  // +0x08
-  float m_fDrawnPower;   // +0x0C
-  float m_fMaxRate;      // +0x10
-  float m_fMinPower;     // +0x14
-  float m_fEnergy;       // +0x18
-  float m_fLevel;        // +0x1C
-  float m_fReceived;     // +0x20
-  float m_fMaxReceive;   // +0x24
-  bool m_bEnabled;       // +0x28
+  float m_fMax;                   // +0x00
+  float m_fMaxCharge;             // +0x04
+  float m_fDesiredCharge;         // +0x08
+  float m_fBaseCharge;            // +0x0C
+  float m_fMaxChargePerSec;       // +0x10
+  float m_fMinChargeRequired;     // +0x14
+  float m_fCurrentCharge;         // +0x18
+  float m_fLevel;                 // +0x1C
+  float m_fPowerAppliedThisTick;  // +0x20
+  float m_fMaxThisTick;           // +0x24
+  bool m_bEnabled;                // +0x28
 };
 
 // How one system is set up in a configuration.
@@ -161,20 +163,20 @@ struct SSystemConfigEntry {
   }
   SSystemConfigEntry& operator=(const SSystemConfigEntry& rsOther) {
     m_cName = rsOther.m_cName;
-    m_fWantedPower = rsOther.m_fWantedPower;
-    m_fDrawnPower = rsOther.m_fDrawnPower;
+    m_fDesiredCharge = rsOther.m_fDesiredCharge;
+    m_fBaseCharge = rsOther.m_fBaseCharge;
     m_iType = rsOther.m_iType;
     m_iGrade = rsOther.m_iGrade;
     m_uId = rsOther.m_uId;
     return *this;
   }
 
-  CStr m_cName;          // +0x00
-  int m_iType;           // +0x0C ceSystem...
-  int m_iGrade;          // +0x10 a gun's grade, 0 for others
-  unsigned int m_uId;    // +0x14 CShipSystem::m_dwId
-  float m_fWantedPower;  // +0x18
-  float m_fDrawnPower;   // +0x1C
+  CStr m_cName;            // +0x00
+  int m_iType;             // +0x0C ceSystem...
+  int m_iGrade;            // +0x10 a gun's grade, 0 for others
+  unsigned int m_uId;      // +0x14 CShipSystem::m_dwId
+  float m_fDesiredCharge;  // +0x18
+  float m_fBaseCharge;     // +0x1C
 };
 
 #define SYSTEMCONFIGID 0x333C0000u  // the original's name (assert text)
@@ -309,30 +311,31 @@ class CShipSystem : public CShipSysName,
   bool IsRepairing() const { return m_bRepair; }
   float GetMax() const { return m_fMax; }
   DWORD GetId() const { return m_dwId; }
-  float GetWantedPower() const { return m_fWantedPower; }
-  float GetDrawnPower() const { return m_fDrawnPower; }
-  float GetCapacity() const { return m_fCapacity; }
-  float GetEnergy() const { return m_fEnergy; }
-  float GetMinPower() const { return m_fMinPower; }
-  float GetMaxRate() const { return m_fMaxRate; }
+  float GetDesiredCharge() const { return m_fDesiredCharge; }
+  float GetBaseCharge() const { return m_fBaseCharge; }
+  float GetMaxCharge() const { return m_fMaxCharge; }
+  float GetCurrentCharge() const { return m_fCurrentCharge; }
+  float GetMinChargeRequired() const { return m_fMinChargeRequired; }
+  float GetMaxChargePerSec() const { return m_fMaxChargePerSec; }
   float GetLevel() const { return m_fLevel; }
-  void SetWantedPower(float f) { m_fWantedPower = f; }
-  void SetDrawnPower(float f) { m_fDrawnPower = f; }
+  void SetDesiredCharge(float f) { m_fDesiredCharge = f; }
+  void SetBaseCharge(float f) { m_fBaseCharge = f; }
 
-  float m_fMax;          // +0x6C
-  float m_fCapacity;     // +0x70 most energy it holds
-  float m_fMaxRate;      // +0x74 energy it takes in a second at most; what the
-                         // power plant gives
-  float m_fMinPower;     // +0x78 the least it draws
-  float m_fWantedPower;  // +0x7C what it should draw in the end (ceDivWant)
-  float m_fDrawnPower;   // +0x80 what it draws now, or what is drawn from the
-                         // power plant
-  float m_fEnergy;    // +0x84 energy it holds; of a shield, scanner or ECM what
-                      // it got per second
-  float m_fLevel;     // +0x88 what is left (m_fMax when full)
-  float m_fReceived;  // +0x8C energy it got in this tick
-  float m_fMaxReceive;  // +0x90 most it can take in this tick
-  bool m_bEnabled;      // +0x94
+  // The names of the charges are the original's: build 2.7.1 kept a function
+  // (0x53D340) that writes them to the log, one after the other.
+  float m_fMax;                // +0x6C
+  float m_fMaxCharge;          // +0x70 most energy it holds
+  float m_fMaxChargePerSec;    // +0x74 what the power plant gives
+  float m_fMinChargeRequired;  // +0x78 the least it draws
+  float m_fDesiredCharge;  // +0x7C what it should draw in the end (ceDivWant)
+  float m_fBaseCharge;     // +0x80 what it draws now, or what is drawn from the
+                           // power plant
+  float m_fCurrentCharge;  // +0x84 energy it holds; of a shield, scanner or ECM
+                           // what it got per second
+  float m_fLevel;          // +0x88 what is left (m_fMax when full)
+  float m_fPowerAppliedThisTick;  // +0x8C energy it got
+  float m_fMaxThisTick;           // +0x90 most it can take
+  bool m_bEnabled;                // +0x94
   // +0x95 repaired until the repair points run out (Repair box)
   bool m_bRepair;
   bool m_bAutoRepair;       // +0x96 repaired while there are more than
@@ -386,35 +389,35 @@ inline void CShieldSystemData::Drain(float fTime, float* pfUsed,
   if (!m_bEnabled) {
     *pfUsed = 0.0f;
   } else {
-    m_fReceived = fTime * m_fMinPower;
-    *pfUsed = fTime * m_fDrawnPower;
+    m_fPowerAppliedThisTick = fTime * m_fMinChargeRequired;
+    *pfUsed = fTime * m_fBaseCharge;
   }
   *pfWanted = 0.0f;
-  float fStep = fTime * m_fMaxRate / SHIELD_POWER_STEPS;
-  float fBase = fTime * m_fEnergy;
-  m_fMaxReceive = fTime * m_fWantedPower;
-  if (m_fMaxReceive > fBase) {
-    if (m_fMaxReceive - fBase > fStep) m_fMaxReceive = fBase + fStep;
-  } else if (fBase - m_fMaxReceive > fStep) {
-    m_fMaxReceive = fBase - fStep * 2;
+  float fStep = fTime * m_fMaxChargePerSec / SHIELD_POWER_STEPS;
+  float fBase = fTime * m_fCurrentCharge;
+  m_fMaxThisTick = fTime * m_fDesiredCharge;
+  if (m_fMaxThisTick > fBase) {
+    if (m_fMaxThisTick - fBase > fStep) m_fMaxThisTick = fBase + fStep;
+  } else if (fBase - m_fMaxThisTick > fStep) {
+    m_fMaxThisTick = fBase - fStep * 2;
   }
-  m_fLeastEnergy = m_fMaxReceive - fStep * 2;
-  m_fEnergy = fTime * m_fDrawnPower;
-  m_fReceived += m_fEnergy - fTime * m_fMinPower;
-  *pfWanted = m_fMaxReceive - m_fEnergy;
+  m_fLeastEnergy = m_fMaxThisTick - fStep * 2;
+  m_fCurrentCharge = fTime * m_fBaseCharge;
+  m_fPowerAppliedThisTick += m_fCurrentCharge - fTime * m_fMinChargeRequired;
+  *pfWanted = m_fMaxThisTick - m_fCurrentCharge;
 }
 
-// Turns the drawn amount into a rate; while it runs over half of m_fCapacity
+// Turns the drawn amount into a rate; while it runs over half of m_fMaxCharge
 // and the level is not full, the level refills by the current scale.
 inline void CShieldSystemData::Tick(float fTime) {
-  if (m_fEnergy < m_fLeastEnergy) m_fEnergy = m_fLeastEnergy;
-  float fRate = m_fEnergy / fTime;
-  m_fEnergy = fRate;
+  if (m_fCurrentCharge < m_fLeastEnergy) m_fCurrentCharge = m_fLeastEnergy;
+  float fRate = m_fCurrentCharge / fTime;
+  m_fCurrentCharge = fRate;
   if (m_bInRadiationZone) m_fLevel = m_fLevel - fTime * RADIATION_SHIELD_LOSS;
-  if (m_fCapacity * 0.5f < fRate && m_fLevel < m_fMax) {
+  if (m_fMaxCharge * 0.5f < fRate && m_fLevel < m_fMax) {
     if (g_fShieldScale == 1.0f)
       m_fLevel +=
-          fRate / m_fCapacity * g_fShieldScale * fTime * SHIELD_REFILL_RATE;
+          fRate / m_fMaxCharge * g_fShieldScale * fTime * SHIELD_REFILL_RATE;
     else if (g_fShieldScale > 1.0f)
       m_fLevel += g_fShieldScale * fTime * SHIELD_REFILL_RATE;
   }
@@ -454,37 +457,37 @@ inline void CEngineSystemData::Drain(float fTime, float* pfUsed,
   if (!m_bEnabled)
     *pfUsed = 0.0f;
   else {
-    m_fReceived = fTime * m_fMinPower;
-    *pfUsed = fTime * m_fDrawnPower;
+    m_fPowerAppliedThisTick = fTime * m_fMinChargeRequired;
+    *pfUsed = fTime * m_fBaseCharge;
   }
   *pfWanted = 0.0f;
-  float fCharge = fTime * m_fCapacity;
-  m_fMaxReceive = fCharge;
-  fTime *= m_fDrawnPower;
-  if (m_fCapacity <= m_fDrawnPower)
-    m_fReceived = fCharge;
+  float fCharge = fTime * m_fMaxCharge;
+  m_fMaxThisTick = fCharge;
+  fTime *= m_fBaseCharge;
+  if (m_fMaxCharge <= m_fBaseCharge)
+    m_fPowerAppliedThisTick = fCharge;
   else {
     *pfWanted = fCharge - fTime;
-    m_fReceived = fTime;
+    m_fPowerAppliedThisTick = fTime;
   }
 }
 
-// Like CShipSystem::Charge, but what it takes does not add to m_fEnergy.
+// Like CShipSystem::Charge, but what it takes does not add to m_fCurrentCharge.
 inline float CEngineSystemData::Charge(float fAvail) {
   float fAmount;
   if (!m_bEnabled)
     fAmount = 0.0f;
   else {
-    float fRoom = m_fMaxReceive - m_fReceived;
+    float fRoom = m_fMaxThisTick - m_fPowerAppliedThisTick;
     fAmount = fRoom * CHARGE_PART;
-    float fMin = m_fCapacity * CHARGE_LEAST;
+    float fMin = m_fMaxCharge * CHARGE_LEAST;
     if (fAmount < fMin) fAmount = fMin;
     if (fAmount > fAvail) fAmount = fAvail;
     if (fAmount > fRoom) fAmount = fRoom;
-    m_fEnergy += fAmount;
-    m_fReceived += fAmount;
+    m_fCurrentCharge += fAmount;
+    m_fPowerAppliedThisTick += fAmount;
   }
-  m_fEnergy -= fAmount;
+  m_fCurrentCharge -= fAmount;
   return fAmount;
 }
 
@@ -497,7 +500,7 @@ class CScannerSystemData : public CShipSystem {
   virtual void Drain(float fTime, float* pfUsed, float* pfWanted);
   virtual void Tick(float fTime);  // 0x4D6F00 (folded with CECMSystemData's)
 
-  float m_fCap;  // +0xD4 most m_fMaxReceive gets a second
+  float m_fCap;  // +0xD4 most m_fMaxThisTick gets a second
 };
 
 inline void CScannerSystemData::Drain(float fTime, float* pfUsed,
@@ -505,27 +508,27 @@ inline void CScannerSystemData::Drain(float fTime, float* pfUsed,
   if (!m_bEnabled) {
     *pfUsed = 0.0f;
   } else {
-    m_fReceived = fTime * m_fMinPower;
-    *pfUsed = fTime * m_fDrawnPower;
+    m_fPowerAppliedThisTick = fTime * m_fMinChargeRequired;
+    *pfUsed = fTime * m_fBaseCharge;
   }
   *pfWanted = 0.0f;
-  float fStep = fTime * m_fMaxRate;
-  float fBase = fTime * m_fEnergy;
-  float fWant = fTime * m_fWantedPower;
+  float fStep = fTime * m_fMaxChargePerSec;
+  float fBase = fTime * m_fCurrentCharge;
+  float fWant = fTime * m_fDesiredCharge;
   float fCap = fTime * m_fCap;
   if (fWant > fCap)
-    m_fMaxReceive = fCap;
+    m_fMaxThisTick = fCap;
   else
-    m_fMaxReceive = fWant;
-  if (m_fMaxReceive > fBase && m_fMaxReceive - fBase > fStep)
-    m_fMaxReceive = fBase + fStep;
-  m_fEnergy = fTime * m_fDrawnPower;
-  m_fReceived += m_fEnergy - fTime * m_fMinPower;
-  *pfWanted = m_fMaxReceive - m_fEnergy;
+    m_fMaxThisTick = fWant;
+  if (m_fMaxThisTick > fBase && m_fMaxThisTick - fBase > fStep)
+    m_fMaxThisTick = fBase + fStep;
+  m_fCurrentCharge = fTime * m_fBaseCharge;
+  m_fPowerAppliedThisTick += m_fCurrentCharge - fTime * m_fMinChargeRequired;
+  *pfWanted = m_fMaxThisTick - m_fCurrentCharge;
 }
 
 inline void CScannerSystemData::Tick(float fTime) {
-  m_fEnergy = m_fEnergy / fTime;
+  m_fCurrentCharge = m_fCurrentCharge / fTime;
   NotifyViews(SYSVIEW_STATE, 0);
 }
 
@@ -554,7 +557,7 @@ class CPowerPlantSystemData : public CShipSystem {
 };
 
 inline float CPowerPlantSystemData::GetPower(float fTime) {
-  return (m_fLevel / m_fMax) * (fTime * m_fMaxRate);
+  return (m_fLevel / m_fMax) * (fTime * m_fMaxChargePerSec);
 }
 
 // Scaled systems take no charge.
@@ -615,25 +618,25 @@ inline void CECMSystemData::Drain(float fTime, float* pfUsed, float* pfWanted) {
   if (!m_bEnabled) {
     *pfUsed = 0.0f;
   } else {
-    m_fReceived = fTime * m_fMinPower;
-    *pfUsed = fTime * m_fDrawnPower;
+    m_fPowerAppliedThisTick = fTime * m_fMinChargeRequired;
+    *pfUsed = fTime * m_fBaseCharge;
   }
   *pfWanted = 0.0f;
-  float fStep = fTime * m_fMaxRate;
-  float fBase = fTime * m_fEnergy;
-  m_fMaxReceive = fTime * m_fWantedPower;
-  if (m_fMaxReceive > fBase) {
-    if (m_fMaxReceive - fBase > fStep) m_fMaxReceive = fBase + fStep;
-  } else if (fBase - m_fMaxReceive > fStep) {
-    m_fMaxReceive = fBase - fStep;
+  float fStep = fTime * m_fMaxChargePerSec;
+  float fBase = fTime * m_fCurrentCharge;
+  m_fMaxThisTick = fTime * m_fDesiredCharge;
+  if (m_fMaxThisTick > fBase) {
+    if (m_fMaxThisTick - fBase > fStep) m_fMaxThisTick = fBase + fStep;
+  } else if (fBase - m_fMaxThisTick > fStep) {
+    m_fMaxThisTick = fBase - fStep;
   }
-  m_fEnergy = fTime * m_fDrawnPower;
-  m_fReceived += m_fEnergy - fTime * m_fMinPower;
-  *pfWanted = m_fMaxReceive - m_fEnergy;
+  m_fCurrentCharge = fTime * m_fBaseCharge;
+  m_fPowerAppliedThisTick += m_fCurrentCharge - fTime * m_fMinChargeRequired;
+  *pfWanted = m_fMaxThisTick - m_fCurrentCharge;
 }
 
 inline void CECMSystemData::Tick(float fTime) {
-  m_fEnergy = m_fEnergy / fTime;
+  m_fCurrentCharge = m_fCurrentCharge / fTime;
   NotifyViews(SYSVIEW_STATE, 0);
 }
 
@@ -648,7 +651,7 @@ class CReactorSystemData : public CShipSystem {
 
 // Same as CPowerPlantSystemData; folded by the linker.
 inline float CReactorSystemData::GetPower(float fTime) {
-  return (m_fLevel / m_fMax) * (fTime * m_fMaxRate);
+  return (m_fLevel / m_fMax) * (fTime * m_fMaxChargePerSec);
 }
 
 inline float CReactorSystemData::Charge(float fAvail) { return 0.0f; }
@@ -906,7 +909,7 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
   // the others' Drain, then the spare is offered to the rest through Charge
   // until it runs out or nobody takes more; then tick and share the pool.
   // The argument is unused.
-  void TickPower(float);  // 0x4D5AA0
+  void ProcessTick(float);  // 0x4D5AA0
   // share fTime's worth of the repair points among the systems to be repaired,
   // then tell the views
   void RepairSystems(float fTime, float fScale);  // 0x4D8A20

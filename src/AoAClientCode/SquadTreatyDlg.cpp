@@ -793,7 +793,7 @@ void CSquadTreatyDlg::ShowSquad(CString strSquad) {
 }
 
 // FUNCTION: AOA_2_8_0 0x403270
-void CSquadTreatyDlg::SetRank(int iRank) { m_iRank = iRank; }
+void CSquadTreatyDlg::SetCurrentPrivLevel(int iRank) { m_iRank = iRank; }
 
 // Out-of-line copies of inline code from this obj:
 // FUNCTION: AOA_2_8_0 0x4038B0

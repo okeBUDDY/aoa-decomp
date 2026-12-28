@@ -28,6 +28,10 @@ def main():
             a = int(p[0], 16)
             if version.BUILD.holds(a):
                 game[a] = int(p[1], 16)
+    lines = [m.groups() for m in (re.match(r'(OK  |FAIL|NONE|ERR )\s*([0-9a-f]{8})\s+(\d+)', l) for l in open(log)) if m]
+    for _, address, size in lines:      # Ghidra's list lacks a few small ones
+        a = int(address, 16)
+        if version.BUILD.holds(a): game.setdefault(a, int(size))
     img, base = objdiff.exe_image(check.EXE)
     starts = sorted(game)
     for a, end in zip(starts, starts[1:] + [0]):
@@ -36,19 +40,17 @@ def main():
         # the linker put the thunk of one import between two game functions (0x568890)
         if a < IMPORT_THUNK < end and code[IMPORT_THUNK - a:][:2] == b'\xff\x25':
             code = code[:IMPORT_THUNK - a].rstrip(b'\x90\xcc')
-        game[a] = len(code)
+        game[a] = len(code) if len(code) != 6 or code[:2] != b'\xff\x25' else 0     # nothing but such a thunk
+    game = {a: size for a, size in game.items() if size}
     total_bytes = sum(game.values())
     ok = {}
     written = set()
-    for l in open(log):
-        m = re.match(r'(OK  |FAIL|NONE|ERR )\s*([0-9a-f]{8})\s+(\d+)', l)
-        if not m:
-            continue
-        a = int(m.group(2), 16)
+    for result, address, size in lines:
+        a = int(address, 16)
         written.add(a)
-        if m.group(1) == 'OK  ':
+        if result == 'OK  ':
             # never more than what was compared (that size is rounded up to 16)
-            ok[a] = min(game.get(a, 0), int(m.group(3)))
+            ok[a] = min(game.get(a, 0), int(size))
     ok_bytes = sum(ok.values())
     print('%d/%d written functions match; %d of %d game functions (%.1f%%), '
           '%d of %d game code bytes (%.1f%%)' % (

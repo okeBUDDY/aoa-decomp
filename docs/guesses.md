@@ -27,9 +27,9 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 | `GfxCode/GfxBox.cpp` | `HitBoxUnfinished` | 0x56C700 | all | the file's name in front of the texts of HitEllipsoid. It holds only `AOA_ASSERT(false)`, so nothing else about it is known |
 | `UtilCode/LogFile.cpp` | `RotateLogNames` | 0x60A1A0 | not counted | ".\%s\" in front of "%s%s*%s" |
 | `AoAClientCode/ChildView.cpp` | `CChildView::PreCreateWindow` | 0x41DFE0 | not counted | the import LoadCursorA |
-| `AoAClientCode/LoginProc.cpp` | `AskLogin` | 0x473100 | not counted | the import DialogBoxParamA |
-| `AoAClientCode/LoginProc.cpp` | `FillAccountForm` | 0x475068, part of a dialog function | not counted | "Other", "Pentium II", "Pentium III", "Friend"; GetTimeZoneInformation is the one of KERNEL32.dll that the import table counts |
-| `AoAClientCode/LoginProc.cpp` | `SignupDlgProc` | 0x476580 | not counted | the import MultiByteToWideChar |
+| `AoAClientCode/AoA_LoginDlg.cpp` | `AskLogin` | 0x473100 | not counted | the import DialogBoxParamA |
+| `AoAClientCode/AoA_LoginDlg.cpp` | `FillAccountForm` | 0x475068, part of a dialog function | not counted | "Other", "Pentium II", "Pentium III", "Friend"; GetTimeZoneInformation is the one of KERNEL32.dll that the import table counts |
+| `AoAClientCode/AoA_LoginDlg.cpp` | `SignupDlgProc` | 0x476580 | not counted | the import MultiByteToWideChar |
 | `AoAClientCode/AoAWndProc.cpp` | `InitGameWindow` | 0x4774F0 | not counted | the imports CreateWindowExA and RegisterClassA, the seven more of USER32.dll and the one of COMCTL32.dll that the import table counts, and three variables that nothing reads |
 | `UtilCode/Comm.cpp` | `SetSendRoom` to `WaitForData`, eight functions | 0x60DFC0 to 0x60E1F5 | not counted | the imports listen, accept, getsockname, select and WSAGetLastError, and the two more of WSOCK32.dll |
 | `DirectXCode/DxEffectMgr.cpp` | `GetRandomPart` | 0x5A7090 | not counted | rand is the one of MSVCRT.dll that the import table counts |
@@ -91,7 +91,7 @@ files in 2.9.2 shows two references that no function in the exe makes. Which fun
 |---|---|---|
 | `AoAClientCode/AoA_Scene.cpp` | `TryDropLists` | the exe's copies of ~CDxDropList and of the four destructors under it (0x449D80 to 0x44A6E0) stand here, though nothing else in the file destroys a drop list. It brings .text to the original's size |
 | `AoAClientCode/ShipSysBarFrame.cpp` | a second constructor of `CShipSysBarFrame` | the order of the class's two vtables (0x594D34, 0x594DC0), and its deleting destructor in front of the constructor |
-| `AoAIncludeCode/AoA_World.cpp` | `ClearSquad` | ~SSquadData (0x4B1550) stands in front of SetSquadInfo, the first function that needs it |
+| `AoAIncludeCode/AoA_World.cpp` | `ClearSquad` | ~CSquadInfo (0x4B1550) stands in front of UpdateSquadRoster, the first function that needs it |
 | `DirectXCode/DxCapShipMesh.cpp` | the constructor of `SPart` | the clean-up states of the destructor 0x521240: something above it needed ~CGfxList |
 | `DirectXCode/DxGunHeatDisplay.hpp` | `GetTextPos` | 0x441FB0 matches only with a member more in the class |
 | `GfxCode/GfxMesh.cpp` | `ListCorners` | the exe's copy of CVarArray<short>::Add (0x502C70) stands in this object between those for SMeshPlane and SMeshOldVertex, though nothing in it that runs calls it; something above Read filled a list of short |

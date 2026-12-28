@@ -114,11 +114,10 @@ void CNavItem::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   m_pcMesh->SetFrame(&cPlace, false);
 }
 
-// for m_cEntities; static, since the linker joined it with none of the equal
-// member functions
+// for m_cEntities
 // FUNCTION: AOA_2_9_2 0x5241B0
 // ?OnValidateEntity@@YA_NPAVCGameShip@@PAX@Z
-static bool OnValidateEntity(CGameShip* pcShip, void* pvArg) { return false; }
+bool OnValidateEntity(CGameShip* pcShip, void* pvArg) { return false; }
 
 // FUNCTION: AOA_2_9_2 0x5241C0
 // ?OnRemoved@CNavDisplay@@SAXPAVCGameShip@@PAX@Z

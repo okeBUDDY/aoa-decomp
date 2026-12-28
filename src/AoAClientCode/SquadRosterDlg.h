@@ -32,22 +32,22 @@ enum ESquadRank {
 // VTABLE: AOA_2_8_0 0x592E00 IChatListener
 // VTABLE: AOA_2_8_0 0x592E20 ISquadListener
 // VTABLE: AOA_2_8_0 0x592E80 CDialog
-class CSquadRosterDlg : public CDialog,
+class CAoA_Roster_mfc : public CDialog,
                         public ISquadListener,
                         public IChatListener {
  public:
-  CSquadRosterDlg(CWnd* pcParent);
+  CAoA_Roster_mfc(CWnd* pcParent);
 #if AOA_VERSION >= AOA_2_9_2
-  virtual ~CSquadRosterDlg();
+  virtual ~CAoA_Roster_mfc();
 #endif
   // Destructor is compiler-generated (0x403DD0).
 
   virtual void DoDataExchange(CDataExchange* pDX);  // 0x4010F0 (folded)
   virtual BOOL OnInitDialog();                      // 0x4041A0
 #if AOA_VERSION >= AOA_2_8_2
-  virtual void OnRosterArrived(SSquadRosterHeader* psSquad,
-                               SSquadRosterRecord* psMembers,
-                               unsigned int uCount);
+  virtual void DoSquadRosterReturned(SSquadRosterHeader* psSquad,
+                                     SSquadRosterRecord* psMembers,
+                                     unsigned int uCount);
 #endif
 
   // Click events of the skin buttons 0x552-0x558. Each acts on the member
@@ -61,7 +61,7 @@ class CSquadRosterDlg : public CDialog,
   void OnTransferLeader();    // 0x404AF0
 
   void ShowSquad(CString strSquad);  // 0x403E30 fill the list with its members
-  void SetRank(int iRank);           // 0x404B00
+  void SetCurrentPrivLevel(int iRank);  // 0x404B00
 #if AOA_VERSION >= AOA_2_8_2
   void ClearList();
   // The handle of the member that is selected in the list.
@@ -80,7 +80,7 @@ class CSquadRosterDlg : public CDialog,
     }
   }
 #endif
-  CStr GetRankName(BYTE bRank);  // 0x404B10
+  CStr DeputyToString(BYTE bRank);  // 0x404B10
 
   CSquadMgr* m_pcSquadMgr;  // +0x68
 #if AOA_VERSION >= AOA_2_8_2

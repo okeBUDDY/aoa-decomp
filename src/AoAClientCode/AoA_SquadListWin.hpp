@@ -61,12 +61,12 @@ class CSquadListWin : public CGfxWinBase,
                           SRect* prcCell,
                           CGfxWinSurface* pcSurface);  // 0x418890
   // CSquadDataView, nothing to do (folded with other empty functions)
-  virtual void OnData(SSquadData* pcSquad, int iWhich);
-  virtual void OnRemoved(SSquadData* pcSquad);
-  virtual void OnChanged(SSquadData* pcSquad);
-  virtual void OnUnusedEvent(SSquadData* pcSquad, int iUnused);
+  virtual void OnData(CSquadInfo* pcSquad, int iWhich);
+  virtual void OnRemoved(CSquadInfo* pcSquad);
+  virtual void OnChanged(CSquadInfo* pcSquad);
+  virtual void OnUnusedEvent(CSquadInfo* pcSquad, int iUnused);
   // ISquadListener: a squad to add to the list
-  virtual void OnSquadAdded(struct SSquadData* psSquad);  // 0x418600
+  virtual void OnSquadAdded(class CSquadInfo* psSquad);  // 0x418600
 
   void UpdateMinSize();                       // 0x417F70
   void AdjustWindowSize(bool bAutoVertical);  // 0x418030
@@ -144,10 +144,10 @@ class CSquadPopupWin : public CGfxWinBase,
                           SRect* prcCell,
                           CGfxWinSurface* pcSurface);  // 0x418890 (folded)
   // CSquadDataView, nothing to do (folded with other empty functions)
-  virtual void OnData(SSquadData* pcSquad, int iWhich);
-  virtual void OnRemoved(SSquadData* pcSquad);
-  virtual void OnChanged(SSquadData* pcSquad);
-  virtual void OnUnusedEvent(SSquadData* pcSquad, int iUnused);
+  virtual void OnData(CSquadInfo* pcSquad, int iWhich);
+  virtual void OnRemoved(CSquadInfo* pcSquad);
+  virtual void OnChanged(CSquadInfo* pcSquad);
+  virtual void OnUnusedEvent(CSquadInfo* pcSquad, int iUnused);
   // IGfxBtnListener
   virtual void OnRelease(unsigned long dwTag);  // 0x419DE0
 

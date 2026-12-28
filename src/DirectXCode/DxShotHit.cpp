@@ -154,8 +154,8 @@ unsigned int CItemHits::Add() {
 }
 
 // FUNCTION: AOA_2_8_0 0x53F800
-// ??0CDxShotHit@@QAE@XZ
-CDxShotHit::CDxShotHit() {
+// ??0CDxShotHitMgr@@QAE@XZ
+CDxShotHitMgr::CDxShotHitMgr() {
   m_pcTarget = NULL;
   m_uActiveHitCount = 0u;
   m_cLists.SetSize(ceListCount);
@@ -177,15 +177,15 @@ CDxShotHit::CDxShotHit() {
 }
 
 // SYNTHETIC: AOA_2_8_0 0x53F900
-// ??_GCDxShotHit@@UAEPAXI@Z
+// ??_GCDxShotHitMgr@@UAEPAXI@Z
 
 // FUNCTION: AOA_2_8_0 0x53F920
-// ??1CDxShotHit@@UAE@XZ
-CDxShotHit::~CDxShotHit() {}
+// ??1CDxShotHitMgr@@UAE@XZ
+CDxShotHitMgr::~CDxShotHitMgr() {}
 
 // FUNCTION: AOA_2_8_0 0x53FA50
-// ?SetTarget@CDxShotHit@@QAEXPAVCDx3DSurface@@@Z
-void CDxShotHit::SetTarget(CDx3DSurface* pcTarget) {
+// ?SetTarget@CDxShotHitMgr@@QAEXPAVCDx3DSurface@@@Z
+void CDxShotHitMgr::SetTarget(CDx3DSurface* pcTarget) {
 #line LINE_IN(177, 178, 178)
   AOA_ASSERT(pcTarget);
   m_pcTarget = pcTarget;
@@ -193,9 +193,9 @@ void CDxShotHit::SetTarget(CDx3DSurface* pcTarget) {
 }
 
 // FUNCTION: AOA_2_8_0 0x53FAA0
-// ?OnHit@CDxShotHit@@UAEXKPAVCGfxItemBase@@PAVCGunshotItem@@PAUSGfxHit@@@Z
-void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshotItem* pcShot,
-                       SGfxHit* psHit) {
+// ?OnHit@CDxShotHitMgr@@UAEXKPAVCGfxItemBase@@PAVCGunshotItem@@PAUSGfxHit@@@Z
+void CDxShotHitMgr::OnHit(DWORD dwTime, CGfxItemBase* pcItem,
+                          CGunshotItem* pcShot, SGfxHit* psHit) {
   float fEdgeDist = pcItem->m_fEdgeDist;
   if (fEdgeDist > MAX_HIT_DIST) return;
   // a large ship shows a hit on its shield
@@ -276,8 +276,8 @@ inline const CVector& GetShipPos(const CGfxObj* pcGfxObj) {
 }
 
 // FUNCTION: AOA_2_8_0 0x53FE50
-// ?Update@CDxShotHit@@QAEXKPAX@Z
-void CDxShotHit::Update(DWORD dwTime, void* pvUnused) {
+// ?UpdateHitEffects@CDxShotHitMgr@@QAEXKPAX@Z
+void CDxShotHitMgr::UpdateHitEffects(DWORD dwTime, void* pvUnused) {
   RemoveOld(dwTime);
   CVarArray<CGfxList>& rcLists = m_cLists;
   for (unsigned int i = 0u; i < rcLists.GetCount(); i++)
@@ -368,8 +368,8 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused) {
 // ?GetLinkByData@CLifeLinker@@QAEPAV1@K@Z
 
 // FUNCTION: AOA_2_8_0 0x5407A0
-// ?RemoveOld@CDxShotHit@@QAEXK@Z
-void CDxShotHit::RemoveOld(DWORD dwTime) {
+// ?RemoveOld@CDxShotHitMgr@@QAEXK@Z
+void CDxShotHitMgr::RemoveOld(DWORD dwTime) {
   CLinkIDNode<CItemHits, CGfxItemBase*>* pcNode = m_cItems.m_pcFirstNode;
   while (pcNode) {
     CItemHits* pcHits = pcNode->m_pcItem;
@@ -392,8 +392,8 @@ void CDxShotHit::RemoveOld(DWORD dwTime) {
 }
 
 // FUNCTION: AOA_2_8_0 0x5408A0
-// ?Draw@CDxShotHit@@QAEXPAUIDirect3DDevice7@@@Z
-void CDxShotHit::Draw(IDirect3DDevice7* piDevice) {
+// ?Draw@CDxShotHitMgr@@QAEXPAUIDirect3DDevice7@@@Z
+void CDxShotHitMgr::Draw(IDirect3DDevice7* piDevice) {
   if (!m_uActiveHitCount) return;
   CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
   pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -434,6 +434,6 @@ void CDxShotHit::Draw(IDirect3DDevice7* piDevice) {
 #if AOA_VERSION >= AOA_2_9_2
 // here and not in the header, where one more name turns functions of other
 // files
-typedef char CDxShotHitSizeCheck
-    [sizeof(CDxShotHit) == 0x88u && sizeof(CItemHits) == 0x9Cu ? 1 : -1];
+typedef char CDxShotHitMgrSizeCheck
+    [sizeof(CDxShotHitMgr) == 0x88u && sizeof(CItemHits) == 0x9Cu ? 1 : -1];
 #endif

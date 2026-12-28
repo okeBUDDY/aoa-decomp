@@ -160,14 +160,15 @@ class CGunSystemData : public CShipSystem {
   DWORD m_dwResetAt;       // +0xDC timer tick of the last Reset
   DWORD m_dwRefireTime;    // +0xE0 ticks between the last two full charges
   DWORD m_dwChargedAt;     // +0xE4 tick it was last full
-  float m_fMissing;        // +0xE8 m_fCapacity - m_fEnergy at the last tick
-  DWORD m_dwReadyAt;       // +0xEC timer tick (g_pcTime) it is ready again
-  uint32 m_uGroups;        // +0xF0 one bit per gun group
-  int m_iShotsLeft;        // +0xF4 of a gun pod; -1 no limit
+  float m_fMissing;   // +0xE8 m_fMaxCharge - m_fCurrentCharge at the last tick
+  DWORD m_dwReadyAt;  // +0xEC timer tick (g_pcTime) it is ready again
+  uint32 m_uGroups;   // +0xF0 one bit per gun group
+  int m_iShotsLeft;   // +0xF4 of a gun pod; -1 no limit
   // +0xF8 timer tick from which it may shoot again: the last shot's plus the
   // reload
   DWORD m_dwNextShot;
-  float m_fRate;  // +0xFC shots per second; 0 means m_fMaxRate / m_fCapacity
+  float m_fRate;  // +0xFC shots per second; 0 means m_fMaxChargePerSec /
+                  // m_fMaxCharge
   short m_sHeat;  // +0x100 raised by m_sHeatPerShot per shot, cools in Drain
   short m_sHeatPerShot;  // +0x102
   short m_sCooling;      // +0x104 heat lost per second at full level
@@ -212,8 +213,8 @@ struct SGunGrade {
   unsigned short usUnused;    // +0x08 goes up with the damage, nothing reads it
   unsigned short usCracking;  // +0x0A
   float fDeharm;              // +0x0C
-  float fMaxRate;             // +0x10
-  float fCapacity;            // +0x14
+  float fMaxChargePerSec;     // +0x10
+  float fMaxCharge;           // +0x14
   short sHeatPerShot;         // +0x18
   short sCooling;             // +0x1A
   short sHeatWarm;            // +0x1C

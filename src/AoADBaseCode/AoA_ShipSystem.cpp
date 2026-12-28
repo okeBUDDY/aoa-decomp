@@ -135,8 +135,8 @@ void CSystemConfig::Save(CPtrDataList<CShipSystem>& rcSystems) {
       else
         m_cEntries[i].m_iGrade = 0;
       m_cEntries[i].m_uId = pcSystem->m_dwId;
-      m_cEntries[i].m_fDrawnPower = pcSystem->GetDrawnPower();
-      m_cEntries[i].m_fWantedPower = pcSystem->GetWantedPower();
+      m_cEntries[i].m_fBaseCharge = pcSystem->GetBaseCharge();
+      m_cEntries[i].m_fDesiredCharge = pcSystem->GetDesiredCharge();
       i++;
     }
   }
@@ -183,8 +183,8 @@ void CSystemConfig::Apply(CPtrDataList<CShipSystem>& rcSystems) {
       pcLast = pcFound;
     }
     CShipSystem* pcSystem = pcFound->m_pcItem;
-    pcSystem->SetDrawnPower(m_cEntries[i].m_fDrawnPower);
-    pcSystem->SetWantedPower(m_cEntries[i].m_fWantedPower);
+    pcSystem->SetBaseCharge(m_cEntries[i].m_fBaseCharge);
+    pcSystem->SetDesiredCharge(m_cEntries[i].m_fDesiredCharge);
   }
 }
 
@@ -201,8 +201,8 @@ void CSystemConfig::Write(CDataStream& rcStream) {
     rcStream.Write((uint32)rsEntry.m_iType);
     rcStream.Write((uint32)rsEntry.m_iGrade);
     rcStream.Write((uint32)rsEntry.m_uId);
-    rcStream.Write(rsEntry.m_fDrawnPower);
-    rcStream.Write(rsEntry.m_fWantedPower);
+    rcStream.Write(rsEntry.m_fBaseCharge);
+    rcStream.Write(rsEntry.m_fDesiredCharge);
   }
   rcStream.Write((uint32)m_iGunGroup);
   rcStream.EndBlock(uBlock);
@@ -239,8 +239,8 @@ void CSystemConfig::Read(CDataStream& rcStream) {
     rcStream.Read(uValue);
     psEntry->m_iGrade = uValue;
     rcStream.Read(psEntry->m_uId);
-    rcStream.Read(psEntry->m_fDrawnPower);
-    rcStream.Read(psEntry->m_fWantedPower);
+    rcStream.Read(psEntry->m_fBaseCharge);
+    rcStream.Read(psEntry->m_fDesiredCharge);
   }
   rcStream.Read((uint32&)m_iGunGroup);
 }
@@ -257,8 +257,8 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
     for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
-      rcStream.Read(psEntry->m_fDrawnPower);
-      rcStream.Read(psEntry->m_fWantedPower);
+      rcStream.Read(psEntry->m_fBaseCharge);
+      rcStream.Read(psEntry->m_fDesiredCharge);
       uint32 uId;
       rcStream.Read(uId);
     }
@@ -271,8 +271,8 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
     for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
-      rcStream.Read(psEntry->m_fDrawnPower);
-      rcStream.Read(psEntry->m_fWantedPower);
+      rcStream.Read(psEntry->m_fBaseCharge);
+      rcStream.Read(psEntry->m_fDesiredCharge);
       uint32 uId;
       rcStream.Read(uId);
     }
@@ -285,8 +285,8 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
     for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
-      rcStream.Read(psEntry->m_fDrawnPower);
-      rcStream.Read(psEntry->m_fWantedPower);
+      rcStream.Read(psEntry->m_fBaseCharge);
+      rcStream.Read(psEntry->m_fDesiredCharge);
       uint32 uId;
       rcStream.Read(uId);
     }
@@ -300,8 +300,8 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
     for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
-      rcStream.Read(psEntry->m_fDrawnPower);
-      rcStream.Read(psEntry->m_fWantedPower);
+      rcStream.Read(psEntry->m_fBaseCharge);
+      rcStream.Read(psEntry->m_fDesiredCharge);
     }
     rcStream.Read((uint32&)m_iGunGroup);
   }
@@ -417,17 +417,17 @@ void CShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll) {
 // ?Reset@CShipSystem@@UAEXXZ
 void CShipSystem::Reset() {
   m_iType = ceSystemNone;
-  m_fReceived = 0;
+  m_fPowerAppliedThisTick = 0;
   m_fMax = 0;
   m_fLevel = 0;
-  m_fCapacity = 0;
-  m_fEnergy = 0;
-  m_fMaxRate = 0;
-  m_fMaxReceive = 0;
-  m_fMinPower = 0;
+  m_fMaxCharge = 0;
+  m_fCurrentCharge = 0;
+  m_fMaxChargePerSec = 0;
+  m_fMaxThisTick = 0;
+  m_fMinChargeRequired = 0;
   m_bEnabled = false;
-  m_fWantedPower = 0;
-  m_fDrawnPower = 0;
+  m_fDesiredCharge = 0;
+  m_fBaseCharge = 0;
   m_cModel.Empty();
   m_dwUnusedFlags = UNUSED_FLAGS;
   m_dwSize = 0u;
@@ -442,7 +442,9 @@ void CShipSystem::Reset() {
 
 // FUNCTION: AOA_2_8_0 0x4D3210
 // ?SetEnabled@CShipSystem@@UAEX_N@Z
-void CShipSystem::SetEnabled(bool bEnabled) { m_bEnabled = bEnabled; }
+INLINE_FROM_2_8_2 void CShipSystem::SetEnabled(bool bEnabled) {
+  m_bEnabled = bEnabled;
+}
 
 // The block of one system: id, version, size, then what Write puts there.
 enum { SHIPSYSTEMDATA_ID = 0x55DA7A01, SHIPSYSDATAVER = 0x40002 };
@@ -706,11 +708,11 @@ void SetSystemLink(CLifeLinker* pcItem, CShipSystem* pcSystem, DWORD dwData) {
 // ?SetDefinition@CShipSystem@@UAEXPBUSShipSystemDef@@@Z
 void CShipSystem::SetDefinition(const SShipSystemDef* pcDef) {
   m_fMax = pcDef->m_fMax;
-  m_fCapacity = pcDef->m_fCapacity;
-  SetWantedPower(pcDef->m_fWantedPower);
-  m_fDrawnPower = pcDef->m_fDrawnPower;
-  m_fMaxRate = pcDef->m_fMaxRate;
-  m_fMinPower = pcDef->m_fMinPower;
+  m_fMaxCharge = pcDef->m_fMaxCharge;
+  SetDesiredCharge(pcDef->m_fDesiredCharge);
+  m_fBaseCharge = pcDef->m_fBaseCharge;
+  m_fMaxChargePerSec = pcDef->m_fMaxChargePerSec;
+  m_fMinChargeRequired = pcDef->m_fMinChargeRequired;
   m_iType = pcDef->eSystemType;
   m_fLevel = m_fMax;
 }
@@ -719,11 +721,11 @@ void CShipSystem::SetDefinition(const SShipSystemDef* pcDef) {
 // ?Load@CShipSystem@@UAEXPBUSShipSystemRec@@@Z
 void CShipSystem::Load(const SShipSystemRec* pcRec) {
   m_fMax = pcRec->m_fMax;
-  m_fCapacity = pcRec->m_fCapacity;
-  SetWantedPower(pcRec->m_fWantedPower);
-  m_fDrawnPower = pcRec->m_fDrawnPower;
-  m_fMaxRate = pcRec->m_fMaxRate;
-  m_fMinPower = pcRec->m_fMinPower;
+  m_fMaxCharge = pcRec->m_fMaxCharge;
+  SetDesiredCharge(pcRec->m_fDesiredCharge);
+  m_fBaseCharge = pcRec->m_fBaseCharge;
+  m_fMaxChargePerSec = pcRec->m_fMaxChargePerSec;
+  m_fMinChargeRequired = pcRec->m_fMinChargeRequired;
   m_iType = pcRec->m_iType;
   m_fLevel = m_fMax;
   if (IsGunSystem())
@@ -735,11 +737,11 @@ void CShipSystem::Load(const SShipSystemRec* pcRec) {
 void CShipSystem::GetDefinition(SShipSystemDef* pcDef) {
   memset(pcDef, 0, sizeof(SShipSystemDef));
   pcDef->m_fMax = m_fMax;
-  pcDef->m_fCapacity = m_fCapacity;
-  pcDef->m_fWantedPower = m_fWantedPower;
-  pcDef->m_fDrawnPower = m_fDrawnPower;
-  pcDef->m_fMaxRate = m_fMaxRate;
-  pcDef->m_fMinPower = m_fMinPower;
+  pcDef->m_fMaxCharge = m_fMaxCharge;
+  pcDef->m_fDesiredCharge = m_fDesiredCharge;
+  pcDef->m_fBaseCharge = m_fBaseCharge;
+  pcDef->m_fMaxChargePerSec = m_fMaxChargePerSec;
+  pcDef->m_fMinChargeRequired = m_fMinChargeRequired;
   pcDef->eSystemType = m_iType;
 }
 
@@ -747,15 +749,15 @@ void CShipSystem::GetDefinition(SShipSystemDef* pcDef) {
 // ?GetState@CShipSystem@@QAEXPAUSShipSystemState@@@Z
 void CShipSystem::GetState(SShipSystemState* pcState) {
   pcState->m_fMax = m_fMax;
-  pcState->m_fCapacity = m_fCapacity;
-  pcState->m_fWantedPower = GetWantedPower();
-  pcState->m_fDrawnPower = m_fDrawnPower;
-  pcState->m_fMaxRate = m_fMaxRate;
-  pcState->m_fMinPower = m_fMinPower;
-  pcState->m_fEnergy = m_fEnergy;
+  pcState->m_fMaxCharge = m_fMaxCharge;
+  pcState->m_fDesiredCharge = GetDesiredCharge();
+  pcState->m_fBaseCharge = m_fBaseCharge;
+  pcState->m_fMaxChargePerSec = m_fMaxChargePerSec;
+  pcState->m_fMinChargeRequired = m_fMinChargeRequired;
+  pcState->m_fCurrentCharge = m_fCurrentCharge;
   pcState->m_fLevel = m_fLevel;
-  pcState->m_fReceived = m_fReceived;
-  pcState->m_fMaxReceive = m_fMaxReceive;
+  pcState->m_fPowerAppliedThisTick = m_fPowerAppliedThisTick;
+  pcState->m_fMaxThisTick = m_fMaxThisTick;
   pcState->m_bEnabled = m_bEnabled;
 }
 
@@ -767,8 +769,8 @@ void CShipSystem::Drain(float fTime, float* pfUsed, float* pfWanted) {
     *pfWanted = 0.0f;
     return;
   }
-  m_fReceived = fTime * m_fMinPower;
-  *pfUsed = fTime * m_fDrawnPower;
+  m_fPowerAppliedThisTick = fTime * m_fMinChargeRequired;
+  *pfUsed = fTime * m_fBaseCharge;
   *pfWanted = 0.0f;
 }
 
@@ -776,14 +778,14 @@ void CShipSystem::Drain(float fTime, float* pfUsed, float* pfWanted) {
 // ?Charge@CShipSystem@@UAEMM@Z
 float CShipSystem::Charge(float fAvail) {
   if (!m_bEnabled) return 0.0f;
-  float fRoom = m_fMaxReceive - m_fReceived;
+  float fRoom = m_fMaxThisTick - m_fPowerAppliedThisTick;
   float fAmount = fRoom * CHARGE_PART;
-  float fMin = m_fCapacity * CHARGE_LEAST;
+  float fMin = m_fMaxCharge * CHARGE_LEAST;
   if (fAmount < fMin) fAmount = fMin;
   if (fAmount > fAvail) fAmount = fAvail;
   if (fAmount > fRoom) fAmount = fRoom;
-  m_fEnergy += fAmount;
-  m_fReceived += fAmount;
+  m_fCurrentCharge += fAmount;
+  m_fPowerAppliedThisTick += fAmount;
   return fAmount;
 }
 
@@ -986,13 +988,13 @@ void CShipSystemManager::TickSystems() {
   for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext) {
     CShipSystem* pcSys = pcNode->m_pcItem;
     if (pcSys->m_fLevel <= 0.0f)
-      pcSys->m_fEnergy = 0.0f;
+      pcSys->m_fCurrentCharge = 0.0f;
     else if (pcSys->m_bEnabled) {
       float fPower = pcSys->GetPower(fTime);
       if (fPower != 0.0f)
         fCharged += fPower;
       else
-        fIdle += pcSys->GetMaxRate() * fTime;
+        fIdle += pcSys->GetMaxChargePerSec() * fTime;
     }
   }
   for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext) {
@@ -1002,7 +1004,7 @@ void CShipSystemManager::TickSystems() {
       if (fPower != 0.0f)
         fCharged += fPower;
       else
-        fIdle += pcSys->GetMaxRate() * fTime;
+        fIdle += pcSys->GetMaxChargePerSec() * fTime;
     }
   }
   for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -1011,8 +1013,8 @@ void CShipSystemManager::TickSystems() {
 }
 
 // FUNCTION: AOA_2_8_0 0x4D5AA0
-// ?TickPower@CShipSystemManager@@QAEXM@Z
-void CShipSystemManager::TickPower(float) {
+// ?ProcessTick@CShipSystemManager@@QAEXM@Z
+void CShipSystemManager::ProcessTick(float) {
   float fSysUsed;
   float fSysWanted;
   float fUsed = 0.0f;
@@ -1035,7 +1037,7 @@ void CShipSystemManager::TickPower(float) {
   for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext) {
     CShipSystem* pcSys = pcNode->m_pcItem;
     if (pcSys->m_fLevel <= 0.0f)
-      pcSys->m_fEnergy = 0.0f;
+      pcSys->m_fCurrentCharge = 0.0f;
     else if (pcSys->m_bEnabled) {
       float fPower = pcSys->GetPower(fTime);
       if (fPower != 0.0f) {
@@ -1045,16 +1047,16 @@ void CShipSystemManager::TickPower(float) {
         fSysUsed = 0.0f;
         fSysWanted = 0.0f;
         pcSys->Drain(fTime, &fSysUsed, &fSysWanted);
-        fDrawn += fTime * pcSys->m_fDrawnPower;
+        fDrawn += fTime * pcSys->m_fBaseCharge;
         if (fSysUsed > 0.0f) fUsed += fSysUsed;
         if (fSysWanted > 0.0f) fWanted += fSysWanted;
       }
     }
   }
   if (!pcSource) return;
-  pcSource->m_fDrawnPower = fDrawn / fTime;
+  pcSource->m_fBaseCharge = fDrawn / fTime;
   float fTotal = fUsed;
-  pcSource->m_fWantedPower = fUsed / fTime;
+  pcSource->m_fDesiredCharge = fUsed / fTime;
   // hand out the rest in rounds, until nothing is left or nobody takes any more
   if (fWanted > 0.0f) {
     fSupply -= fUsed;
@@ -1065,12 +1067,12 @@ void CShipSystemManager::TickPower(float) {
            pcNode = pcNode->m_pcNext) {
         CShipSystem* pcSys = pcNode->m_pcItem;
         if (pcSys->m_fLevel <= 0.0f)
-          pcSys->m_fEnergy = 0.0f;
+          pcSys->m_fCurrentCharge = 0.0f;
         else if (pcSys->m_bEnabled && pcSys->m_iType != ceSystemPowerPlant) {
-          if (pcSys->GetEnergy() >= pcSys->GetCapacity())
-            pcSys->m_fEnergy = pcSys->GetCapacity();
+          if (pcSys->GetCurrentCharge() >= pcSys->GetMaxCharge())
+            pcSys->m_fCurrentCharge = pcSys->GetMaxCharge();
           else {
-            if (pcSys->m_fReceived < pcSys->m_fMaxReceive) {
+            if (pcSys->m_fPowerAppliedThisTick < pcSys->m_fMaxThisTick) {
               float fPower = pcSys->Charge(fSupply);
               fTotal += fPower;
               fSupply -= fPower;
@@ -1083,7 +1085,7 @@ void CShipSystemManager::TickPower(float) {
   }
 done:
   // what all of them took, then their own work
-  pcSource->m_fWantedPower = fTotal / fTime;
+  pcSource->m_fDesiredCharge = fTotal / fTime;
   for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     pcNode->m_pcItem->Tick(fTime);
   RepairSystems(fTime, 1.0f);
@@ -1732,8 +1734,9 @@ void CShipSystemManager::DoDamage(float fCracking, float fDetune) {
     return;
   }
   // the fuller the shield and its energy, the less gets through at all
-  float fReforce = 1.0f - pcShield->m_fLevel / pcShield->m_fMax *
-                              (pcShield->GetEnergy() / FULL_SHIELD_ENERGY);
+  float fReforce =
+      1.0f - pcShield->m_fLevel / pcShield->m_fMax *
+                 (pcShield->GetCurrentCharge() / FULL_SHIELD_ENERGY);
   if (fReforce < 0.0f) fReforce = 0.0f;
 #if AOA_VERSION < AOA_2_8_2
   g_cLog.Printf("reforce[%f] Cracking[%.1f] Detune[%.1f]", fReforce, fCracking,

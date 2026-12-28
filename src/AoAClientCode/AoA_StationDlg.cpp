@@ -172,11 +172,11 @@ CAOAStationDlg::CAOAStationDlg() {
   m_bHasNotifyAlert = false;
   m_bHasNotifySound = false;
   ClearSize(m_sizeInit);
-  ClearPoint(m_ptAnchor1);
+  ClearPoint(m_ptChatGroup);
   ClearPoint(m_ptMessages);
   ClearPoint(m_ptChatEdit);
   ClearPoint(m_ptChatEditPos);
-  ClearPoint(m_ptAnchor2);
+  ClearPoint(m_ptNotifyGroup);
   ClearPoint(m_ptPlayerList);
   ClearSize(m_sizeSkin);
   m_iChatEditHeight = 0;
@@ -583,33 +583,38 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     CTeam* pcGoodTeam = g_pcWorld->GetTeamHdlr()->Create("good guys", 0u);
     CTeam* pcBadTeam = g_pcWorld->GetTeamHdlr()->Create("bad guys", 0u);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(g_pcWorld->GetSelf(), pcGoodTeam);
-    CGameShip* pcStation = g_pcWorld->AllocNewObject(0, -1, 0u);
+    CGameShip* pcStation =
+        g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
     pcStation->SetName("Deep Explor", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pcStation, "base_719", OBJECT_DATABASE_FILE);
     pcStation->m_sState.SetPos(-5894.0f, 1956.0f, 24752.0f);
     pcStation->m_bImmobile = true;
-    CGameShip* pcTug1 = g_pcWorld->AllocNewObject(0, -1, 0u);
+    CGameShip* pcTug1 =
+        g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
     pcTug1->SetName("Lady Tessa", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pcTug1, "tug_01", OBJECT_DATABASE_FILE);
     pcTug1->m_sState.SetPos(10983.0f, 520.0f, -10232.0f);
     pcTug1->m_iOwnTeamSlot = DISPSLOT_ALLIED;
     pcTug1->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcTug1, pcGoodTeam);
-    CGameShip* pcTug2 = g_pcWorld->AllocNewObject(0, -1, 0u);
+    CGameShip* pcTug2 =
+        g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
     pcTug2->SetName("Hermione", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pcTug2, "tug_01", OBJECT_DATABASE_FILE);
     pcTug2->m_sState.SetPos(20816.0f, 8162.0f, -23482.0f);
     pcTug2->m_iOwnTeamSlot = DISPSLOT_ALLIED;
     pcTug2->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcTug2, pcGoodTeam);
-    CGameShip* pcTug3 = g_pcWorld->AllocNewObject(0, -1, 0u);
+    CGameShip* pcTug3 =
+        g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
     pcTug3->SetName("Ocea IV", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pcTug3, "tug_01", OBJECT_DATABASE_FILE);
     pcTug3->m_sState.SetPos(14707.0f, 2179.0f, -24742.0f);
     pcTug3->m_iOwnTeamSlot = DISPSLOT_ALLIED;
     pcTug3->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcTug3, pcGoodTeam);
-    g_pcViewShip = g_pcWorld->AllocNewObject(0, -1, 0u);
+    g_pcViewShip =
+        g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
     g_pcViewShip->SetName(g_pcWorld->GetSelf()->m_szName, SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(g_pcViewShip,
                                   g_pcWorld->GetSelf()->m_cVesselName.Str(),
@@ -618,7 +623,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     g_pcViewShip->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
     g_pcViewShip->m_bSolid = false;
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(g_pcViewShip, pcGoodTeam);
-    CPlayer* pcWing1 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    CPlayer* pcWing1 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
     pcWing1->SetName("Wing1", SETNAME_TELL_VIEWS);
     pcWing1->m_bAITarget = true;
     g_pcWorld->ChangeObjectVessel(pcWing1, "Zkole", OBJECT_DATABASE_FILE);
@@ -629,7 +634,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcWing1->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
     // not Wing1: a slip of the original
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcTug3, pcGoodTeam);
-    CPlayer* pcWing2 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    CPlayer* pcWing2 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
     pcWing2->SetName("Wing2", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pcWing2, "Zkole", OBJECT_DATABASE_FILE);
     pcWing2->m_sState.SetPos(0, 2000.0f, 0);
@@ -641,7 +646,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcWing2, pcGoodTeam);
     g_pcScene->SetPilotTarget(pcWing2);
     g_pcScene->SetPilotRange(1000.0f);
-    CPlayer* pcWing3 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    CPlayer* pcWing3 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
     pcWing3->SetName("Wing3", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pcWing3, "Zkole", OBJECT_DATABASE_FILE);
     pcWing3->m_sState.SetPos(0, 3000.0f, 0);
@@ -651,7 +656,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcWing3->m_iOwnTeamSlot = DISPSLOT_ALLIED;
     pcWing3->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcWing3, pcGoodTeam);
-    CPlayer* pcHostile1 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    CPlayer* pcHostile1 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
     pcHostile1->SetName("HST1", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pcHostile1, "Kafic", OBJECT_DATABASE_FILE);
     pcHostile1->m_sState.SetPos(6565.0f, 10851.0f, 174609.0f);
@@ -662,7 +667,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcHostileAI1->SetPrey(pcWing1);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile1, pcBadTeam);
     pcWingAI1->SetPrey(pcHostile1);
-    CPlayer* pcHostile2 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    CPlayer* pcHostile2 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
     pcHostile2->SetName("HST2", SETNAME_TELL_VIEWS);
     pcHostile2->m_bAITarget = true;
     g_pcWorld->ChangeObjectVessel(pcHostile2, "Kafic", OBJECT_DATABASE_FILE);
@@ -673,7 +678,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcHostileAI2->SetPrey(pcWing2);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile2, pcBadTeam);
     pcWingAI2->SetPrey(pcHostile2);
-    CPlayer* pcHostile3 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    CPlayer* pcHostile3 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
     pcHostile3->SetName("HST3", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pcHostile3, "Kafic", OBJECT_DATABASE_FILE);
     pcHostile3->m_bAITarget = true;
@@ -684,7 +689,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcHostileAI3->SetPrey(pcWing3);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile3, pcBadTeam);
     pcWingAI3->SetPrey(pcHostile3);
-    CPlayer* pcHostile4 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    CPlayer* pcHostile4 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
     pcHostile4->SetName("HST4", SETNAME_TELL_VIEWS);
     pcHostile4->m_bAITarget = true;
     g_pcWorld->ChangeObjectVessel(pcHostile4, "Kafic", OBJECT_DATABASE_FILE);
@@ -694,7 +699,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
             pcHostile4, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
     pcHostileAI4->SetPrey(pcWing1);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile4, pcBadTeam);
-    CPlayer* pcHostile5 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    CPlayer* pcHostile5 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
     pcHostile5->SetName("HST7", SETNAME_TELL_VIEWS);
     pcHostile5->m_bAITarget = true;
     g_pcWorld->ChangeObjectVessel(pcHostile5, "Kafic", OBJECT_DATABASE_FILE);
@@ -704,7 +709,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
             pcHostile5, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
     pcHostileAI5->SetPrey(pcWing2);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile5, pcBadTeam);
-    CPlayer* pcHostile6 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    CPlayer* pcHostile6 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
     pcHostile6->m_bAITarget = true;
     pcHostile6->SetName("HST8", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pcHostile6, "Kafic", OBJECT_DATABASE_FILE);
@@ -714,7 +719,8 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
             pcHostile6, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
     pcHostileAI6->SetPrey(pcWing3);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile6, pcBadTeam);
-    pObj = g_pcWorld->AllocNewObject(0, -1, 0u);
+    pObj =
+        g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
     pObj->SetName("Dkashi", SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pObj, "ZCS", OBJECT_DATABASE_FILE);
     pObj->m_sState.SetPos(32325.0f, 7621.0f, 82027.0f);
@@ -859,7 +865,7 @@ connected:
   return true;
 }
 #define IDC_ST_CHAT_EDIT 0x473
-#define IDC_ST_MESSAGE_LIST 0x485
+#define IDC_ST_MESSAGE_LIST 0x485  // the chat, up to 2.3.1
 
 // FUNCTION: AOA_2_8_0 0x458970
 // ?Resize@CAOAStationDlg@@QAEXXZ
@@ -875,14 +881,14 @@ void CAOAStationDlg::Resize() {
   SetWindowPos(hMessages, NULL, 0, 0, rc.right - m_ptMessages.x,
                rc.bottom - m_ptMessages.y,
                SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
-  SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_ANCHOR1), NULL, 0, 0,
-               rc.right - m_ptAnchor1.x, rc.bottom - m_ptAnchor1.y,
+  SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_CHAT_GROUP), NULL, 0, 0,
+               rc.right - m_ptChatGroup.x, rc.bottom - m_ptChatGroup.y,
                SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
   SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_CHAT_EDIT), NULL, m_ptChatEditPos.x,
                m_ptChatEditPos.y + iDy, rc.right - m_ptChatEdit.x,
                m_iChatEditHeight, SWP_NOZORDER | SWP_NOACTIVATE);
-  SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_ANCHOR2), NULL, 0, 0,
-               rc.right - m_ptAnchor2.x, m_iAnchor2Height,
+  SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_NOTIFY_GROUP), NULL, 0, 0,
+               rc.right - m_ptNotifyGroup.x, m_iNotifyGroupHeight,
                SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
   SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_PLAYER_LIST), NULL, 0, 0,
                rc.right - m_ptPlayerList.x, m_iPlayerListHeight,
@@ -905,10 +911,10 @@ void CAOAStationDlg::MeasureLayout() {
   GetWindowRect(m_hWnd, &rcWnd);
   m_sizeInit.cx = rcWnd.right - rcWnd.left;
   m_sizeInit.cy = rcWnd.bottom - rcWnd.top;
-  MeasureAnchor(IDC_ST_ANCHOR1, &m_ptAnchor1, NULL);
+  MeasureAnchor(IDC_ST_CHAT_GROUP, &m_ptChatGroup, NULL);
   MeasureAnchor(IDC_ST_MESSAGE_LIST, &m_ptMessages, NULL);
   MeasureAnchor(IDC_ST_CHAT_EDIT, &m_ptChatEdit, &m_iChatEditHeight);
-  MeasureAnchor(IDC_ST_ANCHOR2, &m_ptAnchor2, &m_iAnchor2Height);
+  MeasureAnchor(IDC_ST_NOTIFY_GROUP, &m_ptNotifyGroup, &m_iNotifyGroupHeight);
   MeasureAnchor(IDC_ST_PLAYER_LIST, &m_ptPlayerList, &m_iPlayerListHeight);
   MeasureAnchor(IDC_ST_PLAYER_LIST, &m_ptPlayerList, &m_iPlayerListHeight);
   GetClientRect(m_pcTextWnd->m_hWnd, &rcSkin);
@@ -1098,7 +1104,7 @@ void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat) {
 #if AOA_VERSION >= AOA_2_8_2
     sItem.pszText = pPlayer->m_acSquad;
 #else
-    SSquadData* pSquad =
+    CSquadInfo* pSquad =
         g_pcWorld->GetSquadMgr()->FindSquadById(pPlayer->m_iSquad);
     if (pSquad) {
       cText = pSquad->m_cName;
@@ -1287,7 +1293,7 @@ void CAOAStationDlg::OnDataReceived(int iUnused, const void* pvData,
     fclose(pFile);
   }
 }
-#define IDC_ST_OPTIONS 0x405
+#define IDC_ST_OPTIONS 0x405      // "More Options...", up to 2.3.1
 #define IDC_GFX_DEBUG 0x43D       // "Gfx Debug": play in a window
 #define IDC_ST_PLAYER_INFO 0x465  // station window
 #define IDC_ST_SQUAD_COMBO 0x465  // squad manager
@@ -1315,8 +1321,9 @@ void CAOAStationDlg::OnDataReceived(int iUnused, const void* pvData,
 #define IDC_ST_RETIRE_SQUAD 0x443
 #define IDC_ST_NEW_SQUAD 0x466
 #define IDC_ST_LEAVE_SQUAD 0x467
-#define IDC_ST_SQUAD_NAME 0x478  // roster pane: the squad's name
-// these four stand in no dialog of the exe
+#define IDC_ST_SQUAD_NAME 0x478  // roster pane, up to 2.3.1: the squad's name
+#define IDC_ST_MY_SQUAD 0x47A    // roster pane, up to 2.3.1: show the own squad
+// these four stand in no dialog of any build, and nothing reads their choice
 #define IDC_ST_RADIO1 0x479
 #define IDC_ST_RADIO2 0x47A
 #define IDC_ST_RADIO3 0x47B
@@ -1327,8 +1334,8 @@ void CAOAStationDlg::OnDataReceived(int iUnused, const void* pvData,
 #define IDC_OPT_GRAPHICS 0x3F6
 // New squad, user info and new handle dialogs.
 #define IDC_ST_DISPOSITION_FRAME 0x472
-#define IDC_ST_NOT_THERE_46C 0x46C  // in no dialog of the squad window
-#define IDC_ST_NOT_THERE_474 0x474
+#define IDC_ST_FIND_DISPOSITION 0x46C  // find pane, up to 2.3.1
+#define IDC_ST_NOT_THERE_474 0x474     // in no dialog of the squad window
 #define IDC_NEW_SQUAD_NAME 0x473
 #define IDC_NEW_SQUAD_LEADER 0x475
 #define IDC_INFO_LIST 0x47F
@@ -2128,8 +2135,8 @@ void CAOAStationDlg::OnSquadPicked(int iCombo) {
 }
 
 // FUNCTION: AOA_2_8_0 0x45B960
-// ?OnUnusedSquadEvent12@CAOAStationDlg@@UAEXXZ
-void CAOAStationDlg::OnUnusedSquadEvent12() { ShowSquadMgr(); }
+// ?OnOwnSquadChanged@CAOAStationDlg@@UAEXXZ
+void CAOAStationDlg::OnOwnSquadChanged() { ShowSquadMgr(); }
 
 // FUNCTION: AOA_2_8_0 0x45B970
 // ?RefreshSquadCombos@CAOAStationDlg@@UAEXXZ
@@ -2152,7 +2159,7 @@ void CAOAStationDlg::FillSquadCombo(HWND hCombo) {
     ComboBox_SetCurSel(hCombo, 0);
   }
   for (unsigned int i = 0u; i < uCount; i++) {
-    SSquadData* pcSquad =
+    CSquadInfo* pcSquad =
         g_pcWorld->GetSquadMgr()->FindSquadById(m_pdwSquads[i]);
     if (pcSquad) {
       CStr cName(pcSquad->m_cName);
@@ -2469,7 +2476,7 @@ void CAOAStationDlg::ShowRosterWindow(DWORD dwSquad) {
   CVarArray<DWORD> cMembers(true);
   ListView_DeleteAllItems(m_hRosterListWnd);
   if (dwSquad) {
-    SSquadData* pSquad = g_pcWorld->GetSquadMgr()->FindSquadById(dwSquad);
+    CSquadInfo* pSquad = g_pcWorld->GetSquadMgr()->FindSquadById(dwSquad);
     if (pSquad) {
       CStr cSquad(pSquad->m_cName);
       SetDlgItemText(m_hRosterWnd, IDC_ST_SQUAD_NAME, cSquad);
@@ -2550,7 +2557,7 @@ BOOL CALLBACK RosterPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
             g_pcAOAStationDlg->SetSelectedLeader();
           }
           break;
-        case IDC_ST_RADIO2:
+        case IDC_ST_MY_SQUAD:
           if (wNotify == BN_CLICKED) {
             g_pcAOAStationDlg->ShowRosterWindow(
                 g_pcWorld->m_acSelf[0].GetPlayer()->m_dwSquad);
@@ -2845,8 +2852,7 @@ BOOL CALLBACK FindPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
           EnableControl(hDlg, IDC_ST_SOLICIT, TRUE);
           g_pcAOAStationDlg->ShowFindPane();
           break;
-        case IDC_ST_NOT_THERE_46C:  // nothing to do; seven entries like these
-                                    // make a plain jump table
+        case IDC_ST_FIND_DISPOSITION:
           return FALSE;
         case IDC_ST_ROSTER_ANCHOR:
           return FALSE;
@@ -3632,8 +3638,8 @@ int CAOAStationDlg::GetPlayerId() {
 
 #if AOA_VERSION >= AOA_2_8_2
 // FUNCTION: AOA_2_9_2 0x45E3A0
-// ?GetPlayerName@CAOAStationDlg@@QAEPBDXZ
 // FUNCTION: AOA_2_8_2 0x45E790
+// ?GetPlayerName@CAOAStationDlg@@QAEPBDXZ
 const char* CAOAStationDlg::GetPlayerName() {
   return g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName;
 }

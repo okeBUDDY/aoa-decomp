@@ -40,7 +40,7 @@ class CStationChatDlg : public CDialog,
 };
 
 // A modeless dialog (template 0x84) the Squads skin button opens (SquadsDlg.h).
-class CSquadsDlg;
+class CAoA_Squad_mfc;
 
 #define IDD_STATION_SQUADS 0x84
 
@@ -84,8 +84,8 @@ class CStationDlg : public CMyDialog, public CLoginUI {
   afx_msg void OnClickCharacter();
 #endif
 
-  std::auto_ptr<CStationChatDlg> m_pcChatDlg;  // +0xDC
-  std::auto_ptr<CSquadsDlg> m_pcSquadsDlg;     // +0xE4
+  std::auto_ptr<CStationChatDlg> m_pcChatDlg;   // +0xDC
+  std::auto_ptr<CAoA_Squad_mfc> m_pcSquadsDlg;  // +0xE4
 #if AOA_VERSION >= AOA_2_9_2
   std::auto_ptr<class CAoA_Character_mfc> m_pcCharacterDlg;  // +0xEC
 #endif

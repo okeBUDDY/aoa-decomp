@@ -314,8 +314,8 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed) {
   if (fAhead < 0) {
     // behind the ship: turn round as fast as possible (a ship has no powerup
     // type of its own, here it says that it is turning round)
-    if (rsState.m_dwPowerupType == 0u) {
-      rsState.m_dwPowerupType = 1u;
+    if (rsState.m_dwTurretStatus == 0u) {
+      rsState.m_dwTurretStatus = 1u;
       rsState.StopTurning();
     }
     fX = -fX;
@@ -323,23 +323,23 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed) {
     fTurnX = 1.0f;
     fTurnY = 1.0f;
   } else {
-    rsState.m_dwPowerupType = 0u;
+    rsState.m_dwTurretStatus = 0u;
     if (fabs(fX * AIM_UNIT) < fAim && fabs(fY * AIM_UNIT) < fAim)
       m_bOnTarget = true;
     else
       m_bOnTarget = false;
   }
-  rsState.m_dwCollisionEnd = 0u;
+  rsState.m_dwControlsDisabledUntil = 0u;
   fTurnX *= fRate;
   fTurnY *= fRate;
   if (fX < 0)
-    rsState.m_fTurnX = -(rsState.m_sLimits.m_usTurnRateX * fTurnX);
+    rsState.m_fTargetYaw = -(rsState.m_sLimits.m_usMaxYawRate * fTurnX);
   else
-    rsState.m_fTurnX = rsState.m_sLimits.m_usTurnRateX * fTurnX;
+    rsState.m_fTargetYaw = rsState.m_sLimits.m_usMaxYawRate * fTurnX;
   if (fY < 0)
-    rsState.m_fTurnY = rsState.m_sLimits.m_usTurnRateY * fTurnY;
+    rsState.m_fTargetPitch = rsState.m_sLimits.m_usMaxPitchRate * fTurnY;
   else
-    rsState.m_fTurnY = -(rsState.m_sLimits.m_usTurnRateY * fTurnY);
+    rsState.m_fTargetPitch = -(rsState.m_sLimits.m_usMaxPitchRate * fTurnY);
 }
 
 // FUNCTION: AOA_2_8_0 0x4E5E40

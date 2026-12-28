@@ -701,8 +701,6 @@ void CDxTgtIcon::Draw(IDirect3DDevice7* piDevice) {
 // only in 2.9.2 at a place of their own
 // FUNCTION: AOA_2_9_2 0x4FDD90
 // ??1CDxTgtIcon@@UAE@XZ
-// TEMPLATE: AOA_2_9_2 0x4FFBA0
-// ?SkipFirst@?$CIndexList@VCDxPoster@@@@QAEX_N@Z
 
 #if AOA_VERSION >= AOA_2_9_2
 // here and not in the header, where one more name turns functions of other

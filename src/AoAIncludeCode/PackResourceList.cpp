@@ -1,6 +1,7 @@
 // The list of the game's data files that the client comm keeps
 // (0x4959E0-0x495BF8).
-// The original file and class names are not known.
+// The class is named in log texts of 2.0.0 to 2.7.1; the file name is a guess
+// from that.
 
 // the headers below need these first
 #include "LogFile.hpp"
@@ -17,28 +18,28 @@ static char* s_apcDataFiles[] = {
     "terrain.aoa", "scripts.aoa", "~"};
 
 // FUNCTION: AOA_2_8_0 0x4959E0
-// ??0CDataFileNames@@QAE@XZ
-CDataFileNames::CDataFileNames() {
+// ??0CPackResourceList@@QAE@XZ
+CPackResourceList::CPackResourceList() {
   for (m_iCount = 0; s_apcDataFiles[m_iCount][0] != FILES_END; m_iCount++);
   m_ppcNames = NULL;
-  m_psFirst = NULL;
+  m_psManifest = NULL;
   SetNames(s_apcDataFiles, m_iCount);
 }
 
 // FUNCTION: AOA_2_8_0 0x495A20
-// ??1CDataFileNames@@QAE@XZ
-CDataFileNames::~CDataFileNames() {
+// ??1CPackResourceList@@QAE@XZ
+CPackResourceList::~CPackResourceList() {
   FreeNames();
-  while (m_psFirst) {
-    SNameEntry* psNext = m_psFirst->m_psNext;
-    SAFE_DELETE(m_psFirst);
-    m_psFirst = psNext;
+  while (m_psManifest) {
+    SManifestEntry* psNext = m_psManifest->m_psNext;
+    SAFE_DELETE(m_psManifest);
+    m_psManifest = psNext;
   }
 }
 
 // FUNCTION: AOA_2_8_0 0x495AA0
-// ?SetNames@CDataFileNames@@QAEXPAPADH@Z
-void CDataFileNames::SetNames(char** ppcNames, int iCount) {
+// ?SetNames@CPackResourceList@@QAEXPAPADH@Z
+void CPackResourceList::SetNames(char** ppcNames, int iCount) {
   FreeNames();
   m_iCount = iCount;
   if (!m_iCount) return;
@@ -51,11 +52,11 @@ void CDataFileNames::SetNames(char** ppcNames, int iCount) {
 }
 
 // FUNCTION: AOA_2_8_0 0x495B80
-// ?AddName@CDataFileNames@@QAEXPBD0@Z
-void CDataFileNames::AddName(const char* pcEntry, const char* pcFile) {
-  SNameEntry* psNew = new SNameEntry;
+// ?AddToManifest@CPackResourceList@@QAEXPBD0@Z
+void CPackResourceList::AddToManifest(const char* pcEntry, const char* pcFile) {
+  SManifestEntry* psNew = new SManifestEntry;
   strcpy(psNew->m_szFile, pcFile);
   strcpy(psNew->m_szEntry, pcEntry);
-  psNew->m_psNext = m_psFirst;
-  m_psFirst = psNew;
+  psNew->m_psNext = m_psManifest;
+  m_psManifest = psNew;
 }

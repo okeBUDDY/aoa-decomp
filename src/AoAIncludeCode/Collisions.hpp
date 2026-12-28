@@ -29,7 +29,7 @@ class CCollisions {
     m_cObjects.RemoveAll();
     m_cMissiles.RemoveAll();
   }
-  void Update();  // 0x4B6080
+  void ProcessCollisions();  // 0x4B6080
 #if AOA_VERSION >= AOA_2_9_2
   void CollideObjects();  // the players against the solid objects
   void CollideWithArenaWarp(CGameShip* pcObj, CGameShip* pcWarp);

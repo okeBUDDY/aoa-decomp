@@ -118,22 +118,22 @@ def stamp(path):
     struct.pack_into('<I', data, header + 88, total + len(data))
     with open(path, 'wb') as f: f.write(data)
 
-def in_order(exe, opts, objs, libs):
-    """link once more, with the functions in the original's order"""
-    log = os.path.join(ROOT, 'build', 'check_full.log'); map_file = os.path.join(OUT, 'AoAClient.map')
+def in_order(exe, opts, objs, libs, folder='link', libraries_behind=LIBS):
+    """link once more, with the functions in the original's order; folder in build/ has the exe and the map of the link without order"""
+    log = os.path.join(ROOT, 'build', 'check_full.log'); out = os.path.join(ROOT, 'build', folder); map_file = os.path.join(out, 'AoAClient.map')
     if not os.path.exists(log): print('no build/check_full.log (tools/checkall.sh): functions not put in order'); return True
     funcs = linkorder.functions(log)
-    names, more, libs_now, plain = {}, (), LIBS, exediff.Map(map_file); folder = os.path.join('build', 'link', 'obj')
-    objs = linkorder.rename_statics(objs, funcs, names, folder)
+    names, more, libs_now, plain = {}, (), libraries_behind, exediff.Map(map_file); copies = os.path.join('build', folder, 'renamed')
+    objs = linkorder.rename_statics(objs, funcs, names, copies)
     if len(libs) > 1:       # own libraries behind Xaudio's
-        libraries({name: linkorder.rename_statics(members, None, names, folder) for name, members in libs.items()}, 'link')
+        libraries({name: linkorder.rename_statics(members, None, names, copies) for name, members in libs.items()}, folder)
         linkorder.rename_code_sections(os.path.join(OUT, 'xaudio.lib'), os.path.join(OUT, 'xaudioq.lib'))
-        libs_now = [l.replace('xaudio.lib', 'xaudioq.lib') for l in LIBS]
+        libs_now = [l.replace('xaudio.lib', 'xaudioq.lib') for l in libraries_behind]
         more = linkorder.library_lines(log, names, plain)
-    linkorder.write_list(os.path.join(OUT, 'order.txt'), funcs, objs, names, plain, more)
+    linkorder.write_list(os.path.join(out, 'order.txt'), funcs, objs, names, plain, more)
     os.remove(exe)
-    out = tool('link', opts + ['/order:@build\\link\\order.txt'] + objs + libs_now + ['build/link/AoAClient.res'])
-    for l in out.splitlines():
+    said = tool('link', opts + ['/order:@build\\%s\\order.txt' % folder] + objs + libs_now + ['build/link/AoAClient.res'])
+    for l in said.splitlines():
         if 'LNK' in l and 'LNK4089' not in l and 'LNK4097' not in l: print(l)      # 4097: a "*object" line and a name, the name counts
     if not os.path.exists(exe): return False
     linkorder.restore_map(map_file, names)

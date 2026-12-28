@@ -512,11 +512,6 @@ void CGfxWinBase::SetAlign(int iHorz, int iVert) {
   m_sAlign.cy = iVert;
 }
 
-// Folded with 0x53B940.
-// FUNCTION: AOA_2_8_2 0x4F09A0
-// ?OnChildMoved@CGfxWinBase@@UAEXPAV1@HH@Z
-void CGfxWinBase::OnChildMoved(CGfxWinBase* pcChild, int, int) {}
-
 // FUNCTION: AOA_2_8_0 0x4EF740
 // ?HitTest@CGfxWinBase@@QAE_NHH@Z
 bool CGfxWinBase::HitTest(int iX, int iY) {
@@ -527,6 +522,11 @@ bool CGfxWinBase::HitTest(int iX, int iY) {
   if (iY > m_rcHit.bottom) return false;
   return true;
 }
+
+// Folded with 0x53B940.
+// FUNCTION: AOA_2_8_2 0x4F09A0
+// ?OnChildMoved@CGfxWinBase@@UAEXPAV1@HH@Z
+void CGfxWinBase::OnChildMoved(CGfxWinBase* pcChild, int, int) {}
 
 // FUNCTION: AOA_2_8_0 0x4EF790
 // ?SetTimed@CGfxWinBase@@QAEX_NH@Z

@@ -25,7 +25,7 @@
 #define DEFAULT_MAX_SPEED 900u
 #define DEFAULT_ACCEL 300u
 #define DEFAULT_TURN_RATE 45u  // degrees a second, also its acceleration
-#define DEFAULT_UNUSED_LIMIT 100u
+#define DEFAULT_MASS 100u
 // The versions of a saved type: before SCENEOBJDATA_VER a plain number, since
 // then minor versions.
 #define OLD_OBJECT_VER_FIRST 1u         // with SOldFlightLimits
@@ -102,11 +102,11 @@ void CSceneObj::Reset() {
   m_uUnusedSaved = 0u;
 #endif
   m_sLimits.m_usMaxSpeed = DEFAULT_MAX_SPEED;
-  m_sLimits.m_usAccel = DEFAULT_ACCEL;
-  m_sLimits.m_usTurnAccelX = m_sLimits.m_usTurnRateX = DEFAULT_TURN_RATE;
-  m_sLimits.m_usTurnAccelY = m_sLimits.m_usTurnRateY = DEFAULT_TURN_RATE;
-  m_sLimits.m_usTurnAccelZ = m_sLimits.m_usTurnRateZ = DEFAULT_TURN_RATE;
-  m_sLimits.m_iUnusedLimit = DEFAULT_UNUSED_LIMIT;
+  m_sLimits.m_usMaxAccel = DEFAULT_ACCEL;
+  m_sLimits.m_usMaxYawAccel = m_sLimits.m_usMaxYawRate = DEFAULT_TURN_RATE;
+  m_sLimits.m_usMaxPitchAccel = m_sLimits.m_usMaxPitchRate = DEFAULT_TURN_RATE;
+  m_sLimits.m_usMaxRollAccel = m_sLimits.m_usMaxRollRate = DEFAULT_TURN_RATE;
+  m_sLimits.m_iMass = DEFAULT_MASS;
 #if AOA_VERSION >= AOA_2_9_2
   m_uUnusedSaved = 0u;
   m_bArming = false;
@@ -192,14 +192,14 @@ bool CSceneObj::ReadOld(CDataStream& rcStream, unsigned int uVer) {
     SOldFlightLimits sOld;
     rcStream.ReadData(&sOld, sizeof(sOld));
     m_sLimits.m_usMaxSpeed = sOld.m_usMaxSpeed;
-    m_sLimits.m_usAccel = sOld.m_usAccel;
-    m_sLimits.m_usTurnRateZ = sOld.m_usTurnRateZ;
-    m_sLimits.m_usTurnAccelZ = sOld.m_usTurnAccelZ;
-    m_sLimits.m_usTurnRateY = sOld.m_usTurnRateY;
-    m_sLimits.m_usTurnAccelY = sOld.m_usTurnAccelY;
-    m_sLimits.m_usTurnRateX = sOld.m_usTurnRateX;
-    m_sLimits.m_usTurnAccelX = sOld.m_usTurnAccelX;
-    m_sLimits.m_iUnusedLimit = sOld.m_iUnusedLimit;
+    m_sLimits.m_usMaxAccel = sOld.m_usMaxAccel;
+    m_sLimits.m_usMaxRollRate = sOld.m_usMaxRollRate;
+    m_sLimits.m_usMaxRollAccel = sOld.m_usMaxRollAccel;
+    m_sLimits.m_usMaxPitchRate = sOld.m_usMaxPitchRate;
+    m_sLimits.m_usMaxPitchAccel = sOld.m_usMaxPitchAccel;
+    m_sLimits.m_usMaxYawRate = sOld.m_usMaxYawRate;
+    m_sLimits.m_usMaxYawAccel = sOld.m_usMaxYawAccel;
+    m_sLimits.m_iMass = sOld.m_iMass;
     rcStream.ReadData(GetReserved(), sizeof(m_sReserved));
     CShipSystemManager::Read(rcStream);
     return true;

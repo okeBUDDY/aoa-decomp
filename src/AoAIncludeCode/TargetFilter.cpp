@@ -136,8 +136,8 @@ void CTargetFilter::AddTeamTag(DWORD dwTag) {
   if (!IsTeamsOn())
     m_cTeamTags.RemoveAll();
   else {
-    unsigned int uNum = m_cTeamTags.m_uCount;
-    for (unsigned int i = 0u; i < uNum; i++) {
+    unsigned int uCount = m_cTeamTags.m_uCount;
+    for (unsigned int i = 0u; i < uCount; i++) {
       DWORD dwItem = m_cTeamTags.m_pacList[i];
       if (dwItem == dwTag) return;
     }
@@ -168,8 +168,8 @@ void CTargetFilter::AddDisp(EDisposition eDisp) {
   if (!IsPlayersOn())
     m_cDisps.RemoveAll();
   else if (IsDispsOn()) {
-    unsigned int uNum = m_cDisps.m_uCount;
-    for (unsigned int i = 0u; i < uNum; i++) {
+    unsigned int uCount = m_cDisps.m_uCount;
+    for (unsigned int i = 0u; i < uCount; i++) {
       EDisposition eItem = m_cDisps.m_pacList[i];
       if (eItem == eDisp) return;
     }
@@ -184,8 +184,8 @@ void CTargetFilter::AddPlayerId(DWORD dwNetId) {
   if (!IsPlayersOn())
     m_cPlayerIds.RemoveAll();
   else {
-    unsigned int uNum = m_cPlayerIds.m_uCount;
-    for (unsigned int i = 0u; i < uNum; i++) {
+    unsigned int uCount = m_cPlayerIds.m_uCount;
+    for (unsigned int i = 0u; i < uCount; i++) {
       DWORD dwItem = m_cPlayerIds.m_pacList[i];
       if (dwItem == dwNetId) return;
     }

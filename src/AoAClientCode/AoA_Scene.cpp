@@ -378,7 +378,7 @@ static unsigned int s_uLastTimePos;  // counts the entries of the frame times
 // SYNTHETIC: AOA_2_8_0 0x449CA0
 // $E
 // GLOBAL: AOA_2_8_0 0x5E3538
-CPracticeDrones g_cPracticeShips;  // from 2.8.2 on nothing uses them
+CWingman g_cPracticeShips;  // from 2.8.2 on nothing uses them
 // 0x5E3534 nothing in the exe refers to these
 DWORD g_dwUnread10;
 DWORD g_adwUnread10[12];  // 0x5E357C
@@ -419,6 +419,17 @@ VOID CALLBACK WakeupTimerProc(HWND hWnd, UINT uMsg, UINT uTimer, DWORD dwTime) {
 #if AOA_VERSION >= AOA_2_9_2
 #define FRAME_TIMES 5u  // frames that the mean frame time is taken from
 
+// the list of wing commands
+#define HUDLIST_START_SIZE 50, 12
+#define HUDLIST_SIZE 110, 16
+#define HUDLIST_ROW_HEIGHT 10
+#define HUDLIST_ITEM_HEIGHT 12
+#define HUDLIST_START_DROP_HEIGHT 100
+#define HUDLIST_DROP_HEIGHT 72
+#define HUDLIST_TEX_SIZE 16, 16
+#define HUDLIST_TEX_BITS 32
+#define HUDLIST_TEX_ALPHA_BITS 8
+
 // The list in the HUD from which the player orders its wingmen.
 class CHudDropList : public CDxDropList {
  public:
@@ -434,13 +445,13 @@ class CHudDropList : public CDxDropList {
 // ??0CHudDropList@@QAE@XZ
 CHudDropList::CHudDropList() {
   m_pcTexture = NULL;
-  SetSize(50, 12);
-  SetRowHeight(10);
-  SetDropHeight(100);
+  SetSize(HUDLIST_START_SIZE);
+  SetRowHeight(HUDLIST_ROW_HEIGHT);
+  SetDropHeight(HUDLIST_START_DROP_HEIGHT);
   m_bShowBack = true;
   SetShowEdit(false);
   m_bLoadSize = false;
-  SetFont(2);
+  SetFont(DXFONT_SMALL);
 }
 
 // SYNTHETIC: AOA_2_9_2 0x446FC0
@@ -457,22 +468,25 @@ void CHudDropList::Setup() {
       g_pcGfx->GetImageMgr()->LoadTexture("Hud Droplist", NULL, false, 0);
 #line 324
   AOA_ASSERT(m_pcTexture);
-  m_pcTexture->AllocTexture(16, 16, 32, 8, false, false, false);
+  m_pcTexture->AllocTexture(HUDLIST_TEX_SIZE, HUDLIST_TEX_BITS,
+                            HUDLIST_TEX_ALPHA_BITS, false, false, false);
   CDxSurface* pcSurface = m_pcTexture->m_pcSurface;
   pcSurface->Fill(&pcSurface->m_rcArea, -1);
   SWinPoint sTexSize(pcSurface->m_dwSurfWidth, pcSurface->m_dwSurfHeight);
   unsigned long dwTexture = m_pcTexture->m_dwHandle;
   CDxDropList::Setup(dwTexture, &pcSurface->m_rcArea, &sTexSize);
-  SetSize(110, 16);
-  AddItem(WINGCMD_FORM_UP, 12, CStr(g_pcLocale->GetText(LTEXT_FORM_UP)));
-  AddItem(WINGCMD_ATTACK_TARGET, 12,
+  SetSize(HUDLIST_SIZE);
+  AddItem(WINGCMD_FORM_UP, HUDLIST_ITEM_HEIGHT,
+          CStr(g_pcLocale->GetText(LTEXT_FORM_UP)));
+  AddItem(WINGCMD_ATTACK_TARGET, HUDLIST_ITEM_HEIGHT,
           CStr(g_pcLocale->GetText(LTEXT_ATTACK_MY_TARGET)));
-  AddItem(WINGCMD_ESCORT_TARGET, 12,
+  AddItem(WINGCMD_ESCORT_TARGET, HUDLIST_ITEM_HEIGHT,
           CStr(g_pcLocale->GetText(LTEXT_ESCORT_MY_TARGET)));
-  AddItem(WINGCMD_PATROL, 12, CStr(g_pcLocale->GetText(LTEXT_PATROL)));
-  AddItem(WINGCMD_FIRE_MISSILES, 12,
+  AddItem(WINGCMD_PATROL, HUDLIST_ITEM_HEIGHT,
+          CStr(g_pcLocale->GetText(LTEXT_PATROL)));
+  AddItem(WINGCMD_FIRE_MISSILES, HUDLIST_ITEM_HEIGHT,
           CStr(g_pcLocale->GetText(LTEXT_FIRE_MISSILES)));
-  SetDropHeight(72);
+  SetDropHeight(HUDLIST_DROP_HEIGHT);
   Show(false);
 }
 
@@ -1123,10 +1137,10 @@ inline void CAOAScene::UpdateActiveEntityList(CPlayer* pcSelf,
 
     // the mouse steers unless a key does
     bool bKeys = false;
-    float fTurnX =
-        (pcSelf->m_sState.m_sLimits.m_usTurnRateX * fDx) * MOUSE_TURN_PER_PIXEL;
-    float fTurnY =
-        (pcSelf->m_sState.m_sLimits.m_usTurnRateY * fDy) * MOUSE_TURN_PER_PIXEL;
+    float fTurnX = (pcSelf->m_sState.m_sLimits.m_usMaxYawRate * fDx) *
+                   MOUSE_TURN_PER_PIXEL;
+    float fTurnY = (pcSelf->m_sState.m_sLimits.m_usMaxPitchRate * fDy) *
+                   MOUSE_TURN_PER_PIXEL;
     if (m_bMouseFlight && !m_bCursorMode) {
       bKeys = m_pcKeyMgr->IsDown(ACTION_YAW_LEFT);
       bKeys |= m_pcKeyMgr->IsDown(ACTION_YAW_RIGHT);
@@ -1135,11 +1149,11 @@ inline void CAOAScene::UpdateActiveEntityList(CPlayer* pcSelf,
       if (!bKeys) {
         if (!(pcSelf->m_sState.m_dwControls & CONTROL_PITCH)) {
           g_fLookY = ABS(fDy);
-          pcSelf->m_sState.m_fTurnY = fTurnY;
+          pcSelf->m_sState.m_fTargetPitch = fTurnY;
         }
         if (!(pcSelf->m_sState.m_dwControls & CONTROL_YAW)) {
           g_fLookX = ABS(fDx);
-          pcSelf->m_sState.m_fTurnX = fTurnX;
+          pcSelf->m_sState.m_fTargetYaw = fTurnX;
         }
       } else {
         g_fLookX = 0.0f;
@@ -1416,9 +1430,9 @@ bool CAOAScene::TickScene() {
       }
       fOut = g_cJoystick.m_iRangeY * fOut;
       if (g_cLoginInfo.IsInvertY())
-        pcPlayer->m_sState.m_fTurnY = -fOut;
+        pcPlayer->m_sState.m_fTargetPitch = -fOut;
       else
-        pcPlayer->m_sState.m_fTurnY = fOut;
+        pcPlayer->m_sState.m_fTargetPitch = fOut;
     }
     if (!(dwControls & CONTROL_YAW)) {
       long lPos = g_cJoystick.m_lX;
@@ -1428,7 +1442,7 @@ bool CAOAScene::TickScene() {
       if (lPos < 0) {
         fOut = -fOut;
       }
-      pcPlayer->m_sState.m_fTurnX = g_cJoystick.m_iRangeX * fOut;
+      pcPlayer->m_sState.m_fTargetYaw = g_cJoystick.m_iRangeX * fOut;
     }
     if (!(dwControls & CONTROL_ROLL)) {
       long lPos = g_cJoystick.m_lZ;
@@ -1438,7 +1452,7 @@ bool CAOAScene::TickScene() {
       if (lPos < 0) {
         fOut = -fOut;
       }
-      pcPlayer->m_sState.m_fTurnZ = g_cJoystick.m_iRangeZ * fOut;
+      pcPlayer->m_sState.m_fTargetRoll = g_cJoystick.m_iRangeZ * fOut;
     }
     // a clear move of the stick ends the autopilot
     if (SELF_PILOT->m_pcTarget != NULL) {
@@ -1449,9 +1463,9 @@ bool CAOAScene::TickScene() {
     // the stick moves the ship sideways, up and down
   } else if (g_iJoyMode == JOYMODE_SKEW) {
     SShipState* psState = &g_pcWorld->GetSelf()->m_sState;
-    psState->m_fTurnY = 0.0f;
-    psState->m_fTurnX = 0.0f;
-    psState->m_fTurnZ = 0.0f;
+    psState->m_fTargetPitch = 0.0f;
+    psState->m_fTargetYaw = 0.0f;
+    psState->m_fTargetRoll = 0.0f;
     int iDead = g_cJoystick.m_iRangeX / JOY_DEAD_PART;
     if (g_cJoystick.m_lX > iDead)
       psState->m_dwControls =
@@ -1738,7 +1752,7 @@ void CAOAScene::DrawFlight() {
     piDevice->BeginScene();
     if (m_pcGfx->IsNebulae()) m_pcGfx->DrawBackground(false);
     m_pcGfx->DrawStars(false);
-    m_pcGfx->DrawWorld(false);
+    m_pcGfx->DrawSceneObjects(false);
     GetSpeedDisplay()->Draw(piDevice, 0);
 #if AOA_VERSION >= AOA_2_9_2
     m_pcHealthDisplay->Draw(piDevice, false);
@@ -1994,8 +2008,8 @@ void CAOAScene::OnSelfRemoved(CGameShip* pcShip, bool bSelf) {
 }
 
 // FUNCTION: AOA_2_8_0 0x44E640
-// ?OnObjectVesselChanged@CAOAScene@@UAEXPAVCGameShip@@_N@Z
-void CAOAScene::OnObjectVesselChanged(CGameShip* pcObject, bool bSelf) {
+// ?OnVesselChanged@CAOAScene@@UAEXPAVCGameShip@@_N@Z
+void CAOAScene::OnVesselChanged(CGameShip* pcObject, bool bSelf) {
 #line LINE_IN(2497, 2505, 2674)
   AOA_ASSERT(pcObject);
   if (bSelf) {
@@ -2177,9 +2191,9 @@ void CAOAScene::InitPlayerShipControls(CGameShip* pcObject) {
   g_cLog.Printf("CAOAScene::InitPlayerShipControls [%s][0x%08X]",
                 pcObject->m_szName, pcObject->m_dwNetId);
   if (g_cJoystick.m_dwOptions & JOY_READY) {
-    g_cJoystick.SetRange(pcObject->m_sState.m_sLimits.m_usTurnRateX,
-                         pcObject->m_sState.m_sLimits.m_usTurnRateY,
-                         pcObject->m_sState.m_sLimits.m_usTurnRateZ,
+    g_cJoystick.SetRange(pcObject->m_sState.m_sLimits.m_usMaxYawRate,
+                         pcObject->m_sState.m_sLimits.m_usMaxPitchRate,
+                         pcObject->m_sState.m_sLimits.m_usMaxRollRate,
                          JOY_THROTTLE_RANGE);
     g_cJoystick.SetDeadZone(JOY_DEAD_ZONE);
   }
@@ -2275,9 +2289,9 @@ void CAOAScene::SetMouseFlight(bool bOn) {
 #endif
   } else {
     m_bCursorMode = true;
-    g_pcWorld->GetSelf()->m_sState.m_fTurnX = 0;
-    g_pcWorld->GetSelf()->m_sState.m_fTurnY = 0;
-    g_pcWorld->SetSelfGunState(-1, false);
+    g_pcWorld->GetSelf()->m_sState.m_fTargetYaw = 0;
+    g_pcWorld->GetSelf()->m_sState.m_fTargetPitch = 0;
+    g_pcWorld->SetSelfGunState(CURRENT_GUN_GROUP, false);
 #if AOA_VERSION >= AOA_2_9_2
     AddMessageText(g_pcLocale->GetText(LTEXT_FLIGHT_BY_JOYSTICK));
 #else
@@ -2300,9 +2314,9 @@ void CAOAScene::SetCursorMode(bool bOn) {
   if (bWas == bOn) return;
   if (bOn) {
     if (!bWas) {
-      g_pcWorld->GetSelf()->m_sState.m_fTurnX = 0;
-      g_pcWorld->GetSelf()->m_sState.m_fTurnY = 0;
-      g_pcWorld->SetSelfGunState(-1, false);
+      g_pcWorld->GetSelf()->m_sState.m_fTargetYaw = 0;
+      g_pcWorld->GetSelf()->m_sState.m_fTargetPitch = 0;
+      g_pcWorld->SetSelfGunState(CURRENT_GUN_GROUP, false);
     }
     m_bCursorMode = true;
     return;
@@ -2318,9 +2332,10 @@ void CAOAScene::OnMouseButton(UINT uMsg) {
   m_pcWndMgr->OnButton(uMsg);
   if (m_bMouseFlight && !m_bCursorMode) {
     if (m_pcWndMgr->m_sLeft.m_bPressed) {
-      if (!SetPilotTarget(0)) g_pcWorld->SetSelfGunState(-1, true);
+      if (!SetPilotTarget(0))
+        g_pcWorld->SetSelfGunState(CURRENT_GUN_GROUP, true);
     } else
-      g_pcWorld->SetSelfGunState(-1, false);
+      g_pcWorld->SetSelfGunState(CURRENT_GUN_GROUP, false);
     if (m_pcWndMgr->m_sRight.m_bPressed)
       g_pcWorld->LaunchActiveMissiles(g_pcWorld->GetSelf());
     if (m_pcWndMgr->m_sMiddle.m_bPressed) {
@@ -2419,7 +2434,7 @@ void CAOAScene::SetupDamageWindow(CGameShip* pcObject) {
   for (; pcNode; pcNode = pcNode->m_pcNext) {
     CShipSystem* pcSystem = pcNode->m_pcItem;
     pcSystem->m_fLevel = pcSystem->GetMax();
-    if (pcSystem->m_fCapacity != 0.0f) pcSystem->m_bAutoRepair = true;
+    if (pcSystem->m_fMaxCharge != 0.0f) pcSystem->m_bAutoRepair = true;
   }
   m_pcDamageDisp->SetObject(pcObject->m_pcSceneObj);
   if (m_pcDamageDisp && m_pcDamageDisp->IsVisible())
@@ -2740,11 +2755,12 @@ void CAOAScene::StopForWarp() {
 }
 
 #define WARPMENU_ROWS 10  // targets that the window has room for
+#define WARPMENU_TEXT_LEN 100
 
 // FUNCTION: AOA_2_9_2 0x44DFF0
 // ?PresentWarpMenu@CAOAScene@@QAEXPAUSWarpTarget@@H@Z
 void CAOAScene::PresentWarpMenu(SWarpTarget* psTargets, int iCount) {
-  char szText[100];
+  char szText[WARPMENU_TEXT_LEN];
   if (!iCount) {
     g_cLog.Printf("ERROR: CAOAScene::PresentWarpMenu called with null num");
     return;
@@ -4232,9 +4248,9 @@ bool CAOAScene::SetPilotTarget(CGameShip* pcTarget) {
     psState->m_dwControls &=
         ~(CONTROL_FORWARD | CONTROL_YAW | CONTROL_PITCH | CONTROL_BRAKE);
     pcPilot->SetTarget(NULL);
-    psState->m_vWantVelocity.x = psState->m_vVelocity.x;
-    psState->m_vWantVelocity.y = psState->m_vVelocity.y;
-    psState->m_vWantVelocity.z = psState->m_vVelocity.z;
+    psState->m_vTargetVelocity.x = psState->m_vVelocity.x;
+    psState->m_vTargetVelocity.y = psState->m_vVelocity.y;
+    psState->m_vTargetVelocity.z = psState->m_vVelocity.z;
     if (!(psState->m_dwControls & CONTROL_LOCK_THROTTLE)) {
       g_pcWorld->m_dwLockedThrottle = MAX_THROTTLE;
       psState->m_sLimits.m_usMaxSpeed =

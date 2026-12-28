@@ -25,30 +25,30 @@ class CSceneObjName {
 // How an object flies, in the files of version 1.
 struct SOldFlightLimits {
   unsigned short m_usMaxSpeed;
-  unsigned short m_usAccel;
-  unsigned short m_usTurnRateZ;
-  unsigned short m_usTurnAccelZ;
-  unsigned short m_usTurnRateY;
-  unsigned short m_usTurnAccelY;
-  unsigned short m_usTurnRateX;
-  unsigned short m_usTurnAccelX;
-  int m_iUnusedOld;    // not kept
-  int m_iUnusedLimit;  // now SFlightLimits::m_iUnusedLimit
+  unsigned short m_usMaxAccel;
+  unsigned short m_usMaxRollRate;
+  unsigned short m_usMaxRollAccel;
+  unsigned short m_usMaxPitchRate;
+  unsigned short m_usMaxPitchAccel;
+  unsigned short m_usMaxYawRate;
+  unsigned short m_usMaxYawAccel;
+  int m_iUnusedOld;  // not kept
+  int m_iMass;       // now SFlightLimits::m_iMass
 };
 
 // How an object flies (20 bytes); its ship's flight state starts with a copy.
 struct SFlightLimits {
   void Clear() { memset(this, 0, sizeof(*this)); }
 
-  unsigned short m_usMaxSpeed;   // +0x00 a ship's state: what the player set
-  unsigned short m_usAccel;      // +0x02
-  unsigned short m_usTurnRateZ;  // +0x04
-  unsigned short m_usTurnAccelZ;
-  unsigned short m_usTurnRateY;
-  unsigned short m_usTurnAccelY;
-  unsigned short m_usTurnRateX;
-  unsigned short m_usTurnAccelX;
-  int m_iUnusedLimit;  // +0x10
+  unsigned short m_usMaxSpeed;     // +0x00 a ship's state: what the player set
+  unsigned short m_usMaxAccel;     // +0x02
+  unsigned short m_usMaxRollRate;  // +0x04
+  unsigned short m_usMaxRollAccel;
+  unsigned short m_usMaxPitchRate;
+  unsigned short m_usMaxPitchAccel;
+  unsigned short m_usMaxYawRate;
+  unsigned short m_usMaxYawAccel;
+  int m_iMass;  // +0x10
 };
 
 struct SObjectReserved {

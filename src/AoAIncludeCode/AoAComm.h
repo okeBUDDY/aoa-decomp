@@ -27,7 +27,7 @@ struct SAccountInfo {
 };
 
 #pragma pack(push, 1)
-struct SReportLogMsg  // cePacketRemoteXmit
+struct SPacketRemoteXmit  // cePacketRemoteXmit
 {
   WORD m_wLen;     // +0x0
   DWORD m_dwKind;  // +0x2 REPORT_*
@@ -64,23 +64,23 @@ class CGameShip;
 class CGamePlayer;
 class CTeam;
 class CStr;
-struct SChatLineMsg;
-struct SSquadRequest;
-struct SObjectMissile;
+struct SPacketMessage;
+struct SPacketSquadCommand;
+struct SFireMissile;
 
 // A packet that is sent again until the other side confirms it (0x20 bytes).
-struct SRetryPacket {
-  SRetryPacket() {
+struct SPacketRetry {
+  SPacketRetry() {
     m_psNext = NULL;
     m_pcPacket = new CSockAddr;
     m_bAlways = false;
   }
-  ~SRetryPacket();  // 0x486F70
+  ~SPacketRetry();  // 0x486F70
 
   DWORD m_dwId;           // +0x00
   CSockAddr* m_pcPacket;  // +0x04 the id and the packet's own type are added to
                           // its body
-  SRetryPacket* m_psNext;  // +0x08
+  SPacketRetry* m_psNext;  // +0x08
   BYTE m_ucSelf;           // +0x0C the self ship whose peer it goes to
   DWORD m_dwUnusedA;       // +0x10
   DWORD m_dwAddr;          // +0x14
@@ -125,7 +125,7 @@ class CAOAComm : public CComm {
                              DWORD* pdwId);  // slot 7, 0x4886F0
 #if AOA_VERSION >= AOA_2_9_2
   // slot 8; empty here and in the client, so the server launches it
-  virtual void FireMissile(struct SObjectMissile* psMissile) {}
+  virtual void FireMissile(struct SFireMissile* psMissile) {}
 #endif
   virtual void OnRetriedPacket() {}    // after a packet that came with an id
   virtual void OnPacketConfirmed() {}  // a retried packet was confirmed
@@ -160,7 +160,7 @@ class CAOAComm : public CComm {
   void RetryMessages();   // 0x488CF0
   void ZeroOutOfRange();  // 0x489860
 
-  SRetryPacket* GetRetries() { return m_psRetries; }
+  SPacketRetry* GetRetries() { return m_psRetries; }
   // expanded in Poll
   void SendConfirm(CSockAddr* pcPacket, DWORD dwId);
   void SendConfirm(DWORD dwId);
@@ -248,7 +248,7 @@ class CAOAComm : public CComm {
                      unsigned short usSound);  // 0x489FD0
   void SendDisableObject(BYTE ucSelf, unsigned short usId,
                          long lMillis);  // 0x48A080
-  void SendChatLine(SChatLineMsg* psMsg,
+  void SendChatLine(SPacketMessage* psMsg,
                     BYTE ucSelf);                       // 0x48B540
   void SystemMessage(const char* szMsg, BYTE ubTo);     // 0x48B650
   void AttentionMessage(const char* szMsg, BYTE ubTo);  // 0x48B800
@@ -263,7 +263,7 @@ class CAOAComm : public CComm {
   void SendUnloadMission(BYTE ucSelf,
                          const char* pcName);  // AOA_2_9_2 0x489A10
 #endif
-  void SendFireMissile(SObjectMissile* psMissile, BYTE ucSelf);  // 0x48BAB0
+  void SendFireMissile(SFireMissile* psMissile, BYTE ucSelf);  // 0x48BAB0
 #if AOA_VERSION >= AOA_2_9_2
   void SendFireTorpedo(BYTE ucSelf, CGameShip* pcFrom, CGameShip* pcTo,
                        int iUnused);  // AOA_2_9_2 0x4890B0
@@ -316,7 +316,7 @@ class CAOAComm : public CComm {
   void SendAcceptSolicitation(const char* pcHandle,
                               const char* pcSquad);                // 0x48A460
   void SetSquadLeader(const char* pcHandle, const char* pcSquad);  // 0x48A520
-  void SendCreateSquad(SSquadRequest* psRequest);                  // 0x48A5E0
+  void SendCreateSquad(SPacketSquadCommand* psRequest);            // 0x48A5E0
   void SendPurgeSquad(const char* pcSquad);                        // 0x48A650
   void SendRetireSquad(const char* pcSquad);                       // 0x48A6F0
   void SendLeaveSquad(const char* pcHandle, const char* pcSquad);  // 0x48A790
@@ -360,8 +360,8 @@ class CAOAComm : public CComm {
   void SendUndenyAllInvites(const char* pcName);                   // 0x48B4A0
 
   void RemoveRetry(DWORD dwId) {
-    SRetryPacket* psPrev = NULL;
-    for (SRetryPacket* psPacket = m_psRetries; psPacket != NULL;
+    SPacketRetry* psPrev = NULL;
+    for (SPacketRetry* psPacket = m_psRetries; psPacket != NULL;
          psPacket = psPacket->m_psNext) {
       if (psPacket->m_dwId == dwId) {
         if (psPrev != NULL)
@@ -411,7 +411,7 @@ class CAOAComm : public CComm {
   DWORD m_dwUnusedD;                     // +0xEF4
   float m_afRangeSquare[UPDATE_RANGES];  // +0xEF8 of m_apdwIntervals
   DWORD m_dwNextRetry;        // +0xF14 id of the next packet to be confirmed
-  SRetryPacket* m_psRetries;  // +0xF18
+  SPacketRetry* m_psRetries;  // +0xF18
   BYTE m_abPadding[4];
   bool m_bAcceptPackets;                      // +0xF20 set by InitAppResources
   long m_lTimeBetweenObjLoads;                // +0xF24 (TIMEBETWEENOBJLOADS)

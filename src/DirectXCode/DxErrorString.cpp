@@ -24,8 +24,8 @@ static inline int CountBits(DWORD dwMask) {
 #define ADD_CAPS2(word) \
   if (psCaps->dwCaps2 & DDSCAPS2_##word) *pcText += " " #word
 
-// (used once: one more inline call is what keeps the last CStr calls of
-// DxCapsString out of line)
+// Used once: this inline call more keeps the last CStr calls of DxCapsString
+// out of line.
 static inline void AddWord(CStr* pcText, const char* pcWord) {
   pcText->Format("%s %s", pcText->Str(), pcWord);
 }

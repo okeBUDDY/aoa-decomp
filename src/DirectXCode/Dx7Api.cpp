@@ -1070,7 +1070,3 @@ void CDx7Api::SetCamera(CFrame* pcFrame, DWORD dwTime) {
 // only in 2.9.2 at a place of their own
 // SYNTHETIC: AOA_2_9_2 0x551AC0
 // ??_GCDx7Api@@UAEPAXI@Z
-// FUNCTION: AOA_2_9_2 0x551ED0
-// ?CheckDll@CDx7Api@@QAE_NXZ
-// FUNCTION: AOA_2_9_2 0x551FC0
-// ?EnumDrivers@CDx7Api@@QAEXXZ

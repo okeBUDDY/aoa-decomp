@@ -25,6 +25,8 @@
 #define SHIP_PATH_AGE 1000u   // and is kept
 #define MISSILE_TRAIL_LIFE 1500u
 #define MISSILE_PATH_AGE 8000u
+#define MIN_TRAIL_LINE_LEN 100.0f
+#define MAX_TRAIL_LINE_LEN 1.0e9f  // so long that none is too long
 #define LINE_ALPHA 160u
 #define LINE_FADE 200u      // ms in which a line fades out
 #define TRAIL_BEHIND 10.0f  // the trail goes this far past its first point
@@ -63,8 +65,8 @@ void CDxTrails::Add(CGameShip* pcShip, bool bUnused, const CVector& rvOffset) {
   } else {
     psTrailInfo = m_cTrails.AddNode()->m_pcItem;
     pcPath = &psTrailInfo->m_cPath;
-    pcPath->m_fMinLineLen = 100.0f;
-    pcPath->m_fMaxLineLen = 1.0e9f;
+    pcPath->m_fMinLineLen = MIN_TRAIL_LINE_LEN;
+    pcPath->m_fMaxLineLen = MAX_TRAIL_LINE_LEN;
     if (pcShip->m_bMissile)
       psTrailInfo->m_cLines.SetupLines(true, false);
     else

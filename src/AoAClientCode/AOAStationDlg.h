@@ -23,10 +23,10 @@
 // VTABLE: AOA_2_8_0 0x592AB0
 class ISquadListener {
  public:
-  virtual void OnSquadAdded(struct SSquadData* psSquad) {}  // 4
-  virtual void OnSquadNameTaken() {}                        // slot 1
-  virtual void OnAlreadyLeader() {}                         // slot 2
-  virtual void OnSquadDlgDone() {}                          // slot 3
+  virtual void OnSquadAdded(class CSquadInfo* psSquad) {}  // 4
+  virtual void OnSquadNameTaken() {}                       // slot 1
+  virtual void OnAlreadyLeader() {}                        // slot 2
+  virtual void OnSquadDlgDone() {}                         // slot 3
   virtual void OnSquadLeft() {}
   virtual void OnSquadDisbanded() {}
   virtual void OnPlayersFound() {}
@@ -35,23 +35,23 @@ class ISquadListener {
   virtual void OnUnusedSquadEvent9() {}
   virtual void OnUnusedSquadEvent10() {}
   virtual void OnUnusedSquadEvent11() {}
-  virtual void OnUnusedSquadEvent12() {}
+  virtual void OnOwnSquadChanged() {}  // called up to 2.7.1
   virtual void OnRequestsChanged() {}
 #if AOA_VERSION >= AOA_2_8_2
   // What the station sent over TCP: the own squads, one squad's roster, the
   // squad messages.
-  virtual void OnSquadListArrived(unsigned int uCount,
-                                  struct SSquadListRecord* psSquads) {}
-  virtual void OnRosterArrived(struct SSquadRosterHeader* psSquad,
-                               struct SSquadRosterRecord* psMembers,
-                               unsigned int uCount) {}
-  virtual void OnMessagesArrived(unsigned int uCount,
-                                 struct SSquadMessageRecord* psMessages) {}
+  virtual void OnSelfSquadListArrival(unsigned int uCount,
+                                      struct SSquadListRecord* psSquads) {}
+  virtual void DoSquadRosterReturned(struct SSquadRosterHeader* psSquad,
+                                     struct SSquadRosterRecord* psMembers,
+                                     unsigned int uCount) {}
+  virtual void OnSquadMessagesArrival(unsigned int uCount,
+                                      struct SSquadMessageRecord* psMessages) {}
 #else
   virtual void OnActiveSquad(int iSquadId) {}  // 4
 #endif
   virtual void OnLeaderChanged() {}
-  virtual void OnSquadChanged(struct SSquadData* psSquad) {}  // 4
+  virtual void OnSquadChanged(class CSquadInfo* psSquad) {}  // 4
   // Treaty state changes; bNotify shows a message box.
   virtual void OnTreatyProposed(CVarArray<struct STreaty>* pcList,
                                 bool bNotify) {}  // 8
@@ -268,7 +268,7 @@ class CAOAStationDlg : public INotifyListener,
   virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList);
   virtual void OnSquadLeft();  // 0x45BAC0 (folded with OnSquadDisbanded)
   virtual void OnSquadDisbanded();
-  virtual void OnUnusedSquadEvent12();  // 0x45B960 (folded with two others)
+  virtual void OnOwnSquadChanged();  // 0x45B960 (folded with two others)
   virtual void OnRequestsChanged();
   virtual void OnLeaderChanged();
   void OnSquadPicked(int iCombo);  // 0x45B6F0
@@ -362,21 +362,21 @@ class CAOAStationDlg : public INotifyListener,
   CVarArray<SSquadRequestEntry> m_cRequests;  // +0x5C
   DWORD* m_pdwSquads;             // +0x70 own squad ids (FillSquadCombo)
   class CGamePlayer* m_pcPlayer;  // +0x74 the local player (set at 0x45BAE0)
-  DWORD m_dwUnusedB;              // +0x78
+  DWORD m_dwUnusedB;              // +0x78 always 0, never read
   int m_iListMode;                // +0x7C PLAYERLIST_.., set by SetListMode
   int m_iServer;                  // +0x80 selected game server (-1 = none)
   // Layout measured by MeasureLayout on WM_INITDIALOG.
   RECT m_rcClient;            // +0x84
   SIZE m_sizeInit;            // +0x94 initial window size (WM_SIZING minimum)
-  POINT m_ptAnchor1;          // +0x9C IDC_ST_ANCHOR1
+  POINT m_ptChatGroup;        // +0x9C IDC_ST_CHAT_GROUP
   POINT m_ptMessages;         // +0xA4 IDC_ST_MESSAGE_LIST
   POINT m_ptChatEdit;         // +0xAC IDC_ST_CHAT_EDIT
   POINT m_ptChatEditPos;      // +0xB4 its client position
-  POINT m_ptAnchor2;          // +0xBC IDC_ST_ANCHOR2
+  POINT m_ptNotifyGroup;      // +0xBC IDC_ST_NOTIFY_GROUP
   POINT m_ptPlayerList;       // +0xC4 IDC_ST_PLAYER_LIST
   int m_iChatEditHeight;      // +0xCC
   int m_iPlayerListHeight;    // +0xD0
-  int m_iAnchor2Height;       // +0xD4
+  int m_iNotifyGroupHeight;   // +0xD4
   SIZE m_sizeSkin;            // +0xD8 client size of the skin window
   CRichTextWnd* m_pcTextWnd;  // +0xE0
   CVarArray<SListColumn> m_cColumns;  // +0xE4
@@ -432,10 +432,10 @@ extern CAOAStationDlg* g_pcAOAStationDlg;  // 0x5E36E4
 
 #define IDC_BTN_SQUADMGR 0x464
 
-// Controls MeasureLayout anchors to the bottom-right corner. IDs 0x48E and
-// 0x48F are not in dialog 0x80's own template; their role is unknown.
-#define IDC_ST_ANCHOR1 0x48E
-#define IDC_ST_ANCHOR2 0x48F
+// Controls that MeasureLayout anchors to the bottom-right corner. The two group
+// boxes, "Chat" and "AoA Notify", are gone from the dialog since 2.7.1.
+#define IDC_ST_CHAT_GROUP 0x48E
+#define IDC_ST_NOTIFY_GROUP 0x48F
 #define IDC_ST_PLAYER_LIST 0x3E8
 
 // Controls of the station window (dialog 0x80), which both AoA_StationDlg.cpp

@@ -39,9 +39,9 @@ void SShipState::Reset() {
   m_vPos.x = 0.0f;
   m_vPos.y = 0.0f;
   m_vPos.z = 0.0f;
-  m_vTurnNow.x = 0.0f;
-  m_vTurnNow.y = 0.0f;
-  m_vTurnNow.z = 0.0f;
+  m_vTurnRate.x = 0.0f;
+  m_vTurnRate.y = 0.0f;
+  m_vTurnRate.z = 0.0f;
   m_vTurnAccel.x = 0.0f;
   m_vTurnAccel.y = 0.0f;
   m_vTurnAccel.z = 0.0f;
@@ -51,25 +51,25 @@ void SShipState::Reset() {
   m_vAccel.x = 0.0f;
   m_vAccel.y = 0.0f;
   m_vAccel.z = 0.0f;
-  m_fEnginePower = 0.0f;
-  m_vServerPos.y = 0.0f;
-  m_vServerPos.z = 0.0f;
-  m_vServerPos.x = 0.0f;
-  m_vServerRight.x = 1.0f;
-  m_vServerRight.y = 0.0f;
-  m_vServerRight.z = 0.0f;
-  m_vServerDir.x = 0.0f;
-  m_vServerDir.y = 0.0f;
-  m_vServerDir.z = 1.0f;
-  m_aafServerAxis[0][0] = 1.0f;
-  m_aafServerAxis[1][1] = 1.0f;
-  m_aafServerAxis[2][2] = 1.0f;
-  m_aafServerAxis[0][1] = 0.0f;
-  m_aafServerAxis[0][2] = 0.0f;
-  m_aafServerAxis[1][0] = 0.0f;
-  m_aafServerAxis[1][2] = 0.0f;
-  m_aafServerAxis[2][0] = 0.0f;
-  m_aafServerAxis[2][1] = 0.0f;
+  m_fEngineOutput = 0.0f;
+  m_vTargetPos.y = 0.0f;
+  m_vTargetPos.z = 0.0f;
+  m_vTargetPos.x = 0.0f;
+  m_vTargetRight.x = 1.0f;
+  m_vTargetRight.y = 0.0f;
+  m_vTargetRight.z = 0.0f;
+  m_vTargetDir.x = 0.0f;
+  m_vTargetDir.y = 0.0f;
+  m_vTargetDir.z = 1.0f;
+  m_aafTargetAxis[0][0] = 1.0f;
+  m_aafTargetAxis[1][1] = 1.0f;
+  m_aafTargetAxis[2][2] = 1.0f;
+  m_aafTargetAxis[0][1] = 0.0f;
+  m_aafTargetAxis[0][2] = 0.0f;
+  m_aafTargetAxis[1][0] = 0.0f;
+  m_aafTargetAxis[1][2] = 0.0f;
+  m_aafTargetAxis[2][0] = 0.0f;
+  m_aafTargetAxis[2][1] = 0.0f;
   m_aafAxis[0][0] = 1.0f;
   m_aafAxis[1][1] = 1.0f;
   m_aafAxis[2][2] = 1.0f;
@@ -79,18 +79,18 @@ void SShipState::Reset() {
   m_aafAxis[1][2] = 0.0f;
   m_aafAxis[2][0] = 0.0f;
   m_aafAxis[2][1] = 0.0f;
-  m_fTurnX = 0.0f;
-  m_fTurnY = 0.0f;
-  m_fTurnZ = 0.0f;
-  m_vWantVelocity.x = 0.0f;
-  m_vWantVelocity.y = 0.0f;
-  m_vWantVelocity.z = 0.0f;
+  m_fTargetYaw = 0.0f;
+  m_fTargetPitch = 0.0f;
+  m_fTargetRoll = 0.0f;
+  m_vTargetVelocity.x = 0.0f;
+  m_vTargetVelocity.y = 0.0f;
+  m_vTargetVelocity.z = 0.0f;
   m_dwControls = 0u;
   m_dwTime = 0u;
-  m_bUnusedA = false;
-  m_bUnusedB = false;
-  m_dwPowerupType = 0u;
-  m_dwCollisionEnd = 0u;
+  m_bAffectedX = false;
+  m_bAffectedY = false;
+  m_dwTurretStatus = 0u;
+  m_dwControlsDisabledUntil = 0u;
   m_bUnusedC = false;
   m_sLimits.Clear();
   m_sFlightScale.Reset();
@@ -109,9 +109,9 @@ void SShipState::SetPos(float fX, float fY, float fZ) {
   m_vPos.x = fX;
   m_vPos.y = fY;
   m_vPos.z = fZ;
-  m_vServerPos.x = fX;
-  m_vServerPos.y = fY;
-  m_vServerPos.z = fZ;
+  m_vTargetPos.x = fX;
+  m_vTargetPos.y = fY;
+  m_vTargetPos.z = fZ;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C1020
@@ -120,7 +120,7 @@ void SShipState::SetVelocity(float fX, float fY, float fZ) {
   m_vVelocity.x = fX;
   m_vVelocity.y = fY;
   m_vVelocity.z = fZ;
-  SetWantVelocity(fX, fY, fZ);
+  SetTargetVelocity(fX, fY, fZ);
   m_fSpeed = (float)sqrt(fX * fX + fY * fY + fZ * fZ);
 }
 

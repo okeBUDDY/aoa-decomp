@@ -177,7 +177,7 @@ void CShipSysBar::OnUpdate(int iWhat) {
 // ?OnState@CShipSysBar@@UAEXPAUSShipSystemState@@@Z
 void CShipSysBar::OnState(SShipSystemState* psState) {
   if (!m_bVisible) return;
-  int iPos = ToPos(psState->m_fCapacity);
+  int iPos = ToPos(psState->m_fMaxCharge);
   if (m_cPos[ceDivMax] != iPos) {
     m_cDividerList[ceDivMax]->SetWinPos(iPos, 0, true);
     m_cPos[ceDivMax] = iPos;
@@ -185,17 +185,17 @@ void CShipSysBar::OnState(SShipSystemState* psState) {
     m_cDividerList[ceDivLevel]->SetMaxX(iPos);
   }
   // what the power bar still has to give limits the power for this one
-  float fSpare =
-      m_pcPowerBar->m_sState.m_fMaxRate - m_pcPowerBar->m_sState.m_fDrawnPower;
+  float fSpare = m_pcPowerBar->m_sState.m_fMaxChargePerSec -
+                 m_pcPowerBar->m_sState.m_fBaseCharge;
   if (fSpare < 0) fSpare = 0;
-  float fMore = psState->m_fDrawnPower - m_sState.m_fDrawnPower;
+  float fMore = psState->m_fBaseCharge - m_sState.m_fBaseCharge;
   if (fMore > fSpare) fMore = fSpare;
-  psState->m_fDrawnPower = fMore + m_sState.m_fDrawnPower;
-  float fLimit = psState->m_fDrawnPower + fSpare;
-  if (fLimit > psState->m_fCapacity) fLimit = psState->m_fCapacity;
+  psState->m_fBaseCharge = fMore + m_sState.m_fBaseCharge;
+  float fLimit = psState->m_fBaseCharge + fSpare;
+  if (fLimit > psState->m_fMaxCharge) fLimit = psState->m_fMaxCharge;
   m_cDividerList[ceDivPower]->SetMaxX(ToPos(fLimit));
 
-  iPos = ToPos(psState->m_fMinPower);
+  iPos = ToPos(psState->m_fMinChargeRequired);
   if (m_cPos[ceDivMin] != iPos) {
     m_cDividerList[ceDivMin]->SetWinPos(iPos, 0, true);
     m_cPos[ceDivMin] = iPos;
@@ -205,13 +205,13 @@ void CShipSysBar::OnState(SShipSystemState* psState) {
 
   int iWant = -1;
   bool bForceWant = true;
-  iPos = ToPos(psState->m_fWantedPower);
+  iPos = ToPos(psState->m_fDesiredCharge);
   if (m_cPos[ceDivWant] != iPos) {
     iWant = iPos;
     m_cPos[ceDivWant] = iPos;
   }
   bool bForce = true;
-  iPos = ToPos(psState->m_fDrawnPower);
+  iPos = ToPos(psState->m_fBaseCharge);
   if (iWant >= 0 && m_cPos[ceDivWant] < iPos) {
     iPos = m_cPos[ceDivWant];
     bForce = false;
@@ -226,7 +226,7 @@ void CShipSysBar::OnState(SShipSystemState* psState) {
   }
   if (iWant >= 0) m_cDividerList[ceDivWant]->SetWinPos(iWant, 0, bForceWant);
 
-  iPos = ToPos(psState->m_fEnergy);
+  iPos = ToPos(psState->m_fCurrentCharge);
   if (m_cPos[ceDivLevel] != iPos) {
     m_cPos[ceDivLevel] = iPos;
     m_cDividerList[ceDivLevel]->SetWinPos(iPos, 0, true);
@@ -409,12 +409,14 @@ void CShipSysBar::OnChildMoved(CGfxWinBase* pcChild, int iX, int iY) {
   if (!iX) return;
   if (pcChild == m_cDividerList[ceDivWant]) {
     float fValue = ToValue(m_cDividerList[ceDivWant]->GetX());
-    if (fValue < m_sState.m_fMinPower) fValue = m_sState.m_fMinPower;
-    GetLinkToBase()->m_fWantedPower = fValue;
+    if (fValue < m_sState.m_fMinChargeRequired)
+      fValue = m_sState.m_fMinChargeRequired;
+    GetLinkToBase()->m_fDesiredCharge = fValue;
   } else if (pcChild == m_cDividerList[ceDivPower]) {
     float fValue = ToValue(m_cDividerList[ceDivPower]->GetX());
-    if (fValue < m_sState.m_fMinPower) fValue = m_sState.m_fMinPower;
-    GetLinkToBase()->m_fDrawnPower = fValue;
+    if (fValue < m_sState.m_fMinChargeRequired)
+      fValue = m_sState.m_fMinChargeRequired;
+    GetLinkToBase()->m_fBaseCharge = fValue;
   } else {
     g_cLog.Printf("[%s] Unknown moved [%s] (%d, %d)", m_cText.Str(),
                   pcChild->m_cText.Str(), iX, iY);

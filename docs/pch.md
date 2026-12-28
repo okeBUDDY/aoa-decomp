@@ -72,3 +72,20 @@ members in passes: first what plain code calls, one pass later what only another
 in the later pass in files that only call `SetSize`, and the exe's clean-up code, which the linker leaves in the order of each
 object, has it at that place. The change turned a few bytes in seven files; a small system header as filler or another place of an
 `#include` brought them back.
+
+## Functions at another place in a later build
+
+In 2.8.0 every ordinary function stands in the exe where our source has it. `tools/link.py` gives the linker the order as a list, so
+the linked exe doesn't show where a later build differs from that; the object files do. What was found for 2.8.2 and 2.9.2:
+
+- Inline from a later build on. VC6 writes the copy of an inline function right after the function that first needs it, a virtual
+  one after the constructor. So these have `inline` at their definition from that build on (`INLINE_FROM_2_9_2`, AoAAssert.hpp): `CShipSystem::SetEnabled` (2.8.2),
+  `CPlayer::IsOnline`, `CGameShip::IsPlayer` and `IsOnline`, the constructor of `CVector` from a `D3DVECTOR`,
+  `CKeyInfo::operator=` and `CKeyList::FindKeyById` (2.9.2). The original may have had them in the class; in our headers that
+  changes the number of declarations and turns functions in other files.
+- Joined with an equal function, whose copy the linker kept: `CAOAStationDlg::OnUnusedSquadEvent12` (2.8.2 and 2.9.2) is the
+  same as `OnRequestsChanged`, and `CEntityListView::OnSelfAdded` (2.9.2) comes in front of `OnObjectAllocated`, which has two
+  equals behind it. In 2.11.1 the exe holds the copy of `CSquadPopupWin::OnDrawCell` for `CSquadListWin::OnDrawCell` (41CAA0),
+  in 2.9.2 the other one. The linker joins ordinary functions only with ordinary ones and inline only with inline ones.
+- Moved in that build only, and left where 2.8.0 has them: `CAOAWorld::IsSelfShip` (in 2.8.2 behind `OnEnterSafeZone`) and
+  `CAOAWorld::DeflectSelf` (in 2.9.2 in front of `SetPlayerName`). As inline functions nothing of them would be left.

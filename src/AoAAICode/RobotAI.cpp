@@ -125,7 +125,8 @@ void CRobotAI::TickAttack() {
   CGunSystemData* pcGun = (CGunSystemData*)pcSystems->Get(ceSystemGun);
   while (pcGun) {
     fRange += pcGun->m_usMuzzleSpeed;
-    pcGun->SetRate(pcGun->m_fMaxRate / pcGun->m_fCapacity * ROBOT_RATE_PART);
+    pcGun->SetRate(pcGun->m_fMaxChargePerSec / pcGun->m_fMaxCharge *
+                   ROBOT_RATE_PART);
     pcGun = (CGunSystemData*)pcSystems->GetNext();
   }
   SAimPoint sPoint;
@@ -133,11 +134,11 @@ void CRobotAI::TickAttack() {
   sPoint.m_vPos.y = m_pcObjControlling->m_pcTargetShip->m_sState.m_vPos.y;
   sPoint.m_vPos.z = m_pcObjControlling->m_pcTargetShip->m_sState.m_vPos.z;
   sPoint.m_vVelocity.x =
-      m_pcObjControlling->m_pcTargetShip->m_sState.m_vWantVelocity.x;
+      m_pcObjControlling->m_pcTargetShip->m_sState.m_vTargetVelocity.x;
   sPoint.m_vVelocity.y =
-      m_pcObjControlling->m_pcTargetShip->m_sState.m_vWantVelocity.y;
+      m_pcObjControlling->m_pcTargetShip->m_sState.m_vTargetVelocity.y;
   sPoint.m_vVelocity.z =
-      m_pcObjControlling->m_pcTargetShip->m_sState.m_vWantVelocity.z;
+      m_pcObjControlling->m_pcTargetShip->m_sState.m_vTargetVelocity.z;
   TurnTo(&sPoint, 1.0f, fRange * AI_SPEED_PART);
   SetEngine();
 }
@@ -146,7 +147,7 @@ void CRobotAI::TickAttack() {
 // ?TickIdle@CRobotAI@@UAEXXZ
 void CRobotAI::TickIdle() {
   m_pcObjControlling->m_sState.m_dwControls |= CONTROL_BRAKE;
-  m_pcObjControlling->m_sState.SetWantVelocity(0, 0, 0);
+  m_pcObjControlling->m_sState.SetTargetVelocity(0, 0, 0);
   m_pcObjControlling->m_sState.StopTurn();
   m_pcObjControlling->m_sState.m_dwControls = 0u;
   m_dwModeTime = 0u;
@@ -203,8 +204,8 @@ void CRobotAI::TickGoHome() {
 
 // A random roll rate.
 static inline int RandRoll(CRandom* pcRandom, CGameShip* pcShip) {
-  int iMin = -pcShip->m_sState.m_sLimits.m_usTurnRateZ;
-  return pcRandom->RandRange(iMin, pcShip->m_sState.m_sLimits.m_usTurnRateZ);
+  int iMin = -pcShip->m_sState.m_sLimits.m_usMaxRollRate;
+  return pcRandom->RandRange(iMin, pcShip->m_sState.m_sLimits.m_usMaxRollRate);
 }
 
 // FUNCTION: AOA_2_8_0 0x4E6B10
@@ -212,14 +213,14 @@ static inline int RandRoll(CRandom* pcRandom, CGameShip* pcShip) {
 void CRobotAI::Jink() {
   m_dwModeTime = g_pcTime->GetNow() + m_sParams.m_iMsToNextJink;
   int iX = g_pcRandom->RandRange(
-      -m_pcObjControlling->m_sState.m_sLimits.m_usTurnRateX,
-      m_pcObjControlling->m_sState.m_sLimits.m_usTurnRateX);
-  int iMinY = -m_pcObjControlling->m_sState.m_sLimits.m_usTurnRateY;
+      -m_pcObjControlling->m_sState.m_sLimits.m_usMaxYawRate,
+      m_pcObjControlling->m_sState.m_sLimits.m_usMaxYawRate);
+  int iMinY = -m_pcObjControlling->m_sState.m_sLimits.m_usMaxPitchRate;
   int iY = g_pcRandom->RandRange(
-      iMinY, m_pcObjControlling->m_sState.m_sLimits.m_usTurnRateY);
+      iMinY, m_pcObjControlling->m_sState.m_sLimits.m_usMaxPitchRate);
   int iZ = RandRoll(g_pcRandom, m_pcObjControlling);
-  m_pcObjControlling->m_sState.SetTurn(iX * JINK_TURN_PART, iY * JINK_TURN_PART,
-                                       iZ * JINK_ROLL_PART);
+  m_pcObjControlling->m_sState.SetTargetTurn(
+      iX * JINK_TURN_PART, iY * JINK_TURN_PART, iZ * JINK_ROLL_PART);
   m_pcObjControlling->m_sState.m_dwControls |=
       g_pcRandom->RandBit() ? CONTROL_FORWARD : CONTROL_BACK;
 }

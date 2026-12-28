@@ -40,7 +40,7 @@ AoAClientCode/AoA_Client_Comm.cpp
 AoAClientCode/AoA_Gfx.cpp
 AoAClientCode/AoA_Grid.cpp
 AoAClientCode/AoA_Input_Proc.cpp
-AoAClientCode/LoginProc.cpp
+AoAClientCode/AoA_LoginDlg.cpp
 AoAClientCode/AoAWndProc.cpp
 AoAClientCode/AoA_PrefChange.cpp
 AoAClientCode/AoA_Scene.cpp
@@ -77,7 +77,7 @@ AoAIncludeCode/AoA_Gunshot.cpp
 AoAIncludeCode/aoa_sound.cpp
 AoAIncludeCode/ZoneHandler.cpp
 AoAIncludeCode/IgnoreList.cpp
-AoAIncludeCode/DataFileNames.cpp
+AoAIncludeCode/PackResourceList.cpp
 AoAIncludeCode/PerceivedDamage.cpp
 AoAIncludeCode/ScoreHdlr.cpp
 AoAIncludeCode/SystemPacker.cpp

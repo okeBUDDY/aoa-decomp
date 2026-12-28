@@ -147,8 +147,8 @@ CDxSmokeEmitter::CDxSmokeEmitter(int iUpAxis)
   m_dwLastTime = 0u;
   m_dwRest = 0u;
   m_dwLifetime = DEFAULT_LIFETIME;
-  m_iDelayRange =
-      0;  // set twice; the exe shows that one member is, but not which
+  // set twice: the exe shows that one member is, but not which
+  m_iDelayRange = 0;
   m_dwStart = 0u;
   m_iDelay = 0;
   m_iStartDelay = 0;

@@ -10,13 +10,13 @@
 // VTABLE: AOA_2_8_0 0x593320 IChatListener
 // VTABLE: AOA_2_8_0 0x593340 ISquadListener
 // VTABLE: AOA_2_8_0 0x5933A0 CDialog
-class CSquadMessagesDlg : public CDialog,
-                          public ISquadListener,
-                          public IChatListener {
+class CAoA_SquadSearch_mfc : public CDialog,
+                             public ISquadListener,
+                             public IChatListener {
  public:
-  CSquadMessagesDlg(CWnd* pcParent);  // 0x405FE0
+  CAoA_SquadSearch_mfc(CWnd* pcParent);  // 0x405FE0
 #if AOA_VERSION >= AOA_2_9_2
-  virtual ~CSquadMessagesDlg();
+  virtual ~CAoA_SquadSearch_mfc();
 #endif
   // Destructor is compiler-generated (0x406080).
 
@@ -26,23 +26,24 @@ class CSquadMessagesDlg : public CDialog,
   virtual void OnSquadsFound();                     // 0x407010
   virtual void OnRequestsChanged();                 // 0x407260
 #if AOA_VERSION >= AOA_2_8_2
-  virtual void OnMessagesArrived(unsigned int uCount,
-                                 SSquadMessageRecord* psMessages);
+  virtual void OnSquadMessagesArrival(unsigned int uCount,
+                                      SSquadMessageRecord* psMessages);
 #endif
 
-  void SetRank(int iRank);          // 0x403270 (folded with the treaty page's)
+  void SetCurrentPrivLevel(
+      int iRank);                   // 0x403270 (folded with the treaty page's)
   void SetSquad(CString strSquad);  // 0x407210
   void FillList(CVarArray<SSquadListEntry> cList);  // 0x4070D0 search results
 
   afx_msg void OnShowWindow(BOOL bShow, UINT nStatus);  // 0x4073B0
   afx_msg void OnInvite();                              // 0x4063C0
   afx_msg void OnSolicit();                             // 0x406570
-  afx_msg void OnSquadInfo();       // empty (folded at 0x448020)
-  afx_msg void OnSearch();          // 0x406690
-  afx_msg void OnAcceptRequest();   // 0x406760
-  afx_msg void OnClearRequests();   // 0x4069C0
-  afx_msg void OnDenyRequest();     // 0x406A80
-  afx_msg void OnDeleteRequests();  // 0x406CC0
+  afx_msg void OnSquadInfo();      // empty (folded at 0x448020)
+  afx_msg void OnSearch();         // 0x406690
+  afx_msg void OnAcceptRequest();  // 0x406760
+  afx_msg void OnClearRequests();  // 0x4069C0
+  afx_msg void OnDenyRequest();    // 0x406A80
+  afx_msg void OnBtnDelete();      // 0x406CC0
 
 #if AOA_VERSION >= AOA_2_8_2
   // The name that is selected in the list of search results, or NULL. Name of

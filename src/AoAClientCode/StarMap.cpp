@@ -9,6 +9,10 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 
 #define STAR_COUNT 3000
 #define STAR_DIST 10000
+// the coordinate that follows from the two random ones, in turn
+#define STARAXIS_Z 0
+#define STARAXIS_Y 1
+#define STARAXIS_X 2
 #define STAR_GRAY_MIN 25  // the red of a common star; green and blue go with it
 #define STAR_GRAY_MAX 85
 #define STAR_LESS_GREEN 9
@@ -38,10 +42,10 @@ void CStarMap::MakeStars() {
   int iFlip;
   m_cStars.SetSize(STAR_COUNT);
   m_cPoints.SetSize(STAR_COUNT);
-  int iAxis = 0;
+  int iAxis = STARAXIS_Z;
   for (int i = 0; i < STAR_COUNT; i++) {
     switch (iAxis++) {
-      case 0:
+      case STARAXIS_Z:
         do {
           fX = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
           fY = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
@@ -51,7 +55,7 @@ void CStarMap::MakeStars() {
         iFlip = g_pcRandom->RandUpTo(1);
         if (iFlip == 1) fZ = -fZ;
         break;
-      case 1:
+      case STARAXIS_Y:
         do {
           fX = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
           fZ = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
@@ -61,7 +65,7 @@ void CStarMap::MakeStars() {
         iFlip = g_pcRandom->RandUpTo(1);
         if (iFlip == 1) fY = -fY;
         break;
-      case 2:
+      case STARAXIS_X:
         do {
           fZ = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
           fY = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
@@ -70,7 +74,7 @@ void CStarMap::MakeStars() {
         fX = sqrt(fLeft);
         iFlip = g_pcRandom->RandUpTo(1);
         if (iFlip == 1) fX = -fX;
-        iAxis = 0;
+        iAxis = STARAXIS_Z;
         break;
     }
     m_cStars[i].m_vPos.x = fX;

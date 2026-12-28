@@ -34,9 +34,8 @@ class CGfxWinBase;
 class CKeyMgr;
 class CGameWndMgr;
 
-// A window's drawing surface. The object itself is a plain CDxSurface, but nine
-// functions (DrawImage 0x4F0C70's callers, 0x42B9C0, 0x42DBE0, 0x42FA60 ...)
-// only match when the member's pointer is converted at each use.
+// A window's drawing surface. The object itself is a plain CDxSurface, but the
+// exe converts the member's pointer at each use (as in DrawImage's callers).
 class CGfxWinSurface : public CDxSurface {};
 
 struct SGfxColor;  // AoA_Gfx.hpp

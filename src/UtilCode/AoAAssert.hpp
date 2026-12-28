@@ -36,6 +36,18 @@ extern CLogFile g_cLog;  // 0x608D38
   LINE_IN(line280, line282, line292)
 #endif
 
+// for functions that are inline from that build on (docs/pch.md)
+#if AOA_VERSION >= AOA_2_8_2
+#define INLINE_FROM_2_8_2 inline
+#else
+#define INLINE_FROM_2_8_2
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+#define INLINE_FROM_2_9_2 inline
+#else
+#define INLINE_FROM_2_9_2
+#endif
+
 // UtilCode objs are built with asserts compiled out (DataStream accesses there
 // are unchecked).
 #ifdef AOA_NO_ASSERT

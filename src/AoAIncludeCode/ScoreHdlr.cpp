@@ -11,11 +11,12 @@
 
 // FUNCTION: AOA_2_8_0 0x495CB0
 // ??0CScoreHdlr@@QAE@MMM@Z
-CScoreHdlr::CScoreHdlr(float fConstant1, float fConstant2, float fConstant3) {
+CScoreHdlr::CScoreHdlr(float fRatingConstant1, float fRatingConstant2,
+                       float fRatingConstant3) {
   m_pcCrc = new CCrc;
-  m_afRatingConstants[0] = fConstant1;
-  m_afRatingConstants[1] = fConstant2;
-  m_afRatingConstants[2] = fConstant3;
+  m_afRatingConstants[0] = fRatingConstant1;
+  m_afRatingConstants[1] = fRatingConstant2;
+  m_afRatingConstants[2] = fRatingConstant3;
   if (!m_pcCrc) g_cLog.Printf("FATAL ERROR ::CScoreHdlr CRC creation failed");
 }
 
@@ -56,8 +57,8 @@ void CScoreHdlr::GetStats(CGamePlayer* psPlayer, SShotStats* psStats) {
   psStats->m_dwShotsFired = psPlayer->m_dwShotsFired;
   psStats->m_dwShotsHit = psPlayer->m_dwShotsHit;
   psStats->m_wServerStatA = psPlayer->m_wServerStatA;
-  psStats->m_dwServerStatB = psPlayer->m_dwServerStatB;
-  psStats->m_dwServerStatC = psPlayer->m_dwServerStatC;
+  psStats->m_dwRatingWon = psPlayer->m_dwRatingWon;
+  psStats->m_dwRatingLost = psPlayer->m_dwRatingLost;
   psStats->m_lScore = psPlayer->m_lScore;
   psStats->m_sKills = (short)psPlayer->m_iKills;
   psStats->m_sDeaths = (short)psPlayer->m_iDeaths;
@@ -91,9 +92,10 @@ void CScoreHdlr::ProcessDeathStats(CPlayer* pcSelf, CGamePlayer* psPlayer) {
 
 // FUNCTION: AOA_2_8_0 0x495EA0
 // ?SetRatingConstants@CScoreHdlr@@QAEXMMM@Z
-void CScoreHdlr::SetRatingConstants(float fConstant1, float fConstant2,
-                                    float fConstant3) {
-  m_afRatingConstants[0] = fConstant1;
-  m_afRatingConstants[1] = fConstant2;
-  m_afRatingConstants[2] = fConstant3;
+void CScoreHdlr::SetRatingConstants(float fRatingConstant1,
+                                    float fRatingConstant2,
+                                    float fRatingConstant3) {
+  m_afRatingConstants[0] = fRatingConstant1;
+  m_afRatingConstants[1] = fRatingConstant2;
+  m_afRatingConstants[2] = fRatingConstant3;
 }

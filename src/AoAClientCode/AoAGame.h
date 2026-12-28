@@ -165,20 +165,20 @@ struct SSentState {
   void Reset();  // 0x495EC0
 
   SIntVector m_sVelocity;         // +0x00
-  SIntVector m_sWantVelocity;     // +0x0C
+  SIntVector m_sTargetVelocity;   // +0x0C
   SIntVector m_sPos;              // +0x18
   SIntVector m_sAccel;            // +0x24
   SIntVector m_sDir;              // +0x30 in units of 1 / 2,000,000
   SIntVector m_sRight;            // +0x3C
-  float m_fTurnZ;                 // +0x48
-  float m_fTurnY;                 // +0x4C
-  float m_fTurnX;                 // +0x50
-  float m_fTurnAccelZ;            // +0x54
-  float m_fTurnAccelY;            // +0x58
-  float m_fTurnAccelX;            // +0x5C
-  float m_fTurnNowZ;              // +0x60
-  float m_fTurnNowY;              // +0x64
-  float m_fTurnNowX;              // +0x68
+  float m_fTargetRoll;            // +0x48
+  float m_fTargetPitch;           // +0x4C
+  float m_fTargetYaw;             // +0x50
+  float m_fRollAccel;             // +0x54
+  float m_fPitchAccel;            // +0x58
+  float m_fYawAccel;              // +0x5C
+  float m_fRollRate;              // +0x60
+  float m_fPitchRate;             // +0x64
+  float m_fYawRate;               // +0x68
   DWORD m_dwControls;             // +0x6C
   unsigned short m_usMaxSpeed;    // +0x70
   float m_fGuess;                 // +0x74 sum of the point the ship aims at
@@ -344,14 +344,14 @@ class CFlightEngine {
                   float fDecay);  // 0x4902E0
 #if AOA_VERSION >= AOA_2_9_2
   static void UpdateAxes(struct SShipState* psState);
-  static void UpdateServerAxes(struct SShipState* psState);
+  static void UpdateTargetAxes(struct SShipState* psState);
 #else
   void UpdateAxes(struct SShipState* psState);        // 0x48FBA0
-  void UpdateServerAxes(struct SShipState* psState);  // 0x48FEF0
+  void UpdateTargetAxes(struct SShipState* psState);  // 0x48FEF0
 #endif
   void Advance(struct SShipState* psState, float fTime);  // 0x48F2F0
   static void FixAxes(struct SShipState* psState);        // 0x490560
-  static void FixServerAxes(struct SShipState* psState);  // 0x4907D0
+  static void FixTargetAxes(struct SShipState* psState);  // 0x4907D0
 #if AOA_VERSION >= AOA_2_9_2
   static void UpdateUp(struct SShipState* psState);  // from right and nose
 #endif
@@ -399,6 +399,8 @@ struct SFlightScale {
 #define TURN_UNITS 5.6868f  // of a turn rate in one degree a second
 
 // The ship's flight state (+0x04). The scene queues its address.
+// Build 2.7.1 can log all of it (0x51F990): the names of the members from
+// m_vTurnRate on, except the axes, follow the names in those texts.
 struct SShipState {
   SShipState();                                    // 0x4C0E10
   void Reset();                                    // 0x4C0E30
@@ -418,103 +420,100 @@ struct SShipState {
     m_vDir.x = fDirX;
     m_vDir.y = fDirY;
     m_vDir.z = fDirZ;
-    m_vServerRight.x = fRightX;
-    m_vServerRight.y = fRightY;
-    m_vServerRight.z = fRightZ;
-    m_vServerDir.x = fDirX;
-    m_vServerDir.y = fDirY;
-    m_vServerDir.z = fDirZ;
+    m_vTargetRight.x = fRightX;
+    m_vTargetRight.y = fRightY;
+    m_vTargetRight.z = fRightZ;
+    m_vTargetDir.x = fDirX;
+    m_vTargetDir.y = fDirY;
+    m_vTargetDir.z = fDirZ;
 #if AOA_VERSION >= AOA_2_9_2
     CFlightEngine::UpdateAxes(this);
-    CFlightEngine::UpdateServerAxes(this);
+    CFlightEngine::UpdateTargetAxes(this);
 #endif
   }
   // turns at these rates at once, without getting there bit by bit
   void SetSteadyTurn(float fZ, float fY, float fX) {
-    m_vTurnNow.x = fX;
-    m_vTurnNow.y = fY;
-    m_vTurnNow.z = fZ;
-    m_fTurnZ = fZ;
-    m_fTurnY = fY;
-    m_fTurnX = fX;
+    m_vTurnRate.x = fX;
+    m_vTurnRate.y = fY;
+    m_vTurnRate.z = fZ;
+    m_fTargetRoll = fZ;
+    m_fTargetPitch = fY;
+    m_fTargetYaw = fX;
   }
-  void SetWantVelocity(float fX, float fY, float fZ) {
-    m_vWantVelocity.x = fX;
-    m_vWantVelocity.y = fY;
-    m_vWantVelocity.z = fZ;
+  void SetTargetVelocity(float fX, float fY, float fZ) {
+    m_vTargetVelocity.x = fX;
+    m_vTargetVelocity.y = fY;
+    m_vTargetVelocity.z = fZ;
   }
-  void SetTurnNow(float fX, float fY, float fZ) {
-    m_vTurnNow.x = fX;
-    m_vTurnNow.y = fY;
-    m_vTurnNow.z = fZ;
+  void SetTurnRate(float fX, float fY, float fZ) {
+    m_vTurnRate.x = fX;
+    m_vTurnRate.y = fY;
+    m_vTurnRate.z = fZ;
   }
   const D3DVECTOR& GetPos() const { return m_vPos; }
   const D3DVECTOR& GetVelocity() const { return m_vVelocity; }
-  void StopTurn() { m_fTurnX = m_fTurnY = m_fTurnZ = 0.0f; }
+  void StopTurn() { m_fTargetYaw = m_fTargetPitch = m_fTargetRoll = 0.0f; }
   // turns at a rate in the units of GetTurnRate
-  void SetTurnRateX(float fRate) {
+  void SetYawRate(float fRate) {
     float fTurn = fRate * TURN_UNITS;
-    m_fTurnX = fTurn;
+    m_fTargetYaw = fTurn;
     m_dwControls |= CONTROL_YAW;
   }
-  void SetTurnRateY(float fRate) {
+  void SetPitchRate(float fRate) {
     float fTurn = fRate * TURN_UNITS;
-    m_fTurnY = fTurn;
+    m_fTargetPitch = fTurn;
     m_dwControls |= CONTROL_PITCH;
   }
 #if AOA_VERSION >= AOA_2_8_2
-  void SetTurnRateZ(float fRate) {
+  void SetRollRate(float fRate) {
     float fTurn = fRate * TURN_UNITS;
-    m_fTurnZ = fTurn;
+    m_fTargetRoll = fTurn;
     m_dwControls |= CONTROL_ROLL;
   }
 #endif
-  void SetTurn(float fX, float fY, float fZ) {
-    m_fTurnZ = fZ;
-    m_fTurnY = fY;
-    m_fTurnX = fX;
+  void SetTargetTurn(float fX, float fY, float fZ) {
+    m_fTargetRoll = fZ;
+    m_fTargetPitch = fY;
+    m_fTargetYaw = fX;
   }
   void StopTurning() {
-    SetTurnNow(0.0f, 0.0f, 0.0f);
+    SetTurnRate(0.0f, 0.0f, 0.0f);
     StopTurn();
   }
 
-  D3DVECTOR m_vRight;    // ship +0x004
-  D3DVECTOR m_vDir;      // ship +0x010 heading
-  D3DVECTOR m_vUp;       // ship +0x01C
-  float m_fSpeed;        // ship +0x028 compared with the docking speed limit
-  DWORD m_dwDirection;   // ship +0x02C 1 flying ahead, -1 backwards
-  D3DVECTOR m_vPos;      // ship +0x030 position (CAOAWorld::IsNearSelf)
-  D3DVECTOR m_vTurnNow;  // ship +0x03C follows m_fTurnX, Y and Z
-  // ship +0x048 always 0 here; named after its place beside
-  // m_vTurnNow
-  D3DVECTOR m_vTurnAccel;
-  D3DVECTOR m_vVelocity;  // ship +0x054 (IsInWarningRange)
-  D3DVECTOR m_vAccel;     // ship +0x060 a missile's push at the launch
-  float m_fEnginePower;  // ship +0x06C what damage leaves of the engine (0.1 to
-                         // 1)
-  // ship +0x070 m_vPos moves there; a warp gate's exit, a zone's
-  // size in x
-  D3DVECTOR m_vServerPos;
-  // ship +0x07C the attitude that the server sent, m_aafAxis
-  // turns to it
-  D3DVECTOR m_vServerRight;
-  D3DVECTOR m_vServerDir;       // ship +0x088
-  float m_aafServerAxis[3][3];  // ship +0x094
-  float m_aafAxis[3][3];      // ship +0x0B8 attitude: right, up and forward per
-                              // world axis
-  float m_fTurnX;             // ship +0x0DC
-  float m_fTurnY;             // ship +0x0E0
-  float m_fTurnZ;             // ship +0x0E4
-  D3DVECTOR m_vWantVelocity;  // ship +0x0E8 that the pilot asks for
-  DWORD m_dwControls;         // ship +0x0F4 CONTROL_*
-  DWORD m_dwTime;             // ship +0x0F8
-  bool m_bUnusedA;            // ship +0x0FC
-  bool m_bUnusedB;            // ship +0x0FD
-  // ship +0x100 of a powerup; else 1 while CObjectAI turns
-  // the ship round
-  DWORD m_dwPowerupType;
-  DWORD m_dwCollisionEnd;   // ship +0x104 no steering until then
+  D3DVECTOR m_vRight;   // ship +0x004
+  D3DVECTOR m_vDir;     // ship +0x010 heading
+  D3DVECTOR m_vUp;      // ship +0x01C
+  float m_fSpeed;       // ship +0x028 compared with the docking speed limit
+  DWORD m_dwDirection;  // ship +0x02C 1 flying ahead, -1 backwards
+  D3DVECTOR m_vPos;     // ship +0x030 position (CAOAWorld::IsNearSelf)
+  // ship +0x03C yaw, pitch and roll; follows m_fTargetYaw, -Pitch and -Roll
+  D3DVECTOR m_vTurnRate;
+  D3DVECTOR m_vTurnAccel;  // ship +0x048 the same three, but always 0 here
+  D3DVECTOR m_vVelocity;   // ship +0x054 (IsInWarningRange)
+  D3DVECTOR m_vAccel;      // ship +0x060 a missile's push at the launch
+  // ship +0x06C what damage leaves of the engine (0.1 to 1)
+  float m_fEngineOutput;
+  // Where the ship is heading: what the server sent last. ship +0x070 m_vPos
+  // moves there; a warp gate's exit, a zone's size in x
+  D3DVECTOR m_vTargetPos;
+  D3DVECTOR m_vTargetRight;     // ship +0x07C m_aafAxis turns to this attitude
+  D3DVECTOR m_vTargetDir;       // ship +0x088
+  float m_aafTargetAxis[3][3];  // ship +0x094
+  // ship +0x0B8 attitude: right, up and forward per world axis
+  float m_aafAxis[3][3];
+  float m_fTargetYaw;           // ship +0x0DC the turn that the pilot asks for
+  float m_fTargetPitch;         // ship +0x0E0
+  float m_fTargetRoll;          // ship +0x0E4
+  D3DVECTOR m_vTargetVelocity;  // ship +0x0E8 that the pilot asks for
+  DWORD m_dwControls;           // ship +0x0F4 CONTROL_*
+  DWORD m_dwTime;               // ship +0x0F8
+  bool m_bAffectedX;            // ship +0x0FC nothing reads these two
+  bool m_bAffectedY;            // ship +0x0FD
+  // ship +0x100 1 while CObjectAI turns the ship round; the type of a powerup
+  // zone
+  DWORD m_dwTurretStatus;
+  DWORD m_dwControlsDisabledUntil;  // ship +0x104 no steering after a collision
   bool m_bUnusedC;          // ship +0x108 cleared when the ship is activated
   SFlightLimits m_sLimits;  // ship +0x10C the vessel's; the player, the station
                             // or the AI change them
@@ -743,7 +742,7 @@ class CGameShip {
   void ComputeEW();                    // 0x49EBA0
   void UpdateSelf();                   // 0x49F1F0 the own ship's part of Update
   void TriggerPCGunshots();            // 0x49D180 (name from its log text)
-  void TriggerGunshots();              // 0x49D5E0 the same for the other ships
+  void TriggerNonPCGunshots();         // 0x49D5E0 the same for the other ships
   void SetDispSlot(int iSlot);         // 0x49EE20 DISPSLOT_*
   void AllocLoadTimes(unsigned int uCount);                // 0x49EF60 zeroed
   void SetTerrainExtraInfo(const STerrainExtraInfo* psT);  // 0x49EFC0
@@ -947,14 +946,14 @@ class CGameShip {
 };
 
 // A player record as the server sends it: a 4-byte header, then the player.
-struct SPlayerInfoMsg {
+struct SYouHaveMadeAKill {
   DWORD m_dwUnused;
   CGamePlayer m_cPlayer;  // +0x04
 };
 
 // cePacketUpdateStoredPlayer: a player record for another self ship. Packed.
 #pragma pack(push, 1)
-struct SStoredPlayer {
+struct SPacketUpdateStoredPlayer {
   WORD m_wSelf;           // +0x00 0: the own ship
   CGamePlayer m_cPlayer;  // +0x02
 };
@@ -967,8 +966,8 @@ struct SRemoveObject {
 };
 #endif
 
-// cePacketCollision: one ship ran into another, which gets a new velocity.
-struct SCollision {
+// cePacketCollisionKtx: one ship ran into another, which gets a new velocity.
+struct SPacketCollisionKtx {
   DWORD m_dwId;           // +0x00
   DWORD uTagT;            // +0x04 the ship that is hit (the original's name)
   D3DVECTOR m_vVelocity;  // +0x08 its new velocity
@@ -1003,6 +1002,8 @@ class CPlayer : public CGameShip {
   virtual void UpdateWatching();            // 0x448020 (folded)
   CGameNet* GetPeer() { return m_pcNet; }
   CGamePlayer* GetPlayer() { return m_pcPlayer; }
+  // m_pcPlayer->m_dwLoginTime; called by nothing, so only build 2.7.1 has it
+  DWORD GetLoginTime();
   // Logs "CPlayer::SetPlayerInfo" and stores a copy as m_pcPlayer.
   void SetPlayerInfo(CGamePlayer* pPlayer);  // 0x49FE80
   // SQUAD_ACTIVE in an entry marks the active squad.
@@ -1084,13 +1085,13 @@ struct STerrainGroup {
 // id 0 ends them.
 struct STerrainKinetics  // 0x34 bytes
 {
-  DWORD m_dwNetId;   // +0x00
-  CVector m_vPos;    // +0x04
-  CVector m_vDir;    // +0x10
-  CVector m_vRight;  // +0x1C
-  float m_fTurnZ;    // +0x28
-  float m_fTurnY;    // +0x2C
-  float m_fTurnX;    // +0x30
+  DWORD m_dwNetId;       // +0x00
+  CVector m_vPos;        // +0x04
+  CVector m_vDir;        // +0x10
+  CVector m_vRight;      // +0x1C
+  float m_fTargetRoll;   // +0x28
+  float m_fTargetPitch;  // +0x2C
+  float m_fTargetYaw;    // +0x30
 };
 
 class CGfxItemBase;
@@ -1242,17 +1243,17 @@ class CAOATarget {
 
 // New turn rates for the own ship (CAOAWorld::SetSelfTurnRates). A pair with
 // a zero first word is left alone.
-struct STurnRates {
-  unsigned short m_usAccelX;  // +0x00
-  unsigned short m_usRateX;   // +0x02
-  unsigned short m_usAccelY;  // +0x04
-  unsigned short m_usRateY;   // +0x06
-  unsigned short m_usAccelZ;  // +0x08
-  unsigned short m_usRateZ;   // +0x0A
+struct SPacketManueverChange {
+  unsigned short m_usYawAccel;    // +0x00
+  unsigned short m_usYawRate;     // +0x02
+  unsigned short m_usPitchAccel;  // +0x04
+  unsigned short m_usPitchRate;   // +0x06
+  unsigned short m_usRollAccel;   // +0x08
+  unsigned short m_usRollRate;    // +0x0A
 };
 
 // Request handed to CAOAWorld::ObjectToTeam (0x30 bytes, built on the stack).
-struct SObjectTeam {
+struct SPacketObjectToTeam {
   DWORD m_dwObjectId;       // +0x00 the ship's net id
   DWORD m_dwTeamTag;        // +0x04
   DWORD m_dwOwner;          // +0x08 the team's owner; never set by the builders
@@ -1568,7 +1569,7 @@ struct SLoadObject {
   float m_fZ;                       // +0x9A
   CVector m_vGateExit;              // +0x9E for TERRAIN_WARPGATE
   DWORD m_dwOwnerId;                // +0xAA
-  DWORD m_dwTurnAccelX;             // +0xAE m_usTurnAccelX of some
+  DWORD m_dwMaxYawAccel;            // +0xAE m_usMaxYawAccel of some
   BYTE m_abPadding[8];              // +0xB2
   bool m_bTarget;                   // +0xBA shown in the target window
 #if AOA_VERSION >= AOA_2_9_2
@@ -1580,7 +1581,7 @@ struct SLoadObject {
 #pragma pack(push, 1)
 // Turns an object into a missile, as the server sends it
 // (CAOAWorld::ObjectToMissile).
-struct SObjectMissile {
+struct SFireMissile {
   enum { ceMaxNameSize = 0x20 };
 
   float m_fLock;                        // +0x00 percent
@@ -1604,22 +1605,20 @@ struct SFireTorpedo {
   BYTE m_abUnused[4];     // +0x20
 };
 #endif
-typedef SObjectMissile
-    SFireMissile;  // the original's name in LaunchActiveMissiles
 
 // A player's score as position updates carry it.
 struct SShotStats {
-  short m_sKills;         // +0x00
-  short m_sDeaths;        // +0x02
-  long m_lScore;          // +0x04
-  float m_fRating;        // +0x08
-  DWORD m_dwShotsFired;   // +0x0C
-  DWORD m_dwShotsHit;     // +0x10
-  WORD m_wServerStatA;    // +0x14
-  DWORD m_dwServerStatB;  // +0x18
-  DWORD m_dwServerStatC;  // +0x1C
-  bool m_bValid;          // +0x20
-  bool m_bFullStats;      // +0x21 with the shots (UPDATE_STATS)
+  short m_sKills;        // +0x00
+  short m_sDeaths;       // +0x02
+  long m_lScore;         // +0x04
+  float m_fRating;       // +0x08
+  DWORD m_dwShotsFired;  // +0x0C
+  DWORD m_dwShotsHit;    // +0x10
+  WORD m_wServerStatA;   // +0x14
+  DWORD m_dwRatingWon;   // +0x18
+  DWORD m_dwRatingLost;  // +0x1C
+  bool m_bValid;         // +0x20
+  bool m_bFullStats;     // +0x21 with the shots (UPDATE_STATS)
 };
 
 class CCrc  // only its name is known, from a log text
@@ -1628,14 +1627,15 @@ class CCrc  // only its name is known, from a log text
 // The scores (+0xDDC8C).
 class CScoreHdlr {
  public:
-  CScoreHdlr(float fConstant1, float fConstant2, float fConstant3);  // 0x495CB0
-  ~CScoreHdlr();                                                     // 0x495CF0
-  WORD GetChecksum(CGamePlayer* psPlayer);                           // 0x495D10
-  void GetStats(CGamePlayer* psPlayer, SShotStats* psStats);         // 0x495D80
-  void SetStats(SShotStats sStats, CGamePlayer* psPlayer);           // 0x495E20
-  void ProcessDeathStats(CPlayer* pcSelf, CGamePlayer* psPlayer);    // 0x495E70
-  void SetRatingConstants(float fConstant1, float fConstant2,
-                          float fConstant3);  // 0x495EA0
+  CScoreHdlr(float fRatingConstant1, float fRatingConstant2,
+             float fRatingConstant3);                              // 0x495CB0
+  ~CScoreHdlr();                                                   // 0x495CF0
+  WORD GetChecksum(CGamePlayer* psPlayer);                         // 0x495D10
+  void GetStats(CGamePlayer* psPlayer, SShotStats* psStats);       // 0x495D80
+  void SetStats(SShotStats sStats, CGamePlayer* psPlayer);         // 0x495E20
+  void ProcessDeathStats(CPlayer* pcSelf, CGamePlayer* psPlayer);  // 0x495E70
+  void SetRatingConstants(float fRatingConstant1, float fRatingConstant2,
+                          float fRatingConstant3);  // 0x495EA0
 
   CCrc* m_pcCrc;  // +0x00 (its log text calls it so)
   float m_afRatingConstants[RATING_CONSTANTS];  // +0x04 server params
@@ -1664,7 +1664,7 @@ class CScoreHdlr {
 #define GROUP_TURRETS 50  // at most in one group
 // Turrets that change hands, as the server sends them (log text
 // "ProcessTurretGroupStatus").
-struct STurretGroupStatus {
+struct SPacketTurretGroupStatus {
   DWORD m_dwAwake;                    // +0x00 0: they are shut down
   DWORD m_adwObjects[GROUP_TURRETS];  // +0x04 net ids, 0 ends the list
   char m_szTeam[NAME_LEN];            // +0xCC
@@ -1702,7 +1702,7 @@ struct SNewSquadLeader {
 };
 
 // A game parameter the server sets by name (CAOAWorld::SetParam).
-struct SGameParam {
+struct SPacketSetParam {
   char m_acName[OBJECT_NAME_LEN];  // +0x00 lower-cased in place
   float m_fValue;                  // +0x40
 };
@@ -1781,7 +1781,7 @@ struct SWingTarget {
 // What happened to a flag (CAOAWorld::ProcessFlagStatus).
 struct SFlagStatus {
   DWORD m_dwHolder;        // +0x00 0 for none
-  DWORD m_dwFlag;          // +0x04
+  DWORD m_dwFlagId;        // +0x04
   float m_fX, m_fY, m_fZ;  // +0x08
   DWORD m_bEnabled : 1;    // +0x14
   DWORD m_bSilent : 1;     // no text in the scene
@@ -1797,14 +1797,14 @@ struct SPlayerArena {
 
 #pragma pack(push, 1)
 // A flag was picked up, claimed or sent home.
-struct SHitFlag {
-  DWORD m_dwFlag;    // +0x00
+struct SPacketHitFlag {
+  DWORD m_dwFlagId;  // +0x00
   bool m_bSameTeam;  // +0x04 the flag is the holder's own
   DWORD m_dwHolder;  // +0x05
 };
 // A flag goes from its carrier to another ship, or back into space.
 struct STransferFlag {
-  DWORD m_dwFlag;          // +0x00
+  DWORD m_dwFlagId;        // +0x00
   DWORD m_dwHolder;        // +0x04 0 for none
   bool m_bShow;            // +0x08
   float m_fX, m_fY, m_fZ;  // +0x09
@@ -1824,7 +1824,7 @@ struct SWingCommand {
 };
 #endif
 // A player begins or ends watching another ship.
-struct SSpecMode {
+struct SPacketPlayerSpecMode {
   bool m_bOn;          // +0x00
   DWORD m_dwSelfId;    // +0x01
   DWORD m_dwTargetId;  // +0x05
@@ -1867,7 +1867,7 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   void SetObjectTeam(CGameShip* pcShip, const char* pcTeam,
                      DWORD dwTag);                             // 0x4AF0E0
   void SetObjectTeam(CGameShip* pcShip, const CTeam* pcTeam);  // 0x4AF150
-  void ObjectToTeam(SObjectTeam* pRequest);                    // 0x4AF1C0
+  void ObjectToTeam(SPacketObjectToTeam* pRequest);            // 0x4AF1C0
   // Self ships have bit 31 set in their net id.
   bool IsSelfShip(CGameShip* pcShip);          // 0x4AF420
   void SetObjectToBotTeam(CGameShip* pcShip);  // 0x4AF440
@@ -1958,15 +1958,15 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   void UnDockObject(CGameShip* pcObj);                   // 0x4B0620
   void DockObject(CPlayer* pcObj, CGameShip* pcDockingWith);  // 0x4B0570
   CGameShip* GetTableShip(DWORD i);                           // 0x4B09F0
-  void SetSelfPlayerInfo(SPlayerInfoMsg* psMsg);              // 0x4B1210
+  void SetSelfPlayerInfo(SYouHaveMadeAKill* psMsg);           // 0x4B1210
   void IncShotsFired();                                       // 0x4B1230
   void IncShotsHit();                                         // 0x4B1240
   void ShakeSelf(CGameShip* pcShip);                          // 0x4AEE60
   void DeflectSelf(DWORD dwId,
                    D3DVECTOR* pvVelocity);              // 0x4B2200
   void SetObjectDormant(CGameShip* pcObj, int iState);  // 0x4A8630
-  void SetSquadInfo(SSquadInfo* psInfo, SSquadInfoMember* psMembers,
-                    unsigned int uCount);  // 0x4B16E0
+  void UpdateSquadRoster(SSquadInfo* psInfo, SSquadInfoMember* psMembers,
+                         unsigned int uCount);  // 0x4B16E0
   // Stores the arenas the server lists.
 #if AOA_VERSION >= AOA_2_9_2
   void SetCharacter(SCharacter* psCharacter, CPlayer* pcPlayer);
@@ -1996,7 +1996,8 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   // UpdateActiveTerrain).
   void UpdateActiveTerrain(DWORD dwFrameTime,
                            CDx7Api::SView* pView);  // 0x4B3030
-  // Turns gun iGun (-1: the current one) on or off for the own ship.
+  // Turns a gun group on or off for the own ship.
+#define CURRENT_GUN_GROUP (-1)
   void SetSelfGunState(int iGroup, bool bOn);  // 0x4B2C10
   // Recharges every system of pcShip and refills its missile mount.
   void RechargeShip(CGameShip* pcShip);  // 0x4B2340
@@ -2025,15 +2026,15 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   void AddSystemDamage(const SSystemDamage& rsEntry);               // 0x4A5D10
   void WriteArenaMessage(const char* pcText);                       // 0x4AA2C0
   // The listed arenas on a server, NULL if there are none.
-  CVarArray<SArenaListEntry>* FindArenas(CStr& rcServer);    // 0x4B0860
-  void ProcessTurretGroupStatus(STurretGroupStatus* psMsg);  // 0x4B1330
+  CVarArray<SArenaListEntry>* FindArenas(CStr& rcServer);          // 0x4B0860
+  void ProcessTurretGroupStatus(SPacketTurretGroupStatus* psMsg);  // 0x4B1330
   // log texts: "CAOAWorld::LoadMissionGroupPlayerMembers", "...SquadMembers"
   void LoadMissionGroupPlayerMembers(CPlayer* pcSelf, CMission* pcMission,
                                      SMissionGroup* psGroup);  // 0x4B24F0
   void LoadMissionGroupSquadMembers(SMissionGroup* psGroup,
                                     DWORD dwMissionId);  // 0x4B3DE0
-  void LoadMissionGroupBots(SMissionGroup* psGroup,
-                            DWORD dwMissionId);  // 0x4B40D0
+  void LoadMissionGroupObjectMembers(SMissionGroup* psGroup,
+                                     DWORD dwMissionId);  // 0x4B40D0
   void ReleaseShip(CGameShip* pcShip);   // 0x4AAC20 drops every reference to it
   void PickStartPos(CGameShip* pcShip);  // 0x4AFE40
   bool ChangeObjectGfx(CGameShip* pcShip, const char* pcName);  // 0x4A9AC0
@@ -2051,7 +2052,9 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
 #else
   enum { MAX_OBJECTS = 1024 };
 #endif
-  // lIndex < 0 picks a free slot (or the id's low word).
+  // The place in the table of ships or players; with ANY_FREE_PLACE it is the
+  // id's low word, or a free one if there is no id.
+#define ANY_FREE_PLACE (-1)
   CGameShip* AllocNewObject(int iType, long lIndex, DWORD dwId);  // 0x4A7CD0
   // log text: "[LoadPlayer complete]"
   CPlayer* LoadPlayer(SLoadPlayer* psPlayer);  // 0x4A86E0
@@ -2067,11 +2070,11 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
     m_fECMEffectiveness = fEffectiveness;
   }
   void ObjectToMissile(CGameShip* pcObj,
-                       struct SObjectMissile* psMissile);        // 0x4A6BE0
-  void ProcessHitFlag(struct SHitFlag* psHit);                   // 0x4AF660
-  void ProcessTransferFlag(struct STransferFlag* psTransfer);    // 0x4B0010
-  void OnReceiveMissileLaunch(struct SObjectMissile* psLaunch);  // 0x4B39C0
-  CGameShip* LoadObject(struct SLoadObject* psObject);           // 0x4A8A80
+                       struct SFireMissile* psMissile);        // 0x4A6BE0
+  void ProcessHitFlag(struct SPacketHitFlag* psHit);           // 0x4AF660
+  void ProcessTransferFlag(struct STransferFlag* psTransfer);  // 0x4B0010
+  void OnReceiveMissileLaunch(struct SFireMissile* psLaunch);  // 0x4B39C0
+  CGameShip* LoadObject(struct SLoadObject* psObject);         // 0x4A8A80
   // Starts the mission that the server sent.
   void StartMission(char* szBuffer, unsigned int uSize);  // 0x4B1CB0
   // The self ship with that name; bWild matches the start only.
@@ -2097,7 +2100,7 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
     GAMEVIEW_SELF_SPECTATES = 13,
     GAMEVIEW_WORLD_GONE = 14,
   };
-  void SetSelfTurnRates(const STurnRates* psRates);  // 0x4A6510
+  void SetSelfTurnRates(const SPacketManueverChange* psRates);  // 0x4A6510
   void SetSelfThrust(WORD wAccel,
                      WORD wMaxSpeed);          // 0x4A6380
   void EnumerateTurrets(CGameShip* pcObject);  // 0x4A6A60 gives each turret and
@@ -2130,13 +2133,13 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
                           int iSubject);  // slot 6 0x4A59C0
   // names a ship and tells the views
   void SetObjectName(CGameShip* pcShip,
-                     const char* pcName);               // 0x4A8490
-  void AddInvite(struct SSquadInvite* psInvite);        // 0x4A5E20
-  void AddSolicitation(struct SSquadInvite* psInvite);  // 0x4A6070
+                     const char* pcName);                       // 0x4A8490
+  void AddInvite(struct SPacketPendingInvite* psInvite);        // 0x4A5E20
+  void AddSolicitation(struct SPacketPendingInvite* psInvite);  // 0x4A6070
   CPlayer* FindSelfById(DWORD dwId);  // 0x4B2F00 (matches CGamePlayer::m_dwId)
   void LoadTune(char* pcFile);        // 0x4010F0 empty, folded
   CGameShip* FindObjectByName(const char* szName);  // 0x4B2F80
-  void SetParam(SGameParam* psParam);               // 0x4AA1D0
+  void SetParam(SPacketSetParam* psParam);          // 0x4AA1D0
   // update a self ship, keeping the own ship's shield share
   void SetSelfShip(SSelfShipData* psData);  // 0x4A6930
   bool ChangeObjectVesselCustom(CPlayer* pcObject,

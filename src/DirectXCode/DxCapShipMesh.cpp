@@ -310,7 +310,7 @@ void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit) {
   if (pcSfx) pcSfx->Attach(pcObj);
 }
 
-// Helpers of BuildDummies; which calls VC6 expands there hangs on their number.
+// Helpers of BuildDummies. Their number decides which calls VC6 expands there.
 inline CGfxMesh* GetMeshAt(CGfxObj* pcObj, unsigned int u) {
   return pcObj->m_cMeshes.GetItemAt(u);
 }

@@ -29,24 +29,24 @@
 #define DRONE_DISTANCE 1200.0f
 
 // FUNCTION: AOA_2_8_0 0x4857D0
-// ??0CPracticeDrones@@QAE@XZ
+// ??0CWingman@@QAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x485820
-// ??_GCPracticeDrones@@UAEPAXI@Z
-CPracticeDrones::CPracticeDrones() {
+// ??_GCWingman@@UAEPAXI@Z
+CWingman::CWingman() {
   m_dwUnusedB = 0u;
   m_dwUnusedA = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x485840
-// ??1CPracticeDrones@@UAE@XZ
-CPracticeDrones::~CPracticeDrones() {}
+// ??1CWingman@@UAE@XZ
+CWingman::~CWingman() {}
 
 // FUNCTION: AOA_2_8_0 0x4858E0
-// ?AddShip@CPracticeDrones@@QAEPAVCGameShip@@PBD0MMMK@Z
-CGameShip* CPracticeDrones::AddShip(const char* pcName, const char* pcVessel,
-                                    float fX, float fY, float fZ,
-                                    DWORD dwShield) {
-  CGameShip* pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
+// ?AddShip@CWingman@@QAEPAVCGameShip@@PBD0MMMK@Z
+CGameShip* CWingman::AddShip(const char* pcName, const char* pcVessel, float fX,
+                             float fY, float fZ, DWORD dwShield) {
+  CGameShip* pcShip =
+      g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
   pcShip->m_dwDeathType = DEATH_DESTROYED;
   pcShip->m_iBlipType = BLIP_DRONE;
   pcShip->m_fMaxShield = (float)dwShield;
@@ -65,7 +65,7 @@ CGameShip* CPracticeDrones::AddShip(const char* pcName, const char* pcVessel,
 
 // GUESS: not in the exe, the linker dropped it. Known from: "eagle", "Phantom"
 // and "Wraith" stand in front of the texts of Reset. Made up: the rest.
-void AddWingmen(CPracticeDrones* pcDrones) {
+void AddWingmen(CWingman* pcDrones) {
   pcDrones->AddShip("Phantom", DRONE_VESSEL, DRONE_DISTANCE, 0, 0,
                     DRONE_SHIELD);
   pcDrones->AddShip("Wraith", DRONE_VESSEL, -DRONE_DISTANCE, 0, 0,
@@ -73,12 +73,12 @@ void AddWingmen(CPracticeDrones* pcDrones) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4859C0
-// ??1SDrone@CPracticeDrones@@QAE@XZ
-CPracticeDrones::SDrone::~SDrone() {}
+// ??1SDrone@CWingman@@QAE@XZ
+CWingman::SDrone::~SDrone() {}
 
 // FUNCTION: AOA_2_8_0 0x4859F0
-// ?Reset@CPracticeDrones@@QAEXXZ
-void CPracticeDrones::Reset() {
+// ?Reset@CWingman@@QAEXXZ
+void CWingman::Reset() {
   for (unsigned int i = 0u; i < m_cDrones.GetCount(); i++) {
     if (g_pcWorld && m_cDrones[i].m_pcShip)
       g_pcWorld->RemoveObject(m_cDrones[i].m_pcShip);
@@ -128,8 +128,8 @@ void CPracticeDrones::Reset() {
 // between the texts of Reset and OnObjectRemoved, and from build 2.7.1
 // (0x4CCCB0), whose log text calls it CWingman::EnableAI. A robot takes over
 // from the pilot that keeps the ship beside the player.
-void EnableAI(CPracticeDrones* pcDrones, unsigned int uIndex) {
-  CPracticeDrones::SDrone& rsDrone = pcDrones->m_cDrones[uIndex];
+void EnableAI(CWingman* pcDrones, unsigned int uIndex) {
+  CWingman::SDrone& rsDrone = pcDrones->m_cDrones[uIndex];
   rsDrone.m_cPilot.SetActive(false, rsDrone.m_pcShip);
   if (g_pcWorld->GetAIScripts()->FindParams(rsDrone.m_pcShip))
     g_pcWorld->GetAIScripts()->RemoveObject(rsDrone.m_pcShip);
@@ -145,8 +145,8 @@ void EnableAI(CPracticeDrones* pcDrones, unsigned int uIndex) {
 #endif
 
 // FUNCTION: AOA_2_8_0 0x485C60
-// ?OnObjectRemoved@CPracticeDrones@@UAEXPAVCGameShip@@@Z
-void CPracticeDrones::OnObjectRemoved(CGameShip* pcShip) {
+// ?OnObjectRemoved@CWingman@@UAEXPAVCGameShip@@@Z
+void CWingman::OnObjectRemoved(CGameShip* pcShip) {
   unsigned int i;
   for (i = 0u; i < m_cDrones.m_uCount; i++) {
     if (pcShip == m_cDrones[i].m_pcShip) {
@@ -174,12 +174,12 @@ void CPracticeDrones::OnObjectRemoved(CGameShip* pcShip) {
 
 // Compiled from the headers.
 // TEMPLATE: AOA_2_8_0 0x485E10
-// ??1?$CVarArray@USDrone@CPracticeDrones@@@@QAE@XZ
+// ??1?$CVarArray@USDrone@CWingman@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x485E60
-// ?Remove@?$CVarArray@USDrone@CPracticeDrones@@@@QAEXJJ@Z
+// ?Remove@?$CVarArray@USDrone@CWingman@@@@QAEXJJ@Z
 // TEMPLATE: AOA_2_8_0 0x4861A0
-// ?Add@?$CVarArray@USDrone@CPracticeDrones@@@@QAEIIPBUSDrone@CPracticeDrones@@@Z
+// ?Add@?$CVarArray@USDrone@CWingman@@@@QAEIIPBUSDrone@CWingman@@@Z
 // FUNCTION: AOA_2_8_0 0x486580
-// ??0SDrone@CPracticeDrones@@QAE@XZ
+// ??0SDrone@CWingman@@QAE@XZ
 // FUNCTION: AOA_2_8_0 0x486590
 // ??4CAutoPilot@@QAEAAV0@ABV0@@Z

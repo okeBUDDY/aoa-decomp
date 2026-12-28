@@ -405,8 +405,8 @@ bool CSquadListWin::DrawBackground() {
 }
 
 // FUNCTION: AOA_2_8_0 0x418600
-// ?OnSquadAdded@CSquadListWin@@UAEXPAUSSquadData@@@Z
-void CSquadListWin::OnSquadAdded(struct SSquadData* psSquad) {
+// ?OnSquadAdded@CSquadListWin@@UAEXPAVCSquadInfo@@@Z
+void CSquadListWin::OnSquadAdded(class CSquadInfo* psSquad) {
   m_cTable.AddRow(ceSquad, psSquad->GetName(), 0u);
 }
 
@@ -450,13 +450,13 @@ void CSquadListWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
 void CSquadListWin::OnDrawCell(unsigned long dwTag, int iColumn, int iRow,
                                SRect* prcCell, CGfxWinSurface* pcSurface) {}
 
-void CSquadListWin::OnData(SSquadData* pcSquad, int iWhich) {}
+void CSquadListWin::OnData(CSquadInfo* pcSquad, int iWhich) {}
 
-void CSquadListWin::OnRemoved(SSquadData* pcSquad) {}
+void CSquadListWin::OnRemoved(CSquadInfo* pcSquad) {}
 
-void CSquadListWin::OnChanged(SSquadData* pcSquad) {}
+void CSquadListWin::OnChanged(CSquadInfo* pcSquad) {}
 
-void CSquadListWin::OnUnusedEvent(SSquadData* pcSquad, int iUnused) {}
+void CSquadListWin::OnUnusedEvent(CSquadInfo* pcSquad, int iUnused) {}
 
 // FUNCTION: AOA_2_8_0 0x4188A0
 // ??0CSquadPopupWin@@QAE@PAVCDxSurface@@@Z
@@ -741,13 +741,13 @@ void CSquadPopupWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
 void CSquadPopupWin::OnDrawCell(unsigned long dwTag, int iColumn, int iRow,
                                 SRect* prcCell, CGfxWinSurface* pcSurface) {}
 
-void CSquadPopupWin::OnData(SSquadData* pcSquad, int iWhich) {}
+void CSquadPopupWin::OnData(CSquadInfo* pcSquad, int iWhich) {}
 
-void CSquadPopupWin::OnRemoved(SSquadData* pcSquad) {}
+void CSquadPopupWin::OnRemoved(CSquadInfo* pcSquad) {}
 
-void CSquadPopupWin::OnChanged(SSquadData* pcSquad) {}
+void CSquadPopupWin::OnChanged(CSquadInfo* pcSquad) {}
 
-void CSquadPopupWin::OnUnusedEvent(SSquadData* pcSquad, int iUnused) {}
+void CSquadPopupWin::OnUnusedEvent(CSquadInfo* pcSquad, int iUnused) {}
 
 // FUNCTION: AOA_2_8_0 0x419DE0
 // ?OnRelease@CSquadPopupWin@@UAEXK@Z
@@ -767,19 +767,19 @@ void CSquadPopupWin::UpdateMinSize() {
 }
 
 // TEMPLATE: AOA_2_8_0 0x419E60
-// ??0?$CLinkedView@USSquadData@@@@QAE@XZ
+// ??0?$CLinkedView@VCSquadInfo@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x419E90
-// ?SetLinker@?$CLinkedView@USSquadData@@@@UAEXPAV?$CClassLinker@USSquadData@@@@K@Z
+// ?SetLinker@?$CLinkedView@VCSquadInfo@@@@UAEXPAV?$CClassLinker@VCSquadInfo@@@@K@Z
 // SYNTHETIC: AOA_2_8_0 0x419F80
-// ??_G?$CLinkedView@USSquadData@@@@UAEPAXI@Z
+// ??_G?$CLinkedView@VCSquadInfo@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x5941F0
-// class CLinkedView<SSquadData>
+// class CLinkedView<CSquadInfo>
 // TEMPLATE: AOA_2_8_0 0x419FC0
-// ?Add@?$CPtrDataList@V?$CLinkedView@USSquadData@@@@@@QAEPAV?$CPtrDNode@V?$CLinkedView@USSquadData@@@@@@PAV?$CLinkedView@USSquadData@@@@ABK_N@Z
+// ?Add@?$CPtrDataList@V?$CLinkedView@VCSquadInfo@@@@@@QAEPAV?$CPtrDNode@V?$CLinkedView@VCSquadInfo@@@@@@PAV?$CLinkedView@VCSquadInfo@@@@ABK_N@Z
 // SYNTHETIC: AOA_2_8_0 0x41A1A0
-// ??_G?$CPtrDNode@V?$CLinkedView@USSquadData@@@@@@UAEPAXI@Z
+// ??_G?$CPtrDNode@V?$CLinkedView@VCSquadInfo@@@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x5942E4
-// class CPtrDNode<CLinkedView<SSquadData>>
+// class CPtrDNode<CLinkedView<CSquadInfo>>
 // SYNTHETIC: AOA_2_8_0 0x41A2D0
 // ??_ECSquadListWin@@WBDM@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x41A2E0

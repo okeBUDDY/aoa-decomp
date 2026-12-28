@@ -2,7 +2,8 @@
 
 The exe holds no symbols. A name in the source is the original's only where the exe shows it: in the text of an assert, in a message of
 the log, in a file name of an assert or in the names of dialogs and commands. The comment at the class or file says so where that is the
-case. All other names are ours and say what the thing does in the code. Where the code alone doesn't tell, they rest on:
+case. The messages of the older builds 2.0.0 to 2.7.1 give some more: there the function that writes its name was compared with ours. All
+other names are ours and say what the thing does in the code. Where the code alone doesn't tell, they rest on:
 
 - the data files: the field names of scripts (AIScriptHdlr.cpp), parameters (Params.cpp), the object database and the mission Curt3
 - the packets: what the station and the server send
@@ -266,7 +267,7 @@ AoAClientCode/AoAGame.h
 - SShipState::Reset() 0x4C0E30
 - SShipState::KeepControls() 0x4C0FD0
 - SShipState::SetDirRight()
-- SShipState::SetTurnRateX()
+- SShipState::SetYawRate()
 - SShipState::m_dwControlsEnd
 - SShipMission
 - SShipMission::m_cNeighbours
@@ -297,12 +298,9 @@ AoAClientCode/AoAGame.h
 - CAOATarget::SetWindowShip() 0x4A36A0
 - CAOATarget::FindTarget() 0x4A3850
 - CAOATarget::ResetWindows() 0x4A3340
-- STurnRates
 - STeamMember
 - CTeam
 - CTeamHdlr::Delete() 0x4E9180
-- CGameRuleHdlr
-- CScenarioHdlr
 - SArenaListEntry
 - SArenaListEntry::m_szServer
 - CIgnore::Remove() 0x4957D0
@@ -310,25 +308,18 @@ AoAClientCode/AoAGame.h
 - SSpawner
 - CSpawnObjectHdlr::RemoveAll() 0x4C49E0
 - CSpawnObjectHdlr::Add() 0x4C4A20
-- SLoadPlayer
-- SLoadObject
 - SShotStats
-- CScoreHdlr::GetChecksum() 0x495D10
-- STurretGroupStatus
 - SPlayerSquadTransfer
 - SHeldInZone
 - SNewSquadLeader
 - CGrowList
 - SWingTarget
-- SHitFlag
 - CAOAWorld::FreeNames()
 - CAOAWorld::SetTorpedoRunSpeed() (2.9.2; the parameter's name is the original's)
 - CAOAWorld::Init() 0x4A4AD0
 - CAOAWorld::SetHeldInZone() 0x4B1AD0
 - CAOAWorld::ShakeSelf() 0x4AEE60
 - CAOAWorld::DeflectSelf() 0x4B2200
-- CAOAWorld::SetSquadInfo() 0x4B16E0
-- CAOAWorld::AddAI() 0x4AA2F0
 - CAOAWorld::SpawnMentor() 0x4A99C0
 - CAOAWorld::SetObjectToNumberTeam() 0x4B0A10
 - CAOAWorld::SetSelfGunState() 0x4B2C10
@@ -339,7 +330,6 @@ AoAClientCode/AoAGame.h
 - CAOAWorld::RefillSelf() 0x4A66E0
 - CAOAWorld::AddSystemDamage() 0x4A5D10
 - CAOAWorld::FindArenas() 0x4B0860
-- CAOAWorld::LoadMissionGroupBots() 0x4B40D0
 - CAOAWorld::ReleaseShip() 0x4AAC20
 - CAOAWorld::AddBotShip() 0x4A9800
 - CAOAWorld::SetShipGroup() 0x4B4490
@@ -468,27 +458,22 @@ AoAClientCode/ClientComm.h
 
 - SPositionStatus
 - STargetSlots
-- SNameEntry
-- CDataFileNames::AddName() 0x495B80
-- SSquadInvite
+- SManifestEntry
 - CClientComm::SendPings()
 - CRemoteMsgQueue::GetTotal() (2.9.2)
-- CClientComm::Init() 0x432F30
 - CClientComm::SetSquad() 0x433430
 - CClientComm::ReceiveTreatiesTo() 0x4361F0
-- CClientComm::ReceiveDownloadList() 0x436790
+- CClientComm::ReceiveTCPUpdateMatrix() 0x436790
 - CClientComm::ReceivePrivateChat() 0x437020
 - CClientComm::FreeRecs()
-- CClientComm::ReceivePositionUpdate() 0x437A00
 - CClientComm::ReceiveLoadPlayer() 0x438300
-- CClientComm::SendPositionUpdate() 0x437DC0
 - CClientComm::NeedsDownload() 0x438AC0
 
 AoAClientCode/LoginDlg.h
 
 - CLoginUI::CreateFont()
 
-AoAClientCode/LoginProc.cpp
+AoAClientCode/AoA_LoginDlg.cpp
 
 
 AoAClientCode/OCBankDlg.hpp
@@ -547,7 +532,6 @@ AoADBaseCode/AoA_ShipSystem.cpp
 
 AoADBaseCode/AoA_ShipSystem.hpp
 
-- OBJCLASS_UNUSED_5005
 - ceSystemOtherGun
 - SSystemConfigEntry
 - CSystemConfig
@@ -577,7 +561,6 @@ AoADBaseCode/AoA_ShipSystem.hpp
 - CShipSystemManager::CopyFrom() 0x4D4E70
 - CShipSystemManager::RemoveAllSystems() 0x4D4D10
 - CShipSystemManager::TickSystems() 0x4D5910
-- CShipSystemManager::TickPower() 0x4D5AA0
 - CShipSystemManager::RepairSystems() 0x4D8A20
 - CShipSystemManager::DamageSystems() 2.9.2
 
@@ -782,13 +765,9 @@ DirectXCode/Dx7Api.hpp
 - SDxBlockReq::fFit
 - SDxTexKind
 - CDxTexView::OnFrameAlloc()
-- CDxTexView::SetTexture() 0x54E9C0
 - CDxTexView::RemoveFrames() 0x54EE40
 - CDxTexView::AddFrame() 0x54EDA0
 - CDxTexView::m_cName
-- CDxTex::AllocTexture() 0x54FB20
-- CDxTex::AllocCompatibleTexture() 0x54FF70
-- CDxTex::CreateContentFromRawData() 0x550300
 - CDxTex::SetBumpMap() 0x550780
 - CDxTex::IsUsedBy()
 - CDxTex::FindFreeBlocks() 0x550950

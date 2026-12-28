@@ -18,7 +18,7 @@ void __cdecl operator delete(void* pvMem) throw();
 CStationDlg::CStationDlg()
     : CMyDialog(0u),
       m_pcChatDlg(new CStationChatDlg(NULL)),
-      m_pcSquadsDlg(new CSquadsDlg(NULL))
+      m_pcSquadsDlg(new CAoA_Squad_mfc(NULL))
 #if AOA_VERSION >= AOA_2_9_2
       ,
       m_pcCharacterDlg(new CAoA_Character_mfc(NULL))

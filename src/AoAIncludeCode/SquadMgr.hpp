@@ -1,6 +1,7 @@
 // The squad manager and the squad records it keeps
-// (D:\dv\aoa\src\AoAIncludeCode\SquadMgr.cpp). Names other than the file's
-// are ours; the log texts call the manager CSquadMgr and CSquadInfo.
+// (D:\dv\aoa\src\AoAIncludeCode\SquadMgr.cpp). The log texts name
+// both classes, CSquadMgr and CSquadInfo (2.0.0 logs AddMember, 2.7.1
+// RemoveMember), and many of their functions; the other names are ours.
 #ifndef SQUADMGR_HPP
 #define SQUADMGR_HPP
 
@@ -105,7 +106,7 @@ struct SSquadRosterRecord {
   DWORD m_dwId;             // +0x24
 };
 #endif
-// What a squad reports to its views (SSquadData::UpdateView)
+// What a squad reports to its views (CSquadInfo::UpdateView)
 #define SQUADVIEW_DATA 1
 #define SQUADVIEW_CHANGED 2
 #define SQUADVIEW_REMOVED 3
@@ -116,8 +117,9 @@ struct SSquadRosterRecord {
 
 // A squad the squad manager keeps, linked to the windows that show it.
 // VTABLE: AOA_2_8_0 0x59DE9C
-struct SSquadData : public CClassLinker<SSquadData> {
-  SSquadData();                      // 0x4C4FD0
+class CSquadInfo : public CClassLinker<CSquadInfo> {
+ public:
+  CSquadInfo();                      // 0x4C4FD0
   void SetName(const char* pcName);  // 0x4C5190
   void SetText(const char* pcText) {
     if (!(m_cText == pcText)) {
@@ -153,7 +155,7 @@ struct SSquadData : public CClassLinker<SSquadData> {
 #pragma pack(push, 1)
 struct SSquadRecord {
   char m_acName[NAME_LEN];  // +0x00
-  char m_acText[NAME_LEN];  // +0x20 goes to SSquadData::m_cText
+  char m_acText[NAME_LEN];  // +0x20 goes to CSquadInfo::m_cText
   DWORD m_dwId;             // +0x40
   DWORD m_dwLeader;         // +0x44
   DWORD m_dwUnused;         // +0x48
@@ -186,15 +188,15 @@ struct SSquadReturn {
 };
 #pragma pack(pop)
 
-// A view on a squad: what the squad reports itself to (SSquadData::UpdateView).
+// A view on a squad: what the squad reports itself to (CSquadInfo::UpdateView).
 // Nothing calls slot 9.
 // VTABLE: AOA_2_8_0 0x5941C8
-class CSquadDataView : public CLinkedView<SSquadData> {
+class CSquadDataView : public CLinkedView<CSquadInfo> {
  public:
-  virtual void OnData(SSquadData* pcSquad, int iWhich) {}          // slot 6
-  virtual void OnRemoved(SSquadData* pcSquad) {}                   // slot 7
-  virtual void OnChanged(SSquadData* pcSquad) {}                   // slot 8
-  virtual void OnUnusedEvent(SSquadData* pcSquad, int iUnused) {}  // slot 9
+  virtual void OnData(CSquadInfo* pcSquad, int iWhich) {}          // slot 6
+  virtual void OnRemoved(CSquadInfo* pcSquad) {}                   // slot 7
+  virtual void OnChanged(CSquadInfo* pcSquad) {}                   // slot 8
+  virtual void OnUnusedEvent(CSquadInfo* pcSquad, int iUnused) {}  // slot 9
 };
 
 // An invitation or a solicitation as the game keeps it (CAOAWorld::AddInvite,
@@ -247,14 +249,14 @@ class CSquadMgr : public CGameView {
   void RequestTreatiesTo(const char* pcSquad);    // 0x4C74D0
   void RequestTreatiesFrom(const char* pcSquad);  // 0x4C74F0
   // Squad membership.
-  struct SSquadData* FindSquad(const char* pcSquad);  // 0x4C5DD0
-  struct SSquadData* FindSquadById(DWORD dwId);       // 0x4C5B70
+  class CSquadInfo* FindSquad(const char* pcSquad);  // 0x4C5DD0
+  class CSquadInfo* FindSquadById(DWORD dwId);       // 0x4C5B70
   // Keep a copy of a squad record and return it.
-  struct SSquadData* AddSquad(struct SSquadData* psNew);  // 0x4C5E90
-  bool ReadSquad(struct SSquadData* psSquad,
-                 DWORD dwId);                    // 0x4C6830 from the store
-  void UpdateSquad(struct SSquadData* psSquad);  // 0x4C6CF0 its members changed
-  void SetFileRecord(struct SSquadData* psSquad);              // 0x4C6A60
+  class CSquadInfo* AddSquad(class CSquadInfo* psNew);  // 0x4C5E90
+  bool GetFileRecord(class CSquadInfo* psSquad,
+                     DWORD dwId);               // 0x4C6830 from the store
+  void UpdateSquad(class CSquadInfo* psSquad);  // 0x4C6CF0 its members changed
+  void SetFileRecord(class CSquadInfo* psSquad);               // 0x4C6A60
   void RetireSquad(const char* pcSquad);                       // 0x4C62B0
   void LeaveSquad(const char* pcHandle, const char* pcSquad);  // 0x4C62D0
   // The searches of the messages page, for a player or a squad.
@@ -322,7 +324,7 @@ class CSquadMgr : public CGameView {
   void RemoveRequest(DWORD dwId);  // 0x4C6EF0
 
   CDataHandler* m_pcData;                  // +0x10 the squad store (Init)
-  CLinkIDList<SSquadData> m_cSquadData;    // +0x14 the squads known so far
+  CLinkIDList<CSquadInfo> m_cSquadData;    // +0x14 the squads known so far
   CLinkIDList<unsigned int> m_cUnusedIds;  // +0x24
   CVarArray<ISquadListener*>
       m_cListeners;          // +0x34 (AddListener/RemoveListener)

@@ -432,7 +432,7 @@ CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture,
 
 // FUNCTION: AOA_2_8_0 0x53E190
 // ?AddDummy@CDxPoster@@QAEPAVCDxQuad@@PAVCGfxDummy@@@Z
-// The named locals count: they give the room to expand the last destructor.
+// The named locals give VC6 the room to expand the last destructor.
 CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   unsigned int uSlot;
   CDxQuad* pcQuad = m_cQuads.AddNew(&uSlot);

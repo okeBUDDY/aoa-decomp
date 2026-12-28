@@ -149,10 +149,10 @@ void CGunSystemData::SetGrade(char cGrade) {
       m_dwGunType = ceSystemCannon;
   }
   // the values of the grade
-  m_fCapacity = g_asGunGrades[iGrade].fCapacity;
-  m_fWantedPower = g_asGunGrades[iGrade].fCapacity;
-  m_fDrawnPower = GUN_POWER;
-  m_fMaxRate = g_asGunGrades[iGrade].fMaxRate;
+  m_fMaxCharge = g_asGunGrades[iGrade].fMaxCharge;
+  m_fDesiredCharge = g_asGunGrades[iGrade].fMaxCharge;
+  m_fBaseCharge = GUN_POWER;
+  m_fMaxChargePerSec = g_asGunGrades[iGrade].fMaxChargePerSec;
   m_sHeatPerShot = g_asGunGrades[iGrade].sHeatPerShot;
   m_sCooling = g_asGunGrades[iGrade].sCooling;
   m_sHeatWarm = g_asGunGrades[iGrade].sHeatWarm;
@@ -217,16 +217,16 @@ void CGunSystemData::Drain(float fTime, float* pfUsed, float* pfWanted) {
       if (m_sHeat < 0) m_sHeat = 0;
     }
   }
-  *pfWanted = m_fWantedPower / m_fCapacity * m_fMaxRate * fTime;
-  fTime *= m_fDrawnPower;
+  *pfWanted = m_fDesiredCharge / m_fMaxCharge * m_fMaxChargePerSec * fTime;
+  fTime *= m_fBaseCharge;
   *pfUsed = fTime;
-  m_fMaxReceive = *pfWanted - fTime;
-  if (m_fMaxReceive + m_fEnergy > m_fCapacity)
-    m_fMaxReceive = m_fCapacity - m_fEnergy;
-  if (*pfUsed > m_fMaxReceive)
-    m_fReceived = m_fMaxReceive;
+  m_fMaxThisTick = *pfWanted - fTime;
+  if (m_fMaxThisTick + m_fCurrentCharge > m_fMaxCharge)
+    m_fMaxThisTick = m_fMaxCharge - m_fCurrentCharge;
+  if (*pfUsed > m_fMaxThisTick)
+    m_fPowerAppliedThisTick = m_fMaxThisTick;
   else
-    m_fReceived = *pfUsed;
+    m_fPowerAppliedThisTick = *pfUsed;
 }
 
 // FUNCTION: AOA_2_8_0 0x4DC1E0
@@ -234,9 +234,10 @@ void CGunSystemData::Drain(float fTime, float* pfUsed, float* pfWanted) {
 void CGunSystemData::Tick(float fTime) {
   if (m_iShotsLeft != 0) {
     if (m_bEnabled) {
-      if (fTime > 0.0f && m_fEnergy + m_fReceived < m_fCapacity) {
-        float fRate =
-            (m_fMaxRate / m_fCapacity) * (m_fReceived / (fTime * m_fMaxRate));
+      if (fTime > 0.0f &&
+          m_fCurrentCharge + m_fPowerAppliedThisTick < m_fMaxCharge) {
+        float fRate = (m_fMaxChargePerSec / m_fMaxCharge) *
+                      (m_fPowerAppliedThisTick / (fTime * m_fMaxChargePerSec));
         if (fRate != 0.0f) m_fRate = fRate;
       }
       if (CheckCharged()) {
@@ -247,7 +248,7 @@ void CGunSystemData::Tick(float fTime) {
         }
         m_dwChargedAt = dwNow;
       }
-      m_fMissing = m_fCapacity - m_fEnergy;
+      m_fMissing = m_fMaxCharge - m_fCurrentCharge;
     }
     CShipSystem::Tick(fTime);
   }
@@ -256,10 +257,10 @@ void CGunSystemData::Tick(float fTime) {
 // FUNCTION: AOA_2_8_0 0x4DC2C0
 // ?OnShot@CGunSystemData@@QAEXXZ
 void CGunSystemData::OnShot() {
-  if (m_fRate == 0.0f) m_fRate = m_fMaxRate / m_fCapacity;
+  if (m_fRate == 0.0f) m_fRate = m_fMaxChargePerSec / m_fMaxCharge;
   if (m_iShotsLeft > 0) m_iShotsLeft--;
   m_dwNextShot = g_pcTime->m_dwNow - (int)(-MS_PER_SECOND_F / m_fRate);
-  m_fEnergy = 0.0f;
+  m_fCurrentCharge = 0.0f;
   m_sHeat += m_sHeatPerShot;
 }
 
@@ -268,7 +269,7 @@ void CGunSystemData::OnShot() {
 // Enabled, and either charged or past its reload (within 500 ticks).
 bool CGunSystemData::IsReady() {
   if (!m_bEnabled) return false;
-  if (GetEnergy() < GetCapacity()) {
+  if (GetCurrentCharge() < GetMaxCharge()) {
     int iLeft = m_dwReadyAt - g_pcTime->m_dwNow;
     if (iLeft > READY_MARGIN || iLeft < 0) return false;
   }
@@ -504,7 +505,7 @@ bool CGunSystemData::IsReloaded() {
 // ?CheckCharged@CGunSystemData@@QAE_NXZ
 bool CGunSystemData::CheckCharged() {
   if (m_dwNextShot == (DWORD)-1) m_dwNextShot = 0u;
-  if (!(m_fEnergy < m_fCapacity)) {
+  if (!(m_fCurrentCharge < m_fMaxCharge)) {
     DWORD dwLimit = g_pcTime->m_dwNow + MS_PER_SECOND;
     if (m_dwNextShot > dwLimit) {
       m_dwNextShot = dwLimit;
@@ -515,7 +516,7 @@ bool CGunSystemData::CheckCharged() {
   if (m_dwNextShot > g_pcTime->m_dwNow) return false;
   if (!m_bEnabled) return false;
   if (m_sHeat >= m_sHeatHigh) return false;
-  if (m_fEnergy + CHARGE_SLACK < m_fCapacity) return false;
+  if (m_fCurrentCharge + CHARGE_SLACK < m_fMaxCharge) return false;
   if (m_iGrade == GUNGRADE_NONE) return false;
   if (m_fLevel <= 0.0f) return false;
   return true;
@@ -533,7 +534,7 @@ bool CGunSystemData::CheckCharged() {
 // FUNCTION: AOA_2_9_2 0x4DC070
 // ?ResetReload@CGunSystemData@@QAEXH@Z
 void CGunSystemData::ResetReload(int iReload) {
-  if (m_fRate == 0.0f) m_fRate = m_fMaxRate / m_fCapacity;
+  if (m_fRate == 0.0f) m_fRate = m_fMaxChargePerSec / m_fMaxCharge;
   float fTime;
   switch (iReload) {
     case ceReloadLargeShip:
@@ -551,7 +552,7 @@ void CGunSystemData::ResetReload(int iReload) {
 }
 #else
 void CGunSystemData::ResetReload() {
-  if (m_fRate == 0.0f) m_fRate = m_fMaxRate / m_fCapacity;
+  if (m_fRate == 0.0f) m_fRate = m_fMaxChargePerSec / m_fMaxCharge;
   m_dwNextShot = g_pcTime->m_dwNow - (int)(-MS_PER_SECOND_F / m_fRate);
 }
 #endif

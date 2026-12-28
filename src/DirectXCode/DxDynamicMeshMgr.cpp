@@ -721,9 +721,9 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Get(unsigned int uId) {
   return m_cMeshes.IsUsed(uId) ? m_cMeshes.m_cPtrList[uId] : NULL;
 }
 
-// CIndexList::Delete with the place by reference; as a member it changes four
-// functions of other files, which depend on the number of declarations
-// deletes the item of a slot and frees the slot
+// Deletes the item of a slot and frees the slot: CIndexList::Delete with the
+// place by reference. As a member of the list it would change four functions of
+// other files, which depend on the number of declarations.
 template <class T>
 static inline void DeleteAt(CIndexList<T>& rcList, const unsigned int& uSlot) {
   if (rcList.IsUsed(uSlot)) {

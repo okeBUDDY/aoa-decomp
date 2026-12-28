@@ -8,7 +8,7 @@
 #include "ClientComm.h"
 #include "LoginDlg.h"
 
-// Buttons behind the skin's named objects (see LoginDlgProc, LoginProc.cpp).
+// Buttons behind the skin's named objects (see LoginDlgProc, AoA_LoginDlg.cpp).
 #define IDC_PLAY_ONLINE 0x3F4     // "PlayOnlineButton"
 #define IDC_PLAY_OFFLINE 0x3F6    // "PlayOfflineButton"
 #define IDC_TUTORIAL_MODE 0x3F7   // "TutorialModeButton"

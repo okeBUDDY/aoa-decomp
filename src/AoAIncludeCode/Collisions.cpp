@@ -185,8 +185,8 @@ void CCollisions::CollideObjects() {
   UpdateMissiles();
 #else
 // FUNCTION: AOA_2_8_0 0x4B6080
-// ?Update@CCollisions@@QAEXXZ
-void CCollisions::Update() {
+// ?ProcessCollisions@CCollisions@@QAEXXZ
+void CCollisions::ProcessCollisions() {
   if (m_cObjects.GetCount() == 0u) return;
   UpdateMissiles();
   if (g_pcWorld->m_bServer) return;
@@ -300,8 +300,8 @@ void CCollisions::Update() {
 
 #if AOA_VERSION >= AOA_2_9_2
 // FUNCTION: AOA_2_9_2 0x4B3590
-// ?Update@CCollisions@@QAEXXZ
-void CCollisions::Update() {
+// ?ProcessCollisions@CCollisions@@QAEXXZ
+void CCollisions::ProcessCollisions() {
   if (m_cObjects.GetCount() != 0u && !g_pcWorld->m_bServer) CollideObjects();
 }
 #endif
@@ -560,13 +560,16 @@ void CCollisions::ShakeShip(CGameShip* pcObj, CGameShip* pcOther, float fHit) {
   SShipState* psState = &pcObj->m_sState;
   if (fHit != 0.0f) {
     g_pcFlightEngine->StartShake(&psState->m_sShake, fHit, fHit, SHAKE_DECAY);
-    float fMax = ((float)psState->m_sLimits.m_usTurnAccelX +
-                  psState->m_sLimits.m_usTurnAccelY +
-                  psState->m_sLimits.m_usTurnAccelZ) *
+    float fMax = ((float)psState->m_sLimits.m_usMaxYawAccel +
+                  psState->m_sLimits.m_usMaxPitchAccel +
+                  psState->m_sLimits.m_usMaxRollAccel) *
                  fHit * SHAKE_TURN_PART;
-    psState->m_vTurnNow.x = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
-    psState->m_vTurnNow.y = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
-    psState->m_vTurnNow.z = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
+    psState->m_vTurnRate.x =
+        (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
+    psState->m_vTurnRate.y =
+        (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
+    psState->m_vTurnRate.z =
+        (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
   }
   if (g_pcSound->SetSoundByKinetics(ceSoundCOLLIDE2,
                                     &g_pcWorld->GetSelf()->m_sState, psState))
@@ -613,7 +616,7 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
   int iTime = COLLISION_TIME;
   float fSpeed = GetSpeed(vVelS);
   float fHit = 0.0f;
-  bool bAgain = psStateS->m_dwCollisionEnd > g_pcTime->GetNow();
+  bool bAgain = psStateS->m_dwControlsDisabledUntil > g_pcTime->GetNow();
   // S is thrown back from the surface that it touched
   if (psTouch->m_bHasNormal) {
     iTime = REFLECT_TIME;
@@ -664,8 +667,8 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
   }
   // for this long the ship does not answer to its controls
   iTime = (int)(iTime * fHit + 0.5f);
-  if (bAgain) iTime += psStateS->m_dwCollisionEnd - g_pcTime->GetNow();
-  psStateS->m_dwCollisionEnd = iTime + g_pcTime->GetNow();
+  if (bAgain) iTime += psStateS->m_dwControlsDisabledUntil - g_pcTime->GetNow();
+  psStateS->m_dwControlsDisabledUntil = iTime + g_pcTime->GetNow();
   if (!pcObjS->m_bTerrain) psStateS->SetVelocity(vNewS.x, vNewS.y, vNewS.z);
   if (!pcObjT->m_bTerrain) psStateT->SetVelocity(vNewT.x, vNewT.y, vNewT.z);
   // the other player has to be told
@@ -770,7 +773,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
   psStateS->SetPos(vNormal.x + psStateS->m_vPos.x,
                    vNormal.y + psStateS->m_vPos.y,
                    vNormal.z + psStateS->m_vPos.z);
-  psStateS->m_dwCollisionEnd = g_pcTime->m_dwNow + COLLISION_TIME;
+  psStateS->m_dwControlsDisabledUntil = g_pcTime->m_dwNow + COLLISION_TIME;
   psStateS->SetVelocity(vNewS.x, vNewS.y, vNewS.z);
   ShakeShip(pcObjS, pcObjT, TOUCH_SHAKE);
 }
@@ -878,7 +881,8 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup) {
                     pcPowerup->m_cPowerUp);
       break;
   }
-  pcPowerup->m_sState.m_dwCollisionEnd = g_pcTime->GetNow() + POWERUP_REST_TIME;
+  pcPowerup->m_sState.m_dwControlsDisabledUntil =
+      g_pcTime->GetNow() + POWERUP_REST_TIME;
 }
 
 // FUNCTION: AOA_2_8_0 0x4B8230
@@ -896,9 +900,9 @@ void CCollisions::CollideWithWarp(CGameShip* pcObj, CGameShip* pcWarp) {
   float fSpeed = rvVelocity.GetLength();
   if (fSpeed < WARP_LEAST_SPEED) fSpeed = WARP_LEAST_SPEED;
   pcObj->m_sState.SetPos(
-      rvVelocity.x / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vServerPos.x,
-      rvVelocity.y / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vServerPos.y,
-      rvVelocity.z / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vServerPos.z);
+      rvVelocity.x / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vTargetPos.x,
+      rvVelocity.y / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vTargetPos.y,
+      rvVelocity.z / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vTargetPos.z);
   g_pcSound->Play(ceSoundWARP1, false, true);
   g_pcComm->SendEmitSound(0u, g_pcWorld->GetSelf()->GetNetId(), ceSoundWARP1);
 }

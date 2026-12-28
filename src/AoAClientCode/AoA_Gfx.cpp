@@ -308,7 +308,7 @@ CAOAGfx::CAOAGfx() : m_cPreRenderItems(true), m_cMarkBlock(0) {
   m_pcBillboardMgr->Init(this);
   m_pcTgtIcon = new CDxTgtIcon;
   m_pcGunshots = new CDxGunshot;
-  m_pcShotHits = new CDxShotHit;
+  m_pcShotHits = new CDxShotHitMgr;
   m_bZones = false;
   m_bShowZones = true;
   SelectImage("hud.aoa");
@@ -816,7 +816,7 @@ void CAOAGfx::DrawArena(CAOATarget* pcTargets, CDx7Api::SView* pView) {
   m_pcTgtIcon->Update(&m_cShipMarks, &m_cMarkPoints);
   m_pcGunshots->Update(g_pcWorld->GetSelf(),
                        g_pcGunShotsMgr->m_cShots.GetFirstNode(), pView);
-  m_pcShotHits->Update(g_pcTime->GetNow(), &m_cShipMarks);
+  m_pcShotHits->UpdateHitEffects(g_pcTime->GetNow(), &m_cShipMarks);
   DrawShipTexts(pcTargets);
 
   CAOAWorld* pcGame = g_pcWorld;
@@ -2197,7 +2197,7 @@ Done:
 // In 2.9.2 the exe has the copy of this file:
 // FUNCTION: AOA_2_9_2 0x43B5A0
 // ?GetLengthSq@CVector@@QBEMXZ
-CVector::CVector(const D3DVECTOR& rvVec) : D3DVECTOR(rvVec) {}
+INLINE_FROM_2_9_2 CVector::CVector(const D3DVECTOR& rvVec) : D3DVECTOR(rvVec) {}
 
 // FUNCTION: AOA_2_8_0 0x43FAC0
 // ?ClearPicture@CAOAGfx@@QAEX_N@Z
@@ -2348,8 +2348,8 @@ void CAOAGfx::DrawStars(bool bScene) {
 }
 
 // FUNCTION: AOA_2_8_0 0x440110
-// ?DrawWorld@CAOAGfx@@QAEX_N@Z
-void CAOAGfx::DrawWorld(bool bScene) {
+// ?DrawSceneObjects@CAOAGfx@@QAEX_N@Z
+void CAOAGfx::DrawSceneObjects(bool bScene) {
   if (!m_bActive) return;
   m_pcObjMgr->RemoveUnused();
   D3DMATRIX sIdentity = IdentityMatrix();

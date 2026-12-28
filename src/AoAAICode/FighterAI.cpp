@@ -34,7 +34,9 @@ extern CRandom* g_pcRandom;   // 0x5E34EC
 #define STAY_RETREATING_PERCENT 95u
 #define PATH_MIN_BEND 0.52359878f  // 30 degrees
 #define PATH_MAX_SPAN 99999999u
-#define PATH_MAX_AGE 10000u  // ms
+#define PATH_MIN_LINE_LEN 20.0f
+#define PATH_MAX_LINE_LEN 1.0E8f  // so long that none is too long
+#define PATH_MAX_AGE 10000u       // ms
 #define DEFAULT_SHOT_SPEED 4600.0f
 #define PILOT_RANGE 6250.0f
 #define NEVER -9999999.0f  // no time of arrival
@@ -109,7 +111,7 @@ CFighterAI::CFighterAI() {
   m_dwUnusedQ = 1u;
   m_cPath.SetMaxAge(PATH_MAX_AGE);
   m_cPath.SetLimits(PATH_MIN_BEND, PATH_MAX_SPAN);
-  m_cPath.SetUnused(20.0f, 1.0E8f);
+  m_cPath.SetLineLengths(PATH_MIN_LINE_LEN, PATH_MAX_LINE_LEN);
   m_pcPrey = NULL;
   m_dwMissTime = 0u;
   m_vMiss.Clear();
@@ -221,7 +223,7 @@ void CFighterAI::DoTick() {
           for (pcGun = (CGunSystemData*)pcShip->GetSceneObj()->Get(ceSystemGun);
                pcGun;
                pcGun = (CGunSystemData*)pcShip->GetSceneObj()->GetNext()) {
-            pcGun->SetRate(pcGun->m_fMaxRate / pcGun->m_fCapacity);
+            pcGun->SetRate(pcGun->m_fMaxChargePerSec / pcGun->m_fMaxCharge);
             if (!pcGun->IsTriggered()) pcGun->SetTriggered(true);
           }
         } else

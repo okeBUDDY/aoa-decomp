@@ -131,12 +131,12 @@ void CAutoPilot::SetActive(bool bOn, CGameShip* pcShip) {
     pcShip->m_sState.m_dwControls &=
         ~(CONTROL_FORWARD | CONTROL_YAW | CONTROL_PITCH | CONTROL_BACK |
           CONTROL_BRAKE | CONTROL_MOVE_ASIDE);
-    pcShip->m_sState.m_vWantVelocity.x = pcShip->m_sState.m_vVelocity.x;
-    pcShip->m_sState.m_vWantVelocity.y = pcShip->m_sState.m_vVelocity.y;
-    pcShip->m_sState.m_vWantVelocity.z = pcShip->m_sState.m_vVelocity.z;
-    pcShip->m_sState.m_fTurnY = pcShip->m_sState.m_vTurnNow.y;
-    pcShip->m_sState.m_fTurnX = pcShip->m_sState.m_vTurnNow.x;
-    pcShip->m_sState.m_fTurnZ = pcShip->m_sState.m_vTurnNow.z;
+    pcShip->m_sState.m_vTargetVelocity.x = pcShip->m_sState.m_vVelocity.x;
+    pcShip->m_sState.m_vTargetVelocity.y = pcShip->m_sState.m_vVelocity.y;
+    pcShip->m_sState.m_vTargetVelocity.z = pcShip->m_sState.m_vVelocity.z;
+    pcShip->m_sState.m_fTargetPitch = pcShip->m_sState.m_vTurnRate.y;
+    pcShip->m_sState.m_fTargetYaw = pcShip->m_sState.m_vTurnRate.x;
+    pcShip->m_sState.m_fTargetRoll = pcShip->m_sState.m_vTurnRate.z;
   }
 }
 
@@ -437,7 +437,8 @@ void CAutoPilot::Update(CGameShip* pcShip) {
   CGfxObj* pcTargetGfx = m_pcTarget ? m_pcTarget->m_pcGfxObj : NULL;
   if (!pcGfx) return;
   Steer(pcGfx,
-        pcShip->m_sState.m_sLimits.m_usAccel * pcShip->m_sState.m_fEnginePower,
+        pcShip->m_sState.m_sLimits.m_usMaxAccel *
+            pcShip->m_sState.m_fEngineOutput,
         pcTargetGfx);
   m_cTurn.TurnShip(pcShip, &m_vDir);
 #if AOA_VERSION >= AOA_2_8_2
@@ -448,9 +449,9 @@ void CAutoPilot::Update(CGameShip* pcShip) {
     CVector vDir = m_vDir;
     float fLen = vDir.GetLenDot();
     if (fLen != 0.0f) vDir *= m_fWantSpeed / fLen;
-    pcShip->m_sState.m_vWantVelocity.x = vDir.x;
-    pcShip->m_sState.m_vWantVelocity.y = vDir.y;
-    pcShip->m_sState.m_vWantVelocity.z = vDir.z;
+    pcShip->m_sState.m_vTargetVelocity.x = vDir.x;
+    pcShip->m_sState.m_vTargetVelocity.y = vDir.y;
+    pcShip->m_sState.m_vTargetVelocity.z = vDir.z;
     pcShip->m_sState.m_sLimits.m_usMaxSpeed = (unsigned short)m_fSpeed;
     pcShip->m_sState.m_dwControls &= ~(CONTROL_HOLD | CONTROL_BRAKE);
     pcShip->m_sState.m_dwControls |= CONTROL_FORWARD;
@@ -458,13 +459,13 @@ void CAutoPilot::Update(CGameShip* pcShip) {
     pcShip->m_sState.m_dwControls &=
         ~(CONTROL_FORWARD | CONTROL_HOLD | CONTROL_BRAKE);
     if (m_pcTarget) {
-      pcShip->m_sState.m_vWantVelocity.x = m_vMatch.x;
-      pcShip->m_sState.m_vWantVelocity.y = m_vMatch.y;
-      pcShip->m_sState.m_vWantVelocity.z = m_vMatch.z;
+      pcShip->m_sState.m_vTargetVelocity.x = m_vMatch.x;
+      pcShip->m_sState.m_vTargetVelocity.y = m_vMatch.y;
+      pcShip->m_sState.m_vTargetVelocity.z = m_vMatch.z;
     } else {
-      pcShip->m_sState.m_vWantVelocity.x = 0;
-      pcShip->m_sState.m_vWantVelocity.y = 0;
-      pcShip->m_sState.m_vWantVelocity.z = 0;
+      pcShip->m_sState.m_vTargetVelocity.x = 0;
+      pcShip->m_sState.m_vTargetVelocity.y = 0;
+      pcShip->m_sState.m_vTargetVelocity.z = 0;
     }
   }
 }

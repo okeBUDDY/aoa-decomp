@@ -39,7 +39,7 @@ inline CVarArray<SDummyState>::CVarArray() {
 CGfxDummy::CGfxDummy(const CStr& rcName) : m_cStates(true) {
   SetType(ceTypeDummy);
 #if AOA_VERSION < AOA_2_9_2
-  m_dwKind = 1u;
+  m_dwCategory = 1u;
   m_dwVariant = 0u;
 #endif
   memset(&m_sFlags, 0, sizeof(m_sFlags));
@@ -76,7 +76,7 @@ void CGfxDummy::CopyData(const CGfxDummy& rcOther) {
 #if AOA_VERSION >= AOA_2_9_2
   *(CNamedValues<DWORD>*)this = rcOther;
 #else
-  m_dwKind = rcOther.m_dwKind;
+  m_dwCategory = rcOther.m_dwCategory;
   m_dwVariant = rcOther.m_dwVariant;
 #endif
   m_sFlags = rcOther.m_sFlags;
@@ -103,7 +103,7 @@ void CGfxDummy::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)0u);
   rcStream.Write((uint32)0u);
 #else
-  rcStream.Write((uint32)m_dwKind);
+  rcStream.Write((uint32)m_dwCategory);
   rcStream.Write((uint32)m_dwVariant);
 #endif
   rcStream.WriteData(&m_sFlags, sizeof(m_sFlags));
@@ -159,7 +159,7 @@ void CGfxDummy::Read(CDataStream& rcStream) {
     SetValue(DUMMY_CATEGORY, uKind);
     rcStream.Skip(sizeof(uint32));  // a turret's variant
 #else
-    m_dwKind = uKind;
+    m_dwCategory = uKind;
     rcStream.Read((uint32&)m_dwVariant);
 #endif
     rcStream.ReadData(&m_sFlags, sizeof(m_sFlags));

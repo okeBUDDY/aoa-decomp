@@ -241,15 +241,15 @@ static inline void SetAxes(SShipState& rsState, float fRightX, float fUpX,
   rsState.m_aafAxis[2][0] = fRightZ;
   rsState.m_aafAxis[2][1] = fUpZ;
   rsState.m_aafAxis[2][2] = fAheadZ;
-  rsState.m_aafServerAxis[0][0] = fRightX;
-  rsState.m_aafServerAxis[0][1] = fUpX;
-  rsState.m_aafServerAxis[0][2] = fAheadX;
-  rsState.m_aafServerAxis[1][0] = fRightY;
-  rsState.m_aafServerAxis[1][1] = fUpY;
-  rsState.m_aafServerAxis[1][2] = fAheadY;
-  rsState.m_aafServerAxis[2][0] = fRightZ;
-  rsState.m_aafServerAxis[2][1] = fUpZ;
-  rsState.m_aafServerAxis[2][2] = fAheadZ;
+  rsState.m_aafTargetAxis[0][0] = fRightX;
+  rsState.m_aafTargetAxis[0][1] = fUpX;
+  rsState.m_aafTargetAxis[0][2] = fAheadX;
+  rsState.m_aafTargetAxis[1][0] = fRightY;
+  rsState.m_aafTargetAxis[1][1] = fUpY;
+  rsState.m_aafTargetAxis[1][2] = fAheadY;
+  rsState.m_aafTargetAxis[2][0] = fRightZ;
+  rsState.m_aafTargetAxis[2][1] = fUpZ;
+  rsState.m_aafTargetAxis[2][2] = fAheadZ;
 }
 
 static inline CTeamHdlr* GetTeamHdlr() { return g_pcWorld->m_pcteamHdlr; }
@@ -366,7 +366,7 @@ void CHyBattle::AddShips(SGroup* psGroup, const char* pcName,
     SMember& rsMember = psGroup->m_cMembers.AddNewItem(NULL);
     rsMember.m_psGroup = psGroup;
     rsMember.m_uPlace = psGroup->AddShip();
-    CGameShip* pcShip = g_pcWorld->AllocNewPlayer(-1, 0u);
+    CGameShip* pcShip = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
     rsMember.m_pcShip = pcShip;
     if (pcLeader == NULL) {
       pcLeader = pcShip;
@@ -425,7 +425,7 @@ void CHyBattle::Load(const char* pcMission) {
   }
 
   CGameShip* pcMarker =
-      g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
+      g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
   pcMarker->m_sState.SetPos(m_vMeeting.x, m_vMeeting.y, m_vMeeting.z);
   pcMarker->SetName("Nav Gamma_1", SETNAME_TELL_VIEWS);
   pcMarker->SetDisposition(DISP_NEUTRAL);
@@ -441,7 +441,8 @@ void CHyBattle::Load(const char* pcMission) {
     psGroup->m_cName.Set(GROUP_CARRIER);
     psGroup->m_iDisposition = DISP_HOSTILE;
     psMember = &psGroup->m_cMembers.AddNewItem(NULL);
-    pcCarrier = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
+    pcCarrier =
+        g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
     psMember->m_pcShip = pcCarrier;
     g_pcWorld->ChangeObjectVessel(pcCarrier, "ZCVS", OBJECT_DATABASE);
     psMember->m_psGroup = psGroup;

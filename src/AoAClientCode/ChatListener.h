@@ -29,12 +29,13 @@ class CGamePlayer {
   DWORD m_dwSquad;       // +0x38 0 for a player without one
   DWORD m_dwShotsFired;  // +0x3C
   DWORD m_dwShotsHit;    // +0x40
-  // only copied to SShotStats, nothing shows what the server counts in them
-  WORD m_wServerStatA;    // +0x44
-  DWORD m_dwServerStatB;  // +0x46
-  DWORD m_dwServerStatC;  // +0x4A
-  long m_lScore;          // +0x4E kill score (gunshot trivia adds to it)
-  BYTE m_abUnusedB[4];
+  WORD m_wServerStatA;   // +0x44 only copied, nothing shows what it counts
+  // What the server's rating is made of, as build 2.7.1 still had it (0x4E57C0,
+  // 0x4E59E0): m_fRating follows (won + 1) / (lost + 1).
+  DWORD m_dwRatingWon;       // +0x46 points for the ships that the player shot
+  DWORD m_dwRatingLost;      // +0x4A points to those who shot the player
+  long m_lScore;             // +0x4E kill score (gunshot trivia adds to it)
+  DWORD m_dwLoginTime;       // +0x52 not read here
 #if AOA_VERSION < AOA_2_9_2  // later at the end
   float m_fX;                // +0x56 where the player starts
   float m_fY;                // +0x5A
@@ -71,13 +72,17 @@ class CGamePlayer {
   float m_fX;                        // +0x14E where the player starts
   float m_fY;                        // +0x152
   float m_fZ;                        // +0x156
-  BYTE m_abUnusedE[4];               // +0x15A
+  float m_fCredits;                  // +0x15A
 #elif AOA_VERSION >= AOA_2_8_2
   BYTE m_abUnusedD[6];              // +0x118
   char m_acSquad[OBJECT_NAME_LEN];  // +0x11E name of the own squad
-  BYTE m_abUnusedE[0x40];           // +0x15E
+  BYTE m_abUnusedE[0x3C];           // +0x15E
+  float m_fCredits;                 // +0x19A
 #else
-  BYTE m_abUnusedD[0x86];  // +0x118
+  BYTE m_abUnusedD[0x82];  // +0x118
+  // +0x19A not read here; build 2.7.1 added ten times the bounty of each ship
+  // that the player shot
+  float m_fCredits;
 #endif
 };
 

@@ -41,8 +41,8 @@ inline void ReadIds(CDataStream* pcStream, DWORD* pdwIds, unsigned int uCount) {
 #endif
 
 // FUNCTION: AOA_2_8_0 0x4C4C90
-// ?Read@SSquadData@@QAE_NPAVCDataStream@@@Z
-bool SSquadData::Read(CDataStream* pcStream) {
+// ?Read@CSquadInfo@@QAE_NPAVCDataStream@@@Z
+bool CSquadInfo::Read(CDataStream* pcStream) {
   uint32 uMagic;
   uint32 uVersion;
   uint32 uCount;
@@ -70,7 +70,7 @@ bool SSquadData::Read(CDataStream* pcStream) {
 }
 
 // As it is stored in the squad file.
-inline void SSquadData::Write(CDataStream* pcStream) {
+inline void CSquadInfo::Write(CDataStream* pcStream) {
   uint32 uMagic = SQUAD_MAGIC;
   uint32 uVersion = SQUAD_VERSION;
   pcStream->Write(uMagic);
@@ -85,24 +85,24 @@ inline void SSquadData::Write(CDataStream* pcStream) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C4FD0
-// ??0SSquadData@@QAE@XZ
-SSquadData::SSquadData() {}
+// ??0CSquadInfo@@QAE@XZ
+CSquadInfo::CSquadInfo() {}
 
 // FUNCTION: AOA_2_8_0 0x4C5060
-// ?GetMembers@SSquadData@@QAE?AV?$CVarArray@K@@XZ
-CVarArray<DWORD> SSquadData::GetMembers() { return m_cMembers; }
+// ?GetMembers@CSquadInfo@@QAE?AV?$CVarArray@K@@XZ
+CVarArray<DWORD> CSquadInfo::GetMembers() { return m_cMembers; }
 
 // FUNCTION: AOA_2_8_0 0x4C5190
-// ?SetName@SSquadData@@QAEXPBD@Z
-void SSquadData::SetName(const char* pcName) {
+// ?SetName@CSquadInfo@@QAEXPBD@Z
+void CSquadInfo::SetName(const char* pcName) {
   if (m_cName == pcName) return;
   m_cName = pcName;
   NotifyViews(SQUADVIEW_DATA, SQUADDATA_NAME);
 }
 
 // FUNCTION: AOA_2_8_0 0x4C5360
-// ?SetLeader@SSquadData@@QAEXK@Z
-void SSquadData::SetLeader(DWORD dwId) {
+// ?SetLeader@CSquadInfo@@QAEXK@Z
+void CSquadInfo::SetLeader(DWORD dwId) {
   AddMember(dwId);
   // the original's slip: it compares the squad's id, not the leader's
   if (m_cMembers.GetCount() > 1u && m_dwId != dwId) {
@@ -116,24 +116,24 @@ void SSquadData::SetLeader(DWORD dwId) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C5470
-// ?AddMember@SSquadData@@QAEXK@Z
-void SSquadData::AddMember(DWORD dwId) {
+// ?AddMember@CSquadInfo@@QAEXK@Z
+void CSquadInfo::AddMember(DWORD dwId) {
   if (HasMember(dwId)) return;
   m_cMembers.Add(dwId);
   NotifyViews(SQUADVIEW_DATA, SQUADDATA_MEMBERS);
 }
 
 // FUNCTION: AOA_2_8_0 0x4C5620
-// ?HasMember@SSquadData@@QAE_NK@Z
-bool SSquadData::HasMember(DWORD dwId) {
+// ?HasMember@CSquadInfo@@QAE_NK@Z
+bool CSquadInfo::HasMember(DWORD dwId) {
   for (unsigned int i = 0u; i < m_cMembers.GetCount(); i++)
     if (m_cMembers[i] == dwId) return true;
   return false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C5650
-// ?UpdateView@SSquadData@@UAEXPAV?$CLinkedView@USSquadData@@@@HH@Z
-void SSquadData::UpdateView(CLinkedView<SSquadData>* pcGenView, int iWhat,
+// ?UpdateView@CSquadInfo@@UAEXPAV?$CLinkedView@VCSquadInfo@@@@HH@Z
+void CSquadInfo::UpdateView(CLinkedView<CSquadInfo>* pcGenView, int iWhat,
                             int iSubject) {
   CSquadDataView* pcView = (CSquadDataView*)pcGenView;
 #line LINE_IN(267, 269, 269)
@@ -183,22 +183,22 @@ void CSquadMgr::Init(const char* szFileStore) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C5B70
-// ?FindSquadById@CSquadMgr@@QAEPAUSSquadData@@K@Z
-SSquadData* CSquadMgr::FindSquadById(DWORD dwId) {
-  for (CLinkIDNode<SSquadData, unsigned int>* pcNode =
+// ?FindSquadById@CSquadMgr@@QAEPAVCSquadInfo@@K@Z
+CSquadInfo* CSquadMgr::FindSquadById(DWORD dwId) {
+  for (CLinkIDNode<CSquadInfo, unsigned int>* pcNode =
            m_cSquadData.m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext)
     if (pcNode->GetItem()->GetId() == dwId) return pcNode->m_pcItem;
-  SSquadData cSquad;
+  CSquadInfo cSquad;
   g_pcComm->SendGetSquadRecord(dwId);
-  if (ReadSquad(&cSquad, dwId)) return AddSquad(&cSquad);
+  if (GetFileRecord(&cSquad, dwId)) return AddSquad(&cSquad);
   return NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C5DD0
-// ?FindSquad@CSquadMgr@@QAEPAUSSquadData@@PBD@Z
-SSquadData* CSquadMgr::FindSquad(const char* pcSquad) {
-  for (CLinkIDNode<SSquadData, unsigned int>* pcNode =
+// ?FindSquad@CSquadMgr@@QAEPAVCSquadInfo@@PBD@Z
+CSquadInfo* CSquadMgr::FindSquad(const char* pcSquad) {
+  for (CLinkIDNode<CSquadInfo, unsigned int>* pcNode =
            m_cSquadData.m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext)
     if (pcNode->GetItem()->m_cName.CompareWild(pcSquad, false))
@@ -206,7 +206,7 @@ SSquadData* CSquadMgr::FindSquad(const char* pcSquad) {
   for (unsigned int i = 0u; i < m_pcData->m_wEntries; i++) {
     unsigned int uSize;
     // the original's slip: the entry is what Write stored, not an object
-    SSquadData* psSquad = (SSquadData*)m_pcData->GetEntry(i, &uSize);
+    CSquadInfo* psSquad = (CSquadInfo*)m_pcData->GetEntry(i, &uSize);
     if (psSquad) {
       if (psSquad->m_cName.CompareWild(pcSquad, false)) {
         g_pcComm->SendGetSquadRecord(psSquad->m_dwId);
@@ -221,9 +221,9 @@ SSquadData* CSquadMgr::FindSquad(const char* pcSquad) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C5E90
-// ?AddSquad@CSquadMgr@@QAEPAUSSquadData@@PAU2@@Z
-SSquadData* CSquadMgr::AddSquad(SSquadData* psNew) {
-  for (CLinkIDNode<SSquadData, unsigned int>* pcNode =
+// ?AddSquad@CSquadMgr@@QAEPAVCSquadInfo@@PAV2@@Z
+CSquadInfo* CSquadMgr::AddSquad(CSquadInfo* psNew) {
+  for (CLinkIDNode<CSquadInfo, unsigned int>* pcNode =
            m_cSquadData.m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext) {
     if (pcNode->GetItem()->m_dwId == psNew->m_dwId) {
@@ -231,7 +231,7 @@ SSquadData* CSquadMgr::AddSquad(SSquadData* psNew) {
       return pcNode->GetItem();
     }
   }
-  SSquadData* pcSquad = m_cSquadData.AddItem();
+  CSquadInfo* pcSquad = m_cSquadData.AddItem();
 #line LINE_IN(482, 484, 484)
   AOA_ASSERT(pcSquad);
   *pcSquad = *psNew;
@@ -322,7 +322,7 @@ void CSquadMgr::SetSquadLeader(const char* pcHandle, const char* pcSquad) {
 // ?CreateSquad@CSquadMgr@@QAEXPBD00@Z
 void CSquadMgr::CreateSquad(const char* pcLeader, const char* pcSquad,
                             const char* pcText) {
-  SSquadRequest sCreate;
+  SPacketSquadCommand sCreate;
   memset(&sCreate, 0, sizeof(sCreate));
   strcpy(sCreate.m_acHandle, pcLeader);
   strcpy(sCreate.m_acSquad, pcSquad);
@@ -582,8 +582,8 @@ void CSquadMgr::RemoveListener(ISquadListener* pListener) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C6830
-// ?ReadSquad@CSquadMgr@@QAE_NPAUSSquadData@@K@Z
-bool CSquadMgr::ReadSquad(SSquadData* psSquad, DWORD dwId) {
+// ?GetFileRecord@CSquadMgr@@QAE_NPAVCSquadInfo@@K@Z
+bool CSquadMgr::GetFileRecord(CSquadInfo* psSquad, DWORD dwId) {
   char acName[SQUAD_FILE_LEN];
   sprintf(acName, SQUAD_FILE_NAME, dwId);
 #line LINE_IN(795, 789, 789)
@@ -599,8 +599,8 @@ bool CSquadMgr::ReadSquad(SSquadData* psSquad, DWORD dwId) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C6A60
-// ?SetFileRecord@CSquadMgr@@QAEXPAUSSquadData@@@Z
-void CSquadMgr::SetFileRecord(SSquadData* psSquad) {
+// ?SetFileRecord@CSquadMgr@@QAEXPAVCSquadInfo@@@Z
+void CSquadMgr::SetFileRecord(CSquadInfo* psSquad) {
   if (!psSquad) {
     g_cLog.Printf("WARNING CSquadMgr::SetFileRecord null pcRecord");
     return;
@@ -627,14 +627,14 @@ void CSquadMgr::SetFileRecord(SSquadData* psSquad) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C6CF0
-// ?UpdateSquad@CSquadMgr@@QAEXPAUSSquadData@@@Z
-void CSquadMgr::UpdateSquad(SSquadData* psSquad) {
+// ?UpdateSquad@CSquadMgr@@QAEXPAVCSquadInfo@@@Z
+void CSquadMgr::UpdateSquad(CSquadInfo* psSquad) {
   if (!psSquad) {
     g_cLog.Printf("WARNING CSquadMgr::SetFileRecord null pcRecord");
     return;
   }
   FindSquadById(psSquad->GetId());
-  for (CLinkIDNode<SSquadData, unsigned int>* pcNode =
+  for (CLinkIDNode<CSquadInfo, unsigned int>* pcNode =
            m_cSquadData.m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext) {
     if (pcNode->GetItem()->GetId() == psSquad->GetId()) {
@@ -675,7 +675,7 @@ void CSquadMgr::AddMessage(SSquadMessage* pMsg) {
 // ?SetLeader@CSquadMgr@@QAEXKK@Z
 void CSquadMgr::SetLeader(DWORD dwSquad, DWORD dwLeader) {
   FindSquadById(dwSquad);
-  for (CLinkIDNode<SSquadData, unsigned int>* pcNode =
+  for (CLinkIDNode<CSquadInfo, unsigned int>* pcNode =
            m_cSquadData.m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext) {
     if (pcNode->GetItem()->m_dwId == dwSquad) {
@@ -732,8 +732,8 @@ void CSquadMgr::SetMemberRank(char* pcHandle, const char* pcSquad, int iRank) {
 void CSquadMgr::DoGetSquadReturn(SSquadReturn* psReturn) {
   if (psReturn->m_cResult) return;
   SSquadRecord sRecord = psReturn->m_sSquad;
-  SSquadData* psOld = FindSquadById(sRecord.m_dwId);
-  SSquadData* psSquad = new SSquadData;
+  CSquadInfo* psOld = FindSquadById(sRecord.m_dwId);
+  CSquadInfo* psSquad = new CSquadInfo;
   if (psOld) *psSquad = *psOld;
   psSquad->SetName(sRecord.m_acName);
   psSquad->SetText(sRecord.m_acText);
@@ -915,7 +915,7 @@ void CSquadMgr::OnOwnSquadList() {
 void CSquadMgr::DoSquadListArrival(unsigned int uCount,
                                    SSquadListRecord* psSquads) {
   for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
-    m_cListeners[i]->OnSquadListArrived(uCount, psSquads);
+    m_cListeners[i]->OnSelfSquadListArrival(uCount, psSquads);
 }
 
 // FUNCTION: AOA_2_9_2 0x4C6CA0
@@ -926,7 +926,7 @@ void CSquadMgr::DoSquadMessagesArrival(unsigned int uCount,
                                        SSquadMessageRecord* psMessages) {
   g_cLog.Printf("CSquadMgr::DoSquadMessagesArrival");
   for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
-    m_cListeners[i]->OnMessagesArrived(uCount, psMessages);
+    m_cListeners[i]->OnSquadMessagesArrival(uCount, psMessages);
 }
 
 // FUNCTION: AOA_2_9_2 0x4C6CF0
@@ -937,7 +937,7 @@ void CSquadMgr::DoSquadRosterArrival(SSquadRosterHeader* psSquad,
                                      SSquadRosterRecord* psMembers,
                                      unsigned int uCount) {
   for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
-    m_cListeners[i]->OnRosterArrived(psSquad, psMembers, uCount);
+    m_cListeners[i]->DoSquadRosterReturned(psSquad, psMembers, uCount);
 }
 #endif
 
@@ -972,27 +972,27 @@ void CSquadMgr::SetTreatiesWith(CVarArray<STreaty>* pcList) {
 // Compiled from the headers (inlines, template members and deleting
 // destructors).
 // SYNTHETIC: AOA_2_8_0 0x4C5040
-// ??_GSSquadData@@UAEPAXI@Z
+// ??_GCSquadInfo@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x4B1550
-// ??1SSquadData@@UAE@XZ
+// ??1CSquadInfo@@UAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x4C57F0
 // ??_GCSquadMgr@@UAEPAXI@Z
 // TEMPLATE: AOA_2_8_0 0x4C8320
-// ?AddNode@?$CLinkIDList@USSquadData@@I@@QAEPAV?$CLinkIDNode@USSquadData@@I@@XZ
+// ?AddNode@?$CLinkIDList@VCSquadInfo@@I@@QAEPAV?$CLinkIDNode@VCSquadInfo@@I@@XZ
 // TEMPLATE: AOA_2_8_0 0x4B4E40
-// ?NotifyViews@?$CClassLinker@USSquadData@@@@QAEXIH@Z
+// ?NotifyViews@?$CClassLinker@VCSquadInfo@@@@QAEXIH@Z
 // TEMPLATE: AOA_2_8_0 0x4C8600
 // ?MoveItem@?$CVarArray@K@@QAEXII@Z
 // TEMPLATE: AOA_2_8_0 0x4C82A0
-// ??0?$CClassLinker@USSquadData@@@@QAE@XZ
+// ??0?$CClassLinker@VCSquadInfo@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4C78E0
-// ??4?$CClassLinker@USSquadData@@@@QAEAAV0@ABV0@@Z
+// ??4?$CClassLinker@VCSquadInfo@@@@QAEAAV0@ABV0@@Z
 // TEMPLATE: AOA_2_8_0 0x4B4FB0
-// ??1?$CClassLinker@USSquadData@@@@UAE@XZ
+// ??1?$CClassLinker@VCSquadInfo@@@@UAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x4C84D0
-// ??_G?$CLinkIDNode@USSquadData@@I@@UAEPAXI@Z
+// ??_G?$CLinkIDNode@VCSquadInfo@@I@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59DF08
-// class CLinkIDNode<SSquadData, unsigned int>
+// class CLinkIDNode<CSquadInfo, unsigned int>
 // FUNCTION: AOA_2_8_0 0x4C86A0
 // ??4SSquadRequestEntry@@QAEAAU0@ABU0@@Z
 // FUNCTION: AOA_2_8_0 0x4C86F0

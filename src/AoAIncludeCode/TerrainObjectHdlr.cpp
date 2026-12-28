@@ -438,7 +438,7 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
         pcShip = AddTerrainObject(OBJECT_DATABASE_FILE, "Flag", &sInfo, false);
         if (pcShip) {
           pcShip->SetName(GetItemName(pcDummy).GetBuffer(), SETNAME_TELL_VIEWS);
-          pcShip->m_sState.m_fTurnX =
+          pcShip->m_sState.m_fTargetYaw =
               (float)g_pcRandom->RandInt(FLAG_SPIN_MIN, FLAG_SPIN_MAX);
         }
         break;
@@ -536,9 +536,9 @@ void CTerrainObjectHandler::ReadInTerrain(const char* pcFile) {
     sInfo.m_vRight.y = sRecord.m_sState.m_vRight.y;
     sInfo.m_vRight.z = sRecord.m_sState.m_vRight.z;
     // the size is stored in the place of the server's position
-    sInfo.m_fSize = sRecord.m_sState.m_vServerPos.x;
+    sInfo.m_fSize = sRecord.m_sState.m_vTargetPos.x;
     sInfo.m_iType = sRecord.m_iType;
-    sInfo.m_dwPowerupType = sRecord.m_sState.m_dwPowerupType;
+    sInfo.m_dwPowerupType = sRecord.m_sState.m_dwTurretStatus;
     CGameShip* pcShip = AddTerrainObject(sRecord.m_szDatabase,
                                          sRecord.m_szVessel, &sInfo, false);
     if (pcShip) {
@@ -584,7 +584,7 @@ static inline void WriteObject(CGameShip* pcShip, FILE* pFile) {
   sRecord.m_sState = pcShip->m_sState;
   sRecord.m_iType = pcShip->m_iTerrainType;
   sRecord.m_dwDeathType = pcShip->m_dwDeathType;
-  sRecord.m_dwTurnRate = pcShip->m_sState.m_sLimits.m_usTurnAccelX;
+  sRecord.m_dwTurnRate = pcShip->m_sState.m_sLimits.m_usMaxYawAccel;
   sRecord.m_fMaxShield = pcShip->GetMaxShield();
   sRecord.m_dwCheck = TERRAIN_CHECK;
   fwrite(&sRecord, sizeof(sRecord), 1u, pFile);
@@ -663,7 +663,8 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       // Turrets and the kinds below are objects of the server. They are made
       // here only offline or for a new terrain file.
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
+      pcShip =
+          g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
       pcShip->m_dwDeathType = DEATH_DISABLED_TIMED;
       pcShip->m_iBlipType = BLIP_TURRET;
       pcShip->m_fMaxShield = TURRET_SHIELD;
@@ -682,7 +683,7 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
     case TERRAIN_SAFE_ZONE: {
       pcShip = Add(NULL);
       pcShip->SetTerrainType(psInfo->m_iType);
-      pcShip->m_sState.m_vServerPos.x = psInfo->m_fSize;
+      pcShip->m_sState.m_vTargetPos.x = psInfo->m_fSize;
       g_pcWorld->m_pcParams->GetValue("SAFEZONESIZE", &uSize);
       g_pcWorld->m_pcZones->AddSafeZone(pcShip, psInfo->m_vPos.x,
                                         psInfo->m_vPos.y, psInfo->m_vPos.z,
@@ -693,7 +694,8 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
     }
     case TERRAIN_PASSABLE:
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
+      pcShip =
+          g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
       pcShip->m_dwDeathType = DEATH_NEVER;
       g_pcWorld->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
       pcShip->m_iOwnTeamSlot = DISPSLOT_NEUTRAL;
@@ -701,7 +703,7 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       break;
     case TERRAIN_RADIATION_ZONE:
       pcShip = Add(NULL);
-      pcShip->m_sState.m_vServerPos.x = psInfo->m_fSize;
+      pcShip->m_sState.m_vTargetPos.x = psInfo->m_fSize;
       g_pcWorld->m_pcZones->AddRadiationZone(pcShip, psInfo->m_vPos.x,
                                              psInfo->m_vPos.y, psInfo->m_vPos.z,
                                              psInfo->m_fSize);
@@ -710,7 +712,7 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       return NULL;
     case TERRAIN_HEAT_ZONE:
       pcShip = Add(NULL);
-      pcShip->m_sState.m_vServerPos.x = psInfo->m_fSize;
+      pcShip->m_sState.m_vTargetPos.x = psInfo->m_fSize;
       g_pcWorld->m_pcZones->AddHeatZone(pcShip, psInfo->m_vPos.x,
                                         psInfo->m_vPos.y, psInfo->m_vPos.z,
                                         psInfo->m_fSize);
@@ -725,9 +727,9 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
                                    psInfo->m_vDir.z, psInfo->m_vRight.x,
                                    psInfo->m_vRight.y, psInfo->m_vRight.z);
       g_pcFlightEngine->UpdateAxes(&pcShip->m_sState);
-      g_pcFlightEngine->UpdateServerAxes(&pcShip->m_sState);
-      pcShip->m_sState.m_vServerPos.x = psInfo->m_fSize;
-      pcShip->m_sState.m_dwPowerupType = psInfo->m_dwPowerupType;
+      g_pcFlightEngine->UpdateTargetAxes(&pcShip->m_sState);
+      pcShip->m_sState.m_vTargetPos.x = psInfo->m_fSize;
+      pcShip->m_sState.m_dwTurretStatus = psInfo->m_dwPowerupType;
       pcShip->SetTerrainType(psInfo->m_iType);
       pcShip->m_bFollowsTeam = false;
       g_pcWorld->m_pcZones->AddPowerupZone(
@@ -736,7 +738,8 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       return NULL;
     case TERRAIN_WARPGATE:
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
+      pcShip =
+          g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
       if (!pcShip) {
         g_cLog.Printf("WARNING ::AddTerrainObject 0");
         return NULL;
@@ -749,7 +752,8 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       break;
     case TERRAIN_FLAG:
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
+      pcShip =
+          g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
       if (!pcShip) {
         g_cLog.Printf("WARNING ::AddTerrainObject 1");
         return NULL;
@@ -762,7 +766,8 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       break;
     case TERRAIN_DOCK:
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
+      pcShip =
+          g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
       if (!pcShip) {
         g_cLog.Printf("WARNING ::AddTerrainObject 2");
         return NULL;
@@ -774,7 +779,8 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       break;
     case TERRAIN_CUBE:
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
+      pcShip =
+          g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, ANY_FREE_PLACE, 0u);
       if (!pcShip) {
         g_cLog.Printf("WARNING ::AddTerrainObject 3");
         return NULL;
@@ -795,12 +801,12 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
                                psInfo->m_vDir.z, psInfo->m_vRight.x,
                                psInfo->m_vRight.y, psInfo->m_vRight.z);
   if (psInfo->m_iType == TERRAIN_WARPGATE) {
-    pcShip->m_sState.m_vServerPos.x = psInfo->m_vGateExit.x;
-    pcShip->m_sState.m_vServerPos.y = psInfo->m_vGateExit.y;
-    pcShip->m_sState.m_vServerPos.z = psInfo->m_vGateExit.z;
+    pcShip->m_sState.m_vTargetPos.x = psInfo->m_vGateExit.x;
+    pcShip->m_sState.m_vTargetPos.y = psInfo->m_vGateExit.y;
+    pcShip->m_sState.m_vTargetPos.z = psInfo->m_vGateExit.z;
   }
   g_pcFlightEngine->UpdateAxes(&pcShip->m_sState);
-  g_pcFlightEngine->UpdateServerAxes(&pcShip->m_sState);
+  g_pcFlightEngine->UpdateTargetAxes(&pcShip->m_sState);
 #if AOA_VERSION < AOA_2_9_2
   pcShip->m_bTerrain = true;
 #endif
@@ -840,9 +846,9 @@ CGameShip* CTerrainObjectHandler::AddObjectAt(const char* pcDatabase,
   sInfo.m_vRight.x = psState->m_vRight.x;
   sInfo.m_vRight.y = psState->m_vRight.y;
   sInfo.m_vRight.z = psState->m_vRight.z;
-  sInfo.m_fSize = psState->m_vServerPos.x;
+  sInfo.m_fSize = psState->m_vTargetPos.x;
   sInfo.m_iType = iType;
-  sInfo.m_dwPowerupType = psState->m_dwPowerupType;
+  sInfo.m_dwPowerupType = psState->m_dwTurretStatus;
   return AddTerrainObject(pcDatabase, pcName, &sInfo, bSave);
 }
 
@@ -952,13 +958,13 @@ void CTerrainObjectHandler::SetTurnRate(SShipState* psState, int iRate) {
   CGameShip* pcShip = FindTerrain(psState);
   if (pcShip) {
     g_cLog.Printf("[%s] set turnrate to [%d]", pcShip->m_szName, iRate);
-    pcShip->m_sState.m_sLimits.m_usTurnAccelX = iRate;
-    pcShip->m_sState.m_sLimits.m_usTurnAccelZ = iRate;
-    pcShip->m_sState.m_sLimits.m_usTurnAccelY = iRate;
+    pcShip->m_sState.m_sLimits.m_usMaxYawAccel = iRate;
+    pcShip->m_sState.m_sLimits.m_usMaxRollAccel = iRate;
+    pcShip->m_sState.m_sLimits.m_usMaxPitchAccel = iRate;
     // the top rate is one and a half times the acceleration
-    pcShip->m_sState.m_sLimits.m_usTurnRateX = iRate * 3 / 2;
-    pcShip->m_sState.m_sLimits.m_usTurnRateZ = iRate * 3 / 2;
-    pcShip->m_sState.m_sLimits.m_usTurnRateY = iRate * 3 / 2;
+    pcShip->m_sState.m_sLimits.m_usMaxYawRate = iRate * 3 / 2;
+    pcShip->m_sState.m_sLimits.m_usMaxRollRate = iRate * 3 / 2;
+    pcShip->m_sState.m_sLimits.m_usMaxPitchRate = iRate * 3 / 2;
   } else
     g_cLog.Printf("No terrain selected");
 }
@@ -1012,13 +1018,14 @@ void CTerrainObjectHandler::SetKineticsByPacket(const BYTE* pbMsg) {
         SShipState* psState = &pcShip->m_sState;
         psState->SetPos(psData[i].m_vPos.x, psData[i].m_vPos.y,
                         psData[i].m_vPos.z);
-        psState->SetSteadyTurn(psData[i].m_fTurnZ, psData[i].m_fTurnY,
-                               psData[i].m_fTurnX);
+        psState->SetSteadyTurn(psData[i].m_fTargetRoll,
+                               psData[i].m_fTargetPitch,
+                               psData[i].m_fTargetYaw);
         psState->SetDirRight(psData[i].m_vDir.x, psData[i].m_vDir.y,
                              psData[i].m_vDir.z, psData[i].m_vRight.x,
                              psData[i].m_vRight.y, psData[i].m_vRight.z);
         g_pcFlightEngine->UpdateAxes(psState);
-        g_pcFlightEngine->UpdateServerAxes(psState);
+        g_pcFlightEngine->UpdateTargetAxes(psState);
         break;
       }
     }

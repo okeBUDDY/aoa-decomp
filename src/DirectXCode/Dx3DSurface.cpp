@@ -25,7 +25,7 @@
 // FUNCTION: AOA_2_8_0 0x518750
 // ??0CDx3DSurface@@QAE@XZ
 CDx3DSurface::CDx3DSurface() {
-  m_bOwnTarget = true;
+  m_bManageRenderTarget = true;
   m_pcZBuffer = NULL;
   m_pcTarget = NULL;
   m_piD3D = NULL;
@@ -95,10 +95,10 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
   FreeAll();
   // draw on the surface given, or on one of its own
   if (pcTarget) {
-    m_bOwnTarget = false;
+    m_bManageRenderTarget = false;
     m_pcTarget = pcTarget;
   } else {
-    m_bOwnTarget = true;
+    m_bManageRenderTarget = true;
     m_pcTarget = new CDxSurface;
     m_pcTarget->SetPlain(rc.right - rc.left + 1, rc.bottom - rc.top + 1, 0,
                          true);

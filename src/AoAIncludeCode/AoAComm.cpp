@@ -53,7 +53,7 @@ struct SPing  // 0x08 and 0x09
   WORD m_wReservedB;  // +0x0A
 };
 
-struct SConnectRequest  // 0x1BD bytes
+struct SConnectReq  // 0x1BD bytes
 {
   BYTE m_byType;  // +0x00
   int m_iMinor;   // +0x01
@@ -65,46 +65,46 @@ struct SConnectRequest  // 0x1BD bytes
   CGamePlayer m_cPlayer;  // +0x1F
 };
 
-struct SGameserverConnect {
+struct SPacketGameserverConnectStatus {
   bool m_bOk;        // +0x00
   DWORD m_dwServer;  // +0x01
 };
 
-struct SRequestObject {
+struct SPacketRequestSendObject {
   BYTE m_byWho;  // +0x00
   WORD m_wId;    // +0x01
 };
 
-struct SWingmanTarget {
+struct SPacketSetToTargetsTarget {
   DWORD m_dwTarget;  // +0x00
   char m_cStep;      // +0x04
 };
 
-struct SShiftScore {
+struct SPacketShiftScore {
   DWORD m_dwId;   // +0x00 the player's
   long m_lShift;  // +0x04
 };
 
-struct SRatings {
+struct SPacketRatingConstants {
   float m_fConstant1;  // RATINGCONSTANT_1 to 3 of the server
   float m_fConstant2;
   float m_fConstant3;
 };
 
 // The factors that decide how well missiles and jammers work.
-struct SEWEffect {
+struct SPacketEWEffectiveness {
   float m_fEffectiveness;
 };
 
-struct SMissilePredict {
+struct SPacketMissilePredictFactor {
   float m_fFactor;
 };
 
-struct SECMEffect {
+struct SPacketECMEffectiveness {
   float m_fEffectiveness;
 };
 
-struct SMissileFactors {
+struct SPacketSetECM {
   float m_fEWEffectiveness;   // +0x00
   float m_fECMEffectiveness;  // +0x04
   float m_fECMAccel;          // +0x08
@@ -118,11 +118,11 @@ struct SToggleRetries {
   BYTE m_byOn;
 };
 
-struct SConfirm {
+struct SPacketMessageAck {
   DWORD m_dwId;  // of the packet that arrived
 };
 
-struct SHaveDied {
+struct SPacketObjectHasDied {
   DWORD m_dwKilled;  // +0x00
   DWORD m_dwKiller;  // +0x04
 };
@@ -146,7 +146,7 @@ struct SSpawnMentor {
   float m_fX, m_fY, m_fZ;              // +0x82
 };
 
-struct SStationPing {
+struct SPacketStationPing {
   DWORD m_dwId;                 // +0x00
   char m_acName[NAME_LEN + 1];  // +0x04
   int m_iMinor;                 // +0x25
@@ -335,8 +335,8 @@ static const int
 };
 
 // FUNCTION: AOA_2_8_0 0x486F70
-// ??1SRetryPacket@@QAE@XZ
-SRetryPacket::~SRetryPacket() { SAFE_DELETE(m_pcPacket); }
+// ??1SPacketRetry@@QAE@XZ
+SPacketRetry::~SPacketRetry() { SAFE_DELETE(m_pcPacket); }
 
 // FUNCTION: AOA_2_8_0 0x486F90
 // ??0CAOAComm@@QAE@XZ
@@ -368,7 +368,7 @@ CAOAComm::~CAOAComm() {
     SAFE_DELETE(m_apdwUnusedIntervalsC[i]);
   }
   while (m_psRetries != NULL) {
-    SRetryPacket* psPacket = m_psRetries;
+    SPacketRetry* psPacket = m_psRetries;
     m_psRetries = psPacket->m_psNext;
     delete psPacket;
   }
@@ -679,7 +679,7 @@ void CAOAComm::SendImpactMissile(BYTE ucSelf, CGameShip* pcObjMissile,
 #else
       if (pcSelf->m_bActive && pcSelf->m_pcNet != NULL) {
 #endif
-        SImpactMissile* psMsg = PEER_MSG(SImpactMissile, pcSelf);
+        SPacketImpactMissile* psMsg = PEER_MSG(SPacketImpactMissile, pcSelf);
         psMsg->m_dwMissile = pcObjMissile->m_dwNetId;
         if (pcObj != NULL)
           psMsg->m_dwTarget = pcObj->m_dwNetId;
@@ -689,14 +689,14 @@ void CAOAComm::SendImpactMissile(BYTE ucSelf, CGameShip* pcObjMissile,
         psMsg->m_fY = pcObjMissile->m_sState.m_vPos.y;
         psMsg->m_fZ = pcObjMissile->m_sState.m_vPos.z;
         psMsg->m_bTarget = bTarget;
-        SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SImpactMissile),
+        SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SPacketImpactMissile),
                   cePacketImpactMissile, (BYTE)pcSelf->m_dwNetId, false);
       }
     }
   } else {
     CPlayer* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
     if (pcSelf->m_bActive && pcSelf->m_pcNet != NULL) {
-      SImpactMissile* psMsg = PEER_MSG(SImpactMissile, pcSelf);
+      SPacketImpactMissile* psMsg = PEER_MSG(SPacketImpactMissile, pcSelf);
       psMsg->m_dwMissile = pcObjMissile->m_dwNetId;
       if (pcObj != NULL)
         psMsg->m_dwTarget = pcObj->m_dwNetId;
@@ -706,7 +706,7 @@ void CAOAComm::SendImpactMissile(BYTE ucSelf, CGameShip* pcObjMissile,
       psMsg->m_fY = pcObjMissile->m_sState.m_vPos.y;
       psMsg->m_fZ = pcObjMissile->m_sState.m_vPos.z;
       psMsg->m_bTarget = bTarget;
-      SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SImpactMissile),
+      SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SPacketImpactMissile),
                 cePacketImpactMissile, (BYTE)pcSelf->m_dwNetId, false);
     }
   }
@@ -726,7 +726,7 @@ void CAOAComm::SendToPeer(CSockAddr* pcPacket, bool bKeepBody) {
 // ?SendRetry@CAOAComm@@QAEXPAVCSockAddr@@E_N@Z
 void CAOAComm::SendRetry(CSockAddr* pcPacket, BYTE ucSelf, bool bAlways) {
   if (pcPacket == NULL) return;
-  SRetryPacket* psRetry;
+  SPacketRetry* psRetry;
   for (psRetry = m_psRetries; psRetry != NULL; psRetry = psRetry->m_psNext) {
     // without the id and the type at the end
     if (memcmp(pcPacket->m_abData, psRetry->m_pcPacket->m_abData,
@@ -736,7 +736,7 @@ void CAOAComm::SendRetry(CSockAddr* pcPacket, BYTE ucSelf, bool bAlways) {
       return;
     }
   }
-  psRetry = new SRetryPacket;
+  psRetry = new SPacketRetry;
   *psRetry->m_pcPacket = *pcPacket;
   psRetry->m_dwId = m_dwNextRetry;
   m_dwNextRetry++;
@@ -919,7 +919,7 @@ void CAOAComm::EndConnect() {
 void CAOAComm::RetryMessages() {
   if (m_psRetries == NULL) return;
   m_cRetryMutex.Lock();
-  SRetryPacket* psRetry;
+  SPacketRetry* psRetry;
 restart:
   psRetry = GetRetries();
   if (psRetry != NULL) {
@@ -940,7 +940,7 @@ restart:
 // The messages that Poll handles itself.
 inline void CAOAComm::SendConfirm(CSockAddr* pcPacket, DWORD dwId) {
   *(DWORD*)pcPacket->m_abData = dwId;
-  SendToPeer(pcPacket, sizeof(DWORD), cePacketConfirm, false);
+  SendToPeer(pcPacket, sizeof(DWORD), cePacketMessageAck, false);
 }
 
 // Confirms to the sender of the packet that has just come in.
@@ -952,33 +952,34 @@ inline void CAOAComm::SendConfirm(DWORD dwId) {
 
 // The three constants of the rating formula.
 inline void CAOAComm::ReceiveRatings() {
-  SRatings* psMsg = (SRatings*)m_cPeer.m_abData;
+  SPacketRatingConstants* psMsg = (SPacketRatingConstants*)m_cPeer.m_abData;
   g_pcWorld->m_pcScores->SetRatingConstants(
       psMsg->m_fConstant1, psMsg->m_fConstant2, psMsg->m_fConstant3);
 }
 
 // A correction of one player's score.
 inline void CAOAComm::ReceiveShiftScore() {
-  SShiftScore* psMsg = (SShiftScore*)m_cPeer.m_abData;
+  SPacketShiftScore* psMsg = (SPacketShiftScore*)m_cPeer.m_abData;
   g_pcWorld->ShiftScore(psMsg->m_dwId, psMsg->m_lShift);
 }
 
 // Who killed whom.
 inline void CAOAComm::ReceiveHaveDied() {
-  SHaveDied* psMsg = (SHaveDied*)m_cPeer.m_abData;
+  SPacketObjectHasDied* psMsg = (SPacketObjectHasDied*)m_cPeer.m_abData;
   g_pcWorld->DoHaveDiedTrivia(psMsg->m_dwKilled, psMsg->m_dwKiller);
 }
 
 // How well electronic warfare works.
 inline void CAOAComm::ReceiveEWEffect() {
   g_pcWorld->SetEWEffectiveness(
-      ((SEWEffect*)m_cPeer.m_abData)->m_fEffectiveness);
+      ((SPacketEWEffectiveness*)m_cPeer.m_abData)->m_fEffectiveness);
   g_cLog.Printf("Set EW effectiveness to- %f", g_pcWorld->m_fEWEffectiveness);
 }
 
 // The server parameter MISSILEPREDICTFACTOR.
 inline void CAOAComm::ReceiveMissilePredict() {
-  g_pcWorld->SetMissilePredict(((SMissilePredict*)m_cPeer.m_abData)->m_fFactor);
+  g_pcWorld->SetMissilePredict(
+      ((SPacketMissilePredictFactor*)m_cPeer.m_abData)->m_fFactor);
   g_cLog.Printf("Set Missile Predict Factor to- %f",
                 g_pcWorld->m_fMissilePredict);
 }
@@ -986,13 +987,13 @@ inline void CAOAComm::ReceiveMissilePredict() {
 // How well countermeasures work.
 inline void CAOAComm::ReceiveECMEffect() {
   g_pcWorld->SetECMEffectiveness(
-      ((SECMEffect*)m_cPeer.m_abData)->m_fEffectiveness);
+      ((SPacketECMEffectiveness*)m_cPeer.m_abData)->m_fEffectiveness);
   g_cLog.Printf("Set ECM effectiveness to- %f", g_pcWorld->m_fECMEffectiveness);
 }
 
 // All these factors in one packet.
 inline void CAOAComm::ReceiveMissileFactors() {
-  SMissileFactors* psMsg = (SMissileFactors*)m_cPeer.m_abData;
+  SPacketSetECM* psMsg = (SPacketSetECM*)m_cPeer.m_abData;
   g_pcWorld->SetEWEffectiveness(psMsg->m_fEWEffectiveness);
   g_pcWorld->SetECMEffectiveness(psMsg->m_fECMEffectiveness);
   g_pcWorld->SetECMAccel(psMsg->m_fECMAccel);
@@ -1003,17 +1004,18 @@ inline void CAOAComm::ReceiveMissileFactors() {
 
 // Wakes a group of turrets or puts it to sleep, and gives its team.
 inline void CAOAComm::ReceiveTurretGroupStatus() {
-  g_pcWorld->ProcessTurretGroupStatus((STurretGroupStatus*)m_cPeer.m_abData);
+  g_pcWorld->ProcessTurretGroupStatus(
+      (SPacketTurretGroupStatus*)m_cPeer.m_abData);
 }
 
 // One entry of the list of players who ask to join.
 inline void CAOAComm::ReceiveSolicitation() {
-  g_pcWorld->AddSolicitation((SSquadInvite*)m_cPeer.m_abData);
+  g_pcWorld->AddSolicitation((SPacketPendingInvite*)m_cPeer.m_abData);
 }
 
 // One entry of the list of invitations.
 inline void CAOAComm::ReceiveInvite() {
-  g_pcWorld->AddInvite((SSquadInvite*)m_cPeer.m_abData);
+  g_pcWorld->AddInvite((SPacketPendingInvite*)m_cPeer.m_abData);
 }
 
 // Not expected any more.
@@ -1124,9 +1126,9 @@ void CAOAComm::Poll() {
     }
     m_pcSender->m_pcNet->Touch();
     switch (m_cPeer.m_cTrailer.m_byType) {
-      case cePacketConfirm:
+      case cePacketMessageAck:
         m_cRetryMutex.Lock();
-        RemoveRetry(((SConfirm*)m_cPeer.m_abData)->m_dwId);
+        RemoveRetry(((SPacketMessageAck*)m_cPeer.m_abData)->m_dwId);
         m_cRetryMutex.Unlock();
         OnPacketConfirmed();
         break;
@@ -1136,34 +1138,34 @@ void CAOAComm::Poll() {
       case cePacketPing:
         BouncePing();
         break;
-      case cePacketRatings:
+      case cePacketRatingConstants:
         ReceiveRatings();
         break;
       case cePacketShiftScore:
         ReceiveShiftScore();
         break;
-      case cePacketHaveDied:
+      case cePacketObjectHasDied:
         ReceiveHaveDied();
         break;
-      case cePacketEWEffect:
+      case cePacketEWEffectiveness:
         ReceiveEWEffect();
         break;
-      case cePacketMissilePredict:
+      case cePacketMissilePredictFactor:
         ReceiveMissilePredict();
         break;
-      case cePacketECMEffect:
+      case cePacketECMEffectiveness:
         ReceiveECMEffect();
         break;
-      case cePacketMissileFactors:
+      case cePacketSetECM:
         ReceiveMissileFactors();
         break;
-      case cePacketTurretStatus:
+      case cePacketTurretGroupStatus:
         ReceiveTurretGroupStatus();
         break;
-      case cePacketAddSolicitation:
+      case cePacketPendingSolicitation:
         ReceiveSolicitation();
         break;
-      case cePacketAddInvite:
+      case cePacketPendingInvite:
         ReceiveInvite();
         break;
       case cePacketSquadRoster:
@@ -1172,7 +1174,7 @@ void CAOAComm::Poll() {
       case cePacketRemoteXmit:
         ReceiveRemoteXmit();
         break;
-      case cePacketToggleInvulnerable:
+      case cePacketToggleNodam:
         ReceiveToggleInvulnerable();
         break;
       case cePacketNewSquadLeader:
@@ -1241,11 +1243,11 @@ void CAOAComm::SendHitFlag(BYTE ucSelf, DWORD dwFlag, BYTE bSameTeam,
     return;
   }
   CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
-  SHitFlag* psMsg = (SHitFlag*)pcPacket->m_abData;
-  psMsg->m_dwFlag = dwFlag;
+  SPacketHitFlag* psMsg = (SPacketHitFlag*)pcPacket->m_abData;
+  psMsg->m_dwFlagId = dwFlag;
   psMsg->m_bSameTeam = bSameTeam;
   psMsg->m_dwHolder = dwHolder;
-  SendRetry(pcPacket, sizeof(SHitFlag), cePacketHitFlag, 0u, false);
+  SendRetry(pcPacket, sizeof(SPacketHitFlag), cePacketHitFlag, 0u, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x489750
@@ -1326,7 +1328,7 @@ int CAOAComm::SendConnectRequest(CGamePlayer* pLogin, CSockAddr* pAddr,
   }
   if (g_pcTime->m_dwNow < m_dwNextConnectTry) return m_iState;
   m_dwNextConnectTry = g_pcTime->m_dwNow + CONNECT_RETRY_TIME;
-  SConnectRequest* psMsg = (SConnectRequest*)pAddr->m_abData;
+  SConnectReq* psMsg = (SConnectReq*)pAddr->m_abData;
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_cPlayer = *pLogin;
   psMsg->m_byType = 0u;
@@ -1337,7 +1339,7 @@ int CAOAComm::SendConnectRequest(CGamePlayer* pLogin, CSockAddr* pAddr,
   psMsg->m_bWithAccount = cWithAccount != 0;
   g_cLog.Printf("CAOAComm::SendConnectRequest to %s:%d", pAddr->GetHost(),
                 pAddr->GetPort());
-  SendToPeer(pAddr, sizeof(SConnectRequest), cePacketConnectRequest, false);
+  SendToPeer(pAddr, sizeof(SConnectReq), cePacketConnectReq, false);
   return CONNECT_PENDING;
 }
 
@@ -1347,7 +1349,7 @@ void CAOAComm::SendRemoteCommand(const char* pcCommand, const char* pcPassword,
   char acCommand[CHAT_TEXT_LEN];
   strcpy(acCommand, pcCommand);
   strcat(acCommand, pcPassword);
-  SChatLineMsg sMsg;
+  SPacketMessage sMsg;
   g_cLog.Printf("sending [%s] to %d as remote command", acCommand, ucTo);
   strcpy(sMsg.m_acText, acCommand);
   sMsg.m_ucFrom = (BYTE)g_pcWorld->GetSelf()->m_dwNetId;
@@ -1365,13 +1367,14 @@ void CAOAComm::SendCollisionKtx(BYTE ucSelf, DWORD dwNetIdS, DWORD dwNetIdT,
     return;
   }
   CSockAddr* pcPacket = &g_pcWorld->m_acSelf[ucSelf].m_pcNet->m_cServer;
-  SCollision* psMsg = (SCollision*)pcPacket->m_abData;
+  SPacketCollisionKtx* psMsg = (SPacketCollisionKtx*)pcPacket->m_abData;
   psMsg->m_dwId = dwNetIdS;
   psMsg->uTagT = dwNetIdT;
   psMsg->m_vVelocity.x = pvVelocity->x;
   psMsg->m_vVelocity.y = pvVelocity->y;
   psMsg->m_vVelocity.z = pvVelocity->z;
-  SendRetry(pcPacket, sizeof(SCollision), cePacketCollision, ucSelf, false);
+  SendRetry(pcPacket, sizeof(SPacketCollisionKtx), cePacketCollisionKtx, ucSelf,
+            false);
 }
 
 // FUNCTION: AOA_2_8_0 0x489D10
@@ -1422,10 +1425,11 @@ void CAOAComm::SendEmitSound(BYTE ucSelf, DWORD dwNetId,
     return;
   }
   CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
-  SEmitSound* psMsg = (SEmitSound*)pcPacket->m_abData;
+  SPacketEmitSound* psMsg = (SPacketEmitSound*)pcPacket->m_abData;
   psMsg->m_usSound = usSound;
   psMsg->m_dwNetId = dwNetId;
-  SendRetry(pcPacket, sizeof(SEmitSound), cePacketEmitSound, ucSelf, false);
+  SendRetry(pcPacket, sizeof(SPacketEmitSound), cePacketEmitSound, ucSelf,
+            false);
 }
 
 // FUNCTION: AOA_2_8_0 0x48A080
@@ -1439,11 +1443,11 @@ void CAOAComm::SendDisableObject(BYTE ucSelf, unsigned short usId,
   }
   if (pcPlayer->m_pcNet != NULL && pcPlayer->IsOnline()) {
     CSockAddr* pcPacket = &pcPlayer->m_pcNet->m_cServer;
-    SDisableObject* psMsg = (SDisableObject*)pcPacket->m_abData;
+    SPacketDisableObject* psMsg = (SPacketDisableObject*)pcPacket->m_abData;
     psMsg->m_usId = usId;
     psMsg->m_lMillis = lMillis;
-    SendRetry(pcPacket, sizeof(SDisableObject), cePacketDisableObject, ucSelf,
-              false);
+    SendRetry(pcPacket, sizeof(SPacketDisableObject), cePacketDisableObject,
+              ucSelf, false);
   }
 }
 
@@ -1466,12 +1470,12 @@ void CAOAComm::SendGetSquadRecord(DWORD dwSquad) {
   psQuery->m_dwSquad = dwSquad;
   m_cSquadQueries.Add(psQuery);
   delete psQuery;
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_GET_RECORD;
   psMsg->m_dwSquad = dwSquad;
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1481,13 +1485,13 @@ void CAOAComm::SendInviteToSquad(const char* pcHandle, const char* pcSquad) {
     g_cLog.Printf("WARNING CAOAComm::SendInviteToSquad station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_INVITE;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1498,13 +1502,13 @@ void CAOAComm::SendUnInviteToSquad(const char* pcHandle, const char* pcSquad) {
         "WARNING CAOAComm::SendUnInviteToSquad station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_UNINVITE;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1515,13 +1519,13 @@ void CAOAComm::SendAcceptInvitation(const char* pcHandle, const char* pcSquad) {
         "WARNING CAOAComm::SendAcceptInvitation station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_ACCEPT;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1533,13 +1537,13 @@ void CAOAComm::SendAcceptSolicitation(const char* pcHandle,
         "WARNING CAOAComm::SendAcceptInvitation station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_ACCEPT_SOLICIT;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1549,27 +1553,27 @@ void CAOAComm::SetSquadLeader(const char* pcHandle, const char* pcSquad) {
     g_cLog.Printf("WARNING CAOAComm::SetSquadLeader station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_SET_LEADER;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
 // FUNCTION: AOA_2_8_0 0x48A5E0
-void CAOAComm::SendCreateSquad(SSquadRequest* psRequest) {
+void CAOAComm::SendCreateSquad(SPacketSquadCommand* psRequest) {
   if (m_pcPeerAddr == NULL) {
     g_cLog.Printf("WARNING CAOAComm::SetSquadLeader station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   *psMsg = *psRequest;
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_CREATE;
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1579,12 +1583,12 @@ void CAOAComm::SendPurgeSquad(const char* pcSquad) {
     g_cLog.Printf("WARNING CAOAComm::SendPurgeSquad station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_PURGE;
   strcpy(psMsg->m_acHandle, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1594,12 +1598,12 @@ void CAOAComm::SendRetireSquad(const char* pcSquad) {
     g_cLog.Printf("WARNING CAOAComm::SendRetireSquad station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_RETIRE;
   strcpy(psMsg->m_acHandle, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1609,13 +1613,13 @@ void CAOAComm::SendLeaveSquad(const char* pcHandle, const char* pcSquad) {
     g_cLog.Printf("WARNING CAOAComm::SendLeaveSquad station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_LEAVE;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1627,13 +1631,13 @@ void CAOAComm::SendRemovePlayerFromSquad(const char* pcHandle,
         "WARNING CAOAComm::SendRemovePlayerFromSquad station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_REMOVE_PLAYER;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1645,13 +1649,13 @@ void CAOAComm::SendSolicitInvitation(const char* pcHandle,
         "WARNING CAOAComm::SendSolicitInvitation station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_SOLICIT;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1663,13 +1667,13 @@ void CAOAComm::SendUnSolicitInvitation(const char* pcHandle,
         "WARNING CAOAComm::SendUnSolicitInvitation station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_UNSOLICIT;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1680,13 +1684,13 @@ void CAOAComm::SendDenySolicitation(const char* pcHandle, const char* pcSquad) {
         "WARNING CAOAComm::SendDenySolicitation station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_DENY_SOLICIT;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1697,12 +1701,12 @@ void CAOAComm::SendDenyAllSolicitations(const char* pcName) {
         "WARNING CAOAComm::SendRemovePlayerFromSquad station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_DENY_ALL_SOLICITS;
   strcpy(psMsg->m_acHandle, pcName);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1713,12 +1717,12 @@ void CAOAComm::SendUndenyAllSolicitations(const char* pcName) {
         "WARNING CAOAComm::SendRemovePlayerFromSquad station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_UNDENY_ALL_SOLICITS;
   strcpy(psMsg->m_acHandle, pcName);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1729,12 +1733,12 @@ void CAOAComm::SendRequestSquadList(const char* pcName) {
         "WARNING CAOAComm::SendRequestSquadList station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_LIST;
   strcpy(psMsg->m_acHandle, pcName);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1746,12 +1750,12 @@ void CAOAComm::SendRequestSearchOfPlayerName(const char* pcName) {
         "null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_SEARCH_PLAYER;
   strcpy(psMsg->m_acHandle, pcName);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1765,7 +1769,7 @@ void CAOAComm::SendChangeMySquad(const char* pcHandle, const char* pcSquad) {
     g_cLog.Printf("WARNING CAOAComm::SendChangeMySquad station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_CHANGE_MINE;
@@ -1775,7 +1779,7 @@ void CAOAComm::SendChangeMySquad(const char* pcHandle, const char* pcSquad) {
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
 #endif
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1787,12 +1791,12 @@ void CAOAComm::SendRequestSearchOfSquadName(const char* pcName) {
         "null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_SEARCH_SQUAD;
   strcpy(psMsg->m_acHandle, pcName);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1811,8 +1815,8 @@ void CAOAComm::SendDeleteSquadMessage(DWORD dwId) {
 
 #if AOA_VERSION >= AOA_2_8_2
 // FUNCTION: AOA_2_9_2 0x488410
-// ?SendDeleteAllSquadMessages@CAOAComm@@QAEXXZ
 // FUNCTION: AOA_2_8_2 0x48BAD0
+// ?SendDeleteAllSquadMessages@CAOAComm@@QAEXXZ
 void CAOAComm::SendDeleteAllSquadMessages() {
   if (m_pcPeerAddr == NULL) {
     g_cLog.Printf(
@@ -1835,19 +1839,19 @@ void CAOAComm::SendRequestSquadListByPlayer() {
         "null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_LIST_BY_PLAYER;
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
 #if AOA_VERSION >= AOA_2_8_2
 // Accept the invitation or solicitation of a squad message, or turn it down.
 // FUNCTION: AOA_2_9_2 0x4884D0
-// ?SendActOnSquadMOTD@CAOAComm@@QAEXK_N@Z
 // FUNCTION: AOA_2_8_2 0x48BB90
+// ?SendActOnSquadMOTD@CAOAComm@@QAEXK_N@Z
 void CAOAComm::SendActOnSquadMOTD(DWORD dwId, bool bAccept) {
   if (m_pcPeerAddr == NULL) {
     g_cLog.Printf(
@@ -1871,14 +1875,14 @@ void CAOAComm::SendProposeSquadTreaty(const char* pcSquad, char* pcOther,
         "WARNING CAOAComm::SendProposeSquadTreaty station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_TREATY_PROPOSE;
   strcpy(psMsg->m_acHandle, pcSquad);
   strcpy(psMsg->m_acSquad, pcOther);
   psMsg->m_iKind = iKind;
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1890,14 +1894,14 @@ void CAOAComm::SendAcceptSquadTreaty(const char* pcSquad, char* pcOther,
         "WARNING CAOAComm::SendProposeSquadTreaty station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_TREATY_ACCEPT;
   strcpy(psMsg->m_acHandle, pcSquad);
   strcpy(psMsg->m_acSquad, pcOther);
   psMsg->m_iKind = iKind;
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1909,14 +1913,14 @@ void CAOAComm::SendCancelSquadTreaty(const char* pcSquad, char* pcOther,
         "WARNING CAOAComm::SendProposeSquadTreaty station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_TREATY_CANCEL;
   strcpy(psMsg->m_acHandle, pcSquad);
   strcpy(psMsg->m_acSquad, pcOther);
   psMsg->m_iKind = iKind;
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1926,14 +1930,14 @@ void CAOAComm::SendMakeDeputy(char* pcHandle, const char* pcSquad, int iRank) {
     g_cLog.Printf("WARNING CAOAComm::SendMakeDeputy station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_SET_RANK;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
   psMsg->m_iKind = iRank;
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1944,13 +1948,13 @@ void CAOAComm::SendDenyInvite(const char* pcHandle, const char* pcSquad) {
         "WARNING CAOAComm::SendDenyAllInvites station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_DENY_INVITE;
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1961,12 +1965,12 @@ void CAOAComm::SendDenyAllInvites(const char* pcName) {
         "WARNING CAOAComm::SendDenyAllInvites station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_DENY_ALL_INVITES;
   strcpy(psMsg->m_acHandle, pcName);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
@@ -1977,22 +1981,22 @@ void CAOAComm::SendUndenyAllInvites(const char* pcName) {
         "WARNING CAOAComm::SendDenyAllInvites station packet is null");
     return;
   }
-  SSquadRequest* psMsg = STATION_MSG(SSquadRequest);
+  SPacketSquadCommand* psMsg = STATION_MSG(SPacketSquadCommand);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_UNDENY_ALL_INVITES;
   strcpy(psMsg->m_acHandle, pcName);
-  SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
+  SendRetry(m_pcPeerAddr, sizeof(SPacketSquadCommand), cePacketSquadCommand, 0u,
             true);
 }
 
 // FUNCTION: AOA_2_8_0 0x48B540
-void CAOAComm::SendChatLine(SChatLineMsg* psMsg, BYTE ucSelf) {
+void CAOAComm::SendChatLine(SPacketMessage* psMsg, BYTE ucSelf) {
   if (!g_pcWorld->m_acSelf[ucSelf].IsOnline()) return;
-  *PEER_MSG(SChatLineMsg, &g_pcWorld->m_acSelf[ucSelf]) = *psMsg;
+  *PEER_MSG(SPacketMessage, &g_pcWorld->m_acSelf[ucSelf]) = *psMsg;
   SetNextEvent(EVENT_RETRY_MESSAGES);
   SendRetry(&g_pcWorld->m_acSelf[ucSelf].m_pcNet->m_cServer,
-            sizeof(SChatLineMsg), cePacketMessage, ucSelf, false);
+            sizeof(SPacketMessage), cePacketMessage, ucSelf, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x48B5F0
@@ -2019,7 +2023,7 @@ void CAOAComm::SystemMessage(const char* szMsg, BYTE ubTo) {
     g_cLog.Printf("WARNING CAOAComm::SystemMessage szMsg null");
     return;
   }
-  SChatLineMsg sMsg;
+  SPacketMessage sMsg;
   if (strlen(szMsg) < sizeof(sMsg.m_acText))
     strcpy(sMsg.m_acText, szMsg);
   else {
@@ -2039,7 +2043,7 @@ void CAOAComm::AttentionMessage(const char* szMsg, BYTE ubTo) {
     g_cLog.Printf("WARNING CAOAComm::AttentionMessage szMsg null");
     return;
   }
-  SChatLineMsg sMsg;
+  SPacketMessage sMsg;
   if (strlen(szMsg) < sizeof(sMsg.m_acText))
     strcpy(sMsg.m_acText, szMsg);
   else {
@@ -2095,15 +2099,15 @@ void CAOAComm::SendPacketBeginSerialLoad() {
 }
 
 // FUNCTION: AOA_2_8_0 0x48BAB0
-void CAOAComm::SendFireMissile(SObjectMissile* psMissile, BYTE ucSelf) {
+void CAOAComm::SendFireMissile(SFireMissile* psMissile, BYTE ucSelf) {
   CPlayer* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
   if (pcSelf == NULL) {
     g_cLog.Printf("WARNING ::SendFireMissile Null back from world [%d]",
                   ucSelf);
     return;
   }
-  *PEER_MSG(SObjectMissile, pcSelf) = *psMissile;
-  SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SObjectMissile),
+  *PEER_MSG(SFireMissile, pcSelf) = *psMissile;
+  SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SFireMissile),
             cePacketFireMissile, ucSelf, false);
 }
 
@@ -2143,7 +2147,8 @@ void CAOAComm::SendTurretStatus(BYTE ucSelf, DWORD* pdwTurrets, DWORD dwAwake,
   CPlayer* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
   if (!pcSelf->IsOnline()) return;
   CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
-  STurretGroupStatus* psMsg = (STurretGroupStatus*)pcPacket->m_abData;
+  SPacketTurretGroupStatus* psMsg =
+      (SPacketTurretGroupStatus*)pcPacket->m_abData;
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwAwake = dwAwake;
   for (int i = 0; i < GROUP_TURRETS; i++)
@@ -2152,8 +2157,8 @@ void CAOAComm::SendTurretStatus(BYTE ucSelf, DWORD* pdwTurrets, DWORD dwAwake,
     strcpy(psMsg->m_szTeam, pcTeam->m_szName);
   else
     strcpy(psMsg->m_szTeam, "---");
-  SendRetry(pcPacket, sizeof(STurretGroupStatus), cePacketTurretStatus, ucSelf,
-            false);
+  SendRetry(pcPacket, sizeof(SPacketTurretGroupStatus),
+            cePacketTurretGroupStatus, ucSelf, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x48BC10
@@ -2161,11 +2166,12 @@ void CAOAComm::AskWingmanTarget(BYTE ucSelf, DWORD dwTarget, char cStep) {
   CPlayer* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
   if (pcSelf != NULL && pcSelf->IsOnline()) {
     CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
-    SWingmanTarget* psMsg = (SWingmanTarget*)pcPacket->m_abData;
+    SPacketSetToTargetsTarget* psMsg =
+        (SPacketSetToTargetsTarget*)pcPacket->m_abData;
     psMsg->m_dwTarget = dwTarget;
     psMsg->m_cStep = cStep;
-    SendRetry(pcPacket, sizeof(SWingmanTarget), cePacketWingmanTarget, ucSelf,
-              false);
+    SendRetry(pcPacket, sizeof(SPacketSetToTargetsTarget),
+              cePacketSetToTargetsTarget, ucSelf, false);
   }
 }
 
@@ -2176,7 +2182,7 @@ void CAOAComm::SendShipKilled(BYTE ucSelf, CGameShip* pcShip) {
     CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
     DWORD* pdwMsg = (DWORD*)pcPacket->m_abData;
     *pdwMsg = pcShip->m_dwNetId;
-    SendRetry(pcPacket, sizeof(DWORD), cePacketShipKilled, ucSelf, false);
+    SendRetry(pcPacket, sizeof(DWORD), cePacketIDestroyedObject, ucSelf, false);
   }
 }
 
@@ -2197,11 +2203,12 @@ void CAOAComm::SendSpecMode(BYTE bySelf, BYTE bOn, DWORD dwTargetId,
     return;
   }
   CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
-  SSpecMode* psMsg = (SSpecMode*)pcPacket->m_abData;
+  SPacketPlayerSpecMode* psMsg = (SPacketPlayerSpecMode*)pcPacket->m_abData;
   psMsg->m_dwTargetId = dwTargetId;
   psMsg->m_dwSelfId = pcWhoIsSpeccing->m_dwNetId;
   psMsg->m_bOn = bOn;
-  SendRetry(pcPacket, sizeof(SSpecMode), cePacketSpecMode, bySelf, false);
+  SendRetry(pcPacket, sizeof(SPacketPlayerSpecMode), cePacketPlayerSpecMode,
+            bySelf, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x48BDD0
@@ -2422,11 +2429,12 @@ void CAOAComm::RequestObject(BYTE byWho, WORD wId, BYTE ucSelf) {
   CPlayer* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
   if (pcSelf != NULL && g_pcWorld->m_acSelf[ucSelf].m_pcNet != NULL) {
     CSockAddr* pcPacket = &g_pcWorld->m_acSelf[ucSelf].m_pcNet->m_cServer;
-    SRequestObject* psMsg = (SRequestObject*)pcPacket->m_abData;
+    SPacketRequestSendObject* psMsg =
+        (SPacketRequestSendObject*)pcPacket->m_abData;
     psMsg->m_byWho = byWho;
     psMsg->m_wId = wId;
-    SendRetry(pcPacket, sizeof(SRequestObject), cePacketRequestObject, ucSelf,
-              false);
+    SendRetry(pcPacket, sizeof(SPacketRequestSendObject),
+              cePacketRequestSendObject, ucSelf, false);
   }
 }
 
@@ -2451,11 +2459,12 @@ void CAOAComm::SendPlayerInfo(WORD wSelf, WORD wWho, CGamePlayer* pcPlayer) {
   CPlayer* pcSelf = &g_pcWorld->m_acSelf[wSelf];
   if (!pcSelf->IsOnline()) return;
   CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
-  SStoredPlayer* psMsg = (SStoredPlayer*)pcPacket->m_abData;
+  SPacketUpdateStoredPlayer* psMsg =
+      (SPacketUpdateStoredPlayer*)pcPacket->m_abData;
   psMsg->m_cPlayer = *pcPlayer;
   psMsg->m_wSelf = wWho;
-  SendRetry(pcPacket, sizeof(SStoredPlayer), cePacketUpdateStoredPlayer,
-            (BYTE)wSelf, false);
+  SendRetry(pcPacket, sizeof(SPacketUpdateStoredPlayer),
+            cePacketUpdateStoredPlayer, (BYTE)wSelf, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x48C6E0
@@ -2464,11 +2473,11 @@ void CAOAComm::SendRequestNotifyDetails(DWORD dwId) {
     g_cLog.Printf("CAOAComm::SendRequestNotifyDetails Station Packet NULL");
     return;
   }
-  SSquadPlayer* psMsg = STATION_MSG(SSquadPlayer);
+  SPacketNotifyRequestDetails* psMsg = STATION_MSG(SPacketNotifyRequestDetails);
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwId = dwId;
-  SendToPeer(m_pcPeerAddr, sizeof(SSquadPlayer), cePacketRequestNotifyDetails,
-             false);
+  SendToPeer(m_pcPeerAddr, sizeof(SPacketNotifyRequestDetails),
+             cePacketNotifyRequestDetails, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x48C780
@@ -2479,11 +2488,12 @@ void CAOAComm::SendReportAttemptGameserverConnect(DWORD dwServer, BYTE bOk) {
         "gameserver but have not connected to station yet");
     return;
   }
-  SGameserverConnect* psMsg = STATION_MSG(SGameserverConnect);
+  SPacketGameserverConnectStatus* psMsg =
+      STATION_MSG(SPacketGameserverConnectStatus);
   psMsg->m_bOk = bOk;
   psMsg->m_dwServer = dwServer;
-  SendRetry(m_pcPeerAddr, sizeof(SGameserverConnect),
-            cePacketReportAttemptGameserverConnect, 0u, true);
+  SendRetry(m_pcPeerAddr, sizeof(SPacketGameserverConnectStatus),
+            cePacketGameserverConnectStatus, 0u, true);
 }
 
 // FUNCTION: AOA_2_8_0 0x48C7E0
@@ -2547,8 +2557,8 @@ void CAOAComm::SendWingCommand(BYTE byCommand, DWORD dwUnused, DWORD dwTarget) {
 
 #if AOA_VERSION >= AOA_2_8_2
 // FUNCTION: AOA_2_9_2 0x48A1B0
-// ?SendStationReady@CAOAComm@@QAEXXZ
 // FUNCTION: AOA_2_8_2 0x48D570
+// ?SendStationReady@CAOAComm@@QAEXXZ
 void CAOAComm::SendStationReady() {
   if (m_pcPeerAddr != NULL && m_bPingStation) {
     DWORD* pdwMsg = STATION_MSG(DWORD);
@@ -2578,7 +2588,7 @@ void CAOAComm::SendChangeMyArena(DWORD dwArena) {
 // FUNCTION: AOA_2_8_0 0x48C950
 void CAOAComm::SendStationPing() {
   if (m_pcPeerAddr != NULL && m_bPingStation) {
-    SStationPing* psMsg = STATION_MSG(SStationPing);
+    SPacketStationPing* psMsg = STATION_MSG(SPacketStationPing);
     memset(psMsg, 0, sizeof(*psMsg));
     psMsg->m_dwId = g_pcWorld->GetSelf()->m_pcPlayer->m_dwId;
     strcpy(psMsg->m_acName, g_pcWorld->GetSelf()->m_szName);
@@ -2586,7 +2596,8 @@ void CAOAComm::SendStationPing() {
     psMsg->m_iMajor = g_iVersionMajor;
     psMsg->m_iMinor = g_iVersionMinor;
     psMsg->m_iBuild = g_iVersionBuild;
-    SendToPeer(m_pcPeerAddr, sizeof(SStationPing), cePacketStationPing, false);
+    SendToPeer(m_pcPeerAddr, sizeof(SPacketStationPing), cePacketStationPing,
+               false);
   }
 }
 
@@ -2679,7 +2690,7 @@ bool CAOAComm::SendLoadObject(BYTE ucSelf, CGameShip* pcShip, BYTE bTarget) {
     }
   }
   if (pcShip->m_bTerrain)
-    psMsg->m_dwTurnAccelX = pcShip->m_sState.m_sLimits.m_usTurnAccelX;
+    psMsg->m_dwMaxYawAccel = pcShip->m_sState.m_sLimits.m_usMaxYawAccel;
   if (pcShip->m_pcOwner != NULL)
     psMsg->m_dwOwnerId = pcShip->m_pcOwner->m_dwNetId;
   else
@@ -2710,7 +2721,7 @@ void CAOAComm::SendTransferFlag(DWORD dwFlag, DWORD dwHolder, BYTE bShow,
     if (pcSelf->IsOnline()) {
       STransferFlag* psMsg = PEER_MSG(STransferFlag, pcSelf);
       memset(psMsg, 0, sizeof(*psMsg));
-      psMsg->m_dwFlag = dwFlag;
+      psMsg->m_dwFlagId = dwFlag;
       psMsg->m_bShow = bShow;
       psMsg->m_bToTeam = bToTeam;
       psMsg->m_fX = fX;

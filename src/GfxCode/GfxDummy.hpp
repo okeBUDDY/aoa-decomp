@@ -70,7 +70,7 @@ class CGfxDummy : public CGfxItemBase
   // what stands there: a model, in a terrain a buoy, a gate..
   DWORD GetCategory() { return GetValue(DUMMY_CATEGORY); }
 #else
-  DWORD GetCategory() { return m_dwKind; }
+  DWORD GetCategory() { return m_dwCategory; }
 #endif
   void SetImage(const CStr& rcName) { m_cImage = rcName; }
   void SetTurns(bool b) { m_sFlags.m_bTurns = b; }
@@ -114,7 +114,8 @@ class CGfxDummy : public CGfxItemBase
 #if AOA_VERSION >= AOA_2_9_2
   DWORD m_adwUnused[2];
 #else
-  DWORD m_dwKind;  // what stands there: a model, in a terrain a turret, buoy..
+  // what stands there: a model, in a terrain a turret, buoy..
+  DWORD m_dwCategory;
   DWORD m_dwVariant;  // of the turret in a terrain
 #endif
   SFlags m_sFlags;  // +0x210

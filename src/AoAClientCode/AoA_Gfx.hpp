@@ -141,7 +141,7 @@ class CDxGunHeatDisplay;  // DxGunHeatDisplay.hpp
 class CDxBillboardMgr;    // DxBillboard.hpp
 class CDxTgtIcon;         // DxTgtIcon.hpp
 class CDxGunshot;         // DxGunshot.hpp
-class CDxShotHit;         // DxShotHit.hpp
+class CDxShotHitMgr;      // DxShotHit.hpp
 class CDxStarmap;         // DxStarBkg.hpp
 class CDxTrails;          // DxTrails.hpp
 
@@ -202,11 +202,11 @@ class CAOAGfx : public CAoAGfxBase {
   void ClearPicture(bool bZOnly);                  // 0x43FAC0
   void UpdateView(CDx7Api::SView* pView);  // 0x43E310 takes over the camera
   // the parts of a frame; bScene: with a scene of their own
-  void DrawBackground(bool bScene);   // 0x43FC00 the object "DxSpaceBkgd"
-  void DrawStars(bool bScene);        // 0x43FDB0 and the grid marks
-  void DrawWorld(bool bScene);        // 0x440110
-  void DrawHud(bool bScene);          // 0x440930
-  void DrawPreRendered(bool bScene);  // 0x440C60
+  void DrawBackground(bool bScene);    // 0x43FC00 the object "DxSpaceBkgd"
+  void DrawStars(bool bScene);         // 0x43FDB0 and the grid marks
+  void DrawSceneObjects(bool bScene);  // 0x440110
+  void DrawHud(bool bScene);           // 0x440930
+  void DrawPreRendered(bool bScene);   // 0x440C60
   // the ship shown at a point of the screen, or NULL
   class CGameShip* FindShipAt(int iX, int iY);  // 0x440470
   void DrawArena(class CAOATarget* pcTargets,
@@ -305,7 +305,7 @@ class CAOAGfx : public CAoAGfxBase {
   CDxBillboardMgr* m_pcBillboardMgr;  // +0x2C88
   CDxTgtIcon* m_pcTgtIcon;            // +0x2C8C
   CDxGunshot* m_pcGunshots;           // +0x2C90
-  CDxShotHit* m_pcShotHits;           // +0x2C94
+  CDxShotHitMgr* m_pcShotHits;        // +0x2C94
   CDxStarmap* m_pcDxStarmap;          // +0x2C98
   CDxGunHeatDisplay* GetGunHeatDisplay() { return m_pcGunHeatDisplay; }
   CDxGunHeatDisplay* m_pcGunHeatDisplay;      // +0x2C9C

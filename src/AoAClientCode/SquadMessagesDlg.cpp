@@ -1,5 +1,5 @@
 // Third page of the Squads window (IDD 0xC0). The original file name is
-// unknown.
+// unknown. The class is named in log texts of 2.8.2.
 
 // the headers below need these first
 #if AOA_VERSION >= AOA_2_8_2
@@ -30,22 +30,24 @@
 #define REQUEST_COLUMN_WIDTH 400
 
 // FUNCTION: AOA_2_8_0 0x405FE0
-CSquadMessagesDlg::CSquadMessagesDlg(CWnd* pcParent)
+CAoA_SquadSearch_mfc::CAoA_SquadSearch_mfc(CWnd* pcParent)
     : CDialog(IDD_SQUAD_MESSAGES, pcParent) {}
 
 // SYNTHETIC: AOA_2_8_0 0x406060
-// ??_GCSquadMessagesDlg@@UAEPAXI@Z
+// ??_GCAoA_SquadSearch_mfc@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x406080
-// ??1CSquadMessagesDlg@@UAE@XZ
+// ??1CAoA_SquadSearch_mfc@@UAE@XZ
 #if AOA_VERSION >= AOA_2_9_2
-CSquadMessagesDlg::~CSquadMessagesDlg() { g_pcComm->RemoveChatListener(this); }
+CAoA_SquadSearch_mfc::~CAoA_SquadSearch_mfc() {
+  g_pcComm->RemoveChatListener(this);
+}
 #endif
 
 // FUNCTION: AOA_2_8_0 0x4060D0
-// ?_GetBaseMessageMap@CSquadMessagesDlg@@KGPBUAFX_MSGMAP@@XZ
+// ?_GetBaseMessageMap@CAoA_SquadSearch_mfc@@KGPBUAFX_MSGMAP@@XZ
 // FUNCTION: AOA_2_8_0 0x4060E0
-// ?GetMessageMap@CSquadMessagesDlg@@MBEPBUAFX_MSGMAP@@XZ
-BEGIN_MESSAGE_MAP(CSquadMessagesDlg, CDialog)
+// ?GetMessageMap@CAoA_SquadSearch_mfc@@MBEPBUAFX_MSGMAP@@XZ
+BEGIN_MESSAGE_MAP(CAoA_SquadSearch_mfc, CDialog)
 ON_COMMAND(IDC_INVITE, OnInvite)
 ON_COMMAND(IDC_SOLICIT, OnSolicit)
 ON_COMMAND(IDC_SQUAD_INFO, OnSquadInfo)
@@ -53,28 +55,29 @@ ON_COMMAND(IDC_SEARCH, OnSearch)
 ON_COMMAND(IDC_ACCEPT_REQUEST, OnAcceptRequest)
 ON_COMMAND(IDC_CLEAR_REQUESTS, OnClearRequests)
 ON_COMMAND(IDC_DENY_REQUEST, OnDenyRequest)
-ON_COMMAND(IDC_DELETE_REQUESTS, OnDeleteRequests)
+ON_COMMAND(IDC_DELETE_REQUESTS, OnBtnDelete)
 ON_WM_SHOWWINDOW()
 END_MESSAGE_MAP()
 
-void CSquadMessagesDlg::DoDataExchange(
+void CAoA_SquadSearch_mfc::DoDataExchange(
     CDataExchange* pDX)  // folded into 0x4010F0
 {
   CDialog::DoDataExchange(pDX);
 }
 
 #if AOA_VERSION < AOA_2_8_2
-void CSquadMessagesDlg::SetRank(int iRank)  // folded into 0x403270
+void CAoA_SquadSearch_mfc::SetCurrentPrivLevel(
+    int iRank)  // folded into 0x403270
 {
   m_iRank = iRank;
 }
 #endif
 
-void CSquadMessagesDlg::OnSquadInfo() {}
+void CAoA_SquadSearch_mfc::OnSquadInfo() {}
 
 // FUNCTION: AOA_2_8_0 0x4060F0
-// ?OnInitDialog@CSquadMessagesDlg@@UAEHXZ
-BOOL CSquadMessagesDlg::OnInitDialog() {
+// ?OnInitDialog@CAoA_SquadSearch_mfc@@UAEHXZ
+BOOL CAoA_SquadSearch_mfc::OnInitDialog() {
   CDialog::OnInitDialog();
 #if AOA_VERSION < AOA_2_8_2
   CListCtrl* pcList = (CListCtrl*)GetDlgItem(IDC_MESSAGES_LIST);
@@ -133,7 +136,7 @@ BOOL CSquadMessagesDlg::OnInitDialog() {
 }
 
 // FUNCTION: AOA_2_8_0 0x4063C0
-void CSquadMessagesDlg::OnInvite() {
+void CAoA_SquadSearch_mfc::OnInvite() {
 #if AOA_VERSION >= AOA_2_8_2
   if (((CButton*)GetDlgItem(IDC_MESSAGES_PLAYERS))->GetCheck()) {
     if (m_iRank < RANK_SQUAD_LEADER) {
@@ -177,7 +180,7 @@ void CSquadMessagesDlg::OnInvite() {
 }
 
 // FUNCTION: AOA_2_8_0 0x406570
-void CSquadMessagesDlg::OnSolicit() {
+void CAoA_SquadSearch_mfc::OnSolicit() {
 #if AOA_VERSION >= AOA_2_8_2
   if (((CButton*)GetDlgItem(IDC_MESSAGES_SQUADS))->GetCheck()) {
     const char* pcSquad = GetIDOfSelected();
@@ -209,7 +212,7 @@ void CSquadMessagesDlg::OnSolicit() {
 }
 
 // FUNCTION: AOA_2_8_0 0x406690
-void CSquadMessagesDlg::OnSearch() {
+void CAoA_SquadSearch_mfc::OnSearch() {
   CStr cName;
   char acName[LINE_LEN];
   GetDlgItemText(IDC_MESSAGES_NAME, acName, NAME_LEN);
@@ -221,8 +224,8 @@ void CSquadMessagesDlg::OnSearch() {
 }
 
 // FUNCTION: AOA_2_8_0 0x406760
-// ?OnAcceptRequest@CSquadMessagesDlg@@QAEXXZ
-void CSquadMessagesDlg::OnAcceptRequest() {
+// ?OnAcceptRequest@CAoA_SquadSearch_mfc@@QAEXXZ
+void CAoA_SquadSearch_mfc::OnAcceptRequest() {
 #if AOA_VERSION >= AOA_2_8_2
   CListBox* pcRequests = (CListBox*)GetDlgItem(IDC_MESSAGES_REQUESTS);
   int iItem = pcRequests->GetCurSel();
@@ -278,7 +281,7 @@ void CSquadMessagesDlg::OnAcceptRequest() {
 }
 
 // FUNCTION: AOA_2_8_0 0x4069C0
-void CSquadMessagesDlg::OnClearRequests() {
+void CAoA_SquadSearch_mfc::OnClearRequests() {
 #if AOA_VERSION >= AOA_2_8_2
   if (MessageBox("Delete all messages, are you sure?", "Ace of Angels",
                  MB_OKCANCEL) != IDCANCEL) {
@@ -295,8 +298,8 @@ void CSquadMessagesDlg::OnClearRequests() {
 }
 
 // FUNCTION: AOA_2_8_0 0x406A80
-// ?OnDenyRequest@CSquadMessagesDlg@@QAEXXZ
-void CSquadMessagesDlg::OnDenyRequest() {
+// ?OnDenyRequest@CAoA_SquadSearch_mfc@@QAEXXZ
+void CAoA_SquadSearch_mfc::OnDenyRequest() {
 #if AOA_VERSION >= AOA_2_8_2
   CListBox* pcRequests = (CListBox*)GetDlgItem(IDC_MESSAGES_REQUESTS);
   int iItem = pcRequests->GetCurSel();
@@ -351,8 +354,8 @@ void CSquadMessagesDlg::OnDenyRequest() {
 }
 
 // FUNCTION: AOA_2_8_0 0x406CC0
-// ?OnDeleteRequests@CSquadMessagesDlg@@QAEXXZ
-void CSquadMessagesDlg::OnDeleteRequests() {
+// ?OnBtnDelete@CAoA_SquadSearch_mfc@@QAEXXZ
+void CAoA_SquadSearch_mfc::OnBtnDelete() {
 #if AOA_VERSION >= AOA_2_8_2
   CListBox* pcRequests = (CListBox*)GetDlgItem(IDC_MESSAGES_REQUESTS);
   int iItem = pcRequests->GetCurSel();
@@ -404,20 +407,20 @@ void CSquadMessagesDlg::OnDeleteRequests() {
 }
 
 // FUNCTION: AOA_2_8_0 0x406F50
-void CSquadMessagesDlg::OnPlayersFound() {
+void CAoA_SquadSearch_mfc::OnPlayersFound() {
   CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetFoundPlayers();
   FillList(cList);
 }
 
 // FUNCTION: AOA_2_8_0 0x407010
-// ?OnSquadsFound@CSquadMessagesDlg@@UAEXXZ
-void CSquadMessagesDlg::OnSquadsFound() {
+// ?OnSquadsFound@CAoA_SquadSearch_mfc@@UAEXXZ
+void CAoA_SquadSearch_mfc::OnSquadsFound() {
   CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetFoundSquads();
   FillList(cList);
 }
 
 // FUNCTION: AOA_2_8_0 0x4070D0
-void CSquadMessagesDlg::FillList(CVarArray<SSquadListEntry> cList) {
+void CAoA_SquadSearch_mfc::FillList(CVarArray<SSquadListEntry> cList) {
 #if AOA_VERSION >= AOA_2_8_2
   CListBox* pcList = (CListBox*)GetDlgItem(IDC_MESSAGES_LIST);
   pcList->ResetContent();
@@ -455,18 +458,18 @@ void CSquadMessagesDlg::FillList(CVarArray<SSquadListEntry> cList) {
 }
 
 // FUNCTION: AOA_2_8_0 0x407210
-void CSquadMessagesDlg::SetSquad(CString strSquad) { m_strSquad = strSquad; }
+void CAoA_SquadSearch_mfc::SetSquad(CString strSquad) { m_strSquad = strSquad; }
 
 #if AOA_VERSION >= AOA_2_8_2
 // FUNCTION: AOA_2_9_2 0x407570
-// ?SetRank@CSquadMessagesDlg@@QAEXH@Z
 // FUNCTION: AOA_2_8_2 0x406910
-void CSquadMessagesDlg::SetRank(int iRank) { m_iRank = iRank; }
+// ?SetCurrentPrivLevel@CAoA_SquadSearch_mfc@@QAEXH@Z
+void CAoA_SquadSearch_mfc::SetCurrentPrivLevel(int iRank) { m_iRank = iRank; }
 #endif
 
 // FUNCTION: AOA_2_8_0 0x407260
-// ?OnRequestsChanged@CSquadMessagesDlg@@UAEXXZ
-void CSquadMessagesDlg::OnRequestsChanged() {
+// ?OnRequestsChanged@CAoA_SquadSearch_mfc@@UAEXXZ
+void CAoA_SquadSearch_mfc::OnRequestsChanged() {
 #if AOA_VERSION >= AOA_2_8_2
   g_pcComm->SendRequestTCPData(NULL, NULL, JOB_SQUAD_MESSAGES, NULL);
 #else
@@ -491,10 +494,10 @@ void CSquadMessagesDlg::OnRequestsChanged() {
 
 #if AOA_VERSION >= AOA_2_8_2
 // FUNCTION: AOA_2_9_2 0x4075A0
-// ?OnMessagesArrived@CSquadMessagesDlg@@UAEXIPAUSSquadMessageRecord@@@Z
 // FUNCTION: AOA_2_8_2 0x406940
-void CSquadMessagesDlg::OnMessagesArrived(unsigned int uCount,
-                                          SSquadMessageRecord* psMessages) {
+// ?OnSquadMessagesArrival@CAoA_SquadSearch_mfc@@UAEXIPAUSSquadMessageRecord@@@Z
+void CAoA_SquadSearch_mfc::OnSquadMessagesArrival(
+    unsigned int uCount, SSquadMessageRecord* psMessages) {
   CListBox* pcRequests = (CListBox*)GetDlgItem(IDC_MESSAGES_REQUESTS);
 #if AOA_VERSION >= AOA_2_9_2
   if (pcRequests == NULL) return;
@@ -514,7 +517,7 @@ void CSquadMessagesDlg::OnMessagesArrived(unsigned int uCount,
 #endif
 
 // FUNCTION: AOA_2_8_0 0x4073B0
-void CSquadMessagesDlg::OnShowWindow(BOOL bShow, UINT nStatus) {
+void CAoA_SquadSearch_mfc::OnShowWindow(BOOL bShow, UINT nStatus) {
   CDialog::OnShowWindow(bShow, nStatus);
 #if AOA_VERSION >= AOA_2_9_2
   CListBox* pcList = (CListBox*)GetDlgItem(IDC_MESSAGES_LIST);

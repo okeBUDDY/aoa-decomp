@@ -176,7 +176,7 @@ CClientComm::CClientComm() {
 #if AOA_VERSION >= AOA_2_9_2
   FreeQueue();
 #endif
-  m_bUnusedLoggedOut = true;
+  m_bFilletArchives = true;
   m_dwDownloadTotal = 0u;
   m_pcRecvBuffer = NULL;
   m_pcHttpHeader = NULL;
@@ -184,14 +184,14 @@ CClientComm::CClientComm() {
   m_pcStationLogin = NULL;
   m_pcPacker = NULL;
   m_pbUnusedBuffer = NULL;
-  m_pcFileNames = NULL;
+  m_pcPackResources = NULL;
   m_psGameServers = NULL;
   m_dwGameServerCount = 0u;
   m_bToStation = true;
   m_lWatchdog = DEFAULT_WATCHDOG;
   m_lGrace = DEFAULT_GRACE;
   m_psRecords = NULL;
-  m_bUnusedA = true;
+  m_bCountingFiles = true;
   m_pcOCHdlr = NULL;
   m_acRestartText[0] = '\0';
   m_bRunPings = true;
@@ -221,7 +221,7 @@ CClientComm::~CClientComm() {
   SAFE_DELETE(m_pcStationLogin);
   SAFE_DELETE(m_pcPacker);
   SAFE_DELETE(m_pbUnusedBuffer);
-  SAFE_DELETE(m_pcFileNames);
+  SAFE_DELETE(m_pcPackResources);
   SAFE_DELETE(m_pcRecvBuffer);
   SAFE_DELETE(m_pcHttpHeader);
   SAFE_DELETE(m_psGameServers);
@@ -299,20 +299,20 @@ void CClientComm::Init(WORD wPort) {
   m_byLoadStep = LOADSTEP_START;
   m_dwConnectError = 0u;
   m_iRecvFileState = ceRecvFileStateDone;
-  m_iSocketsLost = 0;
-  m_dwUnusedA = 0u;
+  m_iDataFile = 0;
+  m_dwDataFiles = 0u;
   m_uDownloadErrors = 0u;
   m_dwRecvDone = 0u;
   m_dwRecvTotal = 0u;
   m_dwRecvStart = 0u;
   m_dwGameServerCount = 0u;
-  m_bUnusedA = true;
+  m_bCountingFiles = true;
   m_pcRecvBuffer = new char[RECV_BUFFER_SIZE];
   m_pcHttpHeader = new char[HTTP_HEADER_SIZE];
   m_acHttpRequest[0] = '\0';
   m_acLocalFile[0] = '\0';
   m_acDataFile[0] = '\0';
-  m_byUnused = false;
+  m_byNewClient = false;
   // how often each regular task runs
   g_pcWorld->GetParams()->GetValue("EVENTCHECKWATCHDOGS",
                                    &m_alEventPeriod[EVENT_CHECK_WATCHDOGS]);
@@ -361,7 +361,7 @@ void CClientComm::Init(WORD wPort) {
   m_byConnectParamC = 0u;
   m_iUnused = -1;
   m_pbUnusedBuffer = NULL;
-  m_pcFileNames = new CDataFileNames;
+  m_pcPackResources = new CPackResourceList;
   m_pcOCHdlr = new COCHdlr;
   m_acRestartText[0] = '\0';
   m_bNotifyAutoLogin = false;
@@ -436,7 +436,7 @@ void CClientComm::SetSquad(DWORD dwSquad) {
 #define RETRY_DOWNLOAD() \
   {                      \
     m_uDownloadErrors++; \
-    StartDownload();     \
+    DownloadNextFile();  \
   }
 
 // Asks a web server for a file. The answer comes in through TCPRead.
@@ -506,7 +506,7 @@ inline void CClientComm::TCPClose(SOCKET hSocket) {
       if (m_iRecvFileState != ceRecvFileStateDone) {
         g_cLog.Printf("WARNING ::DoWMCommand server closed socket too soon");
         closesocket(hSocket);
-        m_iSocketsLost++;
+        m_iDataFile++;
         RETRY_DOWNLOAD();
       }
       break;
@@ -558,7 +558,7 @@ bool CClientComm::DoWMCommand(UINT uMsg, WPARAM wParam, LPARAM lParam) {
           m_iRecvFileState != ceRecvFileStateDone) {
         g_cLog.Printf("WARNING ::DoWMCommand server closed socket too soon");
         closesocket(hSocket);
-        m_iSocketsLost++;
+        m_iDataFile++;
         RETRY_DOWNLOAD();
       }
 #endif
@@ -722,17 +722,18 @@ void CClientComm::SendReportLogData(const char* pcText, unsigned int uLen,
         "WARNING ::SendReportLogData attempted but server not connected");
     return;
   }
-  if (uLen > sizeof(SReportLogMsg)) {
+  if (uLen > sizeof(SPacketRemoteXmit)) {
     g_cLog.Printf("WARNING ::SendReportLogData Out of Range uData[%d]", uLen);
     return;
   }
-  memset(pcSelf->m_pcNet->m_cServer.m_abData, 0, sizeof(SReportLogMsg));
-  SReportLogMsg* pcMsg = (SReportLogMsg*)pcSelf->m_pcNet->m_cServer.m_abData;
+  memset(pcSelf->m_pcNet->m_cServer.m_abData, 0, sizeof(SPacketRemoteXmit));
+  SPacketRemoteXmit* pcMsg =
+      (SPacketRemoteXmit*)pcSelf->m_pcNet->m_cServer.m_abData;
   pcMsg->m_dwKind = dwKind;
   pcMsg->m_wLen = (WORD)uLen;
   memcpy(pcMsg->m_acText, pcText, uLen);
   CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
-  pcPacket->m_uSize = offsetof(SReportLogMsg, m_acText) + uLen;
+  pcPacket->m_uSize = offsetof(SPacketRemoteXmit, m_acText) + uLen;
   pcPacket->m_cTrailer.m_byType = cePacketRemoteXmit;
   SendToPeer(pcPacket, false);
 }
@@ -862,73 +863,69 @@ void CClientComm::SendRequestTCPData(const char* pcName, const char* pcPassword,
 
 // The bodies of those packets that are handled right here.
 #pragma pack(push, 1)
-struct SVesselChange {
+struct SLoadShip {
   char m_acVessel[OBJECT_NAME_LEN];    // +0x00
   char m_acDatabase[OBJECT_NAME_LEN];  // +0x40
   BYTE m_bySelf;                       // +0x80
 };
-struct SCommParam {
+struct SSetCommParam {
   int m_iId;       // +0x0
   float m_fValue;  // +0x4
 };
-struct SGfxChange {
-  BYTE m_bySelf;            // +0x0
-  char m_acName[NAME_LEN];  // +0x1
+struct SChangeGfx {
+  BYTE m_bySelf;                   // +0x0
+  char m_acName[OBJECT_NAME_LEN];  // +0x1
 };
-struct SThrustChange {
+struct SPacketThrustChange {
   WORD m_wAccel;  // +0x0
   WORD m_wVel;    // +0x2
 };
-struct SPosition {
+struct SSetPosition {
   float m_fX, m_fY, m_fZ;
 };
-struct SIHit {
+struct SPacketObjectCollision {
   DWORD m_dwId;            // +0x0
   float m_fX, m_fY, m_fZ;  // +0x4 the new velocity
 };
-struct SShipReset {
+struct SPacketResetShip {
   BYTE m_bySelf;
 };
-struct SUnusedFloats {
+struct SPacketMissileManuever {
   float m_fFirst, m_fSecond;
 };
-struct SPlaySound {
+struct SPacketPlaySound {
   int m_iSound;     // +0x0
   BYTE m_ucVolume;  // +0x4
 };
-struct SGunGradeMsg {
+struct SPacketSetGunDamage {
   WORD m_wGrade;      // +0x0
   float m_fCracking;  // +0x2
   float m_fDeharm;    // +0x6
 };
-struct SMovePowerup {
+struct SPacketMovePowerupTo {
   WORD m_wId;              // +0x0
   float m_fX, m_fY, m_fZ;  // +0x2
 };
 // The packets that carry one number.
-#if AOA_VERSION >= AOA_2_9_2
-#define REMOVED_BLOWN_UP 1
-#endif
-struct SMsgRemoveShip {
-  WORD m_wNetId;  // +0x00
-#if AOA_VERSION >= AOA_2_9_2
-  char m_cCause;  // +0x02 REMOVED_*
-#endif
+#if AOA_VERSION < AOA_2_9_2
+struct SRemoveObject {
+  unsigned short m_usShip;
 };
+#endif
 
-struct SMsgMusicMood {
+struct SPacketChangeMood {
   int m_iMood;  // MUSICMOOD_*
 };
 
-struct SMsgChangeECM {
+struct SPacketECMChange {
   int m_iECM;
 };
 
-struct SMsgChangeECCM {
+struct SPacketECCMChange {
   int m_iECCM;
 };
 
-struct SMsgMotdCount {
+struct SPacketMOTDPreview {
   DWORD m_dwCount;
 };
 
@@ -938,7 +935,7 @@ struct SMsgSquad {
 
 #pragma pack(pop)
 
-extern float g_fUnusedServerFloatA, g_fUnusedServerFloatB;  // FlightEngine.cpp
+extern float g_fMissileManueverA, g_fMissileManueverB;  // FlightEngine.cpp
 
 // One function for each kind of packet, called from ReceiveExtraPacket.
 inline void CClientComm::ReceiveLoadObject() {
@@ -968,7 +965,7 @@ inline void CClientComm::ReceiveEnterFlightLoop() {
 }
 
 inline void CClientComm::ReceiveChangeVessel() {
-  SVesselChange* psMsg = (SVesselChange*)m_cPeer.m_abData;
+  SLoadShip* psMsg = (SLoadShip*)m_cPeer.m_abData;
   CPlayer* pcSelf = &g_pcWorld->m_acSelf[psMsg->m_bySelf];
   g_pcWorld->GetAIScripts()->RemoveObject(pcSelf);
   g_pcWorld->ChangeObjectVessel(pcSelf, psMsg->m_acVessel, psMsg->m_acDatabase);
@@ -979,16 +976,16 @@ inline void CClientComm::ReceiveRemoveSelf() {
 }
 
 inline void CClientComm::ReceiveRemoveShip() {
-  SMsgRemoveShip* psMsg = (SMsgRemoveShip*)m_cPeer.m_abData;
+  SRemoveObject* psMsg = (SRemoveObject*)m_cPeer.m_abData;
 #if AOA_VERSION >= AOA_2_9_2
-  g_pcWorld->RemoveShip(psMsg->m_wNetId, psMsg->m_cCause == REMOVED_BLOWN_UP);
+  g_pcWorld->RemoveShip(psMsg->m_usShip, psMsg->m_bDestroyed == true);
 #else
-  g_pcWorld->RemoveShip(psMsg->m_wNetId);
+  g_pcWorld->RemoveShip(psMsg->m_usShip);
 #endif
 }
 
 inline void CClientComm::ReceiveCommParam() {
-  SCommParam* psMsg = (SCommParam*)m_cPeer.m_abData;
+  SSetCommParam* psMsg = (SSetCommParam*)m_cPeer.m_abData;
   g_cLog.Printf("setting comm param [%d] to [%f]", psMsg->m_iId,
                 psMsg->m_fValue);
   SetCommParam(psMsg->m_iId, psMsg->m_fValue);
@@ -996,34 +993,35 @@ inline void CClientComm::ReceiveCommParam() {
 
 inline void CClientComm::ReceiveChangeGfx() {
   g_cLog.Printf("ReceiveChangeGfx");
-  SGfxChange* psMsg = (SGfxChange*)m_cPeer.m_abData;
+  SChangeGfx* psMsg = (SChangeGfx*)m_cPeer.m_abData;
   g_pcWorld->ChangeObjectGfx(&g_pcWorld->m_acSelf[psMsg->m_bySelf],
                              psMsg->m_acName);
 }
 
 inline void CClientComm::ReceiveChangeManeuver() {
-  STurnRates* psRates = (STurnRates*)m_cPeer.m_abData;
+  SPacketManueverChange* psRates = (SPacketManueverChange*)m_cPeer.m_abData;
   g_cLog.Printf("Change Manuever received: [%d:%d] [%d:%d] [%d:%d]",
-                psRates->m_usAccelX, psRates->m_usRateX, psRates->m_usAccelY,
-                psRates->m_usRateY, psRates->m_usAccelZ, psRates->m_usRateZ);
+                psRates->m_usYawAccel, psRates->m_usYawRate,
+                psRates->m_usPitchAccel, psRates->m_usPitchRate,
+                psRates->m_usRollAccel, psRates->m_usRollRate);
   g_pcWorld->SetSelfTurnRates(psRates);
 }
 
 inline void CClientComm::ReceiveChangeThrust() {
-  SThrustChange* psMsg = (SThrustChange*)m_cPeer.m_abData;
+  SPacketThrustChange* psMsg = (SPacketThrustChange*)m_cPeer.m_abData;
   g_cLog.Printf("Change Thrust received [Acc %d:Vel %d]", psMsg->m_wAccel,
                 psMsg->m_wVel);
   g_pcWorld->SetSelfThrust(psMsg->m_wAccel, psMsg->m_wVel);
 }
 
 inline void CClientComm::ReceiveSelfPosition() {
-  SPosition* psMsg = (SPosition*)m_cPeer.m_abData;
+  SSetPosition* psMsg = (SSetPosition*)m_cPeer.m_abData;
   g_pcWorld->GetSelf()->GetState()->SetPos(psMsg->m_fX, psMsg->m_fY,
                                            psMsg->m_fZ);
 }
 
 inline void CClientComm::ReceiveChangeECM() {
-  SMsgChangeECM* psMsg = (SMsgChangeECM*)m_cPeer.m_abData;
+  SPacketECMChange* psMsg = (SPacketECMChange*)m_cPeer.m_abData;
   g_cLog.Printf("Change ECM received: [%d]", psMsg->m_iECM);
   CPlayer* pcSelf = g_pcWorld->GetSelf();
   pcSelf->m_fECM = (float)psMsg->m_iECM;
@@ -1031,7 +1029,7 @@ inline void CClientComm::ReceiveChangeECM() {
 }
 
 inline void CClientComm::ReceiveChangeECCM() {
-  SMsgChangeECCM* psMsg = (SMsgChangeECCM*)m_cPeer.m_abData;
+  SPacketECCMChange* psMsg = (SPacketECCMChange*)m_cPeer.m_abData;
   g_cLog.Printf("Change ECCM received: [%d]", psMsg->m_iECCM);
   CPlayer* pcSelf = g_pcWorld->GetSelf();
   pcSelf->m_fECCM = (float)psMsg->m_iECCM;
@@ -1039,7 +1037,7 @@ inline void CClientComm::ReceiveChangeECCM() {
 }
 
 inline void CClientComm::ReceiveIHit() {
-  SIHit* psMsg = (SIHit*)m_cPeer.m_abData;
+  SPacketObjectCollision* psMsg = (SPacketObjectCollision*)m_cPeer.m_abData;
   CGameShip* pcShip = g_pcWorld->FindShipByNetId(psMsg->m_dwId);
   g_cLog.Printf("I hit [%s] (now {%.1f, %.1f, %.1f}!", pcShip->m_szName,
                 psMsg->m_fX, psMsg->m_fY, psMsg->m_fZ);
@@ -1049,7 +1047,7 @@ inline void CClientComm::ReceiveIHit() {
 }
 
 inline void CClientComm::ReceiveShipReset() {
-  SShipReset sMsg = *(SShipReset*)m_cPeer.m_abData;
+  SPacketResetShip sMsg = *(SPacketResetShip*)m_cPeer.m_abData;
   g_cLog.Printf("Server commanding a ship reset of [%d]", sMsg.m_bySelf);
   g_pcWorld->RefillSelf(sMsg.m_bySelf);
 }
@@ -1059,26 +1057,26 @@ inline void CClientComm::ReceiveHangUp() {
   g_pcWorld->GetSelf()->m_bOnline = false;
 }
 
-inline void CClientComm::ReceiveUnusedFloats() {
-  g_fUnusedServerFloatA = ((SUnusedFloats*)m_cPeer.m_abData)->m_fFirst;
-  g_fUnusedServerFloatB = ((SUnusedFloats*)m_cPeer.m_abData)->m_fSecond;
+inline void CClientComm::ReceiveMissileManuever() {
+  g_fMissileManueverA = ((SPacketMissileManuever*)m_cPeer.m_abData)->m_fFirst;
+  g_fMissileManueverB = ((SPacketMissileManuever*)m_cPeer.m_abData)->m_fSecond;
 }
 
 inline void CClientComm::ReceivePlaySound() {
-  g_pcSound->SetVolume(((SPlaySound*)m_cPeer.m_abData)->m_iSound,
-                       ((SPlaySound*)m_cPeer.m_abData)->m_ucVolume);
-  g_pcSound->Play(((SPlaySound*)m_cPeer.m_abData)->m_iSound, false, true);
+  g_pcSound->SetVolume(((SPacketPlaySound*)m_cPeer.m_abData)->m_iSound,
+                       ((SPacketPlaySound*)m_cPeer.m_abData)->m_ucVolume);
+  g_pcSound->Play(((SPacketPlaySound*)m_cPeer.m_abData)->m_iSound, false, true);
 }
 
 inline void CClientComm::ReceiveGunGrade() {
-  SGunGradeMsg* psMsg = (SGunGradeMsg*)m_cPeer.m_abData;
+  SPacketSetGunDamage* psMsg = (SPacketSetGunDamage*)m_cPeer.m_abData;
   g_asGunGrades[psMsg->m_wGrade].fDeharm = psMsg->m_fDeharm;
   g_asGunGrades[psMsg->m_wGrade].usCracking =
       (unsigned short)psMsg->m_fCracking;
 }
 
 inline void CClientComm::ReceiveSelfPlayerInfo() {
-  g_pcWorld->SetSelfPlayerInfo((SPlayerInfoMsg*)m_cPeer.m_abData);
+  g_pcWorld->SetSelfPlayerInfo((SYouHaveMadeAKill*)m_cPeer.m_abData);
 }
 
 inline void CClientComm::ReceiveToggleHitBySelf() {
@@ -1090,7 +1088,7 @@ inline void CClientComm::ReceiveSwapVessel() {
 }
 
 inline void CClientComm::ReceiveMovePowerupTo() {
-  SMovePowerup* psMsg = (SMovePowerup*)m_cPeer.m_abData;
+  SPacketMovePowerupTo* psMsg = (SPacketMovePowerupTo*)m_cPeer.m_abData;
   CGameShip* pcShip = g_pcWorld->GetShip(psMsg->m_wId);
   if (!pcShip->m_bActive) {
     g_cLog.Printf("WARNING ::ReceiveMovePowerupTo obj not active %d",
@@ -1103,7 +1101,7 @@ inline void CClientComm::ReceiveMovePowerupTo() {
 }
 
 inline void CClientComm::ReceiveSpecMode() {
-  SSpecMode* psMsg = (SSpecMode*)m_cPeer.m_abData;
+  SPacketPlayerSpecMode* psMsg = (SPacketPlayerSpecMode*)m_cPeer.m_abData;
   CPlayer* pcSelf = g_pcWorld->FindSelfByNetId(psMsg->m_dwSelfId);
   if (pcSelf == NULL) return;
   if (!pcSelf->m_bActive) {
@@ -1147,12 +1145,13 @@ inline void CClientComm::ReceiveAyeAye() {
 
 inline void CClientComm::ReceiveSetParam() {
   g_cLog.Printf("CClientComm::ReceiveSetParam()");
-  g_pcWorld->SetParam((SGameParam*)m_cPeer.m_abData);
+  g_pcWorld->SetParam((SPacketSetParam*)m_cPeer.m_abData);
 }
 
 inline void CClientComm::ReceiveUpdateStoredPlayer() {
   g_cLog.Printf("CClientComm::ReceiveUpdateStoredPlayer");
-  SStoredPlayer* psMsg = (SStoredPlayer*)m_cPeer.m_abData;
+  SPacketUpdateStoredPlayer* psMsg =
+      (SPacketUpdateStoredPlayer*)m_cPeer.m_abData;
   CPlayer* pcSelf;
   if (psMsg->m_wSelf != 0u)
     pcSelf = &g_pcWorld->m_acSelf[psMsg->m_wSelf];
@@ -1168,12 +1167,12 @@ inline void CClientComm::ReceiveUpdateStoredPlayer() {
 }
 
 inline void CClientComm::ReceiveSetMusicMood() {
-  SMsgMusicMood* psMsg = (SMsgMusicMood*)m_cPeer.m_abData;
+  SPacketChangeMood* psMsg = (SPacketChangeMood*)m_cPeer.m_abData;
   g_pcScene->SetMusicMood(psMsg->m_iMood);
 }
 
 inline void CClientComm::ReceiveMissileLaunch() {
-  g_pcWorld->OnReceiveMissileLaunch((SObjectMissile*)m_cPeer.m_abData);
+  g_pcWorld->OnReceiveMissileLaunch((SFireMissile*)m_cPeer.m_abData);
 }
 
 inline void CClientComm::ReceiveConnectRequest() {
@@ -1185,15 +1184,16 @@ inline void CClientComm::ReceivePlayersOnlineGameInfo() {
   g_cLog.Printf("PANIC- cePacketPlayersOnlineGameInfo");
 }
 
-inline void CClientComm::ReceiveSquadPlayer() {
-  SSquadPlayer* psMsg = (SSquadPlayer*)m_cPeer.m_abData;
+inline void CClientComm::ReceiveNotifyDetails() {
+  SPacketNotifyRequestDetails* psMsg =
+      (SPacketNotifyRequestDetails*)m_cPeer.m_abData;
   if (m_pcNotify != NULL)
     m_pcNotify->UpdatePlayer(psMsg->m_acName, psMsg->m_dwId, psMsg->m_byRank,
                              1);
 }
 
 inline void CClientComm::ReceiveHitFlag() {
-  g_pcWorld->ProcessHitFlag((SHitFlag*)m_cPeer.m_abData);
+  g_pcWorld->ProcessHitFlag((SPacketHitFlag*)m_cPeer.m_abData);
 }
 
 inline void CClientComm::ReceiveExitPrivMode() {
@@ -1273,16 +1273,16 @@ void CClientComm::ReceiveExtraPacket() {
     case cePacketEnterFlightLoop:
       ReceiveEnterFlightLoop();
       break;
-    case cePacketChangeVessel:
+    case cePacketLoadShip:
       ReceiveChangeVessel();
       break;
-    case cePacketRemoveSelf:
+    case cePacketRemovePlayer:
       ReceiveRemoveSelf();
       break;
     case cePacketRemoveObject:
       ReceiveRemoveShip();
       break;
-    case cePacketCommParam:
+    case cePacketSetCommParam:
       ReceiveCommParam();
       break;
     case cePacketChangeGfx:
@@ -1291,49 +1291,49 @@ void CClientComm::ReceiveExtraPacket() {
     case cePacketImpactMissile:
       ReceiveMissileImpact();
       break;
-    case cePacketChangeManeuver:
+    case cePacketManueverChange:
       ReceiveChangeManeuver();
       break;
-    case cePacketChangeThrust:
+    case cePacketThrustChange:
       ReceiveChangeThrust();
       break;
-    case cePacketSelfPosition:
+    case cePacketSetPosition:
       ReceiveSelfPosition();
       break;
-    case cePacketChangeECM:
+    case cePacketECMChange:
       ReceiveChangeECM();
       break;
-    case cePacketChangeECCM:
+    case cePacketECCMChange:
       ReceiveChangeECCM();
       break;
     case cePacketYouDie:
       ReceiveYouDie();
       break;
-    case cePacketIHit:
+    case cePacketObjectCollision:
       ReceiveIHit();
       break;
-    case cePacketShipReset:
+    case cePacketResetShip:
       ReceiveShipReset();
       break;
-    case cePacketWYSIWYGDamage:
+    case cePacketWYSIWIGDamage:
       ReceiveWYSIWIGDamage();
       break;
     case cePacketHangUp:
       ReceiveHangUp();
       break;
-    case cePacketUnusedFloats:
-      ReceiveUnusedFloats();
+    case cePacketMissileManuever:
+      ReceiveMissileManuever();
       break;
     case cePacketPlaySound:
       ReceivePlaySound();
       break;
-    case cePacketGunGrade:
+    case cePacketSetGunDamage:
       ReceiveGunGrade();
       break;
-    case cePacketPlayerInfoSelf:
+    case cePacketYouHaveMadeAKill:
       ReceiveSelfPlayerInfo();
       break;
-    case cePacketSpawnPowerup:
+    case cePacketSpawnPowerUp:
       ReceiveSpawnPowerup();
       break;
     case cePacketToggleHitBySelf:
@@ -1351,7 +1351,7 @@ void CClientComm::ReceiveExtraPacket() {
     case cePacketMovePowerupTo:
       ReceiveMovePowerupTo();
       break;
-    case cePacketSpecMode:
+    case cePacketPlayerSpecMode:
       ReceiveSpecMode();
       break;
     case cePacketServerRequestConnectAck:
@@ -1363,13 +1363,13 @@ void CClientComm::ReceiveExtraPacket() {
     case cePacketHTTPResourceList:
       ReceiveHTTPResourceList();
       break;
-    case cePacketHTTPStartTransfer:
+    case cePacketStartHTTPTransfer:
       ReceiveHTTPStartTransfer();
       break;
-    case cePacketNameList:
+    case cePacketPreMappedResourceFiles:
       ReceiveNameList();
       break;
-    case cePacketAyeAye:
+    case cePacketExecuteFireMissile:
       ReceiveAyeAye();
       break;
     case cePacketSetParam:
@@ -1378,16 +1378,16 @@ void CClientComm::ReceiveExtraPacket() {
     case cePacketUpdateStoredPlayer:
       ReceiveUpdateStoredPlayer();
       break;
-    case cePacketSetMusicMood:
+    case cePacketChangeMood:
       ReceiveSetMusicMood();
       break;
-    case cePacketTargetWindow:
+    case cePacketSetTarget:
       ReceiveTargetWindow();
       break;
     case cePacketEmitSound:
       ReceiveEmitSound();
       break;
-    case cePacketCollision:
+    case cePacketCollisionKtx:
       ReceiveCollision();
       break;
     case cePacketMessage:
@@ -1396,7 +1396,7 @@ void CClientComm::ReceiveExtraPacket() {
     case cePacketFireMissile:
       ReceiveMissileLaunch();
       break;
-    case cePacketConnectRequest:
+    case cePacketConnectReq:
       ReceiveConnectRequest();
       break;
     case cePacketPositionUpdate:
@@ -1406,20 +1406,20 @@ void CClientComm::ReceiveExtraPacket() {
     case cePacketPlayersOnlineGameInfo:
       ReceivePlayersOnlineGameInfo();
       break;
-    case cePacketSquadPlayer:
-      ReceiveSquadPlayer();
+    case cePacketNotifyDetails:
+      ReceiveNotifyDetails();
       break;
-    case cePacketMotdCount:
-      ReceiveMotdCount();
+    case cePacketMOTDPreview:
+      ReceiveMOTDPreview();
       break;
     case cePacketHitFlag:
       ReceiveHitFlag();
       break;
-    case cePacketRunUpdate:
+    case cePacketRestart:
       ReceiveRunUpdate();
       break;
-    case cePacketMotdMessage:
-      ReceiveMotdMessage();
+    case cePacketMOTD:
+      ReceiveMOTD();
       break;
     case cePacketRemotePassword:
       ReceiveEnterPrivMode();
@@ -1433,8 +1433,8 @@ void CClientComm::ReceiveExtraPacket() {
     case cePacketSquadList:
       ReceiveSquadList();
       break;
-    case cePacketSquadMessage:
-      ReceiveSquadMessage();
+    case cePacketSquadMOTD:
+      ReceiveSquadMOTD();
       break;
     case cePacketSquadMgrActive:
       ReceiveSquadMgrActive();
@@ -1692,7 +1692,7 @@ void CClientComm::ReceiveYouDie() {
 // FUNCTION: AOA_2_8_0 0x4353C0
 // ?ReceiveWYSIWIGDamage@CClientComm@@QAEXXZ
 void CClientComm::ReceiveWYSIWIGDamage() {
-  SWysiwygDamage* pMsg = (SWysiwygDamage*)m_cPeer.m_abData;
+  SPacketWYSIWIGDamage* pMsg = (SPacketWYSIWIGDamage*)m_cPeer.m_abData;
   CPlayer* pcShooter = &g_pcWorld->m_acSelf[pMsg->m_byShooter];
   CPerceivedDamage* pcLog = g_pcWorld->m_pcHitTakenLog;
   for (DWORD i = 0u; i < pcLog->m_dwCount; i++) {
@@ -1733,9 +1733,9 @@ extern const char* g_apcPowerUpName[];
 // FUNCTION: AOA_2_8_0 0x4355D0
 // ?ReceiveSpawnPowerup@CClientComm@@QAEXXZ
 void CClientComm::ReceiveSpawnPowerup() {
-  SSpawnPowerup* psMsg = (SSpawnPowerup*)m_cPeer.m_abData;
-  CGameShip* pcObj = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_POWERUP, -1,
-                                               psMsg->m_dwNetId);
+  SPacketSpawnPowerUp* psMsg = (SPacketSpawnPowerUp*)m_cPeer.m_abData;
+  CGameShip* pcObj = g_pcWorld->AllocNewObject(
+      CAOAWorld::OBJECT_POWERUP, ANY_FREE_PLACE, psMsg->m_dwNetId);
   g_cLog.Printf("element 0x%08X [%d,%d,%d]", pcObj->m_dwNetId, psMsg->m_iX,
                 psMsg->m_iY, psMsg->m_iZ);
   if (psMsg->m_cType >= POWERUP_TYPES) {
@@ -1772,7 +1772,7 @@ void CClientComm::ReceiveCollision() {
 inline void CClientComm::ReceiveCollision() {
 #endif
   // K is named in the assert below
-  SCollision* K = (SCollision*)m_cPeer.m_abData;
+  SPacketCollisionKtx* K = (SPacketCollisionKtx*)m_cPeer.m_abData;
   D3DVECTOR vVelocity;
   vVelocity.x = K->m_vVelocity.x;
   vVelocity.y = K->m_vVelocity.y;
@@ -1785,7 +1785,7 @@ inline void CClientComm::ReceiveCollision() {
 // FUNCTION: AOA_2_8_0 0x435740
 // ?ReceiveDisableObject@CClientComm@@QAEXXZ
 void CClientComm::ReceiveDisableObject() {
-  SDisableObject* pMsg = (SDisableObject*)m_cPeer.m_abData;
+  SPacketDisableObject* pMsg = (SPacketDisableObject*)m_cPeer.m_abData;
   if (pMsg->m_usId > DISABLE_OBJECT_MAX_ID) {
     g_cLog.Printf("WARNING ::ReceiveDisableObject Object too high [%d]",
                   pMsg->m_usId);
@@ -1845,11 +1845,11 @@ void CClientComm::ReceiveDisableObject() {
 // FUNCTION: AOA_2_8_0 0x4358F0
 // ?ReceiveObjectToTeam@CClientComm@@QAEXXZ
 void CClientComm::ReceiveObjectToTeam() {
-  g_pcWorld->ObjectToTeam((SObjectTeam*)m_cPeer.m_abData);
+  g_pcWorld->ObjectToTeam((SPacketObjectToTeam*)m_cPeer.m_abData);
   if (g_pcWorld->GetSelf()->GetNetId() ==
-      ((SObjectTeam*)m_cPeer.m_abData)->m_dwObjectId) {
-    g_pcWorld->GetSelf()->GetTeam()->m_pcOwner =
-        g_pcWorld->FindSelfByNetId(((SObjectTeam*)m_cPeer.m_abData)->m_dwOwner);
+      ((SPacketObjectToTeam*)m_cPeer.m_abData)->m_dwObjectId) {
+    g_pcWorld->GetSelf()->GetTeam()->m_pcOwner = g_pcWorld->FindSelfByNetId(
+        ((SPacketObjectToTeam*)m_cPeer.m_abData)->m_dwOwner);
     CStr cText;
 #if AOA_VERSION >= AOA_2_9_2
     cText.Format("%s %s ", g_pcLocale->GetText(LTEXT_JOINED_TEAM),
@@ -1869,7 +1869,7 @@ void CClientComm::ReceiveObjectToTeam() {
 // FUNCTION: AOA_2_8_0 0x435A40
 // ?ReceiveEmitSound@CClientComm@@QAEXXZ
 void CClientComm::ReceiveEmitSound() {
-  SEmitSound* pMsg = (SEmitSound*)m_cPeer.m_abData;
+  SPacketEmitSound* pMsg = (SPacketEmitSound*)m_cPeer.m_abData;
   CGameShip* pcObj = g_pcWorld->FindShipByNetId(pMsg->m_dwNetId);
   if (pcObj == g_pcWorld->GetSelf()) return;
   if (pcObj == NULL)
@@ -1897,10 +1897,11 @@ void CClientComm::ReceiveEmitSound() {
 void CClientComm::ReceiveNameList() {
   char** ppcNames = new char*[NAME_LIST_MAX];
   for (int i = 0; i < NAME_LIST_MAX; i++) ppcNames[i] = new char[NAME_LIST_LEN];
-  SNameList* pMsg = (SNameList*)m_cPeer.m_abData;
+  SPacketPreMappedResourceFiles* pMsg =
+      (SPacketPreMappedResourceFiles*)m_cPeer.m_abData;
   for (i = 0; i < pMsg->m_byCount; i++)
     strcpy(ppcNames[i], pMsg->m_aacNames[i]);
-  m_pcFileNames->SetNames(ppcNames, pMsg->m_byCount);
+  m_pcPackResources->SetNames(ppcNames, pMsg->m_byCount);
   for (i = 0; i < NAME_LIST_MAX; i++) delete ppcNames[i];
   delete ppcNames;
 }
@@ -1910,7 +1911,7 @@ void CClientComm::ReceiveNameList() {
 // FUNCTION: AOA_2_8_0 0x435CE0
 // ?ReceiveTargetWindow@CClientComm@@QAEXXZ
 void CClientComm::ReceiveTargetWindow() {
-  STargetWindow* pMsg = (STargetWindow*)m_cPeer.m_abData;
+  SPacketSetTarget* pMsg = (SPacketSetTarget*)m_cPeer.m_abData;
   if (pMsg->m_cWindow != TARGETWINDOW_KEEP)
     g_pcWorld->m_pcTargets->m_cWindow = pMsg->m_cWindow;
   char cWindow = g_pcWorld->m_pcTargets->m_cWindow + pMsg->m_cStep;
@@ -2094,9 +2095,9 @@ void CClientComm::ReceiveTCPSquadRoster(SSquadRosterHeader* psSquad,
 // those that differ, as a patch where there is one for the old file. The
 // patches are noted in ~flist with both checksums.
 // FUNCTION: AOA_2_8_0 0x436790
-// ?ReceiveDownloadList@CClientComm@@QAEXPBDPAUSDownload@@I@Z
-void CClientComm::ReceiveDownloadList(const char* pcHost, SDownload* psFiles,
-                                      unsigned int uCount) {
+// ?ReceiveTCPUpdateMatrix@CClientComm@@QAEXPBDPAUSDownload@@I@Z
+void CClientComm::ReceiveTCPUpdateMatrix(const char* pcHost, SDownload* psFiles,
+                                         unsigned int uCount) {
   m_dwDownloadTotal = 0u;
   m_dwDownloadDone = 0u;
   m_dwDownloadCount = 0u;
@@ -2149,7 +2150,7 @@ void CClientComm::ReceiveDownloadList(const char* pcHost, SDownload* psFiles,
     return;
   }
   m_iDownload = m_cDownloads.GetCount() - 1u;
-  StartDownload();
+  DownloadNextFile();
 }
 
 // SYNTHETIC: AOA_2_8_0 0x435380
@@ -2176,15 +2177,15 @@ SCharacter* CClientComm::GetCharacter() {
 #endif
 
 // FUNCTION: AOA_2_8_0 0x436A60
-// ?ReceiveMotdCount@CClientComm@@QAEXXZ
-void CClientComm::ReceiveMotdCount() {
-  SMsgMotdCount* psMsg = (SMsgMotdCount*)m_cPeer.m_abData;
+// ?ReceiveMOTDPreview@CClientComm@@QAEXXZ
+void CClientComm::ReceiveMOTDPreview() {
+  SPacketMOTDPreview* psMsg = (SPacketMOTDPreview*)m_cPeer.m_abData;
   m_pcMsgQueue->m_dwTotal = psMsg->m_dwCount;
 }
 // FUNCTION: AOA_2_8_0 0x436A70
-// ?ReceiveMotdMessage@CClientComm@@QAEXXZ
-void CClientComm::ReceiveMotdMessage() {
-  CStr cText(((SMotdMessage*)m_cPeer.m_abData)->m_acText);
+// ?ReceiveMOTD@CClientComm@@QAEXXZ
+void CClientComm::ReceiveMOTD() {
+  CStr cText(((SPacketMOTD*)m_cPeer.m_abData)->m_acText);
   m_pcMsgQueue->SetMessageHasArrived(cText);
 }
 
@@ -2198,7 +2199,7 @@ void CClientComm::ReceiveEnterPrivMode() {
 // FUNCTION: AOA_2_8_0 0x436B20
 // ?ReceiveRunUpdate@CClientComm@@QAEXXZ
 void CClientComm::ReceiveRunUpdate() {
-  SRunUpdate* psMsg = (SRunUpdate*)m_cPeer.m_abData;
+  SPacketRestart* psMsg = (SPacketRestart*)m_cPeer.m_abData;
   _unlink(NOTIFY_STATE_FILE);
   _unlink(EXE_CHECK_FILE);
   g_pcScene->RunUpdate(psMsg->m_acExe, psMsg->m_acPackedExe, psMsg->m_acNewExe);
@@ -2248,8 +2249,8 @@ void CClientComm::ReceiveSquadList() {
 }
 
 // FUNCTION: AOA_2_8_0 0x436CB0
-// ?ReceiveSquadMessage@CClientComm@@QAEXXZ
-void CClientComm::ReceiveSquadMessage() {
+// ?ReceiveSquadMOTD@CClientComm@@QAEXXZ
+void CClientComm::ReceiveSquadMOTD() {
   SSquadMessage* pMsg = (SSquadMessage*)m_cPeer.m_abData;
   g_pcWorld->GetSquadMgr()->AddMessage(pMsg);
 #if AOA_VERSION >= AOA_2_8_2
@@ -2509,7 +2510,7 @@ void CClientComm::Poll() {
 // FUNCTION: AOA_2_8_0 0x437700
 // ?ReceiveMissileImpact@CClientComm@@QAEXXZ
 void CClientComm::ReceiveMissileImpact() {
-  SImpactMissile* psMsg = (SImpactMissile*)m_cPeer.m_abData;
+  SPacketImpactMissile* psMsg = (SPacketImpactMissile*)m_cPeer.m_abData;
   CGameShip* pcMissile = g_pcWorld->FindShipByNetId(psMsg->m_dwMissile);
   if (pcMissile == NULL) {
     g_cLog.Printf("WARNING ::ReceiveMissileImpact tag[0x%08X] not found",
@@ -2558,7 +2559,7 @@ bool g_bUpdateAborted = false;
 #define POSITION_MAX_PLAYER 50u   // the highest m_wId of a player
 #define POSITION_MAX_OBJECT 1000u
 #endif
-struct SPositionUpdate {
+struct SPosUpdateHeader {
   WORD m_wTime;      // +0x0 trip time, POSITION_SELF
   WORD m_wId;        // +0x2
   DWORD m_dwFlags;   // +0x4 what the data holds
@@ -2568,7 +2569,7 @@ struct SPositionUpdate {
 // FUNCTION: AOA_2_8_0 0x437A00
 // ?ReceivePositionUpdate@CClientComm@@QAEXXZ
 void CClientComm::ReceivePositionUpdate() {
-  SPositionUpdate* psMsg = (SPositionUpdate*)m_cPeer.m_abData;
+  SPosUpdateHeader* psMsg = (SPosUpdateHeader*)m_cPeer.m_abData;
   unsigned int uDone = 0u;
   m_bResumeFlight = true;
   do {
@@ -2646,8 +2647,8 @@ void CClientComm::ReceivePositionUpdate() {
 #if AOA_VERSION >= AOA_2_9_2
     DWORD* pdwFlags = &psMsg->m_dwFlags;
     int iLen = m_pcPacker->Decode(psMsg->m_abData, &sData, *pdwFlags);
-    psMsg = (SPositionUpdate*)(psMsg->m_abData + iLen);
-    uDone += offsetof(SPositionUpdate, m_abData) + iLen;
+    psMsg = (SPosUpdateHeader*)(psMsg->m_abData + iLen);
+    uDone += offsetof(SPosUpdateHeader, m_abData) + iLen;
     if (pcShip->m_dwArena != g_pcWorld->GetSelf()->m_dwArena) return;
 #else
     int iLen = m_pcPacker->Decode(psMsg->m_abData, &sData, psMsg->m_dwFlags);
@@ -2701,21 +2702,21 @@ void CClientComm::ReceivePositionUpdate() {
 #else
     if (psMsg->m_dwFlags & POSITION_HAS_PLACE) {
 #endif
-      psState->m_vServerPos.x += psState->m_vVelocity.x * fTime;
-      psState->m_vServerPos.y += psState->m_vVelocity.y * fTime;
-      psState->m_vServerPos.z += psState->m_vVelocity.z * fTime;
+      psState->m_vTargetPos.x += psState->m_vVelocity.x * fTime;
+      psState->m_vTargetPos.y += psState->m_vVelocity.y * fTime;
+      psState->m_vTargetPos.z += psState->m_vVelocity.z * fTime;
     }
 #if AOA_VERSION >= AOA_2_9_2
     if (*pdwFlags & POSITION_HAS_AXES) {
 #else
     if (psMsg->m_dwFlags & POSITION_HAS_AXES) {
 #endif
-      g_pcFlightEngine->UpdateServerAxes(psState);
+      g_pcFlightEngine->UpdateTargetAxes(psState);
       g_pcFlightEngine->Advance(psState, fTime);
     }
 #if AOA_VERSION < AOA_2_9_2
-    psMsg = (SPositionUpdate*)(psMsg->m_abData + iLen);
-    uDone += offsetof(SPositionUpdate, m_abData) + iLen;
+    psMsg = (SPosUpdateHeader*)(psMsg->m_abData + iLen);
+    uDone += offsetof(SPosUpdateHeader, m_abData) + iLen;
 #endif
   } while (uDone < m_cPeer.m_uSize);
 }
@@ -2751,13 +2752,13 @@ void CClientComm::SendPositionUpdate() {
   CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
   sData.m_pcEntries = &pcSelf->m_cSystemHits;
   if (pcSelf->m_bInSafeZone) g_pcWorld->m_pcHitLog->Clear();
-  SPositionUpdate* psMsg = (SPositionUpdate*)pcPacket->m_abData;
+  SPosUpdateHeader* psMsg = (SPosUpdateHeader*)pcPacket->m_abData;
   m_pcPacker->PackSystemInfo(psMsg->m_abData, &dwLen, &psMsg->m_dwFlags, &sData,
                              pcSelf->m_pcNet->m_psSent);
   if (dwLen > 0u) {
     psMsg->m_wId = (BYTE)g_pcWorld->GetSelfTag();
     psMsg->m_wTime = POSITION_SELF;
-    pcPacket->m_uSize = offsetof(SPositionUpdate, m_abData) + dwLen;
+    pcPacket->m_uSize = offsetof(SPosUpdateHeader, m_abData) + dwLen;
     pcPacket->m_cTrailer.m_byType = cePacketPositionUpdate;
     SendToPeer(pcPacket, false);
   }
@@ -2775,7 +2776,7 @@ static inline bool IsPlayerMessage(WORD wFlags) {
 // FUNCTION: AOA_2_8_0 0x437F70
 // ?ReceiveMessage@CClientComm@@QAEXXZ
 void CClientComm::ReceiveMessage() {
-  SChatLineMsg* psMsg = (SChatLineMsg*)m_cPeer.m_abData;
+  SPacketMessage* psMsg = (SPacketMessage*)m_cPeer.m_abData;
   psMsg->m_cEnd = 0;
   CTargetFilter cFilter;
   if (psMsg->m_wFlags & MESSAGE_KIND) {
@@ -2965,12 +2966,12 @@ void CClientComm::TranslateDownloadedResource() {
   }
   m_dwRecvDone = 0u;
   m_dwRecvTotal = 0u;
-  m_iSocketsLost++;
+  m_iDataFile++;
   // the next file, or the end; a new client starts the program that installs it
   if (m_iDownload != 0 &&
       strcmp(m_cDownloads[m_iDownload].m_acFile, PACKED_CLIENT_FILE) != 0) {
     m_iDownload--;
-    StartDownload();
+    DownloadNextFile();
   } else {
     m_iRecvFileState = ceRecvFileStateDone;
     g_cLog.Printf("Resetting");
@@ -3091,7 +3092,7 @@ bool CClientComm::NeedsDownload(const char* pcFile, const char* pcName,
   } else {
     _chmod(pcName, S_IWRITE);
     CDataHandler cFile(pcName, 0);
-    m_pcFileNames->AddName(acFile, pcName);
+    m_pcPackResources->AddToManifest(acFile, pcName);
     if (!cFile.m_bOpen) {
       g_cLog.Printf("Datafile did not exist, creating", pcName);
       cFile.ReadIn(pcName, true);
@@ -3365,14 +3366,14 @@ void CClientComm::TCPRead(SOCKET hSocket) {
           SSquadInfoMember* psMembers =
               (SSquadInfoMember*)(psReq->m_pcData + sizeof(SSquadInfo));
           if (psInfo != NULL && psMembers != NULL)
-            g_pcWorld->SetSquadInfo(psInfo, psMembers, uCount);
+            g_pcWorld->UpdateSquadRoster(psInfo, psMembers, uCount);
         } break;
 #endif
           case JOB_DOWNLOADS: {
             unsigned int uCount =
                 (psReq->m_uSize - DOWNLOAD_HOST_LEN) / sizeof(SDownload);
             char* pcHost = psReq->m_pcData;
-            ReceiveDownloadList(
+            ReceiveTCPUpdateMatrix(
                 pcHost, (SDownload*)(pcHost + DOWNLOAD_HOST_LEN), uCount);
           } break;
 #if AOA_VERSION >= AOA_2_8_2

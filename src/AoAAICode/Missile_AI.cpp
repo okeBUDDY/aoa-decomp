@@ -66,10 +66,11 @@ void CMissileAI::DoTick() {
   SShipState* psTarget = &m_pcTarget->m_sState;
   if (m_fAccel == -1.0f) {
     m_dwScanTime = 0u;
-    m_fAccel = GetMissileScale() * pcShip->m_sState.m_sLimits.m_usAccel;
+    m_fAccel = GetMissileScale() * pcShip->m_sState.m_sLimits.m_usMaxAccel;
     m_fTurnAccel =
-        GetMissileScale() * pcShip->m_sState.m_sLimits.m_usTurnAccelY;
-    m_fTurnRate = GetMissileScale() * pcShip->m_sState.m_sLimits.m_usTurnRateY;
+        GetMissileScale() * pcShip->m_sState.m_sLimits.m_usMaxPitchAccel;
+    m_fTurnRate =
+        GetMissileScale() * pcShip->m_sState.m_sLimits.m_usMaxPitchRate;
   }
   if (!m_pcTarget) {
     g_cLog.Printf("PANIC ::DoTick() m_pcTarget NULL");
@@ -96,13 +97,13 @@ void CMissileAI::DoTick() {
     fScale = m_fAccuracy * m_fAccuracy;
   else
     fScale = m_fAccuracy * m_fAccuracy / MISSILE_NEAR_DIVISOR;
-  pcShip->m_sState.m_sLimits.m_usAccel = (WORD)(fScale * m_fAccel);
-  pcShip->m_sState.m_sLimits.m_usTurnRateZ = (WORD)(fScale * m_fTurnRate);
-  pcShip->m_sState.m_sLimits.m_usTurnAccelZ = (WORD)(fScale * m_fTurnAccel);
-  pcShip->m_sState.m_sLimits.m_usTurnRateY = (WORD)(fScale * m_fTurnRate);
-  pcShip->m_sState.m_sLimits.m_usTurnAccelY = (WORD)(fScale * m_fTurnAccel);
-  pcShip->m_sState.m_sLimits.m_usTurnRateX = (WORD)(fScale * m_fTurnRate);
-  pcShip->m_sState.m_sLimits.m_usTurnAccelX = (WORD)(fScale * m_fTurnAccel);
+  pcShip->m_sState.m_sLimits.m_usMaxAccel = (WORD)(fScale * m_fAccel);
+  pcShip->m_sState.m_sLimits.m_usMaxRollRate = (WORD)(fScale * m_fTurnRate);
+  pcShip->m_sState.m_sLimits.m_usMaxRollAccel = (WORD)(fScale * m_fTurnAccel);
+  pcShip->m_sState.m_sLimits.m_usMaxPitchRate = (WORD)(fScale * m_fTurnRate);
+  pcShip->m_sState.m_sLimits.m_usMaxPitchAccel = (WORD)(fScale * m_fTurnAccel);
+  pcShip->m_sState.m_sLimits.m_usMaxYawRate = (WORD)(fScale * m_fTurnRate);
+  pcShip->m_sState.m_sLimits.m_usMaxYawAccel = (WORD)(fScale * m_fTurnAccel);
   m_cPilot.SetTarget(m_pcTarget);
   m_cPilot.Update(pcShip);
 }

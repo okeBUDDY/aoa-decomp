@@ -34,8 +34,8 @@ class Build:
 BUILDS = {b.name: b for b in (
     Build('2.8.0', 0x568890, (0x401000, 0x56dcc0)),
     Build('2.8.2', 0x569cc0, (0x401000, 0x56eeb0)),
-    Build('2.9.2', 0x5262a0, (0x401000, 0x52b9f0), (0x541cb0, 0x57cf48)),
-    Build('2.11.1', 0x5262c0, (0x401000, 0x52ba10), (0x541cd0, 0x57cf18)))}
+    Build('2.9.2', 0x5262a0, (0x401000, 0x52b9f0), (0x541cb0, 0x57cf30)),
+    Build('2.11.1', 0x5262c0, (0x401000, 0x52ba10), (0x541cd0, 0x57cf00)))}
 
 def build_name():
     with open(os.path.join(ROOT, 'orig', 'version')) as f: return f.read().strip()

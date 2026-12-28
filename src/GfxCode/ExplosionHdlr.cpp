@@ -62,7 +62,6 @@
 #define CAP_BACK_COLOR 0xFFFFFF33u  // light yellow
 #define SPEED_PER_TUMBLE 1000.0f    // the faster it flew the more it tumbles
 #define MAX_TUMBLE 1.0f
-#define PERCENT 100.0f
 #endif
 #define TEST_COLOR 0xFF00FF00u  // green
 // ranges for RandLess, in degrees a second
@@ -263,10 +262,12 @@ void CExplosionHdlr::ExplodeCapShip(CGfxObj* pcObj, DWORD dwTime) {
   rcFrame.CopyAxes(*pcObj->m_cNode.GetMatrix());
   float fTumble = pcObj->m_cNode.m_vVelocity.GetLength() / SPEED_PER_TUMBLE;
   if (fTumble > MAX_TUMBLE) fTumble = MAX_TUMBLE;
-  rcFrame.SetSpin((RandTumble(CAP_SPIN) * fTumble / PERCENT) * DEGREE, 0.0f,
-                  false, 0.0f);
-  rcFrame.m_vSpeed.y = (RandTumbleCall(CAP_TURN) * fTumble / PERCENT) * DEGREE;
-  rcFrame.m_vSpeed.z = (RandTumble(CAP_TURN) * fTumble / PERCENT) * DEGREE;
+  rcFrame.SetSpin((RandTumble(CAP_SPIN) * fTumble / PERCENT_PER_WHOLE) * DEGREE,
+                  0.0f, false, 0.0f);
+  rcFrame.m_vSpeed.y =
+      (RandTumbleCall(CAP_TURN) * fTumble / PERCENT_PER_WHOLE) * DEGREE;
+  rcFrame.m_vSpeed.z =
+      (RandTumble(CAP_TURN) * fTumble / PERCENT_PER_WHOLE) * DEGREE;
   m_pcObjMgr->AddRef(&pcExplosion->m_cObj, true);
   pcObj->SetEnabled(false);
 }

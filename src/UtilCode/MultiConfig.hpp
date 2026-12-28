@@ -45,8 +45,7 @@ class CMultiConfig {
     if (pcNode && pcNode->m_pcItem) return &pcNode->m_pcItem->m_cConfig;
     return NULL;
   }
-  // the same through the item: MakeConfig needs this one to match, the callers
-  // of GetConfig the other
+  // the same through the list's item; only MakeConfig uses this one
   T* FindConfig(ID idConfig) {
     CConfig* psConfig = m_cConfigs.GetItem(idConfig);
     if (psConfig) return &psConfig->m_cConfig;

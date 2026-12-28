@@ -136,20 +136,20 @@ void CSysPowerBar::SetPowerRange(float fMin, float fMax) {
 // ?OnState@CSysPowerBar@@UAEXPAUSShipSystemState@@@Z
 void CSysPowerBar::OnState(SShipSystemState* psState) {
   if (!m_pcSurface) return;
-  int iPos = ToPos(psState->m_fMaxRate);
+  int iPos = ToPos(psState->m_fMaxChargePerSec);
   if (m_cPos[ceVisMost] != iPos) {
-    SetRange(0, psState->m_fMaxRate);
+    SetRange(0, psState->m_fMaxChargePerSec);
     m_cDividerList[ceVisMax]->SetLimitsX(0, iPos);
     m_cDividerList[ceVisRange]->SetLimitsX(0, iPos);
     m_cDividerList[ceVisMost]->SetWinPos(iPos, 0, true);
     m_cPos[ceVisMost] = iPos;
   }
-  iPos = ToPos(psState->m_fWantedPower);
+  iPos = ToPos(psState->m_fDesiredCharge);
   if (m_cPos[ceVisWant] != iPos) {
     m_cDividerList[ceVisWant]->SetWinPos(iPos, 0, true);
     m_cPos[ceVisWant] = iPos;
   }
-  iPos = ToPos(psState->m_fDrawnPower);
+  iPos = ToPos(psState->m_fBaseCharge);
   if (m_cPos[ceVisUsed] != iPos) {
     m_cDividerList[ceVisUsed]->SetWinPos(iPos, 0, true);
     m_cPos[ceVisUsed] = iPos;

@@ -57,9 +57,8 @@ class CVarArray {
   // Move element uFrom to place uTo, shifting the ones between.
   void MoveItem(unsigned int uFrom, unsigned int uTo);
   void Fill(unsigned char ucValue);
-  // Wrappers matter for matching: VC6 is less willing to expand a call that
-  // sits another inline level down, so a big function reached through one stays
-  // a call.
+  // empties the array; a function of its own because VC6 expands Remove less
+  // readily one inline level further down
   void RemoveAll() { Remove(-1, -1); }
 
 #if AOA_VERSION >= AOA_2_9_2

@@ -50,10 +50,10 @@ static inline float GetLenXyz(const D3DVECTOR& rvVec) {
 struct SShipMotion {
   D3DVECTOR m_avVectors[5];  // position, turning, velocity
   float m_fPadding;
-  D3DVECTOR m_vServerPos;
+  D3DVECTOR m_vTargetPos;
   D3DVECTOR m_vRight;  // as the server sent them
   D3DVECTOR m_vDir;
-  float m_aafServerAxis[3][3];
+  float m_aafTargetAxis[3][3];
   float m_aafAxis[3][3];
 };
 
@@ -110,12 +110,12 @@ float g_fFrameYaw = 0.0f;
 // GLOBAL: AOA_2_8_0 0x5E3938
 float g_fFramePitch = 0.0f;
 
+// The server sets these two (cePacketMissileManuever), but nothing reads them,
+// in build 2.0.0 already.
 // GLOBAL: AOA_2_8_0 0x5CEB44
-float g_fUnusedServerFloatA =
-    1.0f;  // the server sets these two (cePacketUnusedFloats), nothing reads
-           // them
+float g_fMissileManueverA = 1.0f;
 // GLOBAL: AOA_2_8_0 0x5CEB48
-float g_fUnusedServerFloatB = 1.0f;
+float g_fMissileManueverB = 1.0f;
 // GLOBAL: AOA_2_8_0 0x5CEB4C
 static float s_fSlidePart = 0.2f;  // of the acceleration, to the sides
 
@@ -199,19 +199,19 @@ static inline void LimitInto(float& rfLimited, const float& rfWanted,
 
 // Brings the ship's place nearer to the server's
 static inline void NearServer(SShipState* psState, float fPart) {
-  if (psState->m_vPos.x != psState->m_vServerPos.x)
-    psState->m_vPos.x += (psState->m_vServerPos.x - psState->m_vPos.x) * fPart;
-  if (psState->m_vPos.y != psState->m_vServerPos.y)
-    psState->m_vPos.y += (psState->m_vServerPos.y - psState->m_vPos.y) * fPart;
-  if (psState->m_vPos.z != psState->m_vServerPos.z)
-    psState->m_vPos.z += (psState->m_vServerPos.z - psState->m_vPos.z) * fPart;
+  if (psState->m_vPos.x != psState->m_vTargetPos.x)
+    psState->m_vPos.x += (psState->m_vTargetPos.x - psState->m_vPos.x) * fPart;
+  if (psState->m_vPos.y != psState->m_vTargetPos.y)
+    psState->m_vPos.y += (psState->m_vTargetPos.y - psState->m_vPos.y) * fPart;
+  if (psState->m_vPos.z != psState->m_vTargetPos.z)
+    psState->m_vPos.z += (psState->m_vTargetPos.z - psState->m_vPos.z) * fPart;
 }
 
 // The ship wants the speed that it has
 static inline void KeepSpeed(SShipState* psState) {
-  psState->m_vWantVelocity.x = psState->m_vVelocity.x;
-  psState->m_vWantVelocity.y = psState->m_vVelocity.y;
-  psState->m_vWantVelocity.z = psState->m_vVelocity.z;
+  psState->m_vTargetVelocity.x = psState->m_vVelocity.x;
+  psState->m_vTargetVelocity.y = psState->m_vVelocity.y;
+  psState->m_vTargetVelocity.z = psState->m_vVelocity.z;
 }
 
 // The same, but nothing where the ship flies straight along the direction
@@ -328,12 +328,12 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   if (!dwControls && psState->m_vVelocity.x == 0.0f &&
 #endif
       psState->m_vVelocity.y == 0.0f && psState->m_vVelocity.z == 0.0f &&
-      psState->m_vWantVelocity.x == 0.0f &&
-      psState->m_vWantVelocity.y == 0.0f &&
-      psState->m_vWantVelocity.z == 0.0f && psState->m_fTurnY == 0.0f &&
-      psState->m_fTurnX == 0.0f && psState->m_fTurnZ == 0.0f &&
-      psState->m_vTurnNow.y == 0.0f && psState->m_vTurnNow.x == 0.0f &&
-      psState->m_vTurnNow.z == 0.0f &&
+      psState->m_vTargetVelocity.x == 0.0f &&
+      psState->m_vTargetVelocity.y == 0.0f &&
+      psState->m_vTargetVelocity.z == 0.0f && psState->m_fTargetPitch == 0.0f &&
+      psState->m_fTargetYaw == 0.0f && psState->m_fTargetRoll == 0.0f &&
+      psState->m_vTurnRate.y == 0.0f && psState->m_vTurnRate.x == 0.0f &&
+      psState->m_vTurnRate.z == 0.0f &&
 #if AOA_VERSION >= AOA_2_8_2
       GetStrength(psState) == 0.0f)
 #else
@@ -342,7 +342,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
     return;
 
   SFlightLimits* psLimits = &psState->m_sLimits;
-  float fAccel = ((psLimits->m_usAccel * fTime) * psState->m_fEnginePower) *
+  float fAccel = ((psLimits->m_usMaxAccel * fTime) * psState->m_fEngineOutput) *
                  psState->m_sFlightScale.m_fAccel;
   float fMaxSpeed = psLimits->m_usMaxSpeed;
 #if AOA_VERSION >= AOA_2_9_2
@@ -351,18 +351,30 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   if (pcSceneObj && pcSceneObj->m_bArming && pcSceneObj->m_iArmTime >= 0) {
     bTorpedoRun = true;
     fMaxSpeed = g_pcWorld->m_fTorpedoRunSpeed;
-    if (psState->m_fTurnZ > psLimits->m_usTurnRateZ / TORPEDO_RUN_TURN_DIVISOR)
-      psState->m_fTurnZ = psLimits->m_usTurnRateZ / TORPEDO_RUN_TURN_DIVISOR;
-    if (psState->m_fTurnZ < psLimits->m_usTurnRateZ / -TORPEDO_RUN_TURN_DIVISOR)
-      psState->m_fTurnZ = psLimits->m_usTurnRateZ / -TORPEDO_RUN_TURN_DIVISOR;
-    if (psState->m_fTurnY > psLimits->m_usTurnRateY / TORPEDO_RUN_TURN_DIVISOR)
-      psState->m_fTurnY = psLimits->m_usTurnRateY / TORPEDO_RUN_TURN_DIVISOR;
-    if (psState->m_fTurnY < psLimits->m_usTurnRateY / -TORPEDO_RUN_TURN_DIVISOR)
-      psState->m_fTurnY = psLimits->m_usTurnRateY / -TORPEDO_RUN_TURN_DIVISOR;
-    if (psState->m_fTurnX > psLimits->m_usTurnRateX / TORPEDO_RUN_TURN_DIVISOR)
-      psState->m_fTurnX = psLimits->m_usTurnRateX / TORPEDO_RUN_TURN_DIVISOR;
-    if (psState->m_fTurnX < psLimits->m_usTurnRateX / -TORPEDO_RUN_TURN_DIVISOR)
-      psState->m_fTurnX = psLimits->m_usTurnRateX / -TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTargetRoll >
+        psLimits->m_usMaxRollRate / TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTargetRoll =
+          psLimits->m_usMaxRollRate / TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTargetRoll <
+        psLimits->m_usMaxRollRate / -TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTargetRoll =
+          psLimits->m_usMaxRollRate / -TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTargetPitch >
+        psLimits->m_usMaxPitchRate / TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTargetPitch =
+          psLimits->m_usMaxPitchRate / TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTargetPitch <
+        psLimits->m_usMaxPitchRate / -TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTargetPitch =
+          psLimits->m_usMaxPitchRate / -TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTargetYaw >
+        psLimits->m_usMaxYawRate / TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTargetYaw =
+          psLimits->m_usMaxYawRate / TORPEDO_RUN_TURN_DIVISOR;
+    if (psState->m_fTargetYaw <
+        psLimits->m_usMaxYawRate / -TORPEDO_RUN_TURN_DIVISOR)
+      psState->m_fTargetYaw =
+          psLimits->m_usMaxYawRate / -TORPEDO_RUN_TURN_DIVISOR;
     fAccel /= TORPEDO_RUN_ACCEL_DIVISOR;
   }
 #endif
@@ -623,15 +635,15 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
 #else
       VCopy(psState->m_vVelocity, vVel);
 #endif
-      VCopy(psState->m_vWantVelocity, psState->m_vVelocity);
+      VCopy(psState->m_vTargetVelocity, psState->m_vVelocity);
     }
   }
 
   // toward the speed that the server gave
   vVel.Set(psState->m_vVelocity.x, psState->m_vVelocity.y,
            psState->m_vVelocity.z);
-  CVector vGoal(psState->m_vWantVelocity.x, psState->m_vWantVelocity.y,
-                psState->m_vWantVelocity.z);
+  CVector vGoal(psState->m_vTargetVelocity.x, psState->m_vTargetVelocity.y,
+                psState->m_vTargetVelocity.z);
   bool bChange = Differs(vVel, vGoal);
   if (bChange && !bBraked) {
 #if AOA_VERSION >= AOA_2_8_2
@@ -708,9 +720,9 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
 #endif
       }
       if (fPart == 0.0f && fNow == 0.0f) {
-        psState->m_vWantVelocity.x = psState->m_vVelocity.x;
-        psState->m_vWantVelocity.y = psState->m_vVelocity.y;
-        psState->m_vWantVelocity.z = psState->m_vVelocity.z;
+        psState->m_vTargetVelocity.x = psState->m_vVelocity.x;
+        psState->m_vTargetVelocity.y = psState->m_vVelocity.y;
+        psState->m_vTargetVelocity.z = psState->m_vVelocity.z;
       } else {
         vVel += vGoal * fPart;
         psState->m_vVelocity.x = vVel.x;
@@ -762,7 +774,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
           vVel.Clear();
         }
         SetSpeed(psState, vVel);
-        VCopy(psState->m_vWantVelocity, psState->m_vVelocity);
+        VCopy(psState->m_vTargetVelocity, psState->m_vVelocity);
       }
     }
 #endif
@@ -777,17 +789,17 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   if (psState->m_vVelocity.x != 0.0f) {
     float fMove = fTime * psState->m_vVelocity.x;
     psState->m_vPos.x += fMove;
-    psState->m_vServerPos.x += fMove;
+    psState->m_vTargetPos.x += fMove;
   }
   if (psState->m_vVelocity.y != 0.0f) {
     float fMove = fTime * psState->m_vVelocity.y;
     psState->m_vPos.y += fMove;
-    psState->m_vServerPos.y += fMove;
+    psState->m_vTargetPos.y += fMove;
   }
   if (psState->m_vVelocity.z != 0.0f) {
     float fMove = fTime * psState->m_vVelocity.z;
     psState->m_vPos.z += fMove;
-    psState->m_vServerPos.z += fMove;
+    psState->m_vTargetPos.z += fMove;
   }
 #if AOA_VERSION >= AOA_2_9_2
   CVector vAccel = vVel;
@@ -802,9 +814,9 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   // draw the position nearer to the server's, or jump there when it is too far
   // away
   if (!bCarryOn) {
-    fLengthPos = SQ(psState->m_vPos.x - psState->m_vServerPos.x) +
-                 SQ(psState->m_vPos.y - psState->m_vServerPos.y) +
-                 SQ(psState->m_vPos.z - psState->m_vServerPos.z);
+    fLengthPos = SQ(psState->m_vPos.x - psState->m_vTargetPos.x) +
+                 SQ(psState->m_vPos.y - psState->m_vTargetPos.y) +
+                 SQ(psState->m_vPos.z - psState->m_vTargetPos.z);
     if (fLengthPos > 0.0f) {
       fLengthPos = (float)sqrt(fLengthPos);
       fPartPos = (1.0f - fPing) * m_fPosition;
@@ -812,11 +824,11 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
            fLengthPos > fDist * JUMP_DIST_PART + JUMP_LEAST_DIST) ||
           fLengthPos > m_fMaxPosError) {
 #if AOA_VERSION >= AOA_2_9_2
-        VCopy(psState->m_vPos, psState->m_vServerPos);
+        VCopy(psState->m_vPos, psState->m_vTargetPos);
 #else
-        psState->m_vPos.x = psState->m_vServerPos.x;
-        psState->m_vPos.y = psState->m_vServerPos.y;
-        psState->m_vPos.z = psState->m_vServerPos.z;
+        psState->m_vPos.x = psState->m_vTargetPos.x;
+        psState->m_vPos.y = psState->m_vTargetPos.y;
+        psState->m_vPos.z = psState->m_vTargetPos.z;
 #endif
       } else {
         NearServer(psState, fPartPos);
@@ -837,30 +849,34 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
 
   // let the turn get nearer to the one asked for, but not right after a
   // collision
-  if (psState->m_dwCollisionEnd < dwNow && !(dwControls & CONTROL_KEEP_TURN)) {
-    float fRateX = psLimits->m_usTurnAccelX;
-    if ((float)fabs(psState->m_vTurnNow.x - psState->m_fTurnX) < fRateX * fTime)
-      psState->m_vTurnNow.x = psState->m_fTurnX;
-    else if (psState->m_vTurnNow.x > psState->m_fTurnX)
-      psState->m_vTurnNow.x -= fRateX * psState->m_fEnginePower * fTime;
+  if (psState->m_dwControlsDisabledUntil < dwNow &&
+      !(dwControls & CONTROL_KEEP_TURN)) {
+    float fRateX = psLimits->m_usMaxYawAccel;
+    if ((float)fabs(psState->m_vTurnRate.x - psState->m_fTargetYaw) <
+        fRateX * fTime)
+      psState->m_vTurnRate.x = psState->m_fTargetYaw;
+    else if (psState->m_vTurnRate.x > psState->m_fTargetYaw)
+      psState->m_vTurnRate.x -= fRateX * psState->m_fEngineOutput * fTime;
     else
-      psState->m_vTurnNow.x += fRateX * psState->m_fEnginePower * fTime;
+      psState->m_vTurnRate.x += fRateX * psState->m_fEngineOutput * fTime;
 
-    float fRateY = psLimits->m_usTurnAccelY;
-    if ((float)fabs(psState->m_vTurnNow.y - psState->m_fTurnY) < fRateY * fTime)
-      psState->m_vTurnNow.y = psState->m_fTurnY;
-    else if (psState->m_vTurnNow.y > psState->m_fTurnY)
-      psState->m_vTurnNow.y -= fRateY * psState->m_fEnginePower * fTime;
+    float fRateY = psLimits->m_usMaxPitchAccel;
+    if ((float)fabs(psState->m_vTurnRate.y - psState->m_fTargetPitch) <
+        fRateY * fTime)
+      psState->m_vTurnRate.y = psState->m_fTargetPitch;
+    else if (psState->m_vTurnRate.y > psState->m_fTargetPitch)
+      psState->m_vTurnRate.y -= fRateY * psState->m_fEngineOutput * fTime;
     else
-      psState->m_vTurnNow.y += fRateY * psState->m_fEnginePower * fTime;
+      psState->m_vTurnRate.y += fRateY * psState->m_fEngineOutput * fTime;
 
-    float fRateZ = psLimits->m_usTurnAccelZ;
-    if ((float)fabs(psState->m_vTurnNow.z - psState->m_fTurnZ) < fRateZ * fTime)
-      psState->m_vTurnNow.z = psState->m_fTurnZ;
-    else if (psState->m_vTurnNow.z > psState->m_fTurnZ)
-      psState->m_vTurnNow.z -= fRateZ * psState->m_fEnginePower * fTime;
+    float fRateZ = psLimits->m_usMaxRollAccel;
+    if ((float)fabs(psState->m_vTurnRate.z - psState->m_fTargetRoll) <
+        fRateZ * fTime)
+      psState->m_vTurnRate.z = psState->m_fTargetRoll;
+    else if (psState->m_vTurnRate.z > psState->m_fTargetRoll)
+      psState->m_vTurnRate.z -= fRateZ * psState->m_fEngineOutput * fTime;
     else
-      psState->m_vTurnNow.z += fRateZ * psState->m_fEnginePower * fTime;
+      psState->m_vTurnRate.z += fRateZ * psState->m_fEngineOutput * fTime;
   }
 
   // The turn of this frame as two axes, right (fSide) and nose (fNose), in the
@@ -877,30 +893,31 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   float fPitch;
   float fRoll;
   if (bTorpedoRun) {
-    fPitch = (fScale * psState->m_vTurnNow.y) / TORPEDO_RUN_TURN_DIVISOR;
-    fYaw = (fScale * psState->m_vTurnNow.x) / TORPEDO_RUN_TURN_DIVISOR;
-    fRoll = (fScale * psState->m_vTurnNow.z) / TORPEDO_RUN_TURN_DIVISOR;
+    fPitch = (fScale * psState->m_vTurnRate.y) / TORPEDO_RUN_TURN_DIVISOR;
+    fYaw = (fScale * psState->m_vTurnRate.x) / TORPEDO_RUN_TURN_DIVISOR;
+    fRoll = (fScale * psState->m_vTurnRate.z) / TORPEDO_RUN_TURN_DIVISOR;
   } else {
-    fPitch = fScale * psState->m_vTurnNow.y;
-    fYaw = fScale * psState->m_vTurnNow.x;
-    fRoll = fScale * psState->m_vTurnNow.z;
+    fPitch = fScale * psState->m_vTurnRate.y;
+    fYaw = fScale * psState->m_vTurnRate.x;
+    fRoll = fScale * psState->m_vTurnRate.z;
   }
   fYaw *= psState->m_sFlightScale.m_fTurn;
   fPitch *= psState->m_sFlightScale.m_fTurn;
   fRoll *= psState->m_sFlightScale.m_fTurn;
 #elif AOA_VERSION >= AOA_2_8_2
   float fYaw =
-      (fScale * psState->m_vTurnNow.x) * psState->m_sFlightScale.m_fTurn;
+      (fScale * psState->m_vTurnRate.x) * psState->m_sFlightScale.m_fTurn;
   float fPitch =
-      (fScale * psState->m_vTurnNow.y) * psState->m_sFlightScale.m_fTurn;
+      (fScale * psState->m_vTurnRate.y) * psState->m_sFlightScale.m_fTurn;
 #else
-  float fYaw = fScale * psState->m_vTurnNow.x * psState->m_sFlightScale.m_fTurn;
+  float fYaw =
+      fScale * psState->m_vTurnRate.x * psState->m_sFlightScale.m_fTurn;
   float fPitch =
-      fScale * psState->m_vTurnNow.y * psState->m_sFlightScale.m_fTurn;
+      fScale * psState->m_vTurnRate.y * psState->m_sFlightScale.m_fTurn;
 #endif
 #if AOA_VERSION < AOA_2_9_2
   float fRoll =
-      (fScale * psState->m_vTurnNow.z) * psState->m_sFlightScale.m_fTurn;
+      (fScale * psState->m_vTurnRate.z) * psState->m_sFlightScale.m_fTurn;
 #endif
   g_fFrameYaw = fYaw;
   g_fFramePitch = fPitch;
@@ -939,37 +956,37 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   }
 
   // bring the attitude nearer to the server's
-  bool bApart = memcmp(psState->m_aafServerAxis, psState->m_aafAxis,
+  bool bApart = memcmp(psState->m_aafTargetAxis, psState->m_aafAxis,
                        sizeof(psState->m_aafAxis)) != 0;
   SShipMotion* psMotion = (SShipMotion*)&psState->m_vPos;
   if (bApart) {
     fPartTurn = m_fRotation;
     psMotion->m_aafAxis[0][0] +=
-        (psMotion->m_aafServerAxis[0][0] - psMotion->m_aafAxis[0][0]) *
+        (psMotion->m_aafTargetAxis[0][0] - psMotion->m_aafAxis[0][0]) *
         fPartTurn;
     psMotion->m_aafAxis[1][0] +=
-        (psMotion->m_aafServerAxis[1][0] - psMotion->m_aafAxis[1][0]) *
+        (psMotion->m_aafTargetAxis[1][0] - psMotion->m_aafAxis[1][0]) *
         fPartTurn;
     psMotion->m_aafAxis[2][0] +=
-        (psMotion->m_aafServerAxis[2][0] - psMotion->m_aafAxis[2][0]) *
+        (psMotion->m_aafTargetAxis[2][0] - psMotion->m_aafAxis[2][0]) *
         fPartTurn;
     psMotion->m_aafAxis[0][1] +=
-        (psMotion->m_aafServerAxis[0][1] - psMotion->m_aafAxis[0][1]) *
+        (psMotion->m_aafTargetAxis[0][1] - psMotion->m_aafAxis[0][1]) *
         fPartTurn;
     psMotion->m_aafAxis[1][1] +=
-        (psMotion->m_aafServerAxis[1][1] - psMotion->m_aafAxis[1][1]) *
+        (psMotion->m_aafTargetAxis[1][1] - psMotion->m_aafAxis[1][1]) *
         fPartTurn;
     psMotion->m_aafAxis[2][1] +=
-        (psMotion->m_aafServerAxis[2][1] - psMotion->m_aafAxis[2][1]) *
+        (psMotion->m_aafTargetAxis[2][1] - psMotion->m_aafAxis[2][1]) *
         fPartTurn;
     psMotion->m_aafAxis[0][2] +=
-        (psMotion->m_aafServerAxis[0][2] - psMotion->m_aafAxis[0][2]) *
+        (psMotion->m_aafTargetAxis[0][2] - psMotion->m_aafAxis[0][2]) *
         fPartTurn;
     psMotion->m_aafAxis[1][2] +=
-        (psMotion->m_aafServerAxis[1][2] - psMotion->m_aafAxis[1][2]) *
+        (psMotion->m_aafTargetAxis[1][2] - psMotion->m_aafAxis[1][2]) *
         fPartTurn;
     psMotion->m_aafAxis[2][2] +=
-        (psMotion->m_aafServerAxis[2][2] - psMotion->m_aafAxis[2][2]) *
+        (psMotion->m_aafTargetAxis[2][2] - psMotion->m_aafAxis[2][2]) *
         fPartTurn;
   }
   // then turn both, the ship's and the server's
@@ -993,25 +1010,25 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
                         fNoseY * psMotion->m_aafAxis[2][1] +
                         fNoseZ * psMotion->m_aafAxis[2][2];
     FixAxes(psState);
-    psState->m_vServerRight.x = fSideX * psMotion->m_aafServerAxis[0][0] +
-                                fSideY * psMotion->m_aafServerAxis[0][1] +
-                                fSideZ * psMotion->m_aafServerAxis[0][2];
-    psState->m_vServerRight.y = fSideX * psMotion->m_aafServerAxis[1][0] +
-                                fSideY * psMotion->m_aafServerAxis[1][1] +
-                                fSideZ * psMotion->m_aafServerAxis[1][2];
-    psState->m_vServerRight.z = fSideX * psMotion->m_aafServerAxis[2][0] +
-                                fSideY * psMotion->m_aafServerAxis[2][1] +
-                                fSideZ * psMotion->m_aafServerAxis[2][2];
-    psState->m_vServerDir.x = fNoseX * psMotion->m_aafServerAxis[0][0] +
-                              fNoseY * psMotion->m_aafServerAxis[0][1] +
-                              fNoseZ * psMotion->m_aafServerAxis[0][2];
-    psState->m_vServerDir.y = fNoseX * psMotion->m_aafServerAxis[1][0] +
-                              fNoseY * psMotion->m_aafServerAxis[1][1] +
-                              fNoseZ * psMotion->m_aafServerAxis[1][2];
-    psState->m_vServerDir.z = fNoseX * psMotion->m_aafServerAxis[2][0] +
-                              fNoseY * psMotion->m_aafServerAxis[2][1] +
-                              fNoseZ * psMotion->m_aafServerAxis[2][2];
-    FixServerAxes(psState);
+    psState->m_vTargetRight.x = fSideX * psMotion->m_aafTargetAxis[0][0] +
+                                fSideY * psMotion->m_aafTargetAxis[0][1] +
+                                fSideZ * psMotion->m_aafTargetAxis[0][2];
+    psState->m_vTargetRight.y = fSideX * psMotion->m_aafTargetAxis[1][0] +
+                                fSideY * psMotion->m_aafTargetAxis[1][1] +
+                                fSideZ * psMotion->m_aafTargetAxis[1][2];
+    psState->m_vTargetRight.z = fSideX * psMotion->m_aafTargetAxis[2][0] +
+                                fSideY * psMotion->m_aafTargetAxis[2][1] +
+                                fSideZ * psMotion->m_aafTargetAxis[2][2];
+    psState->m_vTargetDir.x = fNoseX * psMotion->m_aafTargetAxis[0][0] +
+                              fNoseY * psMotion->m_aafTargetAxis[0][1] +
+                              fNoseZ * psMotion->m_aafTargetAxis[0][2];
+    psState->m_vTargetDir.y = fNoseX * psMotion->m_aafTargetAxis[1][0] +
+                              fNoseY * psMotion->m_aafTargetAxis[1][1] +
+                              fNoseZ * psMotion->m_aafTargetAxis[1][2];
+    psState->m_vTargetDir.z = fNoseX * psMotion->m_aafTargetAxis[2][0] +
+                              fNoseY * psMotion->m_aafTargetAxis[2][1] +
+                              fNoseZ * psMotion->m_aafTargetAxis[2][2];
+    FixTargetAxes(psState);
   }
 }
 
@@ -1024,13 +1041,13 @@ void CFlightEngine::Advance(SShipState* psState, float fTime) {
   fTime /= MS_PER_SECOND_F;
   float fMove = psState->m_vVelocity.x * fTime;
   psState->m_vPos.x += fMove;
-  psState->m_vServerPos.x += fMove;
+  psState->m_vTargetPos.x += fMove;
   fMove = psState->m_vVelocity.y * fTime;
   psState->m_vPos.y += fMove;
-  psState->m_vServerPos.y += fMove;
+  psState->m_vTargetPos.y += fMove;
   fMove = psState->m_vVelocity.z * fTime;
   psState->m_vPos.z += fMove;
-  psState->m_vServerPos.z += fMove;
+  psState->m_vTargetPos.z += fMove;
   float fRightX = 1.0f;
   float fRightY = 0.0f;
   float fRightZ = 0.0f;
@@ -1039,41 +1056,41 @@ void CFlightEngine::Advance(SShipState* psState, float fTime) {
   float fDirZ = 1.0f;
 
   // each turn rate goes toward the wanted one, as fast as the ship can
-  float fDiffX = psState->m_vTurnNow.x - psState->m_fTurnX;
+  float fDiffX = psState->m_vTurnRate.x - psState->m_fTargetYaw;
   fDiffX = ABS(fDiffX);
-  float fStepX = psState->m_sLimits.m_usTurnAccelX * fTime;
+  float fStepX = psState->m_sLimits.m_usMaxYawAccel * fTime;
   if (fDiffX < fStepX)
-    psState->m_vTurnNow.x = psState->m_fTurnX;
-  else if (psState->m_vTurnNow.x > psState->m_fTurnX)
-    psState->m_vTurnNow.x -= fStepX;
+    psState->m_vTurnRate.x = psState->m_fTargetYaw;
+  else if (psState->m_vTurnRate.x > psState->m_fTargetYaw)
+    psState->m_vTurnRate.x -= fStepX;
   else
-    psState->m_vTurnNow.x += fStepX;
+    psState->m_vTurnRate.x += fStepX;
 
-  float fDiffY = psState->m_vTurnNow.y - psState->m_fTurnY;
+  float fDiffY = psState->m_vTurnRate.y - psState->m_fTargetPitch;
   fDiffY = ABS(fDiffY);
-  float fStepY = psState->m_sLimits.m_usTurnAccelY * fTime;
+  float fStepY = psState->m_sLimits.m_usMaxPitchAccel * fTime;
   if (fDiffY < fStepY)
-    psState->m_vTurnNow.y = psState->m_fTurnY;
-  else if (psState->m_vTurnNow.y > psState->m_fTurnY)
-    psState->m_vTurnNow.y -= fStepY;
+    psState->m_vTurnRate.y = psState->m_fTargetPitch;
+  else if (psState->m_vTurnRate.y > psState->m_fTargetPitch)
+    psState->m_vTurnRate.y -= fStepY;
   else
-    psState->m_vTurnNow.y += fStepY;
+    psState->m_vTurnRate.y += fStepY;
 
-  float fDiffZ = psState->m_vTurnNow.z - psState->m_fTurnZ;
+  float fDiffZ = psState->m_vTurnRate.z - psState->m_fTargetRoll;
   fDiffZ = ABS(fDiffZ);
-  float fStepZ = psState->m_sLimits.m_usTurnAccelZ * fTime;
+  float fStepZ = psState->m_sLimits.m_usMaxRollAccel * fTime;
   if (fDiffZ < fStepZ)
-    psState->m_vTurnNow.z = psState->m_fTurnZ;
-  else if (psState->m_vTurnNow.z > psState->m_fTurnZ)
-    psState->m_vTurnNow.z -= fStepZ;
+    psState->m_vTurnRate.z = psState->m_fTargetRoll;
+  else if (psState->m_vTurnRate.z > psState->m_fTargetRoll)
+    psState->m_vTurnRate.z -= fStepZ;
   else
-    psState->m_vTurnNow.z += fStepZ;
+    psState->m_vTurnRate.z += fStepZ;
 
   // the angles of this step
   float fScale = fTime * TURN_STEP;
-  float fPitch = fScale * psState->m_vTurnNow.y;
-  float fYaw = fScale * psState->m_vTurnNow.x;
-  float fRoll = fScale * psState->m_vTurnNow.z;
+  float fPitch = fScale * psState->m_vTurnRate.y;
+  float fYaw = fScale * psState->m_vTurnRate.x;
+  float fRoll = fScale * psState->m_vTurnRate.z;
   if (psState->m_sShake.m_fStrength > 0.0f)
     Shake(psState, fTime, fPitch, fYaw, fRoll);
 
@@ -1102,25 +1119,25 @@ void CFlightEngine::Advance(SShipState* psState, float fTime) {
   }
 
   // from the ship's axes into those of the world
-  psState->m_vServerRight.x = fRightX * psState->m_aafServerAxis[0][0] +
-                              fRightY * psState->m_aafServerAxis[0][1] +
-                              fRightZ * psState->m_aafServerAxis[0][2];
-  psState->m_vServerRight.y = fRightX * psState->m_aafServerAxis[1][0] +
-                              fRightY * psState->m_aafServerAxis[1][1] +
-                              fRightZ * psState->m_aafServerAxis[1][2];
-  psState->m_vServerRight.z = fRightX * psState->m_aafServerAxis[2][0] +
-                              fRightY * psState->m_aafServerAxis[2][1] +
-                              fRightZ * psState->m_aafServerAxis[2][2];
-  psState->m_vServerDir.x = fDirX * psState->m_aafServerAxis[0][0] +
-                            fDirY * psState->m_aafServerAxis[0][1] +
-                            fDirZ * psState->m_aafServerAxis[0][2];
-  psState->m_vServerDir.y = fDirX * psState->m_aafServerAxis[1][0] +
-                            fDirY * psState->m_aafServerAxis[1][1] +
-                            fDirZ * psState->m_aafServerAxis[1][2];
-  psState->m_vServerDir.z = fDirX * psState->m_aafServerAxis[2][0] +
-                            fDirY * psState->m_aafServerAxis[2][1] +
-                            fDirZ * psState->m_aafServerAxis[2][2];
-  UpdateServerAxes(psState);
+  psState->m_vTargetRight.x = fRightX * psState->m_aafTargetAxis[0][0] +
+                              fRightY * psState->m_aafTargetAxis[0][1] +
+                              fRightZ * psState->m_aafTargetAxis[0][2];
+  psState->m_vTargetRight.y = fRightX * psState->m_aafTargetAxis[1][0] +
+                              fRightY * psState->m_aafTargetAxis[1][1] +
+                              fRightZ * psState->m_aafTargetAxis[1][2];
+  psState->m_vTargetRight.z = fRightX * psState->m_aafTargetAxis[2][0] +
+                              fRightY * psState->m_aafTargetAxis[2][1] +
+                              fRightZ * psState->m_aafTargetAxis[2][2];
+  psState->m_vTargetDir.x = fDirX * psState->m_aafTargetAxis[0][0] +
+                            fDirY * psState->m_aafTargetAxis[0][1] +
+                            fDirZ * psState->m_aafTargetAxis[0][2];
+  psState->m_vTargetDir.y = fDirX * psState->m_aafTargetAxis[1][0] +
+                            fDirY * psState->m_aafTargetAxis[1][1] +
+                            fDirZ * psState->m_aafTargetAxis[1][2];
+  psState->m_vTargetDir.z = fDirX * psState->m_aafTargetAxis[2][0] +
+                            fDirY * psState->m_aafTargetAxis[2][1] +
+                            fDirZ * psState->m_aafTargetAxis[2][2];
+  UpdateTargetAxes(psState);
 }
 
 // The same through fabs().
@@ -1255,31 +1272,31 @@ void CFlightEngine::UpdateAxes(SShipState* psState) {
 
 // The same for the nose and right side that the server sent.
 // FUNCTION: AOA_2_8_0 0x48FEF0
-// ?UpdateServerAxes@CFlightEngine@@QAEXPAUSShipState@@@Z
+// ?UpdateTargetAxes@CFlightEngine@@QAEXPAUSShipState@@@Z
 // FUNCTION: AOA_2_9_2 0x48DA90
-// ?UpdateServerAxes@CFlightEngine@@SAXPAUSShipState@@@Z
-void CFlightEngine::UpdateServerAxes(SShipState* psState) {
+// ?UpdateTargetAxes@CFlightEngine@@SAXPAUSShipState@@@Z
+void CFlightEngine::UpdateTargetAxes(SShipState* psState) {
   float fAngle;
   float fSin1, fCos1;  // about the X axis: the nose goes to Y = 0
   float fSin2, fCos2;  // about Y: the nose goes to X = 0
   float fSin3, fCos3;  // about Z: the right side goes to Y = 0
-  float fAbsY = psState->m_vServerDir.y > 0.0f ? psState->m_vServerDir.y
-                                               : -psState->m_vServerDir.y;
-  float fAbsZ = psState->m_vServerDir.z > 0.0f ? psState->m_vServerDir.z
-                                               : -psState->m_vServerDir.z;
-  if (psState->m_vServerDir.y == 0.0f) {
-    if (psState->m_vServerDir.z < 0.0f) {
+  float fAbsY = psState->m_vTargetDir.y > 0.0f ? psState->m_vTargetDir.y
+                                               : -psState->m_vTargetDir.y;
+  float fAbsZ = psState->m_vTargetDir.z > 0.0f ? psState->m_vTargetDir.z
+                                               : -psState->m_vTargetDir.z;
+  if (psState->m_vTargetDir.y == 0.0f) {
+    if (psState->m_vTargetDir.z < 0.0f) {
       fSin1 = 0.0f;
       fCos1 = -1.0f;
     } else {
       fSin1 = 0.0f;
       fCos1 = 1.0f;
     }
-  } else if (psState->m_vServerDir.z == 0.0f) {
-    fSin1 = psState->m_vServerDir.y > 0.0f ? 1.0f : -1.0f;
+  } else if (psState->m_vTargetDir.z == 0.0f) {
+    fSin1 = psState->m_vTargetDir.y > 0.0f ? 1.0f : -1.0f;
     fCos1 = 0.0f;
-  } else if (psState->m_vServerDir.y > 0.0f) {
-    if (psState->m_vServerDir.z <= 0.0f) {
+  } else if (psState->m_vTargetDir.y > 0.0f) {
+    if (psState->m_vTargetDir.z <= 0.0f) {
       fAngle = (float)atan2(fAbsY, fAbsZ);
       fSin1 = (float)sin(fAngle);
       fCos1 = -(float)cos(fAngle);
@@ -1289,7 +1306,7 @@ void CFlightEngine::UpdateServerAxes(SShipState* psState) {
       fCos1 = (float)cos(fAngle);
     }
   } else {
-    if (psState->m_vServerDir.z < 0.0f) {
+    if (psState->m_vTargetDir.z < 0.0f) {
       fAngle = (float)atan2(fAbsY, fAbsZ);
       fSin1 = -(float)sin(fAngle);
       fCos1 = (float)-cos(fAngle);
@@ -1300,10 +1317,10 @@ void CFlightEngine::UpdateServerAxes(SShipState* psState) {
     }
   }
 
-  float fX = psState->m_vServerDir.x;
-  float fZ = (float)(fCos1 * psState->m_vServerDir.z) +
-             fSin1 * psState->m_vServerDir.y;
-  float fAbsX = ABS(psState->m_vServerDir.x);
+  float fX = psState->m_vTargetDir.x;
+  float fZ = (float)(fCos1 * psState->m_vTargetDir.z) +
+             fSin1 * psState->m_vTargetDir.y;
+  float fAbsX = ABS(psState->m_vTargetDir.x);
   fAbsZ = ABS(fZ);
   if (fX == 0.0f) {
     fSin2 = 0.0f;
@@ -1328,11 +1345,11 @@ void CFlightEngine::UpdateServerAxes(SShipState* psState) {
     }
   }
 
-  fX = (float)(fSin2 * fCos1 * psState->m_vServerRight.z) +
-       fCos2 * psState->m_vServerRight.x +
-       fSin2 * psState->m_vServerRight.y * fSin1;
+  fX = (float)(fSin2 * fCos1 * psState->m_vTargetRight.z) +
+       fCos2 * psState->m_vTargetRight.x +
+       fSin2 * psState->m_vTargetRight.y * fSin1;
   float fY =
-      fCos1 * psState->m_vServerRight.y - fSin1 * psState->m_vServerRight.z;
+      fCos1 * psState->m_vTargetRight.y - fSin1 * psState->m_vTargetRight.z;
   fAbsX = ABS(fX);
   fAbsY = ABS(fY);
   if (fY == 0.0f) {
@@ -1375,15 +1392,15 @@ void CFlightEngine::UpdateServerAxes(SShipState* psState) {
     }
   }
 
-  psState->m_aafServerAxis[0][0] = fCos3 * fCos2;
-  psState->m_aafServerAxis[0][1] = fSin3 * fCos2;
-  psState->m_aafServerAxis[0][2] = -fSin2;
-  psState->m_aafServerAxis[1][0] = fCos3 * fSin2 * fSin1 - fSin3 * fCos1;
-  psState->m_aafServerAxis[1][1] = fSin3 * fSin2 * fSin1 + fCos3 * fCos1;
-  psState->m_aafServerAxis[1][2] = fCos2 * fSin1;
-  psState->m_aafServerAxis[2][0] = fCos3 * fSin2 * fCos1 + fSin3 * fSin1;
-  psState->m_aafServerAxis[2][1] = fSin3 * fSin2 * fCos1 - fCos3 * fSin1;
-  psState->m_aafServerAxis[2][2] = fCos2 * fCos1;
+  psState->m_aafTargetAxis[0][0] = fCos3 * fCos2;
+  psState->m_aafTargetAxis[0][1] = fSin3 * fCos2;
+  psState->m_aafTargetAxis[0][2] = -fSin2;
+  psState->m_aafTargetAxis[1][0] = fCos3 * fSin2 * fSin1 - fSin3 * fCos1;
+  psState->m_aafTargetAxis[1][1] = fSin3 * fSin2 * fSin1 + fCos3 * fCos1;
+  psState->m_aafTargetAxis[1][2] = fCos2 * fSin1;
+  psState->m_aafTargetAxis[2][0] = fCos3 * fSin2 * fCos1 + fSin3 * fSin1;
+  psState->m_aafTargetAxis[2][1] = fSin3 * fSin2 * fCos1 - fCos3 * fSin1;
+  psState->m_aafTargetAxis[2][2] = fCos2 * fCos1;
 }
 
 #if AOA_VERSION >= AOA_2_9_2
@@ -1508,72 +1525,72 @@ void CFlightEngine::FixAxes(SShipState* psState) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4907D0
-// ?FixServerAxes@CFlightEngine@@SAXPAUSShipState@@@Z
-void CFlightEngine::FixServerAxes(SShipState* psState) {
+// ?FixTargetAxes@CFlightEngine@@SAXPAUSShipState@@@Z
+void CFlightEngine::FixTargetAxes(SShipState* psState) {
   float fLength;
   SShipMotion* psMotion = (SShipMotion*)&psState->m_vPos;
-  psMotion->m_aafServerAxis[0][2] = psState->m_vServerDir.x;
-  psMotion->m_aafServerAxis[1][2] = psState->m_vServerDir.y;
-  psMotion->m_aafServerAxis[2][2] = psState->m_vServerDir.z;
-  psMotion->m_aafServerAxis[0][0] = psState->m_vServerRight.x;
-  psMotion->m_aafServerAxis[1][0] = psState->m_vServerRight.y;
-  psMotion->m_aafServerAxis[2][0] = psState->m_vServerRight.z;
+  psMotion->m_aafTargetAxis[0][2] = psState->m_vTargetDir.x;
+  psMotion->m_aafTargetAxis[1][2] = psState->m_vTargetDir.y;
+  psMotion->m_aafTargetAxis[2][2] = psState->m_vTargetDir.z;
+  psMotion->m_aafTargetAxis[0][0] = psState->m_vTargetRight.x;
+  psMotion->m_aafTargetAxis[1][0] = psState->m_vTargetRight.y;
+  psMotion->m_aafTargetAxis[2][0] = psState->m_vTargetRight.z;
 
-  psMotion->m_aafServerAxis[0][1] =
-      psMotion->m_aafServerAxis[2][0] * psMotion->m_aafServerAxis[1][2] -
-      psMotion->m_aafServerAxis[1][0] * psMotion->m_aafServerAxis[2][2];
-  psMotion->m_aafServerAxis[1][1] =
-      psMotion->m_aafServerAxis[0][0] * psMotion->m_aafServerAxis[2][2] -
-      psMotion->m_aafServerAxis[2][0] * psMotion->m_aafServerAxis[0][2];
-  psMotion->m_aafServerAxis[2][1] =
-      psMotion->m_aafServerAxis[1][0] * psMotion->m_aafServerAxis[0][2] -
-      psMotion->m_aafServerAxis[1][2] * psMotion->m_aafServerAxis[0][0];
-  fLength = psMotion->m_aafServerAxis[0][1] * psMotion->m_aafServerAxis[0][1] +
-            psMotion->m_aafServerAxis[1][1] * psMotion->m_aafServerAxis[1][1] +
-            psMotion->m_aafServerAxis[2][1] * psMotion->m_aafServerAxis[2][1];
+  psMotion->m_aafTargetAxis[0][1] =
+      psMotion->m_aafTargetAxis[2][0] * psMotion->m_aafTargetAxis[1][2] -
+      psMotion->m_aafTargetAxis[1][0] * psMotion->m_aafTargetAxis[2][2];
+  psMotion->m_aafTargetAxis[1][1] =
+      psMotion->m_aafTargetAxis[0][0] * psMotion->m_aafTargetAxis[2][2] -
+      psMotion->m_aafTargetAxis[2][0] * psMotion->m_aafTargetAxis[0][2];
+  psMotion->m_aafTargetAxis[2][1] =
+      psMotion->m_aafTargetAxis[1][0] * psMotion->m_aafTargetAxis[0][2] -
+      psMotion->m_aafTargetAxis[1][2] * psMotion->m_aafTargetAxis[0][0];
+  fLength = psMotion->m_aafTargetAxis[0][1] * psMotion->m_aafTargetAxis[0][1] +
+            psMotion->m_aafTargetAxis[1][1] * psMotion->m_aafTargetAxis[1][1] +
+            psMotion->m_aafTargetAxis[2][1] * psMotion->m_aafTargetAxis[2][1];
   if (fLength != 1.0f) {
     fLength = (float)sqrt(fLength);
-    psMotion->m_aafServerAxis[0][1] /= fLength;
-    psMotion->m_aafServerAxis[1][1] /= fLength;
-    psMotion->m_aafServerAxis[2][1] /= fLength;
+    psMotion->m_aafTargetAxis[0][1] /= fLength;
+    psMotion->m_aafTargetAxis[1][1] /= fLength;
+    psMotion->m_aafTargetAxis[2][1] /= fLength;
   }
 
-  psMotion->m_aafServerAxis[0][0] =
-      psMotion->m_aafServerAxis[1][1] * psMotion->m_aafServerAxis[2][2] -
-      psMotion->m_aafServerAxis[1][2] * psMotion->m_aafServerAxis[2][1];
-  psMotion->m_aafServerAxis[1][0] =
-      psMotion->m_aafServerAxis[2][1] * psMotion->m_aafServerAxis[0][2] -
-      psMotion->m_aafServerAxis[0][1] * psMotion->m_aafServerAxis[2][2];
-  psMotion->m_aafServerAxis[2][0] =
-      psMotion->m_aafServerAxis[1][2] * psMotion->m_aafServerAxis[0][1] -
-      psMotion->m_aafServerAxis[0][2] * psMotion->m_aafServerAxis[1][1];
-  fLength = psMotion->m_aafServerAxis[0][0] * psMotion->m_aafServerAxis[0][0] +
-            psMotion->m_aafServerAxis[1][0] * psMotion->m_aafServerAxis[1][0] +
-            psMotion->m_aafServerAxis[2][0] * psMotion->m_aafServerAxis[2][0];
+  psMotion->m_aafTargetAxis[0][0] =
+      psMotion->m_aafTargetAxis[1][1] * psMotion->m_aafTargetAxis[2][2] -
+      psMotion->m_aafTargetAxis[1][2] * psMotion->m_aafTargetAxis[2][1];
+  psMotion->m_aafTargetAxis[1][0] =
+      psMotion->m_aafTargetAxis[2][1] * psMotion->m_aafTargetAxis[0][2] -
+      psMotion->m_aafTargetAxis[0][1] * psMotion->m_aafTargetAxis[2][2];
+  psMotion->m_aafTargetAxis[2][0] =
+      psMotion->m_aafTargetAxis[1][2] * psMotion->m_aafTargetAxis[0][1] -
+      psMotion->m_aafTargetAxis[0][2] * psMotion->m_aafTargetAxis[1][1];
+  fLength = psMotion->m_aafTargetAxis[0][0] * psMotion->m_aafTargetAxis[0][0] +
+            psMotion->m_aafTargetAxis[1][0] * psMotion->m_aafTargetAxis[1][0] +
+            psMotion->m_aafTargetAxis[2][0] * psMotion->m_aafTargetAxis[2][0];
   if (fLength != 1.0f) {
     fLength = (float)sqrt(fLength);
-    psMotion->m_aafServerAxis[0][0] /= fLength;
-    psMotion->m_aafServerAxis[1][0] /= fLength;
-    psMotion->m_aafServerAxis[2][0] /= fLength;
+    psMotion->m_aafTargetAxis[0][0] /= fLength;
+    psMotion->m_aafTargetAxis[1][0] /= fLength;
+    psMotion->m_aafTargetAxis[2][0] /= fLength;
   }
 
-  psMotion->m_aafServerAxis[0][2] =
-      psMotion->m_aafServerAxis[2][1] * psMotion->m_aafServerAxis[1][0] -
-      psMotion->m_aafServerAxis[2][0] * psMotion->m_aafServerAxis[1][1];
-  psMotion->m_aafServerAxis[1][2] =
-      psMotion->m_aafServerAxis[2][0] * psMotion->m_aafServerAxis[0][1] -
-      psMotion->m_aafServerAxis[2][1] * psMotion->m_aafServerAxis[0][0];
-  psMotion->m_aafServerAxis[2][2] =
-      psMotion->m_aafServerAxis[1][1] * psMotion->m_aafServerAxis[0][0] -
-      psMotion->m_aafServerAxis[1][0] * psMotion->m_aafServerAxis[0][1];
-  fLength = psMotion->m_aafServerAxis[0][2] * psMotion->m_aafServerAxis[0][2] +
-            psMotion->m_aafServerAxis[1][2] * psMotion->m_aafServerAxis[1][2] +
-            psMotion->m_aafServerAxis[2][2] * psMotion->m_aafServerAxis[2][2];
+  psMotion->m_aafTargetAxis[0][2] =
+      psMotion->m_aafTargetAxis[2][1] * psMotion->m_aafTargetAxis[1][0] -
+      psMotion->m_aafTargetAxis[2][0] * psMotion->m_aafTargetAxis[1][1];
+  psMotion->m_aafTargetAxis[1][2] =
+      psMotion->m_aafTargetAxis[2][0] * psMotion->m_aafTargetAxis[0][1] -
+      psMotion->m_aafTargetAxis[2][1] * psMotion->m_aafTargetAxis[0][0];
+  psMotion->m_aafTargetAxis[2][2] =
+      psMotion->m_aafTargetAxis[1][1] * psMotion->m_aafTargetAxis[0][0] -
+      psMotion->m_aafTargetAxis[1][0] * psMotion->m_aafTargetAxis[0][1];
+  fLength = psMotion->m_aafTargetAxis[0][2] * psMotion->m_aafTargetAxis[0][2] +
+            psMotion->m_aafTargetAxis[1][2] * psMotion->m_aafTargetAxis[1][2] +
+            psMotion->m_aafTargetAxis[2][2] * psMotion->m_aafTargetAxis[2][2];
   if (fLength != 1.0f) {
     fLength = (float)sqrt(fLength);
-    psMotion->m_aafServerAxis[0][2] /= fLength;
-    psMotion->m_aafServerAxis[1][2] /= fLength;
-    psMotion->m_aafServerAxis[2][2] /= fLength;
+    psMotion->m_aafTargetAxis[0][2] /= fLength;
+    psMotion->m_aafTargetAxis[1][2] /= fLength;
+    psMotion->m_aafTargetAxis[2][2] /= fLength;
   }
 }
 

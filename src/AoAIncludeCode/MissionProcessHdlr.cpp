@@ -247,7 +247,7 @@ bool CMissionProcessHdlr::LoadMission(CMission* pcMission) {
         if (g_pcWorld->IsServer()) g_cLog.Printf("Server-side, nothing to do");
         break;
       case MISSIONGROUP_BOTS:
-        LoadGroupBots(psGroup, pcMission);
+        LoadMissionGroupObjectMembers(psGroup, pcMission);
         break;
       default:
         g_cLog.Printf("CMissionProcessHdlr::LoadMission unhandled default [%d]",
@@ -420,9 +420,9 @@ void CMissionProcessHdlr::UpdateShip(CMission* pcMission, CGameShip* pcShip) {
 }
 
 // FUNCTION: AOA_2_9_2 0x4C0030
-// ?LoadGroupBots@CMissionProcessHdlr@@AAEXPAUSMissionGroup@@PAVCMission@@@Z
-void CMissionProcessHdlr::LoadGroupBots(SMissionGroup* psGroup,
-                                        CMission* pcMission) {
+// ?LoadMissionGroupObjectMembers@CMissionProcessHdlr@@AAEXPAUSMissionGroup@@PAVCMission@@@Z
+void CMissionProcessHdlr::LoadMissionGroupObjectMembers(SMissionGroup* psGroup,
+                                                        CMission* pcMission) {
   g_cLog.Printf("CAOAWorld::LoadMissionGroupObjectMembers [%s]",
                 psGroup->m_cName.Str());
   if (!g_pcWorld->IsServer()) {

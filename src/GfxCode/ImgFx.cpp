@@ -23,6 +23,17 @@
 #define RED_MASK_565 0xF800u
 #define GREEN_MASK_555 0x3E0u
 #define RED_MASK_555 0x7C00u
+// from a color in 32 bits to its place in 16 bits
+#define RED_SHIFT_565 8
+#define GREEN_SHIFT_565 5
+#define RED_SHIFT_555 9
+#define GREEN_SHIFT_555 6
+#define BLUE_SHIFT_16_BIT 3
+// how far SpreadColor moves the red and the green
+#define SPREAD_RED_SHIFT 8
+#define SPREAD_GREEN_SHIFT 4
+#define ALPHA_BITS 4  // the lowest bits of a pixel, under its colors
+#define SECOND_PIXEL_SHIFT 16
 // half a step in each part of a spread color
 #define SPREAD_ROUND_565 0x4010080u
 #define SPREAD_ROUND_555 0x2010080u
@@ -65,14 +76,14 @@ class CImgFx {
 // alpha of 4 bits
 static inline DWORD SpreadColor(DWORD dwColor, DWORD dwRedMask,
                                 DWORD dwGreenMask) {
-  return (dwColor & dwRedMask) << 8 | (dwColor & dwGreenMask) << 4 |
-         dwColor & BLUE_MASK;
+  return (dwColor & dwRedMask) << SPREAD_RED_SHIFT |
+         (dwColor & dwGreenMask) << SPREAD_GREEN_SHIFT | dwColor & BLUE_MASK;
 }
 
 static inline DWORD PackColor(DWORD dwSpread, DWORD dwRedMask,
                               DWORD dwGreenMask) {
-  return dwSpread >> 8 & dwRedMask | dwSpread >> 4 & dwGreenMask |
-         dwSpread & BLUE_MASK;
+  return dwSpread >> SPREAD_RED_SHIFT & dwRedMask |
+         dwSpread >> SPREAD_GREEN_SHIFT & dwGreenMask | dwSpread & BLUE_MASK;
 }
 
 CImgFx::CImgFx() {
@@ -150,6 +161,7 @@ void CImgFx::MakeBuffer(int iWidth, int iHeight) {
 
 void CImgFx::Format() {
   if (!m_pcTargetSurface || !m_szImageBuf) return;
+#line 153
   AOA_ASSERT(m_bIsFormatted == false);
   if (m_iPixelBytes != IMAGE_PIXEL_BYTES) {
     g_cLog.Printf("Unsupported image pixe size [%d] for image s[%d %d]",
@@ -176,8 +188,8 @@ void CImgFx::FormatPixels() {
   }
   DWORD dwRedMask = b565 ? RED_MASK_565 : RED_MASK_555;
   DWORD dwGreenMask = b565 ? GREEN_MASK_565 : GREEN_MASK_555;
-  int iRedShift = b565 ? 8 : 9;
-  int iGreenShift = b565 ? 5 : 6;
+  int iRedShift = b565 ? RED_SHIFT_565 : RED_SHIFT_555;
+  int iGreenShift = b565 ? GREEN_SHIFT_565 : GREEN_SHIFT_555;
 
   DWORD* pdwPixel = (DWORD*)m_szImageBuf;
   for (int i = 0; i < m_iWidth * m_iHeight; i++) {
@@ -186,11 +198,12 @@ void CImgFx::FormatPixels() {
     DWORD dwWeight = min(dwAlpha + ALPHA_LIFT, FULL_ALPHA);
     DWORD dwColor = dwPixel >> iRedShift & dwRedMask |
                     dwPixel >> iGreenShift & dwGreenMask |
-                    dwPixel >> 3 & BLUE_MASK;
+                    dwPixel >> BLUE_SHIFT_16_BIT & BLUE_MASK;
     if (dwAlpha == FULL_ALPHA)
-      dwColor <<= 4;
+      dwColor <<= ALPHA_BITS;
     else
-      dwColor = (SpreadColor(dwColor, dwRedMask, dwGreenMask) << 4) * dwWeight +
+      dwColor = (SpreadColor(dwColor, dwRedMask, dwGreenMask) << ALPHA_BITS) *
+                    dwWeight +
                 (b565 ? SPREAD_ROUND_565 : SPREAD_ROUND_555);
     *pdwPixel++ = dwColor | FULL_ALPHA - dwAlpha;
   }
@@ -198,6 +211,7 @@ void CImgFx::FormatPixels() {
 }
 
 void CImgFx::Draw() {
+#line 201
   AOA_ASSERT(m_bIsFormatted == true);
   AOA_ASSERT(m_szImageBuf);
   AOA_ASSERT(m_pcTargetSurface);
@@ -218,17 +232,17 @@ void CImgFx::Blend(DWORD dwRedMask, DWORD dwGreenMask) {
       DWORD dwClearA = pdwPixel[0] & FULL_ALPHA;
       DWORD dwClearB = pdwPixel[1] & FULL_ALPHA;
       if (dwClearA != FULL_ALPHA && dwClearB != FULL_ALPHA) {
-        DWORD dwColorA = pdwPixel[0] >> 4;
-        DWORD dwColorB = pdwPixel[1] >> 4;
+        DWORD dwColorA = pdwPixel[0] >> ALPHA_BITS;
+        DWORD dwColorB = pdwPixel[1] >> ALPHA_BITS;
         if (dwClearA != 0u && dwClearB != 0u) {
           dwColorA += SpreadColor(pwDest[0], dwRedMask, dwGreenMask) * dwClearA;
           dwColorB += SpreadColor(pwDest[1], dwRedMask, dwGreenMask) * dwClearB;
         }
         if (dwClearA != 0u)
-          dwColorA = PackColor(dwColorA >> 4, dwRedMask, dwGreenMask);
+          dwColorA = PackColor(dwColorA >> ALPHA_BITS, dwRedMask, dwGreenMask);
         if (dwClearB != 0u)
-          dwColorB = PackColor(dwColorB >> 4, dwRedMask, dwGreenMask);
-        *(DWORD*)pbDest = dwColorB << 16 | dwColorA;
+          dwColorB = PackColor(dwColorB >> ALPHA_BITS, dwRedMask, dwGreenMask);
+        *(DWORD*)pbDest = dwColorB << SECOND_PIXEL_SHIFT | dwColorA;
       }
       pdwPixel += 2;
       pbDest += 2 * sizeof(WORD);

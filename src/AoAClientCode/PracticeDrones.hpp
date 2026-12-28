@@ -1,6 +1,7 @@
 // Three ships that fly along with the player and are put back when one of them
 // is lost (0x4857D0-0x485E07). Nothing links it to the game any more. The
-// original file name is unknown.
+// original file name is unknown; the class has its name from a log text of
+// build 2.7.1.
 #ifndef PRACTICEDRONES_HPP
 #define PRACTICEDRONES_HPP
 
@@ -9,7 +10,7 @@
 #include "VarArray.hpp"
 
 // VTABLE: AOA_2_8_0 0x595EB8
-class CPracticeDrones : public CGameView {
+class CWingman : public CGameView {
  public:
   // a ship and what flies it
   struct SDrone {
@@ -24,8 +25,8 @@ class CPracticeDrones : public CGameView {
     bool m_bActive;       // +0xC1
   };
 
-  CPracticeDrones();                                // 0x4857D0
-  virtual ~CPracticeDrones();                       // 0x485840
+  CWingman();                                       // 0x4857D0
+  virtual ~CWingman();                              // 0x485840
   virtual void OnObjectRemoved(CGameShip* pcShip);  // 0x485C60 it is gone
 
   CGameShip* AddShip(const char* pcName, const char* pcVessel, float fX,

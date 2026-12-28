@@ -231,9 +231,9 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       g_psSent->m_sVelocity.z = (int)psState->m_vVelocity.z;
     }
     if (IsDue(UPDATE_WANT_VELOCITY)) {
-      iX = (int)psState->m_vWantVelocity.x - g_psSent->m_sWantVelocity.x;
-      iY = (int)psState->m_vWantVelocity.y - g_psSent->m_sWantVelocity.y;
-      iZ = (int)psState->m_vWantVelocity.z - g_psSent->m_sWantVelocity.z;
+      iX = (int)psState->m_vTargetVelocity.x - g_psSent->m_sTargetVelocity.x;
+      iY = (int)psState->m_vTargetVelocity.y - g_psSent->m_sTargetVelocity.y;
+      iZ = (int)psState->m_vTargetVelocity.z - g_psSent->m_sTargetVelocity.z;
       if (iX || iY || iZ || bFull) {
         uX = ABS(iX);
         uY = ABS(iY);
@@ -262,16 +262,16 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
                    g_pcRandom->RandInt(1, PACK_REPEAT) == PACK_REPEAT) {
           *pdwFlags |= PACK_WANT_VELOCITY;
           g_psSent->m_adwSent[UPDATE_WANT_VELOCITY]--;
-          *(float*)pbOut = psState->m_vWantVelocity.x;
+          *(float*)pbOut = psState->m_vTargetVelocity.x;
           pbOut += sizeof(float);
-          *(float*)pbOut = psState->m_vWantVelocity.y;
+          *(float*)pbOut = psState->m_vTargetVelocity.y;
           pbOut += sizeof(float);
-          *(float*)pbOut = psState->m_vWantVelocity.z;
+          *(float*)pbOut = psState->m_vTargetVelocity.z;
           pbOut += sizeof(float);
         }
-        g_psSent->m_sWantVelocity.x = (int)psState->m_vWantVelocity.x;
-        g_psSent->m_sWantVelocity.y = (int)psState->m_vWantVelocity.y;
-        g_psSent->m_sWantVelocity.z = (int)psState->m_vWantVelocity.z;
+        g_psSent->m_sTargetVelocity.x = (int)psState->m_vTargetVelocity.x;
+        g_psSent->m_sTargetVelocity.y = (int)psState->m_vTargetVelocity.y;
+        g_psSent->m_sTargetVelocity.z = (int)psState->m_vTargetVelocity.z;
       }
     }
     if (IsDue(UPDATE_ACCEL)) {
@@ -320,28 +320,29 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     }
   }
   // the turn that the pilot asks for
-  if ((psState->m_fTurnZ != g_psSent->m_fTurnZ && IsDue(UPDATE_TURN_Z)) ||
+  if ((psState->m_fTargetRoll != g_psSent->m_fTargetRoll &&
+       IsDue(UPDATE_TURN_Z)) ||
       bFull) {
     *pdwFlags |= PACK_TURN_Z;
-    *(float*)pbOut = psState->m_fTurnZ;
+    *(float*)pbOut = psState->m_fTargetRoll;
     pbOut += sizeof(float);
-    g_psSent->m_fTurnZ = psState->m_fTurnZ;
+    g_psSent->m_fTargetRoll = psState->m_fTargetRoll;
   }
-  if (((int)psState->m_fTurnY != (int)g_psSent->m_fTurnY &&
+  if (((int)psState->m_fTargetPitch != (int)g_psSent->m_fTargetPitch &&
        IsDue(UPDATE_TURN_Y)) ||
       bFull) {
     *pdwFlags |= PACK_TURN_Y;
-    *(float*)pbOut = psState->m_fTurnY;
+    *(float*)pbOut = psState->m_fTargetPitch;
     pbOut += sizeof(float);
-    g_psSent->m_fTurnY = psState->m_fTurnY;
+    g_psSent->m_fTargetPitch = psState->m_fTargetPitch;
   }
-  if (((int)psState->m_fTurnX != (int)g_psSent->m_fTurnX &&
+  if (((int)psState->m_fTargetYaw != (int)g_psSent->m_fTargetYaw &&
        IsDue(UPDATE_TURN_X)) ||
       bFull) {
     *pdwFlags |= PACK_TURN_X;
-    *(float*)pbOut = psState->m_fTurnX;
+    *(float*)pbOut = psState->m_fTargetYaw;
     pbOut += sizeof(float);
-    g_psSent->m_fTurnX = psState->m_fTurnX;
+    g_psSent->m_fTargetYaw = psState->m_fTargetYaw;
   }
   // the controls that are pressed
   if (psState->m_dwControls != g_psSent->m_dwControls ||
@@ -366,51 +367,51 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     g_psSent->m_dwControls = psState->m_dwControls;
   }
   // the turn that the ship has now
-  if (((int)psState->m_vTurnNow.z != (int)g_psSent->m_fTurnNowZ &&
+  if (((int)psState->m_vTurnRate.z != (int)g_psSent->m_fRollRate &&
        IsDue(UPDATE_TURN_NOW_Z)) ||
       bFull) {
     *pdwFlags |= PACK_TURN_NOW_Z;
-    *(float*)pbOut = psState->m_vTurnNow.z;
+    *(float*)pbOut = psState->m_vTurnRate.z;
     pbOut += sizeof(float);
-    g_psSent->m_fTurnNowZ = psState->m_vTurnNow.z;
+    g_psSent->m_fRollRate = psState->m_vTurnRate.z;
   }
-  if (((int)psState->m_vTurnNow.y != (int)g_psSent->m_fTurnNowY &&
+  if (((int)psState->m_vTurnRate.y != (int)g_psSent->m_fPitchRate &&
        IsDue(UPDATE_TURN_NOW_Y)) ||
       bFull) {
     *pdwFlags |= PACK_TURN_NOW_Y;
-    *(float*)pbOut = psState->m_vTurnNow.y;
+    *(float*)pbOut = psState->m_vTurnRate.y;
     pbOut += sizeof(float);
-    g_psSent->m_fTurnNowY = psState->m_vTurnNow.y;
+    g_psSent->m_fPitchRate = psState->m_vTurnRate.y;
   }
-  if (((int)psState->m_vTurnNow.x != (int)g_psSent->m_fTurnNowX &&
+  if (((int)psState->m_vTurnRate.x != (int)g_psSent->m_fYawRate &&
        IsDue(UPDATE_TURN_NOW_X)) ||
       bFull) {
     *pdwFlags |= PACK_TURN_NOW_X;
-    *(float*)pbOut = psState->m_vTurnNow.x;
+    *(float*)pbOut = psState->m_vTurnRate.x;
     pbOut += sizeof(float);
-    g_psSent->m_fTurnNowX = psState->m_vTurnNow.x;
+    g_psSent->m_fYawRate = psState->m_vTurnRate.x;
   }
   // and how fast that turn changes
-  if ((int)psState->m_vTurnAccel.z != (int)g_psSent->m_fTurnAccelZ &&
+  if ((int)psState->m_vTurnAccel.z != (int)g_psSent->m_fRollAccel &&
       IsDue(UPDATE_TURN_ACCEL_Z)) {
     *pdwFlags |= PACK_TURN_ACCEL_Z;
     *(float*)pbOut = psState->m_vTurnAccel.z;
     pbOut += sizeof(float);
-    g_psSent->m_fTurnAccelZ = psState->m_vTurnAccel.z;
+    g_psSent->m_fRollAccel = psState->m_vTurnAccel.z;
   }
-  if ((int)psState->m_vTurnAccel.y != (int)g_psSent->m_fTurnAccelY &&
+  if ((int)psState->m_vTurnAccel.y != (int)g_psSent->m_fPitchAccel &&
       IsDue(UPDATE_TURN_ACCEL_Y)) {
     *pdwFlags |= PACK_TURN_ACCEL_Y;
     *(float*)pbOut = psState->m_vTurnAccel.y;
     pbOut += sizeof(float);
-    g_psSent->m_fTurnAccelY = psState->m_vTurnAccel.y;
+    g_psSent->m_fPitchAccel = psState->m_vTurnAccel.y;
   }
-  if ((int)psState->m_vTurnAccel.x != (int)g_psSent->m_fTurnAccelX &&
+  if ((int)psState->m_vTurnAccel.x != (int)g_psSent->m_fYawAccel &&
       IsDue(UPDATE_TURN_ACCEL_X)) {
     *pdwFlags |= PACK_TURN_ACCEL_X;
     *(float*)pbOut = psState->m_vTurnAccel.x;
     pbOut += sizeof(float);
-    g_psSent->m_fTurnAccelX = psState->m_vTurnAccel.x;
+    g_psSent->m_fYawAccel = psState->m_vTurnAccel.x;
   }
   // the attitude: where the nose and the right wing point
   if (IsDue(UPDATE_AXES)) {
@@ -689,9 +690,9 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       pbOut += sizeof(DWORD);
       *(WORD*)pbOut = psSU->m_psStats->m_wServerStatA;
       pbOut += sizeof(WORD);
-      *(DWORD*)pbOut = psSU->m_psStats->m_dwServerStatB;
+      *(DWORD*)pbOut = psSU->m_psStats->m_dwRatingWon;
       pbOut += sizeof(DWORD);
-      *(DWORD*)pbOut = psSU->m_psStats->m_dwServerStatC;
+      *(DWORD*)pbOut = psSU->m_psStats->m_dwRatingLost;
       pbOut += sizeof(DWORD);
       *(long*)pbOut = psSU->m_psStats->m_lScore;
       pbOut += sizeof(long);
@@ -747,11 +748,11 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
   // is there. Vectors come whole, or as small changes of two bytes or one byte
   // for each number.
   if (dwFlags & PACK_POSITION) {
-    psState->m_vServerPos.x = *(float*)pbData;
+    psState->m_vTargetPos.x = *(float*)pbData;
     pbData += sizeof(float);
-    psState->m_vServerPos.y = *(float*)pbData;
+    psState->m_vTargetPos.y = *(float*)pbData;
     pbData += sizeof(float);
-    D3DVECTOR& rvPos = psState->m_vServerPos;
+    D3DVECTOR& rvPos = psState->m_vTargetPos;
     rvPos.z = *(float*)pbData;
     pbData += sizeof(float);
     if (pcShip->m_bSnapToServer) psState->SetPos(rvPos.x, rvPos.y, rvPos.z);
@@ -780,25 +781,25 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     pbData += sizeof(char);
   }
   if (dwFlags & PACK_WANT_VELOCITY) {
-    psState->m_vWantVelocity.x = *(float*)pbData;
+    psState->m_vTargetVelocity.x = *(float*)pbData;
     pbData += sizeof(float);
-    psState->m_vWantVelocity.y = *(float*)pbData;
+    psState->m_vTargetVelocity.y = *(float*)pbData;
     pbData += sizeof(float);
-    psState->m_vWantVelocity.z = *(float*)pbData;
+    psState->m_vTargetVelocity.z = *(float*)pbData;
     pbData += sizeof(float);
   } else if (dwFlags & PACK_WANT_VELOCITY_SHORT) {
-    psState->m_vWantVelocity.x += *(short*)pbData;
+    psState->m_vTargetVelocity.x += *(short*)pbData;
     pbData += sizeof(short);
-    psState->m_vWantVelocity.y += *(short*)pbData;
+    psState->m_vTargetVelocity.y += *(short*)pbData;
     pbData += sizeof(short);
-    psState->m_vWantVelocity.z += *(short*)pbData;
+    psState->m_vTargetVelocity.z += *(short*)pbData;
     pbData += sizeof(short);
   } else if (dwFlags & PACK_WANT_VELOCITY_CHAR) {
-    psState->m_vWantVelocity.x += *(char*)pbData;
+    psState->m_vTargetVelocity.x += *(char*)pbData;
     pbData += sizeof(char);
-    psState->m_vWantVelocity.y += *(char*)pbData;
+    psState->m_vTargetVelocity.y += *(char*)pbData;
     pbData += sizeof(char);
-    psState->m_vWantVelocity.z += *(char*)pbData;
+    psState->m_vTargetVelocity.z += *(char*)pbData;
     pbData += sizeof(char);
   }
   if (dwFlags & PACK_ACCEL) {
@@ -825,15 +826,15 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
   }
   // turning, one axis at a time
   if (dwFlags & PACK_TURN_Z) {
-    psState->m_fTurnZ = *(float*)pbData;
+    psState->m_fTargetRoll = *(float*)pbData;
     pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_Y) {
-    psState->m_fTurnY = *(float*)pbData;
+    psState->m_fTargetPitch = *(float*)pbData;
     pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_X) {
-    psState->m_fTurnX = *(float*)pbData;
+    psState->m_fTargetYaw = *(float*)pbData;
     pbData += sizeof(float);
   }
   if (dwFlags & PACK_CONTROLS) {
@@ -846,15 +847,15 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     psState->KeepControls();
   }
   if (dwFlags & PACK_TURN_NOW_Z) {
-    psState->m_vTurnNow.z = *(float*)pbData;
+    psState->m_vTurnRate.z = *(float*)pbData;
     pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_NOW_Y) {
-    psState->m_vTurnNow.y = *(float*)pbData;
+    psState->m_vTurnRate.y = *(float*)pbData;
     pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_NOW_X) {
-    psState->m_vTurnNow.x = *(float*)pbData;
+    psState->m_vTurnRate.x = *(float*)pbData;
     pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_ACCEL_Z) {
@@ -871,47 +872,47 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
   }
   // the axes: the nose and the right side
   if (dwFlags & PACK_DIR) {
-    psState->m_vServerDir.x = *(float*)pbData;
+    psState->m_vTargetDir.x = *(float*)pbData;
     pbData += sizeof(float);
-    psState->m_vServerDir.y = *(float*)pbData;
+    psState->m_vTargetDir.y = *(float*)pbData;
     pbData += sizeof(float);
-    psState->m_vServerDir.z = *(float*)pbData;
+    psState->m_vTargetDir.z = *(float*)pbData;
     pbData += sizeof(float);
   } else if (dwFlags & PACK_DIR_SHORT) {
-    psState->m_vServerDir.x += *(short*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetDir.x += *(short*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(short);
-    psState->m_vServerDir.y += *(short*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetDir.y += *(short*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(short);
-    psState->m_vServerDir.z += *(short*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetDir.z += *(short*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(short);
   } else if (dwFlags & PACK_DIR_CHAR) {
-    psState->m_vServerDir.x += *(char*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetDir.x += *(char*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(char);
-    psState->m_vServerDir.y += *(char*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetDir.y += *(char*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(char);
-    psState->m_vServerDir.z += *(char*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetDir.z += *(char*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(char);
   }
   if (dwFlags & PACK_RIGHT) {
-    psState->m_vServerRight.x = *(float*)pbData;
+    psState->m_vTargetRight.x = *(float*)pbData;
     pbData += sizeof(float);
-    psState->m_vServerRight.y = *(float*)pbData;
+    psState->m_vTargetRight.y = *(float*)pbData;
     pbData += sizeof(float);
-    psState->m_vServerRight.z = *(float*)pbData;
+    psState->m_vTargetRight.z = *(float*)pbData;
     pbData += sizeof(float);
   } else if (dwFlags & PACK_RIGHT_SHORT) {
-    psState->m_vServerRight.x += *(short*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetRight.x += *(short*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(short);
-    psState->m_vServerRight.y += *(short*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetRight.y += *(short*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(short);
-    psState->m_vServerRight.z += *(short*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetRight.z += *(short*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(short);
   } else if (dwFlags & PACK_RIGHT_CHAR) {
-    psState->m_vServerRight.x += *(char*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetRight.x += *(char*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(char);
-    psState->m_vServerRight.y += *(char*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetRight.y += *(char*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(char);
-    psState->m_vServerRight.z += *(char*)pbData * PACK_AXIS_UNIT;
+    psState->m_vTargetRight.z += *(char*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(char);
   }
   // The rate of each gun. m_pdwBuffer counts how often a number has come, since
@@ -1015,7 +1016,7 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
       psSU->m_psStats->m_dwShotsHit = *(DWORD*)pbData;
       pbData += sizeof(DWORD);
       psSU->m_psStats->m_wServerStatA = *(WORD*)pbData;
-      // two more numbers of unknown use behind it
+      // m_dwRatingWon and m_dwRatingLost stand behind it
       pbData += sizeof(WORD) + 2u * sizeof(DWORD);
       psSU->m_psStats->m_lScore = *(long*)pbData;
       pbData += sizeof(long);

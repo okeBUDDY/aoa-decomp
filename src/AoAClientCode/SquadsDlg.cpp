@@ -1,4 +1,5 @@
 // The Squads window (template 0x84). The original file name is unknown.
+// The class is named in log texts of 2.8.2.
 // clang-format off: functions change places otherwise (docs/pch.md)
 #include "StdAfx.h"
 // clang-format on
@@ -18,11 +19,11 @@
 #define IDC_SQUAD_MESSAGES 0x54C
 
 // FUNCTION: AOA_2_8_0 0x404C10
-CSquadsDlg::CSquadsDlg(CWnd* pcParent)
+CAoA_Squad_mfc::CAoA_Squad_mfc(CWnd* pcParent)
     : CDialog(IDD_STATION_SQUADS, pcParent),
       m_pcTreaty(new CSquadTreatyDlg(NULL)),
-      m_pcRoster(new CSquadRosterDlg(NULL)),
-      m_pcMessages(new CSquadMessagesDlg(NULL)) {
+      m_pcRoster(new CAoA_Roster_mfc(NULL)),
+      m_pcMessages(new CAoA_SquadSearch_mfc(NULL)) {
 #if AOA_VERSION >= AOA_2_8_2
   m_bShowRoster = false;
   m_bSquadGone = false;
@@ -34,32 +35,32 @@ CSquadsDlg::CSquadsDlg(CWnd* pcParent)
 // FUNCTION: AOA_2_8_0 0x404D20
 // ??3CObject@@SGXPAX@Z
 
-// SYNTHETIC: AOA_2_8_0 0x404D30
-// ??_GCSquadsDlg@@UAEPAXI@Z
-// FUNCTION: AOA_2_8_0 0x404D50
-// ??1CSquadsDlg@@UAE@XZ
-#if AOA_VERSION >= AOA_2_9_2
-CSquadsDlg::~CSquadsDlg() {}
-#endif
-
 // FUNCTION: AOA_2_8_0 0x404DE0
-// ?GetMessageMap@CSquadsDlg@@MBEPBUAFX_MSGMAP@@XZ
-BEGIN_MESSAGE_MAP(CSquadsDlg, CDialog)
+// ?GetMessageMap@CAoA_Squad_mfc@@MBEPBUAFX_MSGMAP@@XZ
+BEGIN_MESSAGE_MAP(CAoA_Squad_mfc, CDialog)
 ON_CBN_SELCHANGE(IDC_SQUAD_COMBO, OnSelChangeSquad)
 ON_WM_CLOSE()
 END_MESSAGE_MAP()
 
-void CSquadsDlg::DoDataExchange(CDataExchange* pDX)  // folded into 0x4010F0
+// SYNTHETIC: AOA_2_8_0 0x404D30
+// ??_GCAoA_Squad_mfc@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x404D50
+// ??1CAoA_Squad_mfc@@UAE@XZ
+#if AOA_VERSION >= AOA_2_9_2
+CAoA_Squad_mfc::~CAoA_Squad_mfc() {}
+#endif
+
+void CAoA_Squad_mfc::DoDataExchange(CDataExchange* pDX)  // folded into 0x4010F0
 {
   CDialog::DoDataExchange(pDX);
 }
 
-void CSquadsDlg::OnSquadChanged(
-    struct SSquadData* psSquad)  // folded into 0x4010F0
+void CAoA_Squad_mfc::OnSquadChanged(
+    class CSquadInfo* psSquad)  // folded into 0x4010F0
 {}
 
 // FUNCTION: AOA_2_8_0 0x404DF0
-BOOL CSquadsDlg::OnInitDialog() {
+BOOL CAoA_Squad_mfc::OnInitDialog() {
   if (!g_pcAOAStationDlg) return FALSE;
   CDialog::OnInitDialog();
   unsigned int uCount;
@@ -128,11 +129,11 @@ BOOL CSquadsDlg::OnInitDialog() {
       if (g_pcComm->GetAOANotify()->GetFileRecord(&cKey, m_dwPlayerId))
         iRank = cKey.m_byRank;
     }
-    m_pcRoster->SetRank(iRank);
+    m_pcRoster->SetCurrentPrivLevel(iRank);
     m_pcRoster->ShowSquad(strSquad);
-    m_pcTreaty->SetRank(iRank);
+    m_pcTreaty->SetCurrentPrivLevel(iRank);
     m_pcTreaty->ShowSquad(strSquad);
-    m_pcMessages->SetRank(iRank);
+    m_pcMessages->SetCurrentPrivLevel(iRank);
     m_pcMessages->SetSquad(strSquad);
     m_pcRoster->ShowWindow(SW_HIDE);
     m_pcTreaty->ShowWindow(SW_HIDE);
@@ -144,10 +145,10 @@ BOOL CSquadsDlg::OnInitDialog() {
 
 #if AOA_VERSION >= AOA_2_8_2
 // FUNCTION: AOA_2_9_2 0x4060D0
-// ?OnSquadListArrived@CSquadsDlg@@UAEXIPAUSSquadListRecord@@@Z
 // FUNCTION: AOA_2_8_2 0x405470
-void CSquadsDlg::OnSquadListArrived(unsigned int uCount,
-                                    SSquadListRecord* psSquads) {
+// ?OnSelfSquadListArrival@CAoA_Squad_mfc@@UAEXIPAUSSquadListRecord@@@Z
+void CAoA_Squad_mfc::OnSelfSquadListArrival(unsigned int uCount,
+                                            SSquadListRecord* psSquads) {
   if (psSquads) {
     CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
     char acSquad[NAME_LEN + 1] = "";
@@ -187,18 +188,18 @@ void CSquadsDlg::OnSquadListArrived(unsigned int uCount,
     m_pcRoster->ShowSquad(acSquad);
     m_pcTreaty->ShowSquad(acSquad);
     m_pcMessages->SetSquad(acSquad);
-    m_pcRoster->SetRank(iRank);
-    m_pcTreaty->SetRank(iRank);
-    m_pcMessages->SetRank(iRank);
+    m_pcRoster->SetCurrentPrivLevel(iRank);
+    m_pcTreaty->SetCurrentPrivLevel(iRank);
+    m_pcMessages->SetCurrentPrivLevel(iRank);
   }
 }
 
 // FUNCTION: AOA_2_9_2 0x4062A0
-// ?OnRosterArrived@CSquadsDlg@@UAEXPAUSSquadRosterHeader@@PAUSSquadRosterRecord@@I@Z
 // FUNCTION: AOA_2_8_2 0x4056A0
-void CSquadsDlg::OnRosterArrived(SSquadRosterHeader* psSquad,
-                                 SSquadRosterRecord* psMembers,
-                                 unsigned int uCount) {
+// ?DoSquadRosterReturned@CAoA_Squad_mfc@@UAEXPAUSSquadRosterHeader@@PAUSSquadRosterRecord@@I@Z
+void CAoA_Squad_mfc::DoSquadRosterReturned(SSquadRosterHeader* psSquad,
+                                           SSquadRosterRecord* psMembers,
+                                           unsigned int uCount) {
   GetDlgItem(IDC_SQUAD_COMBO);
   char acSquad[NAME_LEN + 1];
   GetDlgItemText(IDC_SQUAD_COMBO, acSquad, NAME_LEN);
@@ -208,9 +209,9 @@ void CSquadsDlg::OnRosterArrived(SSquadRosterHeader* psSquad,
         m_pcRoster->ShowSquad(acSquad);
         m_pcTreaty->ShowSquad(acSquad);
         m_pcMessages->SetSquad(acSquad);
-        m_pcRoster->SetRank(psMembers[i].m_cRank);
-        m_pcTreaty->SetRank(psMembers[i].m_cRank);
-        m_pcMessages->SetRank(psMembers[i].m_cRank);
+        m_pcRoster->SetCurrentPrivLevel(psMembers[i].m_cRank);
+        m_pcTreaty->SetCurrentPrivLevel(psMembers[i].m_cRank);
+        m_pcMessages->SetCurrentPrivLevel(psMembers[i].m_cRank);
       }
     }
   }
@@ -223,31 +224,31 @@ void CSquadsDlg::OnRosterArrived(SSquadRosterHeader* psSquad,
 }
 
 // FUNCTION: AOA_2_9_2 0x406420
-// ?OnSquadDlgDone@CSquadsDlg@@UAEXXZ
 // FUNCTION: AOA_2_8_2 0x405820
-void CSquadsDlg::OnSquadDlgDone() {
+// ?OnSquadDlgDone@CAoA_Squad_mfc@@UAEXXZ
+void CAoA_Squad_mfc::OnSquadDlgDone() {
   g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
 }
 
 // FUNCTION: AOA_2_9_2 0x406440
-// ?OnSquadLeft@CSquadsDlg@@UAEXXZ
 // FUNCTION: AOA_2_8_2 0x405840
-void CSquadsDlg::OnSquadLeft() {
+// ?OnSquadLeft@CAoA_Squad_mfc@@UAEXXZ
+void CAoA_Squad_mfc::OnSquadLeft() {
   g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
   m_bSquadGone = true;
 }
 
-void CSquadsDlg::OnSquadDisbanded()  // folded into 0x405840
+void CAoA_Squad_mfc::OnSquadDisbanded()  // folded into 0x405840
 {
   g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
   m_bSquadGone = true;
 }
 
 // FUNCTION: AOA_2_8_2 0x405860
-// ?OnInviteAccepted@CSquadsDlg@@UAEXXZ
+// ?OnInviteAccepted@CAoA_Squad_mfc@@UAEXXZ
 // FUNCTION: AOA_2_9_2 0x406460
-// ?OnInviteAccepted@CSquadsDlg@@UAEXXZ
-void CSquadsDlg::OnInviteAccepted() {
+// ?OnInviteAccepted@CAoA_Squad_mfc@@UAEXXZ
+void CAoA_Squad_mfc::OnInviteAccepted() {
   g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
   g_pcComm->SendRequestTCPData(NULL, NULL, JOB_SQUAD_MESSAGES, NULL);
   char acSquad[NAME_LEN + 1] = "";
@@ -255,7 +256,7 @@ void CSquadsDlg::OnInviteAccepted() {
   g_pcComm->SendGetSquadRoster(acSquad);
 }
 
-void CSquadsDlg::OnSolicitationAccepted()  // folded into 0x405860
+void CAoA_Squad_mfc::OnSolicitationAccepted()  // folded into 0x405860
 {
   g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
   g_pcComm->SendRequestTCPData(NULL, NULL, JOB_SQUAD_MESSAGES, NULL);
@@ -265,7 +266,7 @@ void CSquadsDlg::OnSolicitationAccepted()  // folded into 0x405860
 }
 #else
 // FUNCTION: AOA_2_8_0 0x4054A0
-void CSquadsDlg::OnActiveSquad(int iSquadId) {
+void CAoA_Squad_mfc::OnActiveSquad(int iSquadId) {
   unsigned int uCount;
   m_pdwSquads = g_pcAOAStationDlg->GetEligibleSquadList(&uCount);
   CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
@@ -274,7 +275,7 @@ void CSquadsDlg::OnActiveSquad(int iSquadId) {
     int iRank = RANK_MEMBER;
     CString strSquad;
     for (unsigned int i = 0u; i < uCount; i++) {
-      SSquadData* pSquad = m_pcSquadMgr->FindSquadById(m_pdwSquads[i]);
+      CSquadInfo* pSquad = m_pcSquadMgr->FindSquadById(m_pdwSquads[i]);
       if (pSquad) {
         int iIndex = pCombo->InsertString(i, pSquad->m_cName.Str());
         if (m_pdwSquads[i] == (DWORD)iSquadId) {
@@ -292,10 +293,10 @@ void CSquadsDlg::OnActiveSquad(int iSquadId) {
         }
       }
     }
-    m_pcRoster->SetRank(iRank);
-    m_pcTreaty->SetRank(iRank);
+    m_pcRoster->SetCurrentPrivLevel(iRank);
+    m_pcTreaty->SetCurrentPrivLevel(iRank);
     m_pcTreaty->ShowSquad(strSquad);
-    m_pcMessages->SetRank(iRank);
+    m_pcMessages->SetCurrentPrivLevel(iRank);
     m_pcRoster->ShowWindow(SW_HIDE);
     m_pcTreaty->ShowWindow(SW_HIDE);
     m_pcMessages->ShowWindow(SW_SHOW);
@@ -304,7 +305,7 @@ void CSquadsDlg::OnActiveSquad(int iSquadId) {
 #endif
 
 // FUNCTION: AOA_2_8_0 0x4056F0
-void CSquadsDlg::OnSelChangeSquad() {
+void CAoA_Squad_mfc::OnSelChangeSquad() {
 #if AOA_VERSION >= AOA_2_8_2
   m_pcRoster->ClearList();
   CString strSquad;
@@ -334,16 +335,16 @@ void CSquadsDlg::OnSelChangeSquad() {
   }
 
   m_pcTreaty->ShowSquad(strSquad);
-  m_pcTreaty->SetRank(iRank);
+  m_pcTreaty->SetCurrentPrivLevel(iRank);
   m_pcRoster->ShowSquad(strSquad);
-  m_pcRoster->SetRank(iRank);
-  m_pcMessages->SetRank(iRank);
+  m_pcRoster->SetCurrentPrivLevel(iRank);
+  m_pcMessages->SetCurrentPrivLevel(iRank);
   m_pcMessages->SetSquad(strSquad);
 #endif
 }
 
 // FUNCTION: AOA_2_8_0 0x405880
-void CSquadsDlg::OnClose() {
+void CAoA_Squad_mfc::OnClose() {
 #if AOA_VERSION >= AOA_2_9_2
   m_pcSquadMgr->RemoveListener(this);
   g_pcComm->RemoveChatListener(this);
@@ -354,24 +355,25 @@ void CSquadsDlg::OnClose() {
 
 // The three page buttons: show the page, and let the other two buttons up.
 // FUNCTION: AOA_2_8_0 0x4058A0
-// ?_GetBaseEventSinkMap@CSquadsDlg@@KGPBUAFX_EVENTSINKMAP@@XZ
+// ?_GetBaseEventSinkMap@CAoA_Squad_mfc@@KGPBUAFX_EVENTSINKMAP@@XZ
 // FUNCTION: AOA_2_8_0 0x4058B0
-// ?GetEventSinkMap@CSquadsDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
-BEGIN_EVENTSINK_MAP(CSquadsDlg, CDialog)
-ON_EVENT(CSquadsDlg, IDC_ROSTERS, DISPID_BUTTON_CLICK, OnRosters, VTS_NONE)
-ON_EVENT(CSquadsDlg, IDC_DIPLOMACY, DISPID_BUTTON_CLICK, OnDiplomacy, VTS_NONE)
-ON_EVENT(CSquadsDlg, IDC_SQUAD_MESSAGES, DISPID_BUTTON_CLICK, OnMessages,
+// ?GetEventSinkMap@CAoA_Squad_mfc@@MBEPBUAFX_EVENTSINKMAP@@XZ
+BEGIN_EVENTSINK_MAP(CAoA_Squad_mfc, CDialog)
+ON_EVENT(CAoA_Squad_mfc, IDC_ROSTERS, DISPID_BUTTON_CLICK, OnRosters, VTS_NONE)
+ON_EVENT(CAoA_Squad_mfc, IDC_DIPLOMACY, DISPID_BUTTON_CLICK, OnDiplomacy,
          VTS_NONE)
-ON_EVENT(CSquadsDlg, IDC_LEAVE_SQUAD, DISPID_BUTTON_CLICK, OnLeaveSquad,
+ON_EVENT(CAoA_Squad_mfc, IDC_SQUAD_MESSAGES, DISPID_BUTTON_CLICK, OnMessages,
          VTS_NONE)
-ON_EVENT(CSquadsDlg, IDC_CREATE_SQUAD, DISPID_BUTTON_CLICK, OnCreateSquad,
+ON_EVENT(CAoA_Squad_mfc, IDC_LEAVE_SQUAD, DISPID_BUTTON_CLICK, OnLeaveSquad,
          VTS_NONE)
-ON_EVENT(CSquadsDlg, IDC_RETIRE_SQUAD, DISPID_BUTTON_CLICK, OnRetireSquad,
+ON_EVENT(CAoA_Squad_mfc, IDC_CREATE_SQUAD, DISPID_BUTTON_CLICK, OnCreateSquad,
+         VTS_NONE)
+ON_EVENT(CAoA_Squad_mfc, IDC_RETIRE_SQUAD, DISPID_BUTTON_CLICK, OnRetireSquad,
          VTS_NONE)
 END_EVENTSINK_MAP()
 
 // FUNCTION: AOA_2_8_0 0x4058C0
-void CSquadsDlg::OnRosters() {
+void CAoA_Squad_mfc::OnRosters() {
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
   ISkinButtonPtr pMessages =
       GetDlgItem(IDC_SQUAD_MESSAGES)->GetControlUnknown();
@@ -392,7 +394,7 @@ void CSquadsDlg::OnRosters() {
 
 #if AOA_VERSION < AOA_2_8_2
 // FUNCTION: AOA_2_8_0 0x405A90
-void CSquadsDlg::OnDiplomacy() {
+void CAoA_Squad_mfc::OnDiplomacy() {
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
   ISkinButtonPtr pMessages =
       GetDlgItem(IDC_SQUAD_MESSAGES)->GetControlUnknown();
@@ -407,11 +409,11 @@ void CSquadsDlg::OnDiplomacy() {
 }
 #else
 // The empty functions of all files share one place.
-void CSquadsDlg::OnDiplomacy() {}
+void CAoA_Squad_mfc::OnDiplomacy() {}
 #endif
 
 // FUNCTION: AOA_2_8_0 0x405C60
-void CSquadsDlg::OnMessages() {
+void CAoA_Squad_mfc::OnMessages() {
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
   ISkinButtonPtr pTreaty = GetDlgItem(IDC_DIPLOMACY)->GetControlUnknown();
   pTreaty->raw_ApplySkin(pForm, NULL);
@@ -425,7 +427,7 @@ void CSquadsDlg::OnMessages() {
 }
 
 // FUNCTION: AOA_2_8_0 0x405E30
-void CSquadsDlg::OnLeaveSquad() {
+void CAoA_Squad_mfc::OnLeaveSquad() {
   CString strSquad;
   CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
   pCombo->GetLBText(pCombo->GetCurSel(), strSquad);
@@ -435,12 +437,12 @@ void CSquadsDlg::OnLeaveSquad() {
 }
 
 // FUNCTION: AOA_2_8_0 0x405EF0
-void CSquadsDlg::OnCreateSquad() {
+void CAoA_Squad_mfc::OnCreateSquad() {
   if (g_pcAOAStationDlg) g_pcAOAStationDlg->ShowSquadNameDlg();
 }
 
 // FUNCTION: AOA_2_8_0 0x405F00
-void CSquadsDlg::OnRetireSquad() {
+void CAoA_Squad_mfc::OnRetireSquad() {
   CString strSquad;
   CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
   pCombo->GetLBText(pCombo->GetCurSel(), strSquad);
@@ -455,4 +457,4 @@ void CSquadsDlg::OnRetireSquad() {
   }
 }
 // TEMPLATE: AOA_2_8_0 0x405FD0
-// ??C?$auto_ptr@VCSquadMessagesDlg@@@std@@QBEPAVCSquadMessagesDlg@@XZ
+// ??C?$auto_ptr@VCAoA_SquadSearch_mfc@@@std@@QBEPAVCAoA_SquadSearch_mfc@@XZ

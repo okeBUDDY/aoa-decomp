@@ -175,8 +175,8 @@ class CAOAScene : public IKeyNotify, public CGameView {
   virtual void OnPlayerLoaded(CGameShip* pcShip, bool bSelf);       // 0x44E400
   virtual void OnObjectRemoved(CGameShip* pcShip);                  // 0x44E4B0
   virtual void OnSelfRemoved(CGameShip* pcShip, bool bSelf);        // 0x44E550
-  virtual void OnObjectVesselChanged(CGameShip* pcObject,
-                                     bool bSelf);                  // 0x44E640
+  virtual void OnVesselChanged(CGameShip* pcObject,
+                               bool bSelf);                        // 0x44E640
   virtual void OnObjectGfxChanged(CGameShip* pcShip, bool bSelf);  // 0x44E800
   virtual void OnKtxParamChange(CGameShip* pcShip, bool bSelf);    // 0x44E990
 #if AOA_VERSION >= AOA_2_9_2
@@ -240,9 +240,11 @@ class CAOAScene : public IKeyNotify, public CGameView {
   struct SWarpTarget* m_psWarpTargets;  // +0x068 of the menu
   int m_iWarpTargetCount;               // +0x06C
 #endif
-  char m_szUpdateExe[32];        // +0x064 program to run on exit (updater)
-  char m_szUpdatePackedExe[32];  // +0x084
-  char m_szUpdateTarget[32];     // +0x0A4
+#define UPDATE_FILE_LEN 32
+  char m_szUpdateExe[UPDATE_FILE_LEN];        // +0x064 program to run on exit
+                                              // (updater)
+  char m_szUpdatePackedExe[UPDATE_FILE_LEN];  // +0x084
+  char m_szUpdateTarget[UPDATE_FILE_LEN];     // +0x0A4
   int m_iChaseFixed;    // +0x0C4 1: the spectator's view does not turn with the
                         // ship
   CInputProc m_cInput;  // +0x0C8

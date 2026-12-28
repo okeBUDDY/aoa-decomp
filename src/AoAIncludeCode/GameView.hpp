@@ -22,7 +22,7 @@ class CGameView : public CLinkedView<CAOAWorld> {
   virtual void OnPlayerLoaded(CGameShip* pcShip, bool bSelf) {}
   virtual void OnObjectRemoved(CGameShip* pcShip) {}
   virtual void OnSelfRemoved(CGameShip* pcShip, bool bSelf) {}
-  virtual void OnObjectVesselChanged(CGameShip* pcShip, bool bSelf) {}
+  virtual void OnVesselChanged(CGameShip* pcShip, bool bSelf) {}
   virtual void OnObjectGfxChanged(CGameShip* pcShip, bool bSelf) {}  // slot 15
   virtual void OnKtxParamChange(CGameShip* pcShip, bool bSelf) {}
   virtual void OnObjectDied(CGameShip* pcShip, bool bSelf) {}

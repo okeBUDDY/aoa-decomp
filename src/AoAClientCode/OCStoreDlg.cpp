@@ -20,7 +20,7 @@
 #include "AoAGame.h"
 #include "OCStoreDlg.hpp"
 #include "AoAAssert.hpp"
-// decides the order of two register reloads.
+// not used here, it only sets the number of declarations (docs/pch.md)
 #include "KeyMgr.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include "OCBankDlg.hpp"  // the same there

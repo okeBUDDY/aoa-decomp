@@ -373,44 +373,44 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey) {
       break;
     case ACTION_VECTOR_BRAKE:
       psState->m_dwControls &= ~CONTROL_BRAKE;
-      psState->m_vWantVelocity.x = psState->m_vVelocity.x;
-      psState->m_vWantVelocity.y = psState->m_vVelocity.y;
-      psState->m_vWantVelocity.z = psState->m_vVelocity.z;
+      psState->m_vTargetVelocity.x = psState->m_vVelocity.x;
+      psState->m_vTargetVelocity.y = psState->m_vVelocity.y;
+      psState->m_vTargetVelocity.z = psState->m_vVelocity.z;
       break;
     case ACTION_FIRE:
-      g_pcWorld->SetSelfGunState(-1, false);
+      g_pcWorld->SetSelfGunState(CURRENT_GUN_GROUP, false);
       break;
     case ACTION_JOYSTICK_SKEW:
       g_iJoyMode = JOYMODE_TURN;
       psState->m_dwControls &= ~CONTROL_MOVE_ASIDE;
       break;
     case ACTION_PITCH_UP:
-      psState->m_fTurnY = 0;
+      psState->m_fTargetPitch = 0;
       psState->m_dwControls &= ~CONTROL_PITCH;
       if (bChase) g_pcScene->m_pcChaseView->TurnPitch(0, 0);
       break;
     case ACTION_PITCH_DOWN:
-      psState->m_fTurnY = 0;
+      psState->m_fTargetPitch = 0;
       psState->m_dwControls &= ~CONTROL_PITCH;
       if (bChase) g_pcScene->m_pcChaseView->TurnPitch(0, 0);
       break;
     case ACTION_YAW_LEFT:
-      psState->m_fTurnX = 0;
+      psState->m_fTargetYaw = 0;
       psState->m_dwControls &= ~CONTROL_YAW;
       if (bChase) g_pcScene->m_pcChaseView->TurnYaw(0, 0);
       break;
     case ACTION_YAW_RIGHT:
-      psState->m_fTurnX = 0;
+      psState->m_fTargetYaw = 0;
       psState->m_dwControls &= ~CONTROL_YAW;
       if (bChase) g_pcScene->m_pcChaseView->TurnYaw(0, 0);
       break;
     case ACTION_ROLL_RIGHT:
-      psState->m_fTurnZ = 0;
+      psState->m_fTargetRoll = 0;
       psState->m_dwControls &= ~CONTROL_ROLL;
       if (bChase) g_pcScene->m_pcChaseView->TurnRoll(0, 0);
       break;
     case ACTION_ROLL_LEFT:
-      psState->m_fTurnZ = 0;
+      psState->m_fTargetRoll = 0;
       psState->m_dwControls &= ~CONTROL_ROLL;
       if (bChase) g_pcScene->m_pcChaseView->TurnRoll(0, 0);
       break;
@@ -601,15 +601,15 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
           psState->m_vVelocity.x = 0;
           psState->m_vVelocity.y = 0;
           psState->m_vVelocity.z = 0;
-          psState->m_vTurnNow.x = 0;
-          psState->m_vTurnNow.y = 0;
-          psState->m_vTurnNow.z = 0;
-          psState->m_fTurnX = 0;
-          psState->m_fTurnY = 0;
-          psState->m_fTurnZ = 0;
-          psState->m_vWantVelocity.x = 0;
-          psState->m_vWantVelocity.y = 0;
-          psState->m_vWantVelocity.z = 0;
+          psState->m_vTurnRate.x = 0;
+          psState->m_vTurnRate.y = 0;
+          psState->m_vTurnRate.z = 0;
+          psState->m_fTargetYaw = 0;
+          psState->m_fTargetPitch = 0;
+          psState->m_fTargetRoll = 0;
+          psState->m_vTargetVelocity.x = 0;
+          psState->m_vTargetVelocity.y = 0;
+          psState->m_vTargetVelocity.z = 0;
           psState->m_vTurnAccel.x = 0;
           psState->m_vTurnAccel.y = 0;
           psState->m_vTurnAccel.z = 0;
@@ -644,7 +644,8 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
       psState->m_dwControls |= CONTROL_BRAKE;
       break;
     case ACTION_FIRE:
-      if (!g_pcScene->SetPilotTarget(0)) g_pcWorld->SetSelfGunState(-1, true);
+      if (!g_pcScene->SetPilotTarget(0))
+        g_pcWorld->SetSelfGunState(CURRENT_GUN_GROUP, true);
       break;
     case ACTION_CYCLE_FOCUS_FORWARD:
       g_pcWorld->m_pcTargets->StepWindow(true);
@@ -701,38 +702,40 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
       break;
     case ACTION_PITCH_UP:
       psState->m_dwControls |= CONTROL_PITCH;
-      psState->m_fTurnY = -(float)psState->m_sLimits.m_usTurnRateY;
-      if (g_cLoginInfo.IsInvertY()) psState->m_fTurnY = -psState->m_fTurnY;
+      psState->m_fTargetPitch = -(float)psState->m_sLimits.m_usMaxPitchRate;
+      if (g_cLoginInfo.IsInvertY())
+        psState->m_fTargetPitch = -psState->m_fTargetPitch;
       if (bChase) g_pcScene->m_pcChaseView->TurnPitch(CHASE_TURN_SPEED, 0);
       bTurned = true;
       break;
     case ACTION_PITCH_DOWN:
       psState->m_dwControls |= CONTROL_PITCH;
-      psState->m_fTurnY = psState->m_sLimits.m_usTurnRateY;
-      if (g_cLoginInfo.IsInvertY()) psState->m_fTurnY = -psState->m_fTurnY;
+      psState->m_fTargetPitch = psState->m_sLimits.m_usMaxPitchRate;
+      if (g_cLoginInfo.IsInvertY())
+        psState->m_fTargetPitch = -psState->m_fTargetPitch;
       if (bChase) g_pcScene->m_pcChaseView->TurnPitch(-CHASE_TURN_SPEED, 0);
       bTurned = true;
       break;
     case ACTION_YAW_LEFT:
       psState->m_dwControls |= CONTROL_YAW;
-      psState->m_fTurnX = -(float)psState->m_sLimits.m_usTurnRateX;
+      psState->m_fTargetYaw = -(float)psState->m_sLimits.m_usMaxYawRate;
       if (bChase) g_pcScene->m_pcChaseView->TurnYaw(CHASE_TURN_SPEED, 0);
       bTurned = true;
       break;
     case ACTION_YAW_RIGHT:
       psState->m_dwControls |= CONTROL_YAW;
-      psState->m_fTurnX = psState->m_sLimits.m_usTurnRateX;
+      psState->m_fTargetYaw = psState->m_sLimits.m_usMaxYawRate;
       if (bChase) g_pcScene->m_pcChaseView->TurnYaw(-CHASE_TURN_SPEED, 0);
       bTurned = true;
       break;
     case ACTION_ROLL_LEFT:
       psState->m_dwControls |= CONTROL_ROLL;
-      psState->m_fTurnZ = -(float)psState->m_sLimits.m_usTurnRateZ;
+      psState->m_fTargetRoll = -(float)psState->m_sLimits.m_usMaxRollRate;
       if (bChase) g_pcScene->m_pcChaseView->TurnRoll(-CHASE_TURN_SPEED, 0);
       break;
     case ACTION_ROLL_RIGHT:
       psState->m_dwControls |= CONTROL_ROLL;
-      psState->m_fTurnZ = psState->m_sLimits.m_usTurnRateZ;
+      psState->m_fTargetRoll = psState->m_sLimits.m_usMaxRollRate;
       if (bChase) g_pcScene->m_pcChaseView->TurnRoll(CHASE_TURN_SPEED, 0);
       break;
     case ACTION_THRUST_FORWARD:

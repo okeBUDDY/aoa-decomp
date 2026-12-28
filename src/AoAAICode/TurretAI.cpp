@@ -197,7 +197,7 @@ void CTurretAI::DoTick() {
   CGameShip* pcTarget = GetTarget();
   SShipSystemState sState;
   pcGun->GetState(&sState);
-  pcGun->SetRate(sState.m_fMaxRate / sState.m_fCapacity);
+  pcGun->SetRate(sState.m_fMaxChargePerSec / sState.m_fMaxCharge);
   float fSpeed = pcGun->m_usMuzzleSpeed;
   if (pcShip->m_iDormant == SHIP_AWAKE && !g_pcWorld->m_bTrackTerrain &&
       pcTarget) {

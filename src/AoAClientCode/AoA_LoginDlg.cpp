@@ -1,6 +1,5 @@
 // Login window logic: LoginDlgProc and the CAOALoginDlg helpers.
-// It has no assert, so the original file's name is not known. In the exe it
-// stands between AoA_Input_Proc.cpp and AoAWndProc.cpp.
+// The file's name is in the asserts of 2.0.0 and 2.3.1; later builds have none.
 #if AOA_VERSION >= AOA_2_8_2
 #include <new>  // 2.8.2 has a header of the C++ library here
 #endif
@@ -78,6 +77,25 @@
 #define IDC_ACCOUNT_EMAIL 0x43F
 #define IDC_FORM_FIRST_NAME 0x41B
 
+// The processors to choose from in the form for a new account
+#define PROCESSOR_OTHER 0
+#define PROCESSOR_PENTIUM 1
+#define PROCESSOR_PENTIUM_PRO 2
+#define PROCESSOR_PENTIUM_II 3
+#define PROCESSOR_PENTIUM_III 4
+#define PROCESSOR_K6 5
+#define PROCESSOR_K6_2 6
+#define PROCESSOR_K6_3 7
+#define PROCESSOR_K7 8
+// Where the player heard of the game, in the same form
+#define HEARD_FROM_OTHER 0
+#define HEARD_FROM_WEB_AD 1
+#define HEARD_FROM_PRINT_AD 2
+#define HEARD_FROM_FRIEND 3
+#define HEARD_FROM_SEARCH_ENGINE 4
+#define HEARD_FROM_REVIEW 5
+#define HEARD_FROM_DRAGONCON 6
+#define HEARD_FROM_CONVENTION 7
 // The processor speeds to choose from in the form for a new account, in MHz
 #define MIN_SPEED_CHOICE 300
 #define SPEED_CHOICE_STEP 100
@@ -87,13 +105,13 @@
 #define IDC_UPD_QUIT 0x40E
 #define IDC_UPD_FILE 0x413
 #define IDC_UPD_NEXT_FILE 0x414
-// the dialog has no text A, text B and action any more
-#define IDC_UPD_GONE_A 0x415
-#define IDC_UPD_GONE_B 0x416
+// the status of the file and of its record, up to 2.3.1's dialog
+#define IDC_UPD_FILE_STATUS 0x415
+#define IDC_UPD_RECORD_STATUS 0x416
 #define IDC_UPD_TOTAL_PERCENT 0x417
 #define IDC_UPD_FILE_PERCENT 0x418
 #define IDC_UPD_RATE 0x419
-#define IDC_UPD_GONE_ACTION 0x491
+#define IDC_UPD_ACTION 0x491
 #define IDC_UPD_RESOURCE_LABEL 0x492
 #define IDC_UPD_FILE_COUNT 0x554
 #define IDC_UPD_TOTAL_COUNT 0x555
@@ -712,15 +730,15 @@ static inline void AddChoice(HWND hList, const char* pcText, int iValue) {
 // it from 2.8.0 on, when accounts moved to the web page; build 2.7.1 has it at
 // 0x475068, in the form's dialog function.
 void FillAccountForm(HWND hWnd, HWND hProcessor, HWND hSpeed, HWND hHeardFrom) {
-  AddChoice(hProcessor, "Other", 0);
-  AddChoice(hProcessor, "Pentium", 1);
-  AddChoice(hProcessor, "Pentium Pro", 2);
-  AddChoice(hProcessor, "Pentium II", 3);
-  AddChoice(hProcessor, "Pentium III", 4);
-  AddChoice(hProcessor, "AMD K6", 5);
-  AddChoice(hProcessor, "AMD K6-2", 6);
-  AddChoice(hProcessor, "AMD K6_3", 7);
-  AddChoice(hProcessor, "AMD K7", 8);
+  AddChoice(hProcessor, "Other", PROCESSOR_OTHER);
+  AddChoice(hProcessor, "Pentium", PROCESSOR_PENTIUM);
+  AddChoice(hProcessor, "Pentium Pro", PROCESSOR_PENTIUM_PRO);
+  AddChoice(hProcessor, "Pentium II", PROCESSOR_PENTIUM_II);
+  AddChoice(hProcessor, "Pentium III", PROCESSOR_PENTIUM_III);
+  AddChoice(hProcessor, "AMD K6", PROCESSOR_K6);
+  AddChoice(hProcessor, "AMD K6-2", PROCESSOR_K6_2);
+  AddChoice(hProcessor, "AMD K6_3", PROCESSOR_K6_3);
+  AddChoice(hProcessor, "AMD K7", PROCESSOR_K7);
   ComboBox_SetCurSel(hProcessor, g_cLoginInfo.m_iProcessor);
 
   AddChoice(hSpeed, "< 300", MIN_SPEED_CHOICE);
@@ -735,14 +753,14 @@ void FillAccountForm(HWND hWnd, HWND hProcessor, HWND hSpeed, HWND hHeardFrom) {
   ComboBox_SetCurSel(hSpeed, (g_cLoginInfo.m_uProcessorMHz - MIN_SPEED_CHOICE) /
                                  SPEED_CHOICE_STEP);
 
-  AddChoice(hHeardFrom, "Other Source", 0);
-  AddChoice(hHeardFrom, "Web Add", 1);
-  AddChoice(hHeardFrom, "Print Add", 2);
-  AddChoice(hHeardFrom, "Friend", 3);
-  AddChoice(hHeardFrom, "Search Engine", 4);
-  AddChoice(hHeardFrom, "Online Review", 5);
-  AddChoice(hHeardFrom, "DragonCon", 6);
-  AddChoice(hHeardFrom, "Other Convention", 7);
+  AddChoice(hHeardFrom, "Other Source", HEARD_FROM_OTHER);
+  AddChoice(hHeardFrom, "Web Add", HEARD_FROM_WEB_AD);
+  AddChoice(hHeardFrom, "Print Add", HEARD_FROM_PRINT_AD);
+  AddChoice(hHeardFrom, "Friend", HEARD_FROM_FRIEND);
+  AddChoice(hHeardFrom, "Search Engine", HEARD_FROM_SEARCH_ENGINE);
+  AddChoice(hHeardFrom, "Online Review", HEARD_FROM_REVIEW);
+  AddChoice(hHeardFrom, "DragonCon", HEARD_FROM_DRAGONCON);
+  AddChoice(hHeardFrom, "Other Convention", HEARD_FROM_CONVENTION);
   ComboBox_SetCurSel(hHeardFrom, g_cLoginInfo.m_iHeardFrom);
 
   TIME_ZONE_INFORMATION sZone;
@@ -781,8 +799,8 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
     case WM_INITDIALOG:
       SetDlgItemText(hWnd, IDC_UPD_FILE, "Requesting List");
       SetDlgItemText(hWnd, IDC_UPD_NEXT_FILE, "Requesting List");
-      SetDlgItemText(hWnd, IDC_UPD_GONE_A, "---");
-      SetDlgItemText(hWnd, IDC_UPD_GONE_B, "---");
+      SetDlgItemText(hWnd, IDC_UPD_FILE_STATUS, "---");
+      SetDlgItemText(hWnd, IDC_UPD_RECORD_STATUS, "---");
       SetDlgItemText(hWnd, IDC_UPD_TOTAL_PERCENT, "0");
       SetDlgItemText(hWnd, IDC_UPD_FILE_PERCENT, "0");
       SetDlgItemText(hWnd, IDC_UPD_RATE, "0");
@@ -857,8 +875,8 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
               g_pcComm->m_bPingStation = true;
               SetDlgItemText(hWnd, IDC_UPD_FILE, "Checking Sound List");
               SetDlgItemText(hWnd, IDC_UPD_NEXT_FILE, "Checking Sound List");
-              SetDlgItemText(hWnd, IDC_UPD_GONE_A, "---");
-              SetDlgItemText(hWnd, IDC_UPD_GONE_B, "---");
+              SetDlgItemText(hWnd, IDC_UPD_FILE_STATUS, "---");
+              SetDlgItemText(hWnd, IDC_UPD_RECORD_STATUS, "---");
               SetDlgItemText(hWnd, IDC_UPD_TOTAL_PERCENT, "0");
               SetDlgItemText(hWnd, IDC_UPD_FILE_PERCENT, "0");
               SetDlgItemText(hWnd, IDC_UPD_RATE, "0");
@@ -876,7 +894,7 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           // fall through
         case UPDATE_SOUND_LIST:
           if (!g_bUpdateAborted) {
-            SetDlgItemText(hWnd, IDC_UPD_GONE_ACTION, "Translating Sound");
+            SetDlgItemText(hWnd, IDC_UPD_ACTION, "Translating Sound");
             g_iUpdateState = UPDATE_SOUNDS;
             g_bUpdateTranslating = true;
             if (!g_pcSound->IsSFXCurrent(SOUND_LIST_FILE)) {
@@ -931,7 +949,7 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 
     case WM_COMMAND:
       if (LOWORD(wParam) != IDC_UPD_QUIT) return FALSE;
-      g_pcComm->m_bUnusedLoggedOut = false;
+      g_pcComm->m_bFilletArchives = false;
       g_bQuit = true;
       EndDialog(hWnd, 1);
       return -1;

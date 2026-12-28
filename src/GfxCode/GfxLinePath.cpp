@@ -14,6 +14,8 @@
 #define GFXLINEPATH_VERSION 0x10001u
 #define POINTS_STEP 100u   // how the list grows
 #define DEFAULT_BEND 5.0f  // degrees after which there is a new point
+#define DEFAULT_MIN_LINE_LEN 1.0f
+#define DEFAULT_MAX_LINE_LEN 10.0f
 #define DEFAULT_SPAN 500u  // ms
 #define DEFAULT_AGE 8000u  // ms that a point is kept
 #if AOA_VERSION >= AOA_2_8_2
@@ -31,8 +33,8 @@ CGfxLinePath::CGfxLinePath() {
   m_cPoints.SetGrowBy(POINTS_STEP);
   m_iLast = 0;
   m_fMinCos = (float)cos(DEFAULT_BEND * DEGREE);
-  m_fMinLineLen = 1.0f;
-  m_fMaxLineLen = 10.0f;
+  m_fMinLineLen = DEFAULT_MIN_LINE_LEN;
+  m_fMaxLineLen = DEFAULT_MAX_LINE_LEN;
   m_dwMaxSpan = DEFAULT_SPAN;
   m_dwMaxAge = DEFAULT_AGE;
   m_dwLastTrim = 0u;

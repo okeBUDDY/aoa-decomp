@@ -142,22 +142,25 @@ class CSystemPacker {
   DWORD* m_pdwBuffer;         // +0x00
   DWORD m_dwSize;             // +0x04 how many
 };
-// A file that stands in for an entry of a data file.
-struct SNameEntry {
-  SNameEntry() { m_psNext = NULL; }
+// An entry of a data file that the server lists, and the file it comes in.
+struct SManifestEntry {
+  SManifestEntry() { m_psNext = NULL; }
 
   char m_szFile[OBJECT_NAME_LEN];   // +0x00
   char m_szEntry[OBJECT_NAME_LEN];  // +0x40
-  SNameEntry* m_psNext;             // +0x80
+  SManifestEntry* m_psNext;         // +0x80
 };
-// The game's data files, and the files that stand in for their entries.
-class CDataFileNames {
+// The game's data files (.aoa), and the manifest: the entries that the server
+// lists. Up to 2.7.1 FilletToManifest threw every other entry out of the files.
+// The names of the class, of that function and of AddToManifest stand in the
+// log texts of 2.0.0 to 2.7.1.
+class CPackResourceList {
  public:
-  CDataFileNames();                            // 0x4959E0
-  ~CDataFileNames();                           // 0x495A20
+  CPackResourceList();                         // 0x4959E0
+  ~CPackResourceList();                        // 0x495A20
   void SetNames(char** ppcNames, int iCount);  // 0x495AA0
-  void AddName(const char* pcEntry,
-               const char* pcFile);  // 0x495B80
+  void AddToManifest(const char* pcEntry,
+                     const char* pcFile);  // 0x495B80
   void FreeNames() {
     if (m_ppcNames) {
       for (int i = 0; i < m_iCount; i++) {
@@ -169,9 +172,9 @@ class CDataFileNames {
     }
   }
 
-  char** m_ppcNames;      // +0x00
-  int m_iCount;           // +0x04
-  SNameEntry* m_psFirst;  // +0x08
+  char** m_ppcNames;             // +0x00
+  int m_iCount;                  // +0x04
+  SManifestEntry* m_psManifest;  // +0x08
 };
 class COCHdlr;  // Outerchange requests (OCHdlr.hpp)
 #if AOA_VERSION >= AOA_2_8_2
@@ -229,12 +232,12 @@ struct STreaty {
 // A list of up to 28 names of 20 characters (handler 0x435C10).
 #define NAME_LIST_MAX 28
 #define NAME_LIST_LEN 20
-struct SNameList {
+struct SPacketPreMappedResourceFiles {
   BYTE m_byCount;                                 // +0x00
   char m_aacNames[NAME_LIST_MAX][NAME_LIST_LEN];  // +0x01
 };
 
-// SChatLineMsg::m_wFlags: one of three kinds, or whom the player picked
+// SPacketMessage::m_wFlags: one of three kinds, or whom the player picked
 #define MESSAGE_KIND 0x0Fu  // not 0 for one of the next three
 #define MESSAGE_ALL 1u      // from a player to everyone
 #define MESSAGE_SERVER 2u   // from the server, or a command for it
@@ -245,9 +248,9 @@ struct SNameList {
 
 // A chat line and the players it goes to (cePacketMessage).
 #pragma pack(push, 1)
-struct SChatLineMsg  // 0x126 bytes
+struct SPacketMessage  // 0x126 bytes
 {
-  SChatLineMsg() {
+  SPacketMessage() {
     m_ucFrom = 0u;
     m_usTargets = 0u;
     m_wFlags = 0u;
@@ -279,7 +282,7 @@ struct SChatLineMsg  // 0x126 bytes
 #pragma pack(pop)
 
 // Hits by another self ship's gun as the shooter saw them (handler 0x4353C0).
-struct SWysiwygDamage {
+struct SPacketWYSIWIGDamage {
   BYTE m_byShooter;  // +0x00 index into the self ships
   BYTE m_byHits;     // +0x01
   BYTE m_byGun;      // +0x02 gun system id
@@ -289,7 +292,7 @@ struct SWysiwygDamage {
 #define DISPOSITION_KEEP -1
 
 // The server moves a ship into an arena target window (handler 0x435CE0).
-struct STargetWindow {
+struct SPacketSetTarget {
   DWORD m_dwTargetId;   // +0x00 the ship put in the window
   DWORD m_dwOwnerId;    // +0x04 whose target it is
   char m_cStep;         // +0x08 window step, signed
@@ -304,7 +307,7 @@ struct STargetWindow {
 #define EMIT_SOUND_MAX 0x3Au
 #endif
 #pragma pack(push, 1)
-struct SEmitSound {
+struct SPacketEmitSound {
   DWORD m_dwNetId;           // +0x00 the emitting ship
   unsigned short m_usSound;  // +0x04
 };
@@ -317,28 +320,31 @@ struct SEmitSound {
 #define DISABLE_OBJECT_MAX_ID 0x400u
 #endif
 #pragma pack(push, 1)
-struct SDisableObject {
+struct SPacketDisableObject {
   unsigned short m_usId;  // +0x00
   long m_lMillis;  // +0x02 <0 enables, 0 disables, else disables for this long
 };
 #pragma pack(pop)
 
-// cePacketMotdMessage: one message of the day.
-struct SMotdMessage {
-  DWORD m_dwIndex;   // +0x00
-  DWORD m_dwCount;   // +0x04
-  char m_acText[1];  // +0x08
+#define MOTD_LINE_LEN 0x80
+// cePacketMOTD: one message of the day, as the list shows it.
+struct SPacketMOTD {
+  DWORD m_dwIndex;               // +0x00
+  DWORD m_dwCount;               // +0x04
+  char m_acText[MOTD_LINE_LEN];  // +0x08
 };
+
+#define MAX_LISTED_SQUADS 0x40
 
 // 0x88 SquadList: a player's squads.
 struct SSquadList {
   DWORD m_dwPlayerId;  // +0x00
   int m_iCount;        // +0x04
 #if AOA_VERSION >= AOA_2_8_2
-  DWORD m_adwSquads[0x40];          // +0x08
-  char m_acSquad[OBJECT_NAME_LEN];  // +0x108 the active squad
-  DWORD m_dwSquad;                  // +0x148
-  bool m_bLeader;                   // +0x14C
+  DWORD m_adwSquads[MAX_LISTED_SQUADS];  // +0x08
+  char m_acSquad[OBJECT_NAME_LEN];       // +0x108 the active squad
+  DWORD m_dwSquad;                       // +0x148
+  bool m_bLeader;                        // +0x14C
 #else
   DWORD m_adwSquads[1];  // +0x08 bit 31 marks the active squad
 #endif
@@ -346,7 +352,7 @@ struct SSquadList {
 
 // An invitation or solicitation from the server, one of a numbered series
 // (CAOAWorld::AddInvite / AddSolicitation).
-struct SSquadInvite {
+struct SPacketPendingInvite {
   DWORD m_dwIndex;                 // +0x00 "%ld of %ld"
   DWORD m_dwTotal;                 // +0x04
   DWORD m_dwId;                    // +0x08
@@ -363,7 +369,7 @@ struct SDirectMessage {
 };
 
 // Asks the client to end and run an updater (packet 0x12).
-struct SRunUpdate {
+struct SPacketRestart {
   char m_acExe[OBJECT_NAME_LEN];        // +0x00
   char m_acPackedExe[OBJECT_NAME_LEN];  // +0x40
   char m_acNewExe[OBJECT_NAME_LEN];     // +0x80
@@ -372,7 +378,7 @@ struct SRunUpdate {
 #define SQUAD_REQUEST_TEXT_LEN 0x188
 // A command for the station's squad database (packet 0x7A); the comm object
 // fills in the header; SSquadReturn is the answer. 0x1D2 bytes.
-struct SSquadRequest {
+struct SPacketSquadCommand {
   char m_cCommand;  // +0x000 SQUAD_*
   BYTE m_abPaddingA[3];
   DWORD m_dwRequest;  // +0x004 a number for each
@@ -485,11 +491,12 @@ class CClientComm : public CAOAComm {
                            unsigned int uCount);  // 0x436380 (job 9)
   void ReceiveTreatiesWith(STreatyRec* pacRecs,
                            unsigned int uCount);  // 0x4364B0 (job 0xA)
-  void ReceiveMotdCount();                        // 0x436A60 (0x7E)
-  void ReceiveMotdMessage();                      // 0x436A70 (0x7F)
-  void ReceiveEnterPrivMode();                    // 0x436B00
-  void ReceiveSquadMgrActive();                   // 0x436D20
-  void ReceiveSetKinetics();                      // 0x436D40
+  // these two and ReceiveSquadMOTD are named in log texts of 2.3.1
+  void ReceiveMOTDPreview();     // 0x436A60 (0x7E)
+  void ReceiveMOTD();            // 0x436A70 (0x7F)
+  void ReceiveEnterPrivMode();   // 0x436B00
+  void ReceiveSquadMgrActive();  // 0x436D20
+  void ReceiveSetKinetics();     // 0x436D40
 #if AOA_VERSION >= AOA_2_8_2
   void ReceivePlayerAliases();
   void ReceiveRefreshSquadRoster();
@@ -502,11 +509,11 @@ class CClientComm : public CAOAComm {
 #else
   void ReceiveSquad();  // 0x438420
 #endif
-  void RequestGameServers();   // 0x4389F0
-  void ReceiveRunUpdate();     // 0x436B20 deletes the notify and execchk files
-  void ReceiveRestart();       // 0x436FD0
-  void ReceiveSquadList();     // 0x436C40 (0x88)
-  void ReceiveSquadMessage();  // 0x436CB0 (0x89)
+  void RequestGameServers();  // 0x4389F0
+  void ReceiveRunUpdate();    // 0x436B20 deletes the notify and execchk files
+  void ReceiveRestart();      // 0x436FD0
+  void ReceiveSquadList();    // 0x436C40 (0x88)
+  void ReceiveSquadMOTD();    // 0x436CB0 (0x89)
   void ReceiveChangePassword();  // 0x436D60 (0x8E)
   void ReceiveNameList();        // 0x435C10
   void ReceivePlayerInfo();      // 0x436F10
@@ -550,8 +557,8 @@ class CClientComm : public CAOAComm {
   void SetRecvStart(DWORD dwNow) { m_dwRecvStart = dwNow; }
   void ReceiveOnlineGameInfo(struct SOnlinePlayer* psPlayers,
                              unsigned int uCount);  // 0x4365E0
-  void ReceiveDownloadList(const char* pcHost, SDownload* psFiles,
-                           unsigned int uCount);  // 0x436790
+  void ReceiveTCPUpdateMatrix(const char* pcHost, SDownload* psFiles,
+                              unsigned int uCount);  // 0x436790
   void ReceiveDirectMessage();  // 0x436B60 (named after SendDirectMessage)
   virtual void ReceivePrivateChat();  // 0x437020
   void ReceiveMissileImpact();        // 0x437700
@@ -573,7 +580,7 @@ class CClientComm : public CAOAComm {
   void ReceiveIHit();
   void ReceiveShipReset();
   void ReceiveHangUp();
-  void ReceiveUnusedFloats();
+  void ReceiveMissileManuever();
   void ReceivePlaySound();
   void ReceiveGunGrade();
   void ReceiveSelfPlayerInfo();
@@ -593,7 +600,7 @@ class CClientComm : public CAOAComm {
   void ReceiveMissileLaunch();
   void ReceiveConnectRequest();
   void ReceivePlayersOnlineGameInfo();
-  void ReceiveSquadPlayer();
+  void ReceiveNotifyDetails();
   void ReceiveHitFlag();
   void ReceiveExitPrivMode();
   void ReceiveTransferFlag();
@@ -642,7 +649,7 @@ class CClientComm : public CAOAComm {
     return NULL;
   }
   // Fetch the current file of the download list.
-  void StartDownload() {
+  void DownloadNextFile() {
     g_bUpdateAborted = true;
     DownloadFile(m_cDownloads[m_iDownload].m_acFile, m_acDownloadHost,
                  m_cDownloads[m_iDownload].m_acName,
@@ -657,20 +664,22 @@ class CClientComm : public CAOAComm {
     return NULL;
   }
 
-  SServerEntry* m_psServers;         // +0xF54
-  CGamePlayer* m_pcStationLogin;     // +0xF58
-  BYTE* m_pbUnusedBuffer;            // +0xF5C
-  char m_cWithAccount;               // +0xF60 see SendConnectRequest
-  char m_cConnectParamA;             // +0xF61
-  char m_cConnectParamB;             // +0xF62
-  BYTE m_byConnectParamC;            // +0xF63
-  char m_acVessel[VESSEL_NAME_LEN];  // +0xF64
-  CSystemPacker* m_pcPacker;         // +0xF88
-  CDataFileNames* m_pcFileNames;     // +0xF8C
-  int m_iUnused;                     // +0xF90 -1 at the start
-  unsigned int m_uDownloadErrors;    // +0xF94
-  int m_iSocketsLost;           // +0xF98 downloads the server closed too soon
-  DWORD m_dwUnusedA;            // +0xF9C
+  SServerEntry* m_psServers;             // +0xF54
+  CGamePlayer* m_pcStationLogin;         // +0xF58
+  BYTE* m_pbUnusedBuffer;                // +0xF5C
+  char m_cWithAccount;                   // +0xF60 see SendConnectRequest
+  char m_cConnectParamA;                 // +0xF61
+  char m_cConnectParamB;                 // +0xF62
+  BYTE m_byConnectParamC;                // +0xF63
+  char m_acVessel[VESSEL_NAME_LEN];      // +0xF64
+  CSystemPacker* m_pcPacker;             // +0xF88
+  CPackResourceList* m_pcPackResources;  // +0xF8C
+  int m_iUnused;                         // +0xF90 -1 at the start
+  unsigned int m_uDownloadErrors;        // +0xF94
+  // The next file to fetch, and how many the server has. 2.3.1 asked for the
+  // list from this file on; nothing reads them any more.
+  int m_iDataFile;              // +0xF98
+  DWORD m_dwDataFiles;          // +0xF9C
   long m_lFlightWatchdog;       // +0xFA0 when to give up on the flight loop
                                 // (FLIGHTLOOPWATCHDOGTIMEOUT)
   SClientCommRec* m_psRecords;  // +0xFA4
@@ -685,7 +694,8 @@ class CClientComm : public CAOAComm {
   DWORD m_dwDownloadCount;      // +0xFC8 files to fetch
   DWORD m_dwVerifyTotal;        // +0xFCC
   DWORD m_dwVerifyDone;         // +0xFD0
-  bool m_bUnusedA;              // +0xFD4
+  // +0xFD4 the list comes twice, first to add up the sizes; read up to 2.3.1
+  bool m_bCountingFiles;
   bool m_bCountDownload;  // +0xFD5 the file counts toward m_dwDownloadDone
   char m_acHttpRequest[TEXT_LEN];         // +0xFD6
   char m_acDataFile[DATA_FILE_NAME_LEN];  // +0x10D6 the name of the file being
@@ -693,15 +703,19 @@ class CClientComm : public CAOAComm {
   char m_acDataFileText[DATA_FILE_NAME_LEN];  // +0x10EE copy of m_acDataFile
                                               // with '$' as ' '
   char m_acLocalFile[LOCAL_FILE_LEN];         // +0x1106
-  char* m_pcHttpHeader;     // +0x1120 the HTTP reply's header (0x1000 bytes)
-  char* m_pcRecvBuffer;     // +0x1124 receive buffer (0x2000 bytes)
-  BYTE m_abPaddingA[4];     // +0x1128
-  CMutex m_cTcpMutex;       // +0x112C
-  BYTE m_byUnused;          // +0x1130
-  bool m_bUnusedLoggedOut;  // +0x1131
-  HWND m_hActiveWnd;        // +0x1134 set on WM_ACTIVATE
-  int m_iTCPJob;            // +0x1138
-  BYTE m_abUnusedB[0x80];   // +0x113C
+  char* m_pcHttpHeader;  // +0x1120 the HTTP reply's header (0x1000 bytes)
+  char* m_pcRecvBuffer;  // +0x1124 receive buffer (0x2000 bytes)
+  BYTE m_abPaddingA[4];  // +0x1128
+  CMutex m_cTcpMutex;    // +0x112C
+  // +0x1130 the list has a new client, so the game must start again; read up to
+  // 2.3.1
+  BYTE m_byNewClient;
+  // +0x1131 whether to fillet the data files after the update (see
+  // CPackResourceList); read up to 2.3.1
+  bool m_bFilletArchives;
+  HWND m_hActiveWnd;             // +0x1134 set on WM_ACTIVATE
+  int m_iTCPJob;                 // +0x1138
+  BYTE m_abUnusedB[0x80];        // +0x113C
   SGameServer* m_psGameServers;  // +0x11BC
   DWORD m_dwGameServerCount;     // +0x11C0 the entries of m_psGameServers
   bool m_bToStation;             // +0x11C4

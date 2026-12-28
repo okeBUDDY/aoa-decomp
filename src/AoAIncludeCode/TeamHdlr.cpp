@@ -28,6 +28,7 @@ CTeam::~CTeam() {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C99B0
+// ??0CTeamHdlr@@QAE@XZ
 CTeamHdlr::CTeamHdlr() {
   m_pcFirst = NULL;
   m_dwLastTag = 0u;

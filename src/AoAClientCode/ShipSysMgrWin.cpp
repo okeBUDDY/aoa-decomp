@@ -478,7 +478,7 @@ void CShipSysMgrWin::LinkToObject(CGameShip* pcObject) {
   CShipSystem* pcData = pcSystems->GetNthPowerPlant(0);
   if (pcData) {
     m_pcPowerBar->SetLinker(pcData, 0u);
-    m_fMax = pcData->GetCapacity() + CAPACITY_SPACE;
+    m_fMax = pcData->GetMaxCharge() + CAPACITY_SPACE;
     m_fMin = 0.0f;
     UpdateRange();
     m_pcPowerBar->SetText(pcData->GetName());
@@ -503,7 +503,7 @@ void CShipSysMgrWin::LinkToObject(CGameShip* pcObject) {
             new CShipSysBarFrame(pcData), (DWORD&)pcData, true);
         pcFrame->SetPowerBar(m_pcPowerBar);
         AddToOrder(pcFrame);
-        if (pcData->GetCapacity() > fMax) fMax = pcData->GetCapacity();
+        if (pcData->GetMaxCharge() > fMax) fMax = pcData->GetMaxCharge();
         if (pcFrame) {
           pcFrame->SetText(pcData->GetName());
           AddChild(pcFrame, false);
