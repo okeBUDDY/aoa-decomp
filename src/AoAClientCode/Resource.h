@@ -30,7 +30,7 @@
 #define IDD_HANDLE 0x9B
 #define IDD_ASSERT 0x9C  // unused
 #define IDD_UPDATE 0x9D
-// the code asks for it by this text, which finds nothing
+// the code asks for it by this text, which finds nothing (docs/QUIRKS.md)
 #define NOGFX_DIALOG 0x9E
 #define IDD_LOGIN_ERR 0x9F
 #define IDD_OC_PROGRESS 0xA1

@@ -133,6 +133,7 @@ The folders are the original's own; asserts and log texts in the exe hold the pa
 - [docs/tools.md](docs/tools.md): all scripts, with reccmp and the permuter in detail
 - [docs/our-names.md](docs/our-names.md): names in the source that are ours
 - [docs/guesses.md](docs/guesses.md): functions that the game never calls and the linker dropped, written as guesses from their traces
+- [docs/QUIRKS.md](docs/QUIRKS.md): mistakes and oddities of the original, which the source keeps
 - [docs/BOOT.md](docs/BOOT.md) and [docs/AUTOLOGIN.md](docs/AUTOLOGIN.md): how the program starts, and how to start it quickly
 - `docs/versions/2.8.0/functions.txt`, `docs/versions/2.8.0/source_files.txt`, `docs/versions/2.8.0/library_functions.txt`: addresses of all functions, source files and library functions
 
