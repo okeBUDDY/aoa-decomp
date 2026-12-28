@@ -1,6 +1,7 @@
-#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_StationDlg.cpp"
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION == AOA_2_9_2
 #line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_StationDlg.cpp"
+#elif AOA_VERSION < AOA_2_9_2
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_StationDlg.cpp"
 #endif
 // The station (lobby) window logic:
 // D:\dv\aoa\src\AoAClientCode\AoA_StationDlg.cpp.
@@ -9,37 +10,44 @@
 #if AOA_VERSION >= AOA_2_8_2
 #include <new>  // 2.8.2 has a header of the C++ library here
 #endif
-#if AOA_VERSION >= AOA_2_9_2
-#include <tchar.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+// not used here, they only set the number of declarations and the place of
+// CSquadMgr::GetRequestList (docs/pch.md)
+#if AOA_VERSION >= AOA_2_11_1
+#include <sys/stat.h>
+#include <typeinfo.h>
+#elif AOA_VERSION >= AOA_2_9_2
+#include <tchar.h>
 #endif
-#include "StdAfx.h"
+#include "WinTypes.hpp"
 
 #include <hlink.h>
 #include <mmsystem.h>
 #include <richedit.h>
 #include <windowsx.h>
+// clang-format off: its place decides that of GetRequestList (docs/pch.md)
+#include "Dx7Api.hpp"
 #include "AOAStationDlg.h"
+// clang-format on
 #include "AoAAssert.hpp"
 #include "AoAClient.h"
 #include "AoAGame.h"
 #include "AoAScene.h"
 #include "ClientComm.h"
-#include "Dx7Api.hpp"
 #include "TerrainNames.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include "AIScript.hpp"
 #include "FighterAI.hpp"
 #include "ResMgr.hpp"
 #endif
-#include "LoginDlg.h"
 #include "MotdDlg.hpp"
-#include "MyDialog.hpp"
 #include "OuterchangeDlg.hpp"
+#if AOA_VERSION >= AOA_2_11_1
+#pragma hdrstop
+#endif
 #include "PlayerLoginInfo.hpp"
 #include "Timer.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-// Not used here: decides the order of two register reloads in LoginArena.
-#include "SquadRosterDlg.h"
+#if AOA_VERSION >= AOA_2_11_1
+#line 56 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_StationDlg.cpp"
 #endif
 
 #if AOA_VERSION >= AOA_2_9_2
@@ -437,12 +445,18 @@ void CAOAStationDlg::InitControls(HWND hDlg) {
   g_pcWorld->GetSquadMgr()->AddListener(this);
   g_pcComm->AddChatListener(this);
 #if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION < AOA_2_11_1
   g_cLog.Printf("<1>");
+#endif
   g_pcComm->SendStationReady();
+#if AOA_VERSION < AOA_2_11_1
   g_cLog.Printf("<3>");
+#endif
   g_pcComm->SendRequestTCPData(g_cLoginInfo.m_cName.Str(), NULL, JOB_CHARACTER,
                                NULL);
+#if AOA_VERSION < AOA_2_11_1
   g_cLog.Printf("<2>");
+#endif
 #elif AOA_VERSION >= AOA_2_8_2
   g_pcComm->SendStationReady();
 #endif
@@ -776,7 +790,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
           return false;
         case CONNECT_NO_USER:
           g_cLog.Printf("Got no such user");
-#line LINE_IN(832, 860, 1073)
+#line LINE_IN_4(832, 860, 1073, 1070)
           AOA_ASSERT(false);
           // fall through
         case CONNECT_BAD_EMAIL:
@@ -799,7 +813,7 @@ connected:
 
   // from the dialog to the game
   if (!g_bQuit) {
-#line LINE_IN(850, 878, 1091)
+#line LINE_IN_4(850, 878, 1091, 1088)
     AOA_ASSERT(g_pcWorld->GetSelf()->GetPeer());
     g_pcWorld->GetSelf()->GetPeer()->SetLastHeard(g_pcTime->Now() +
                                                   PEER_START_TIME);
@@ -2163,7 +2177,7 @@ void CAOAStationDlg::OnSquadLeft() {
 void CAOAStationDlg::InitSquadMgr(HWND hPane) {
   m_pcPlayer = g_pcWorld->GetSelf()->GetPlayer();
   m_hMOTDListWnd = GetDlgItem(hPane, IDC_ST_MOTD_LIST);
-#line LINE_IN(2558, 2582, 2803)
+#line LINE_IN_4(2558, 2582, 2803, 2800)
   AOA_ASSERT(m_hMOTDListWnd);
   LVCOLUMN sCol;
   sCol.mask = LVCF_TEXT | LVCF_WIDTH;
@@ -2436,7 +2450,7 @@ void CAOAStationDlg::InitRosterPane(HWND hPane) {
              ptBottomRight.y - ptTopLeft.y, TRUE);
   ShowWindow(hPane, SW_SHOW);
   m_hRosterListWnd = GetDlgItem(hPane, IDC_ST_ROSTER_LIST);
-#line LINE_IN(2906, 2930, 3151)
+#line LINE_IN_4(2906, 2930, 3151, 3148)
   AOA_ASSERT(m_hRosterListWnd);
   LVCOLUMN sCol;
   sCol.mask = LVCF_TEXT | LVCF_WIDTH;
@@ -2740,7 +2754,7 @@ inline void CAOAStationDlg::InitFindPane(HWND hPane) {
   Button_SetCheck(GetDlgItem(hPane, IDC_ST_FIND_SQUADS), BST_UNCHECKED);
   EnableInviteButton(hPane);
   m_hSearchListWnd = GetDlgItem(hPane, IDC_ST_FIND_LIST);
-#line LINE_IN(3280, 3304, 3525)
+#line LINE_IN_4(3280, 3304, 3525, 3522)
   AOA_ASSERT(m_hSearchListWnd);
   LVCOLUMN sCol;
   sCol.mask = LVCF_TEXT | LVCF_WIDTH;

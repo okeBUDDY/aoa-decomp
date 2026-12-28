@@ -26,3 +26,12 @@ targets:
     encoding: latin1
     data-sources:
       - build/v2.9.2/build/reccmp/marks.csv
+  # 2.11.1: run build/v2.11.1/tools/reccmp_build.py. All its functions get their addresses from marks.csv
+  AOA_2_11_1:
+    filename: AoAClient.exe
+    source-root: src
+    hash:
+      sha256: 12ab88ca950e7b2c6297489c590c7b144a062e3a6651a06b2e23bc003967f469
+    encoding: latin1
+    data-sources:
+      - build/v2.11.1/build/reccmp/marks.csv

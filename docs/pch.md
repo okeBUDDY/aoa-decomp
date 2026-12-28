@@ -11,6 +11,10 @@ How far the precompiled part reached in a file hangs on the files that were comp
   precompiled part (found by trying every place and scoring the order of the functions).
 - In all other files nothing shows, so they are compiled without: at most system headers were in it.
 - A `#line` row in front of the includes switches `/YX` off. In files with `#pragma hdrstop` it stands behind the includes.
+- In 2.11.1 the precompiled part ended elsewhere than in 2.9.2, though nothing else differs in the files: in AoA_Client_Comm.cpp the copies of AoAScene.h's
+  and GameShip.hpp's functions stand at the end, so their headers were in it; in AoA_StationDlg.cpp GetRequestList (SquadMgr.hpp) stands behind DeleteRequests
+  and not behind its first user, so SquadMgr.hpp was in it, with about 128,000 places in front. The headers of MFC alone are longer, so the file had none.
+  It compiles without them in all builds.
 
 # The graphics library of 2.9.2
 

@@ -27,6 +27,9 @@ def read(path):
     found, places = marks(text), version.places()
     if places is None: return found
     own = [(int(m[2], 16), m[4], m[1], m.start()) for m in pattern(version.TARGET).finditer(text)]
+    if version.base():
+        name, there = version.base()
+        own += [(there[int(m[2], 16)], m[4], m[1], m.start()) for m in pattern(name).finditer(text) if int(m[2], 16) in there]
     return sorted([(places[a], *rest) for a, *rest in found if a in places] + own, key=lambda m: m[3])
 
 DATA = re.compile(r'^[ \t]*//[ \t]*(VTABLE|GLOBAL):[ \t]*' + version.TARGET + r'[ \t]+(0x[0-9a-fA-F]+)', re.M)

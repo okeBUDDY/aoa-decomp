@@ -30,7 +30,7 @@
 #include "AoAScene.h"
 #include "DxBox.hpp"
 #include "AoA_Gunshot.hpp"
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION == AOA_2_9_2
 #pragma hdrstop
 #endif
 #include "AoAGame.h"

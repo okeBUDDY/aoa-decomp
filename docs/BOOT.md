@@ -1,6 +1,6 @@
 # How AoAClient.exe gets into the game
 
-This is the way from the start of the process to the first frame of a flight. It is the same in all three builds but where the text says
+This is the way from the start of the process to the first frame of a flight. It is the same in all four builds but where the text says
 otherwise. Addresses are those of 2.8.0; the table at the end has the others. How to skip the login dialog is in [AUTOLOGIN.md](AUTOLOGIN.md).
 
 ## 1. Start of the program
@@ -85,29 +85,29 @@ otherwise handles the network's messages or tells the server that the client is 
 
 ## Addresses in each build
 
-| What | 2.8.0 | 2.8.2 | 2.9.2 |
-|---|---|---|---|
-| `CAoAClientApp::InitInstance` | 0x407AA0 | 0x406DB0 | 0x407BF0 |
-| `CAoAClientApp::Run` | 0x407E10 | 0x407120 | 0x407F50 |
-| `AoAWndProc` | 0x448030 | 0x446DF0 | 0x4450D0 |
-| `InitAppResources` | 0x4483A0 | 0x447160 | 0x445440 |
-| `LoginDlgProc` | 0x446A20 | 0x445800 | 0x443CB0 |
-| `CAOALoginDlg::SetLoginWnd` | 0x445AD0 | 0x4448B0 | 0x442F60 |
-| `CAOALoginDlg::LoginToStation` | 0x445E00 | 0x444BE0 | 0x443290 |
-| `StationDlgProc` | 0x459A50 | 0x4589F0 | 0x4586D0 |
-| `CAOAStationDlg::LoginArena` | 0x458150 | 0x4570F0 | 0x4563B0 |
-| `CAOAScene::CAOAScene` | 0x44A730 | 0x4494F0 | 0x448070 |
-| `CAOAScene::ActivateGfxEngine` | 0x44B350 | 0x44A090 | 0x448C40 |
-| `CAOAScene::Frame` | 0x44D410 | 0x44C160 | 0x44AD60 |
-| `CAOAScene::TickScene` | 0x44C090 | 0x44ADE0 | 0x449900 |
-| `CAOAScene::DrawFlight` | 0x44D690 | 0x44C3E0 | 0x44AFD0 |
-| `WakeupTimerProc` | 0x449CF0 | 0x448AB0 | 0x446E70 |
-| `CAOAWorld::Init` | 0x4A4AD0 | 0x4A55C0 | 0x4A2770 |
-| `CAOAWorld::Update` | 0x4AEE90 | 0x4AF970 | 0x4AD250 |
-| `CDx7Api::Setup` | 0x51A440 | 0x51B2A0 | 0x551F30 |
-| `CDx7Api::PageFlip` | 0x51BA30 | 0x51C890 | 0x5530A0 |
-| `g_bAppActive` | 0x5E3514 | 0x5E3CD0 | 0x5E6E28 |
-| `g_bQuit` | 0x5E3515 | 0x5E3CD1 | 0x5E6E29 |
-| `g_cAOAStationDlg` | 0x5E36F0 | 0x5E3F18 | 0x5E70A8 |
+| What | 2.8.0 | 2.8.2 | 2.9.2 | 2.11.1 |
+|---|---|---|---|---|
+| `CAoAClientApp::InitInstance` | 0x407AA0 | 0x406DB0 | 0x407BF0 | 0x407BC0 |
+| `CAoAClientApp::Run` | 0x407E10 | 0x407120 | 0x407F50 | 0x407F20 |
+| `AoAWndProc` | 0x448030 | 0x446DF0 | 0x4450D0 | 0x445390 |
+| `InitAppResources` | 0x4483A0 | 0x447160 | 0x445440 | 0x445700 |
+| `LoginDlgProc` | 0x446A20 | 0x445800 | 0x443CB0 | 0x443F70 |
+| `CAOALoginDlg::SetLoginWnd` | 0x445AD0 | 0x4448B0 | 0x442F60 | 0x443220 |
+| `CAOALoginDlg::LoginToStation` | 0x445E00 | 0x444BE0 | 0x443290 | 0x443550 |
+| `StationDlgProc` | 0x459A50 | 0x4589F0 | 0x4586D0 | 0x458A50 |
+| `CAOAStationDlg::LoginArena` | 0x458150 | 0x4570F0 | 0x4563B0 | 0x456740 |
+| `CAOAScene::CAOAScene` | 0x44A730 | 0x4494F0 | 0x448070 | 0x448330 |
+| `CAOAScene::ActivateGfxEngine` | 0x44B350 | 0x44A090 | 0x448C40 | 0x448F00 |
+| `CAOAScene::Frame` | 0x44D410 | 0x44C160 | 0x44AD60 | 0x44B020 |
+| `CAOAScene::TickScene` | 0x44C090 | 0x44ADE0 | 0x449900 | 0x449BC0 |
+| `CAOAScene::DrawFlight` | 0x44D690 | 0x44C3E0 | 0x44AFD0 | 0x44B290 |
+| `WakeupTimerProc` | 0x449CF0 | 0x448AB0 | 0x446E70 | 0x447130 |
+| `CAOAWorld::Init` | 0x4A4AD0 | 0x4A55C0 | 0x4A2770 | 0x4A2740 |
+| `CAOAWorld::Update` | 0x4AEE90 | 0x4AF970 | 0x4AD250 | 0x4AD220 |
+| `CDx7Api::Setup` | 0x51A440 | 0x51B2A0 | 0x551F30 | 0x552040 |
+| `CDx7Api::PageFlip` | 0x51BA30 | 0x51C890 | 0x5530A0 | 0x5531B0 |
+| `g_bAppActive` | 0x5E3514 | 0x5E3CD0 | 0x5E6E28 | 0x5E6E28 |
+| `g_bQuit` | 0x5E3515 | 0x5E3CD1 | 0x5E6E29 | 0x5E6E29 |
+| `g_cAOAStationDlg` | 0x5E36F0 | 0x5E3F18 | 0x5E70A8 | 0x5E70A8 |
 
 The addresses of all functions are in `docs/versions/`. To read a function, look for its address of 2.8.0 in `src/`.

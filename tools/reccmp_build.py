@@ -57,10 +57,10 @@ def link_exe():
     pdb = os.path.join(OUT, 'AoAClient.pdb')
     if os.path.exists(pdb): os.remove(pdb)     # the linker would keep the types of the last build in it
     opts = ['/debug', '/debugtype:cv', '/pdb:build\\reccmp\\AoAClient.pdb', '/map:build\\reccmp\\AoAClient.map', '/out:build\\reccmp\\AoAClient.exe']
-    if version.NAME == '2.9.2': opts.append('/force:unresolved')      # not all of it is written; link.main() names what is missing
+    if version.since('2.9.2'): opts.append('/force:unresolved')      # not all of it is written; link.main() names what is missing
     libs = ['build/reccmp/' + os.path.basename(l) if os.path.basename(l) in own else l for l in link.LIBS]
     log += link.tool('link', link.OPTIONS + opts + objs + libs + ['build/link/AoAClient.res'])
-    if re.search(' error ' if version.NAME != '2.9.2' else r' error (?!LNK2001)', log): sys.exit(log)
+    if re.search(' error ' if not version.since('2.9.2') else r' error (?!LNK2001)', log): sys.exit(log)
 
 def write_yml():
     with open(os.path.join(TOP, 'reccmp-user.yml'), 'w') as f:

@@ -8,6 +8,7 @@ All 34 objects that the exe takes from it are byte-identical to the SDK's, so no
 | 2.8.0 | 0x56DCC0–0x583F80 |
 | 2.8.2 | from 0x56EEB0 |
 | 2.9.2 | from 0x52B9F0 |
+| 2.11.1 | from 0x52BA10 |
 
 - The objects stand together, in the library's order (control_win32.obj first, layerI.obj last).
 - memory.obj, fft.obj and event_forwarder.obj are in the library, but nothing needs them, so they are not in the exe.
@@ -19,7 +20,7 @@ To check it, in a build's folder (the zip holds the library):
 
     python3 -I tools/libmatch.py <sdk>/lib/static/mt/xaudio.lib orig/AoAClient.exe 520000 588000
 
-It searches the exe for each object's code, addresses masked, and finds 34 of 37 in 2.8.0.
+It searches the exe for each object's code, addresses masked, and finds 34 of 37 in 2.8.0 and in 2.11.1.
 
 ## The SDK's files
 

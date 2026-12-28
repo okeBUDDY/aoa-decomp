@@ -131,7 +131,7 @@ void CMission::Read(CDataStream& rcStream) {
   Clear();
   uint32 uID;
   rcStream.Read(uID);
-#line LINE_IN(399, 399, 405)
+#line LINE_IN_4(399, 399, 405, 410)
   AOA_ASSERT(uID == MISSION_DATAID);
   uint32 uVersion;
   rcStream.Read(uVersion);

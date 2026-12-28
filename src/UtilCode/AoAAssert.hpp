@@ -28,6 +28,13 @@ extern CLogFile g_cLog;  // 0x608D38
 #else
 #define LINE_IN(line280, line282, line292) line280
 #endif
+// the same with the line of 2.11.1 behind it, where that differs from 2.9.2's
+#if AOA_VERSION >= AOA_2_11_1
+#define LINE_IN_4(line280, line282, line292, line2111) line2111
+#else
+#define LINE_IN_4(line280, line282, line292, line2111) \
+  LINE_IN(line280, line282, line292)
+#endif
 
 // UtilCode objs are built with asserts compiled out (DataStream accesses there
 // are unchecked).

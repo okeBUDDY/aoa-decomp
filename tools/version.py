@@ -34,7 +34,8 @@ class Build:
 BUILDS = {b.name: b for b in (
     Build('2.8.0', 0x568890, (0x401000, 0x56dcc0)),
     Build('2.8.2', 0x569cc0, (0x401000, 0x56eeb0)),
-    Build('2.9.2', 0x5262a0, (0x401000, 0x52b9f0), (0x541cb0, 0x57cf48)))}
+    Build('2.9.2', 0x5262a0, (0x401000, 0x52b9f0), (0x541cb0, 0x57cf48)),
+    Build('2.11.1', 0x5262c0, (0x401000, 0x52ba10), (0x541cd0, 0x57cf18)))}
 
 def build_name():
     with open(os.path.join(ROOT, 'orig', 'version')) as f: return f.read().strip()
@@ -43,6 +44,10 @@ def number(name):
     """a number that grows with the version: 2.11.1 is 21101"""
     major, minor, build = map(int, name.split('.'))
     return (major * 100 + minor) * 100 + build
+
+def since(name):
+    """is the build that is worked on this one or a later one?"""
+    return number(NAME) >= number(name)
 
 def target(name):
     """the build's name in C++, in the marks and for reccmp: AOA_2_9_2"""
@@ -67,7 +72,7 @@ DEFINES = ['/D%s=%d' % (target(n), number(n)) for n in BUILDS] + ['/DAOA_VERSION
 
 def precompiled(src, text):
     """whether a source file is compiled with /YX (docs/pch.md): those with a #pragma hdrstop, and all of the graphics library in 2.9.2 only"""
-    if os.path.splitext(os.path.basename(src))[0] in LIBRARY_2_9_2: return NAME == '2.9.2'
+    if os.path.splitext(os.path.basename(src))[0] in LIBRARY_2_9_2: return since('2.9.2')
     return '\n#pragma hdrstop' in text
 
 def link_order():
@@ -85,20 +90,20 @@ def link_order():
 
 def libraries():
     """the libraries behind the objects, in the linker's order"""
-    return ['urlmon.lib', 'build/link/UtilCode.lib', 'winmm.lib', 'build/link/xaudio.lib'] + ['build/link/GfxCode.lib', 'build/link/DirectXCode.lib'] * (NAME == '2.9.2')
+    return ['urlmon.lib', 'build/link/UtilCode.lib', 'winmm.lib', 'build/link/xaudio.lib'] + ['build/link/GfxCode.lib', 'build/link/DirectXCode.lib'] * (since('2.9.2'))
 
 def old_libraries():
     """the import libraries that were in the format from before VC6 when the exe was linked (tools/link.py makes them)"""
-    return ['wsock32.lib'] if NAME == '2.9.2' else []
+    return ['wsock32.lib'] if since('2.9.2') else []
 
 def later_guid_library():
     """whether the exe was linked with the dxguid.lib of a DirectX SDK later than 7 (tools/link.py makes a stand-in)"""
-    return NAME == '2.9.2'
+    return since('2.9.2')
 
 def defines(src):
     """the macros on cl's command line for a source file"""
     name = os.path.splitext(os.path.basename(src))[0]
-    return DEFINES + (['/DAOA_NO_ASSERT', '/DAOA_GFX_LIBRARY', '/Ob1', '/ML'] if NAME == '2.9.2' and name in LIBRARY_2_9_2 else [])
+    return DEFINES + (['/DAOA_NO_ASSERT', '/DAOA_GFX_LIBRARY', '/Ob1', '/ML'] if since('2.9.2') and name in LIBRARY_2_9_2 else [])
 
 def places():
     """{address in 2.8.0: address in this build}, None for 2.8.0 itself"""
@@ -106,10 +111,16 @@ def places():
     with open(os.path.join(ROOT, 'docs', 'addresses.txt')) as f:
         return {int(l.split()[0], 16): int(l.split()[1], 16) for l in f if l.strip() and l[0] != '#'}
 
+def base():
+    """({its macro}, {address there: address here}) of the build before, whose own marks count here too; None where there is none"""
+    if NAME != '2.11.1': return None
+    with open(os.path.join(ROOT, 'docs', 'from-2.9.2.txt')) as f:
+        return target('2.9.2'), {int(l.split()[0], 16): int(l.split()[1], 16) for l in f if l.strip() and l[0] != '#'}
+
 def compiler(src):
     """the cl for a source file: that of service pack 4 for the few of 2.9.2 that need it, from the folder vc6sp4 beside vc6sp5; else the one in PATH"""
     cl = shutil.which('cl')
-    if NAME == '2.9.2' and cl and os.path.splitext(os.path.basename(src))[0] in SP4_2_9_2:
+    if since('2.9.2') and cl and os.path.splitext(os.path.basename(src))[0] in SP4_2_9_2:
         old = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(cl))), 'vc6sp4', 'bin', 'cl')
         if os.path.exists(old): return old
     return 'cl'

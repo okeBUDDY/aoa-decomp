@@ -19,7 +19,7 @@ CF = os.environ.get('CLANG_FORMAT') or shutil.which('clang-format', path=os.path
 OFF, ON = '// clang-format off', '// clang-format on'
 TOKEN = re.compile(r'//(?:\\\n|[^\n])*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|0[xX][0-9a-fA-F]+[uUlL]*|\.?\d(?:[\w.]|(?<=[eE])[+-])*|[A-Za-z_]\w*|\\\n|\s+|.', re.S)
 LINE = re.compile(r'[ \t]*#[ \t]*line[ \t]+(\d+)[ \t]*("[^\n]*)?$')
-MOVED = re.compile(r'(?m)^[ \t]*#[ \t]*line[ \t]+(LINE_IN\((\d+),[^)\n]*\))[ \t]*$')     # AoAAssert.hpp; the first number is that of 2.8.0
+MOVED = re.compile(r'(?m)^[ \t]*#[ \t]*line[ \t]+(LINE_IN(?:_4)?\((\d+),[^)\n]*\))[ \t]*$')     # AoAAssert.hpp; the first number is that of 2.8.0
 SENSITIVE = {'__LINE__', 'AOA_ASSERT', 'DX_ASSERT_LOG', 'CHECK_SOUND', 'CHECK_SOUND_RETURN'}     # the macros that use __LINE__
 
 def tokens(text):
