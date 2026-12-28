@@ -1,8 +1,14 @@
 #line 2 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\TerrainObjectHdlr.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\Src\\AoAIncludeCode\\TerrainObjectHdlr.cpp"
+#endif
 // CTerrainObjectHandler: the terrain objects of the arena (original:
 // D:\dv\aoa\Src\AoAIncludeCode\TerrainObjectHdlr.cpp, 0x4984B0-0x49AF5F).
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 #include <stdio.h>
 #include "LogFile.hpp"
 #include "Str.hpp"
@@ -26,7 +32,7 @@ extern CResMgr g_cResMgr;                // 0x5E4200
 
 extern CRandom* g_pcRandom;  // 0x5E34EC
 
-// What a placeholder item of a terrain stands for (CGfxDummy::m_dwKind).
+// What a placeholder item of a terrain stands for (CGfxDummy::GetCategory).
 enum {
   DUMMY_IGNORED_1 = 1,
   DUMMY_TURRET = 3,
@@ -35,12 +41,18 @@ enum {
   DUMMY_WARPGATE = 6,
   DUMMY_CUBE = 7,
   DUMMY_IGNORED_8 = 8,
-  DUMMY_OBJECT = 9
+  DUMMY_OBJECT = 9,
+  DUMMY_SHIP_OBJECT = 10  // CDxCapShipMesh::ceDummyObj
 };
 
 typedef CLinkIDNode<CGfxDummy, unsigned int> CGfxDummyNode;
 
 #define TERRAIN_NAME_LEN 0x18  // of an object in a terrain file
+#if AOA_VERSION >= AOA_2_9_2
+#define TERRAIN_OBJECT_NAME "%s%08X"  // database, net id
+#else
+#define TERRAIN_OBJECT_NAME "%s%08lX"
+#endif
 #define FLAG_SPIN_MIN 20
 #define FLAG_SPIN_MAX 60
 #define TURRET_SHIELD 10.0f  // the most, and percent of it
@@ -241,6 +253,9 @@ void CTerrainObjectHandler::Clear() {
   m_dwNextId = NETID_LIST;
   while (m_pcFirst) {
     CGameShip* pcNext = m_pcFirst->m_pcNext;
+#if AOA_VERSION >= AOA_2_9_2
+    g_cLog.Printf("deleting %s", m_pcFirst->m_szName);
+#endif
     g_pcWorld->RemoveObject(m_pcFirst);
     SAFE_DELETE(m_pcFirst);
     m_pcFirst = pcNext;
@@ -304,7 +319,12 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
     sInfo.m_vRight = vRight;
     // each dummy of the model stands for an object of the arena; its name says
     // which and what it is called
-    switch (pcDummy->m_dwKind) {
+    switch (pcDummy->GetCategory()) {
+#if AOA_VERSION >= AOA_2_9_2
+      case DUMMY_SHIP_OBJECT:
+      case DUMMY_TURRET:
+      case DUMMY_FLAG:
+#endif
       case DUMMY_IGNORED_1:
       case DUMMY_IGNORED_8:
         break;
@@ -332,7 +352,11 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
           else
             pcShip->SetName(pcDummy->m_cName.GetBuffer(), SETNAME_TELL_VIEWS);
           cName.MakeLower();
+#if AOA_VERSION >= AOA_2_9_2
+          cName.Contains("astr");
+#else
           cName.Find("astr");
+#endif
           CGfxObj* pcObj = pcShip->m_pcGfxObj;
           if ((WORD)pcObj->m_cDummies.GetCount())
             CreateTerrainFromGfxInfo(pcObj, NULL);
@@ -349,6 +373,7 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
         if (pcShip)
           pcShip->SetName(pcDummy->m_cName.GetBuffer(), SETNAME_TELL_VIEWS);
         break;
+#if AOA_VERSION < AOA_2_9_2
       case DUMMY_TURRET:
         sInfo.m_iType = TERRAIN_TURRET;
         switch (pcDummy->m_dwVariant) {
@@ -375,6 +400,7 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
               (float)g_pcRandom->RandInt(FLAG_SPIN_MIN, FLAG_SPIN_MAX);
         }
         break;
+#endif
       case DUMMY_WARPGATE:
         if (HasWarpGates()) {
           CGfxItemBase* pcTo =
@@ -401,7 +427,7 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
       default:
         g_cLog.Printf(
             "CTerrainObjectHandler::CreateTerrainFromGfxInfo Unhandled [%d]",
-            pcDummy->m_dwKind);
+            pcDummy->GetCategory());
         break;
     }
     if (pcShip) cShips.Add(pcShip, false)->SetNodeID(pcDummy);
@@ -477,7 +503,8 @@ void CTerrainObjectHandler::ReadInTerrain(const char* pcFile) {
       // an object without a name gets one from its net id
       if (strcmp(sRecord.m_szName, "---") == 0) {
         char acName[OBJECT_NAME_LEN];
-        sprintf(acName, "%s%08lX", sRecord.m_szDatabase, pcShip->m_dwNetId);
+        sprintf(acName, TERRAIN_OBJECT_NAME, sRecord.m_szDatabase,
+                pcShip->m_dwNetId);
         pcShip->SetName(acName, SETNAME_TELL_VIEWS);
       } else
         pcShip->SetName(sRecord.m_szName, SETNAME_TELL_VIEWS);
@@ -732,7 +759,9 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
   }
   g_pcFlightEngine->UpdateAxes(&pcShip->m_sState);
   g_pcFlightEngine->UpdateServerAxes(&pcShip->m_sState);
+#if AOA_VERSION < AOA_2_9_2
   pcShip->m_bTerrain = true;
+#endif
   pcShip->m_bUnusedB = false;
   pcShip->SetTerrainType(psInfo->m_iType);
   pcShip->SetTerrainExtraInfo(psInfo);
@@ -740,7 +769,11 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
   pcShip->Activate();
   pcShip->SetName(pcName, SETNAME_TELL_VIEWS);
   g_pcWorld->ChangeObjectVessel(pcShip, pcName, pcDatabase);
+#if AOA_VERSION >= AOA_2_8_2
+  pcShip->SyncModel(1u);
+#else
   pcShip->SyncModel(0u);
+#endif
   g_pcWorld->UpdateWarnings(1);
   if (bSave) WriteOutTerrain(TERRAIN_SAVE_FILE);
   return pcShip;
@@ -1003,13 +1036,15 @@ CGameShip* CTerrainObjectHandler::Add(const char* pcName) {
   if (pcName) pcShip->SetName(pcName, SETNAME_TELL_VIEWS);
   pcShip->Reset();
   pcShip->m_bLogHits = false;
+#if AOA_VERSION < AOA_2_9_2
   pcShip->m_bTerrain = true;
+#endif
   pcShip->SetTerrainType(TERRAIN_SOLID);
   pcShip->m_pcNext = m_pcFirst;
   m_pcFirst = pcShip;
   pcShip->m_pcUnused = NULL;
   pcShip->m_dwNetId = NewId();
-#line 1755
+#line LINE_IN(1755, 1755, 1753)
   AOA_ASSERT(g_pcWorld);
   g_pcWorld->OnObjectCreated(pcShip);
   return pcShip;
@@ -1128,3 +1163,9 @@ void CTerrainObjectHandler::AddArenaObjects() {
 // ??_G?$CPtrIDNode@VCGameShip@@PAVCGfxDummy@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59D39C
 // class CPtrIDNode<CGameShip, class CGfxDummy *>
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x4967C0
+// ??0CStr@@QAE@PBD@Z
+// TEMPLATE: AOA_2_9_2 0x4988F0
+// ?find@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAE?AViterator@12@ABVCStr@@@Z

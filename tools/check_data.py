@@ -7,7 +7,7 @@ usage: tools/check_data.py [-v]     (-v also lists the aliases)
 """
 import sys, os, re, struct
 from collections import defaultdict
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import objdiff
 from coff import Obj

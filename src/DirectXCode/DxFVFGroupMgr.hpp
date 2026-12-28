@@ -8,12 +8,27 @@
 #include "GfxMesh.hpp"
 #include "RadixSort.hpp"
 
+#if AOA_VERSION >= AOA_2_9_2
+// Lists of states copy with memcpy from the start (compare SquadMgr.hpp).
+inline CVarArray<SMeshState>::CVarArray() {
+  m_uCount = 0u;
+  m_uFree = 0u;
+  m_uGrowBy = 2u;
+  m_pacList = NULL;
+  m_bSimpleCopy = true;
+}
+#endif
+
 // How a block is drawn. Blocks with the same settings share a list.
 struct SDxFVFLook  // 0x64 bytes
 {
   enum { ceTSSCount = 3 };
 
+#if AOA_VERSION >= AOA_2_9_2
+  SDxFVFLook() { m_iGroup = -1; }
+#else
   SDxFVFLook() : m_cStates(true) { m_iGroup = -1; }
+#endif
   SDxFVFLook& operator=(const SDxFVFLook& rsLook);  // 0x52E710
   bool operator==(const SDxFVFLook& rsLook) const;  // 0x52E800
 

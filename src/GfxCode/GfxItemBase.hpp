@@ -124,7 +124,10 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
   float GetRadius() const { return m_fRadius; }
   float GetDist() const { return m_fDist; }
   const CVector& GetVelocity() const { return m_cNode.m_vVelocity; }
-  bool IsDrawn();                              // 0x4F9220
+  bool IsDrawn();  // 0x4F9220
+#if AOA_VERSION >= AOA_2_9_2
+  bool IsEnabled() const { return m_bEnabled; }
+#endif
   void SetSizeLimits(float fMin, float fMax);  // 0x4F9250
   void SetBox(const CGfxBox& rcBox);           // 0x4F9270
   void SetEnabled(bool bEnabled);              // 0x4F9320
@@ -155,7 +158,11 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
     m_bVisible = bVisible;
   }  // this item alone
   // checks a size on the screen (the last one, if negative) against the limits
+#if AOA_VERSION >= AOA_2_9_2
+  bool CheckSize(float fSize);
+#else
   void CheckSize(float fSize);  // 0x4F9B40
+#endif
   // how the item looks from pcViewer
   void UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView);  // 0x4F9BB0
   // the box on the screen; false when it is too near
@@ -167,10 +174,12 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
     if (fAngle <= MAX_VIEW_ANGLE) return true;
     return false;
   }
+#if AOA_VERSION < AOA_2_9_2
   bool IsSizeInLimits(float fSize) {
     if (fSize < 0.0f) return m_fSize >= m_fMinSize && m_fSize < m_fMaxSize;
     return fSize >= m_fMinSize && fSize < m_fMaxSize;
   }
+#endif
 
   // +0x20 m_cName
   CGfxKtx m_cNode;           // +0x2C
@@ -209,7 +218,9 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
   static int s_iNextId;  // 0x5DBE2C
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CGfxItemBaseSizeCheck[sizeof(CGfxItemBase) == 0x204u ? 1 : -1];
+#endif
 
 // An item that is only a box (0x4F8A70-0x4F8C81).
 // VTABLE: AOA_2_8_0 0x59EC94

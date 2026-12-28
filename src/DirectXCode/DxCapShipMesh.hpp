@@ -70,11 +70,20 @@ class CDxCapShipMesh : public CDxObj {
     m_pcObj = NULL;
   }
 
-  CSceneObj* m_pcSystems;               // +0xC0
-  CGfxObj* m_pcObj;                     // +0xC4
-  CDxFVFBlock m_cBlock;                 // +0xC8
-  CDxPoster m_cPoster;                  // +0x170
-  CDxDynamicMeshMgr m_cMeshMgr;         // +0x20C
+  CSceneObj* m_pcSystems;  // +0xC0
+  CGfxObj* m_pcObj;        // +0xC4
+  CDxFVFBlock m_cBlock;    // +0xC8
+#if AOA_VERSION >= AOA_2_9_2
+  CDxPoster* GetPoster() { return m_cPoster.get(); }
+  CDxDynamicMeshMgr* GetDynamicMeshes() { return m_cMeshMgr.get(); }
+  std::auto_ptr<CDxPoster> m_cPoster;
+  std::auto_ptr<CDxDynamicMeshMgr> m_cMeshMgr;
+#else
+  CDxPoster* GetPoster() { return &m_cPoster; }
+  CDxDynamicMeshMgr* GetDynamicMeshes() { return &m_cMeshMgr; }
+  CDxPoster m_cPoster;           // +0x170
+  CDxDynamicMeshMgr m_cMeshMgr;  // +0x20C
+#endif
   CSimpleVarArray<SShield> m_cShields;  // +0x260
   unsigned int m_uWarningId;            // +0x274 the number of its mesh
   int m_iWarningItem;                   // +0x278 the shield it is for
@@ -85,10 +94,12 @@ class CDxCapShipMesh : public CDxObj {
   CStr m_cUnused;
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char
     CDxCapShipMeshSizeCheck[sizeof(CDxCapShipMesh) == 0x2CCu &&
                                     sizeof(CDxCapShipMesh::SShield) == 0x20u
                                 ? 1
                                 : -1];
+#endif
 
 #endif

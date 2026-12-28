@@ -535,7 +535,11 @@ void CDxTextMgr::ClearTextSurface(CDxSurface* pcSurface, SRect* prc) {
 void CDxTextMgr::DrawAligned(CStr* pcText, CDxSurface* pcSurface, SRect rc,
                              int iFont, bool bClear, int iAlign) {
   SIZE size;
+#if AOA_VERSION >= AOA_2_9_2
+  Measure(pcText->Str(), iFont, &size);
+#else
   Measure(pcText->Str(), &m_cFonts[iFont], &size);
+#endif
   if (bClear) pcSurface->Fill(&rc, 0);
   if (iAlign == DXTEXT_CENTER) {
     if (size.cx < rc.right - rc.left + 1)
@@ -671,7 +675,12 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice) {
     if (pcNode != NULL) {
       CDxTextItem* pcItem = pcNode->m_pcItem;
       if (pcItem->m_bLayered) {
+#if AOA_VERSION >= AOA_2_9_2
+        CGfxList* pcFVF =
+            GetBatch(m_acBatches, psDraw->m_iFilter, pcItem->GetTexID());
+#else
         CGfxList* pcFVF = GetDrawBatch(m_acBatches, psDraw, pcItem);
+#endif
 #line 999
         AOA_ASSERT(pcFVF);
         int iVertex = pcFVF->AddRect(true);

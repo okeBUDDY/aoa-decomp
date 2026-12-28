@@ -68,6 +68,9 @@ class CSoundNames;
 #define ceSoundASH 53
 #define ceSoundDOCKING 54
 #define ceSoundGASUP 55
+#if AOA_VERSION >= AOA_2_9_2
+#define ceSoundTORPEDO_FIRE 56
+#endif
 
 // The moods of the background music (CMusicEngine::SetMood) . Most follow the
 // strength of the shields in percent; each missile after the own ship takes one
@@ -88,10 +91,14 @@ class CSoundNames;
 #define SOUND_VOLUME_FULL 0xFFu  // for CAOASound::SetVolume
 
 enum {
-  SOUND_COUNT = 58,
+#if AOA_VERSION >= AOA_2_9_2
+  ceSoundSTREAMBUFFER = 57,  // the music
+#else
   ceSoundSTREAMBUFFER = 56,  // the music
-  SOUND_STREAM_END = 57,
-  SOUND_LIST_END = 58,  // ends the lists of sounds
+#endif
+  SOUND_STREAM_END = ceSoundSTREAMBUFFER + 1,
+  SOUND_COUNT = SOUND_STREAM_END + 1,
+  SOUND_LIST_END = SOUND_COUNT,  // ends the lists of sounds
   SOUND_LAYERS = 3  // buffers of a sound that can play more than once at a time
 };
 

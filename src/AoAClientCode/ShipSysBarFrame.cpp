@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBarFrame.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBarFrame.cpp"
+#endif
 // AoAClientCode\ShipSysBarFrame.cpp: a ship system's row in the systems
 // window.
 

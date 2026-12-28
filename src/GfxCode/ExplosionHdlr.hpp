@@ -41,7 +41,11 @@ struct SDebrisElement {
 // An exploding object and its debris.
 class CExplosion {
  public:
+#if AOA_VERSION >= AOA_2_9_2
+  enum EKind { ceFighter = 1, ceMine = 2, ceMissile = 4, ceCapShip = 6 };
+#else
   enum EKind { ceFighter = 1, ceMine = 2, ceMissile = 4 };
+#endif
 
   CGfxObj m_cObj;                                       // +0x000 a copy
   CLinkIDList<SDebrisElement, unsigned int> m_cDebris;  // +0x33C
@@ -66,7 +70,10 @@ class CDxObjMgr;
 
 class CExplosionHdlr {
  public:
-  CExplosionHdlr();                                   // 0x507920
+  CExplosionHdlr();  // 0x507920
+#if AOA_VERSION >= AOA_2_9_2
+  void ExplodeCapShip(CGfxObj* pcGfxObj, DWORD dwTime);
+#endif
   void ExplodeFighter(CGfxObj* pcObj, DWORD dwTime);  // 0x507950
   void ExplodeMine(CGfxObj* pcObj, DWORD dwTime);     // 0x507B40
   void ExplodeMissile(CGfxObj* pcObj, DWORD dwTime);  // 0x507C50
@@ -78,6 +85,11 @@ class CExplosionHdlr {
   // many tries; gives the first new piece
   CDebrisNode* Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
                      const CVector& rvPos, int iMaxPieces);  // 0x508520
+#if AOA_VERSION >= AOA_2_9_2
+  // the same with the bigger pieces of a capital ship
+  CDebrisNode* BreakCapShip(CGfxObj* pcFrom, CExplosion* pcExplosion,
+                            const CVector& rvPos, int iMaxPieces);
+#endif
 
   void SetSfxMgr(CGfxSfxMgr* pcSfxMgr) { m_pcSfxMgr = pcSfxMgr; }
 
@@ -114,7 +126,9 @@ class CExplosionHdlr {
   CGfxSfxMgr* m_pcSfxMgr;  // +0x24
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CExplosionSizeCheck
     [sizeof(CExplosion) == 0x37Cu && sizeof(SDebrisElement) == 0x2D8u ? 1 : -1];
+#endif
 
 #endif

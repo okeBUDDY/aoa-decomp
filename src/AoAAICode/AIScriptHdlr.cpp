@@ -2,6 +2,9 @@
 // directory D:\dv\aoa\src\AoAAICode).
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 #include <ctype.h>
 #include "LogFile.hpp"
 #include "Str.hpp"
@@ -168,6 +171,9 @@ SAIParams* CAIScriptHdlr::FindParams(CGameShip* pcShip) {
 void CAIScriptHdlr::RemoveObject(CGameShip* pcShip) {
   for (CObjectAI* pcAI = m_pcFirstAI; pcAI; pcAI = pcAI->m_pcNext) {
     if (pcAI->m_pcObjControlling == pcShip) {
+#if AOA_VERSION >= AOA_2_9_2
+      g_cLog.Printf("Removing AI from [%s]", pcShip->GetName());
+#endif
       if (pcAI == m_pcLastAI) m_pcLastAI = NULL;
       pcAI->m_bRemove = true;
       for (int i = 0; i < EVENT_TYPES; i++) {
@@ -180,6 +186,9 @@ void CAIScriptHdlr::RemoveObject(CGameShip* pcShip) {
       pcAI->SetObjectControlling(NULL);
     }
   }
+#if AOA_VERSION >= AOA_2_9_2
+  DeleteRemoved();
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4E1BC0
@@ -188,16 +197,26 @@ CObjectAI* CAIScriptHdlr::ObjectToAI(CGameShip* pcShip, CShipSystem* pcSystem,
                                      CObjectAI* pcAI, const char* pcScript,
                                      const char* pcDatabase) {
   CAIScript* pcNew = NewAIScript(pcScript, pcDatabase, &pcAI->m_sParams);
+#if AOA_VERSION >= AOA_2_9_2
+  g_cLog.Printf("Adding [%s]:[%s][%s]", pcShip->GetName(), pcScript,
+                pcDatabase);
+#endif
   if (!pcNew) {
     g_cLog.Printf(
         "ERROR ::ObjectToAI NULL from NewAIScrip ; error %d on line %ld",
         m_iError, GetLine());
+#if AOA_VERSION >= AOA_2_9_2
+    delete pcAI;
+#endif
     return NULL;
   }
   if (m_iError != SCRIPT_OK) {
     g_cLog.Printf("ERROR ::ObjectToAI error %d on line %ld", m_iError,
                   GetLine());
     delete pcNew;
+#if AOA_VERSION >= AOA_2_9_2
+    delete pcAI;
+#endif
     return NULL;
   }
   pcAI->m_pcScript = pcNew;
@@ -210,6 +229,9 @@ CObjectAI* CAIScriptHdlr::ObjectToAI(CGameShip* pcShip, CShipSystem* pcSystem,
     g_cLog.Printf(
         "WARNING ::ObjectToAI tried to attach a second AI to an object");
     delete pcNew;
+#if AOA_VERSION >= AOA_2_9_2
+    delete pcAI;
+#endif
     return NULL;
   }
   pcAI->m_pcNext = m_pcFirstAI;

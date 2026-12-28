@@ -3,6 +3,9 @@
 #include "DxObj.hpp"
 #include <d3d.h>
 #include "DxImageInfo.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "GfxObj.hpp"
+#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
@@ -13,6 +16,8 @@
 #define CAMERAS_STEP 3u
 #define LIGHTS_STEP 3u
 #define OBJECT_DUMMY_COLOR 0xFF76A5B8u
+// on the screen, of a mesh for the nearest view
+#define NEAREST_MAX_SIZE 2048.0f
 
 // GLOBAL: AOA_2_8_0 0x60784C
 bool g_bHideMeshes = false;
@@ -65,6 +70,24 @@ void CDxObj::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
 void CDxObj::OnLink(unsigned long dwOwnerId, unsigned long dwData,
                     bool bByPartner) {}
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x568650
+// ?SetSurface@CDxObj@@QAEXPAVCDx3DSurface@@@Z
+void CDxObj::SetSurface(CDx3DSurface* pcSurface) {
+  if (m_pc3DSurface != pcSurface) m_pc3DSurface = pcSurface;
+}
+
+// FUNCTION: AOA_2_9_2 0x568670
+// ?Clear@CDxObj@@QAEXXZ
+void CDxObj::Clear() {
+  RemoveMats();
+  RemoveCams();
+  RemoveLights();
+  RemoveMeshes();
+  m_bContentCreated = false;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x53B950
 // ?Show@CDxObj@@QAEX_N@Z
 void CDxObj::Show(bool bShow) {
@@ -93,6 +116,28 @@ void CDxObj::SetGfxObj(CGfxObj* pcObj) {
   }
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x568830
+// ?AddMesh@CDxObj@@QAEPAVCDxMesh@@ABVCStr@@@Z
+CDxMesh* CDxObj::AddMesh(const CStr& rcName) {
+  CDxMesh* pcDxMesh;
+  if (rcName.IsEmpty())
+    pcDxMesh = m_pcMeshMgr->Add();
+  else
+    pcDxMesh = m_pcMeshMgr->Add(rcName, false);
+  m_cMeshes.Add(pcDxMesh);
+  return pcDxMesh;
+}
+
+// FUNCTION: AOA_2_9_2 0x568900
+// ?AddBox@CDxObj@@QAEPAVCDxBox@@ABVCStr@@@Z
+CDxBox* CDxObj::AddBox(const CStr& rcName) {
+  CDxBox* pcBox = m_cBoxes.AddNode()->m_pcItem;
+  pcBox->SetName(rcName);
+  return pcBox;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x53BB30
 // ?RemoveMeshes@CDxObj@@QAEXXZ
 void CDxObj::RemoveMeshes() {
@@ -107,6 +152,16 @@ void CDxObj::RemoveMeshes() {
   }
   m_cMeshes.Remove(-1, -1);
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5689F0
+// ?RemoveMats@CDxObj@@QAEXXZ
+void CDxObj::RemoveMats() {
+  for (int i = 0, iCount = m_cMats.GetCount(); i < iCount; i++)
+    m_pcMatMgr->Remove(m_cMats[i]);
+  m_cMats.RemoveAll();
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x53BBE0
 // ?RemoveCams@CDxObj@@QAEXXZ
@@ -134,7 +189,11 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
   for (CGfxMeshNode* pcNode = pcObj->m_cMeshes.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
     CGfxMesh* pcMesh = pcNode->m_pcItem;
+#if AOA_VERSION >= AOA_2_9_2
+    CDxMesh* pcDxMesh = AddMesh(pcMesh->m_cName);
+#else
     CDxMesh* pcDxMesh = AddMesh(pcMesh);
+#endif
     if (pcMesh->m_cFaces.GetCount() > 0u) {
       if (dwFVF) {
         pcDxMesh->SetFVF(dwFVF);
@@ -149,12 +208,26 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
         if (pcMat) pcDxMesh->SetMaterial(pcMat);
         CGfxMatStage* pcStage = pcMat->GetStage(0u);
         if (pcStage) {
+#if AOA_VERSION >= AOA_2_9_2
+          SDxImageInfo* psInfo =
+              g_pcGfx->GetImageMgr()->GetImageInfo(pcStage->GetImageName());
+#else
           SDxImageInfo* psInfo =
               g_pcGfx->m_pcImageMgr->GetImageInfo(pcStage->m_cName.m_pcStr);
+#endif
           if (psInfo) {
             // small pictures share a texture
             int cx = psInfo->cTgaInfo.m_iWidth;
             int cy = psInfo->cTgaInfo.m_iHeight;
+#if AOA_VERSION >= AOA_2_9_2
+            if (cx < SMALL_SKIN_SIZE || cy < SMALL_SKIN_SIZE)
+              pcDxMesh->m_dwKind = DXPAGE_SMALL_SKIN;
+            else if (cx < MEDIUM_SKIN_SIZE && cy < MEDIUM_SKIN_SIZE)
+              pcDxMesh->m_dwKind = DXPAGE_MEDIUM_SKIN;
+            else
+              pcDxMesh->m_dwKind = DXPAGE_PICTURE;
+            pcDxMesh->SetTexture(pcStage->m_cName.m_pcStr, true);
+#else
             bool bTiled = pcMesh->m_bTiled;
             if (cx < SMALL_SKIN_SIZE || cy < SMALL_SKIN_SIZE)
               pcDxMesh->m_dwKind = DXPAGE_SMALL_SKIN;
@@ -166,6 +239,7 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
               bTiled = true;
             }
             pcDxMesh->SetTexture(pcStage->m_cName.m_pcStr, bTiled);
+#endif
           }
         }
         for (unsigned int i = 1u; i < pcMat->m_cStages.GetCount(); i++) {
@@ -184,9 +258,13 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
   for (CGfxDummyNode* pcDummyNode = pcObj->m_cDummies.m_pcFirstNode;
        pcDummyNode; pcDummyNode = pcDummyNode->m_pcNext) {
     CGfxDummy* pcDummy = pcDummyNode->m_pcItem;
+#if AOA_VERSION >= AOA_2_9_2
+    CDxBox* pcBox = AddBox(pcDummy->m_cName);
+#else
     const CStr& rcName = pcDummy->m_cName;
     CDxBox* pcBox = m_cBoxes.AddNode()->m_pcItem;
     pcBox->SetName(rcName);
+#endif
     pcBox->SetGfxItem(pcDummy);
     pcBox->SetBox(&pcDummy->m_cBox, OBJECT_DUMMY_COLOR);
   }
@@ -226,9 +304,20 @@ void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags) {
       for (CGfxMeshNode* pcNode = pcDrawn->m_cMeshes.m_pcFirstNode; pcNode;
            pcNode = pcNode->m_pcNext) {
         CGfxMesh* pcMesh = pcNode->m_pcItem;
+#if AOA_VERSION >= AOA_2_9_2
+        bool bDrawn = m_bCheckDrawn ? pcMesh->IsDrawn() : pcMesh->IsEnabled();
+#else
         bool bDrawn = m_bCheckDrawn ? pcMesh->IsDrawn() : pcMesh->m_bEnabled;
+#endif
         CDxMesh* pcDxMesh =
             (CDxMesh*)pcMesh->GetLinkByData(CGfxItemBase::ceLinkDxMesh);
+#if AOA_VERSION >= AOA_2_9_2
+        // without that question only the mesh for the nearest view is drawn
+        if (!m_bCheckDrawn) {
+          bool bNearest = pcMesh->m_fMaxSize > NEAREST_MAX_SIZE;
+          bDrawn &= bNearest;
+        }
+#endif
         if (pcDxMesh && bDrawn) {
           pcDxMesh->m_bUseMatrix = m_bUseMatrix;
           pcDxMesh->DrawPrimitive(pcMesh, piDevice, dwFlags);
@@ -324,6 +413,22 @@ CDxObj* CDxObjMgr::Find(const CStr& rcName) {
   return pcNode ? pcNode->GetItem() : NULL;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x569210
+// ?FindName@CDxObjMgr@@QAEPAV?$CPtrDNode@VCDxObj@@@@ABVCStr@@@Z
+CDxObjNode* CDxObjMgr::FindName(const CStr& rcName) {
+  if (m_pcCurrent && m_pcCurrent->m_pcItem->GetName() == rcName)
+    return m_pcCurrent;
+  for (CDxObjNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext) {
+    if (pcNode->GetItem()->GetName().Compare(rcName.Str(), false)) {
+      m_pcCurrent = pcNode;
+      break;
+    }
+  }
+  return pcNode;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x53C690
 // ?Add@CDxObjMgr@@QAEPAVCDxObj@@ABVCStr@@@Z
 CDxObj* CDxObjMgr::Add(const CStr& rcName) {
@@ -380,3 +485,7 @@ void CDxObjMgr::Add(CDxObj* pcDxObj) {
 // ??_G?$CLinkIDNode@VCDxBox@@I@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59F504
 // class CLinkIDNode<CDxBox, unsigned int>
+
+// only in 2.9.2 at a place of their own
+// TEMPLATE: AOA_2_9_2 0x5690A0
+// ??1?$CLinkIDList@VCDxBox@@I@@QAE@XZ

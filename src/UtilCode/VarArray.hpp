@@ -59,18 +59,31 @@ class CVarArray {
   void RemoveAll() { Remove(-1, -1); }
 
   void SetSize(unsigned int uNum) {
+#if AOA_VERSION >= AOA_2_9_2
+    Empty();
+#else
     Remove(-1, -1);
+#endif
     Add(uNum, NULL);
   }
   // replace the elements with a copy of uNum others
   void Set(unsigned int uNum, const T* pcSrc) {
+#if AOA_VERSION >= AOA_2_9_2
+    m_uFree += m_uCount;
+    m_uCount = 0u;
+#else
     Remove(-1, -1);
+#endif
     Add(uNum, pcSrc);
   }
   // The same for the copy constructor. Set and Assign are one function in the
   // exe, but what gets expanded shows that one of them went through RemoveAll.
   void Assign(unsigned int uNum, const T* pcSrc) {
+#if AOA_VERSION >= AOA_2_9_2
+    Empty();
+#else
     RemoveAll();
+#endif
     Add(uNum, pcSrc);
   }
   // forget the elements but keep the buffer
@@ -176,7 +189,7 @@ unsigned int CVarArray<T>::Add(unsigned int uNum, const T* pcSrc) {
 
   if (uNum >= m_uFree) {
     T* pacNewList = new T[m_uGrowBy + m_uCount + uNum];
-#line 289
+#line LINE_IN(289, 289, 302)
     AOA_ASSERT(pacNewList != NULL);
     m_uFree = m_uGrowBy + uNum;
     if (m_bSimpleCopy && m_uCount > 1u)

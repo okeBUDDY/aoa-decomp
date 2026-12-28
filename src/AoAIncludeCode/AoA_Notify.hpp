@@ -31,7 +31,7 @@ struct SNotifyKey {
 
 // One station notify entry (a player in the lobby list). Kept in a singly
 // linked list by CAOANotify.
-struct SNotifyRecord : public SNotifyKey  // 0x2C bytes
+struct SNotifyRecord : public SNotifyKey  // 0x2C bytes (2.8.2: 0x48)
 {
   SNotifyRecord();  // 0x4A0560
   // Reset the fields a freshly filled record must not carry over.
@@ -40,15 +40,23 @@ struct SNotifyRecord : public SNotifyKey  // 0x2C bytes
     m_psNext = NULL;
     m_iArena = ARENA_OFFLINE;
     m_usMinutesOnline = 0u;
+#if AOA_VERSION < AOA_2_8_2
     m_iSquad = 0;
+#endif
   }
 
-  int m_iArena;     // +0x18 ARENA_OFFLINE, ARENA_STATION or an arena
-  int m_iSquad;     // +0x1C
+  int m_iArena;  // +0x18 ARENA_OFFLINE, ARENA_STATION or an arena
+#if AOA_VERSION < AOA_2_8_2
+  int m_iSquad;  // +0x1C
+#endif
+  // From here on 2.8.2 has the members 4 bytes further up.
   BYTE m_bFlagged;  // +0x20 the server's new list doesn't name it (so far)
   unsigned short m_usMinutesOnline;  // +0x22
   DWORD m_dwRank;                    // +0x24 as m_byRank; nothing reads it
-  SNotifyRecord* m_psNext;           // +0x28
+#if AOA_VERSION >= AOA_2_8_2
+  char m_acSquad[NAME_LEN];  // +0x24
+#endif
+  SNotifyRecord* m_psNext;  // +0x28 (2.8.2: +0x44)
 };
 
 #include "DataHandler.hpp"
@@ -124,8 +132,13 @@ class CAOANotify {
   void AddFileRecord(SNotifyKey* pcRecord,
                      int iUnused);  // 0x4A16C0 (name from its log text)
   // Set a listed player's state, telling the listener what changed.
+#if AOA_VERSION >= AOA_2_8_2
+  void SetPlayerState(DWORD dwId, const char* pcSquad, unsigned short usMinutes,
+                      int iArena, DWORD dwRank);
+#else
   void SetPlayerState(DWORD dwId, int iSquad, unsigned short usMinutes,
                       int iArena, DWORD dwRank);  // 0x4A1A30
+#endif
   // Add an arena or change its entry.
   void SetGameServerInfo(
       struct SArenaInfo* psGameServer);  // 0x4A1AB0 (name from its log text)

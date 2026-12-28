@@ -16,6 +16,19 @@ enum {
   LOG_NOTIME = 0x20,
 };
 
+#if AOA_VERSION >= AOA_2_9_2
+// The same bits, as SetFlags reads them.
+struct SLogFlags {
+  unsigned int m_uOverwrite : 1;
+  unsigned int m_uUnusedOption : 1;
+  unsigned int m_uMillisec : 1;
+  unsigned int m_uNewHeader : 1;
+  unsigned int m_uDisabled : 1;
+  unsigned int m_uNoTime : 1;
+  unsigned int m_uUnusedOptionB : 1;
+};
+#endif
+
 // m_pfFile after a write: "was open, now closed" (NULL means "never opened")
 #define LOG_FILE_CLOSED ((FILE*)0xFFFF)
 
@@ -33,27 +46,42 @@ class CLogFile {
   void Printf(const char* pcFormat, ...);
 
   void CloseFile() {
+#if AOA_VERSION >= AOA_2_9_2
+    if (m_pfFile != NULL && m_pfFile != LOG_FILE_CLOSED) {
+#else
     if (m_pfFile != NULL) {
+#endif
       fflush(m_pfFile);
       fclose(m_pfFile);
       m_pfFile = LOG_FILE_CLOSED;
     }
   }
 
-  FILE* m_pfFile;             // +0x00
-  CStr* m_pcName;             // +0x04
-  CStr* m_pcUnusedText;       // +0x08
-  int m_iUnusedA;             // +0x0C
-  int m_iUnusedB;             // +0x10
-  bool m_bOverwrite;          // +0x14
-  bool m_bUnused;             // +0x15
-  bool m_bUnusedOption;       // +0x16
-  bool m_bTimestamp;          // +0x17
-  bool m_bEnabled;            // +0x18
-  bool m_bMillisec;           // +0x19
-  bool m_bNewHeader;          // +0x1A
+  FILE* m_pfFile;        // +0x00
+  CStr* m_pcName;        // +0x04
+  CStr* m_pcUnusedText;  // +0x08
+#if AOA_VERSION >= AOA_2_9_2 && !defined(AOA_GFX_LIBRARY)
+  // +0x0C the constructor has run; Printf may be called before that. The
+  // graphics library was built with an older header without it, so the log that
+  // CDx7Api makes for itself is 4 bytes too short.
+  bool m_bReady;
+#endif
+  int m_iUnusedA;        // +0x0C
+  int m_iUnusedB;        // +0x10
+  bool m_bOverwrite;     // +0x14
+  bool m_bUnused;        // +0x15
+  bool m_bUnusedOption;  // +0x16
+  bool m_bTimestamp;     // +0x17
+  bool m_bEnabled;       // +0x18
+  bool m_bMillisec;      // +0x19
+  bool m_bNewHeader;     // +0x1A
+#if AOA_VERSION >= AOA_2_9_2
+  bool m_bUnusedOptionB;  // +0x1F
+#endif
   LOGCALLBACK m_pfnCallback;  // +0x1C
-  CMutex m_cMutex;            // +0x20
+#if AOA_VERSION < AOA_2_8_2
+  CMutex m_cMutex;  // +0x20
+#endif
 };
 
 extern CLogFile g_cLog;

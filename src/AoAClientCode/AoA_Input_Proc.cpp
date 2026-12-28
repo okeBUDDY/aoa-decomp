@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Input_Proc.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_Input_Proc.cpp"
+#endif
 // D:\dv\aoa\src\AoAClientCode\AoA_Input_Proc.cpp: the flight controls.
 
 // the headers below need these first
@@ -27,6 +30,25 @@ int g_iJoyMode;  // JOYMODE_..
 // How the flight keys move the camera behind the ship, per second
 #define CHASE_TURN_SPEED 0.8f  // radians
 #define CHASE_DIST_SPEED 720.0f
+
+// Remembers the disposition just given to the focus ship, if a player flies it.
+static inline void StoreFocusDisp(int iDisposition) {
+  CGameShip* pcShip = g_pcWorld->m_pcTargets->GetFocusShip();
+  if (pcShip && pcShip->IsPlayer() && !g_pcWorld->m_bServer) {
+    CGamePlayer* pcPlayer = ((CPlayer*)pcShip)->GetPlayer();
+    if (pcPlayer) g_cLoginInfo.StorePlayerDisp(pcPlayer->m_dwId, iDisposition);
+  }
+}
+
+#if AOA_VERSION >= AOA_2_9_2
+// Gives the ship in the current target window the disposition iDisposition.
+// FUNCTION: AOA_2_9_2 0x4411C0
+// ?SetTargetDisposition@@YAXH@Z
+void SetTargetDisposition(int iDisposition) {
+  g_pcWorld->m_pcTargets->MakeTarget(iDisposition, TARGETWINDOW_CURRENT);
+  StoreFocusDisp(iDisposition);
+}
+#endif
 
 // Gives the ships the dispositions and icons stored for their players.
 // FUNCTION: AOA_2_8_0 0x443F90
@@ -79,7 +101,7 @@ CInputProc::CInputProc() {
 // FUNCTION: AOA_2_8_0 0x4440A0
 // ?AddKeys@CInputProc@@QAEXPAVCKeyMgr@@@Z
 void CInputProc::AddKeys(CKeyMgr* pcKeyMgr) {
-#line 83
+#line LINE_IN(83, 83, 87)
   AOA_ASSERT(pcKeyMgr);
   pcKeyMgr->AddCharKey(ACTION_FIRE, "Fire primary weapons", VK_SPACE, 0u);
   pcKeyMgr->AddButtonKey(ACTION_FIRE, "Fire primary weapons", JOYBTN(1), 0u,
@@ -371,15 +393,6 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey) {
       psState->m_dwControls &= ~CONTROL_BACK;
       if (bChase) g_pcScene->m_pcChaseView->m_fDistSpeed = 0;
       break;
-  }
-}
-
-// Remembers the disposition just given to the focus ship, if a player flies it.
-static inline void StoreFocusDisp(int iDisposition) {
-  CGameShip* pcShip = g_pcWorld->m_pcTargets->GetFocusShip();
-  if (pcShip && pcShip->IsPlayer() && !g_pcWorld->m_bServer) {
-    CGamePlayer* pcPlayer = ((CPlayer*)pcShip)->GetPlayer();
-    if (pcPlayer) g_cLoginInfo.StorePlayerDisp(pcPlayer->m_dwId, iDisposition);
   }
 }
 

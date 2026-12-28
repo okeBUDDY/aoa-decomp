@@ -4,6 +4,9 @@
 // place beside the class).
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
@@ -19,7 +22,6 @@
 #include "SquadMgr.hpp"
 #include "Timer.hpp"
 
-#define KEEP_ALIVE_KINDS 2  // 0 comes from the flight scene, 1 from elsewhere
 #define CONNECT_RETRY_TIME 2000u  // ms between two connect requests
 #define MOTD_SIZE 0x1F1u          // bytes of a message of the day as it is sent
 #define STATIONCHAT_MAX 300u      // characters of a chat line to the station
@@ -165,6 +167,7 @@ struct SRequestConfig {
 
 // The body of a packet for the station or for a self ship's peer.
 #define STATION_MSG(type) ((type*)m_pcPeerAddr->m_abData)
+#define TORPEDO_START_SPEED 1.1f  // times that of the ship
 #define PEER_MSG(type, pcSelf) ((type*)(pcSelf)->m_pcNet->m_cServer.m_abData)
 
 // The offline arena's flags, named for the enemies that defend them.
@@ -426,6 +429,9 @@ void CAOAComm::Init(WORD wPort) {
   int iRow = 0;
   for (i = 0; iRow < UPDATE_RANGES * INTERVAL_COLUMNS;
        i++, piRange += INTERVAL_COLUMNS, iRow += INTERVAL_COLUMNS) {
+    const int* paiRowA = &INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_RANGE);
+    const int* paiRowB = &INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_RANGE);
+    const int* paiRowC = &INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_RANGE);
     const int* paiRow = &INTERVAL(INTERVALS_USED, iRow, INTERVALCOL_RANGE);
     float fRange = (float)*piRange;
     m_afRangeSquare[i] = fRange * fRange;
@@ -472,211 +478,133 @@ void CAOAComm::Init(WORD wPort) {
     m_apdwIntervals[i][UPDATE_STATS] = paiRow[INTERVALCOL_STATS];
     m_apdwIntervals[i][UPDATE_HOSTILES] = paiRow[INTERVALCOL_HOSTILES];
     m_apdwIntervals[i][UPDATE_ALLIED] = paiRow[INTERVALCOL_ALLIED];
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_Z] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_TURN_Z);
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_Y] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_TURN_Y);
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_X] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_TURN_X);
+    m_apdwUnusedIntervalsA[i][UPDATE_TURN_Z] = paiRowA[INTERVALCOL_TURN_Z];
+    m_apdwUnusedIntervalsA[i][UPDATE_TURN_Y] = paiRowA[INTERVALCOL_TURN_Y];
+    m_apdwUnusedIntervalsA[i][UPDATE_TURN_X] = paiRowA[INTERVALCOL_TURN_X];
     m_apdwUnusedIntervalsA[i][UPDATE_TURN_NOW_Z] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_TURN_NOW_Z);
+        paiRowA[INTERVALCOL_TURN_NOW_Z];
     m_apdwUnusedIntervalsA[i][UPDATE_TURN_NOW_Y] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_TURN_NOW_Y);
+        paiRowA[INTERVALCOL_TURN_NOW_Y];
     m_apdwUnusedIntervalsA[i][UPDATE_TURN_NOW_X] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_TURN_NOW_X);
+        paiRowA[INTERVALCOL_TURN_NOW_X];
     m_apdwUnusedIntervalsA[i][UPDATE_TURN_ACCEL_Z] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_TURN_ACCEL_Z);
+        paiRowA[INTERVALCOL_TURN_ACCEL_Z];
     m_apdwUnusedIntervalsA[i][UPDATE_TURN_ACCEL_Y] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_TURN_ACCEL_Y);
+        paiRowA[INTERVALCOL_TURN_ACCEL_Y];
     m_apdwUnusedIntervalsA[i][UPDATE_TURN_ACCEL_X] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_TURN_ACCEL_X);
-    m_apdwUnusedIntervalsA[i][UPDATE_ALL] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_ALL);
-    m_apdwUnusedIntervalsA[i][UPDATE_CONTROLS] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_CONTROLS);
+        paiRowA[INTERVALCOL_TURN_ACCEL_X];
+    m_apdwUnusedIntervalsA[i][UPDATE_ALL] = paiRowA[INTERVALCOL_ALL];
+    m_apdwUnusedIntervalsA[i][UPDATE_CONTROLS] = paiRowA[INTERVALCOL_CONTROLS];
     m_apdwUnusedIntervalsA[i][UPDATE_WANT_VELOCITY] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_WANT_VELOCITY);
-    m_apdwUnusedIntervalsA[i][UPDATE_VELOCITY] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_VELOCITY);
-    m_apdwUnusedIntervalsA[i][UPDATE_ACCEL] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_ACCEL);
-    m_apdwUnusedIntervalsA[i][UPDATE_POSITION] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_POSITION);
-    m_apdwUnusedIntervalsA[i][UPDATE_AXES] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_AXES);
-    m_apdwUnusedIntervalsA[i][UPDATE_RIGHT] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_RIGHT);
-    m_apdwUnusedIntervalsA[i][UPDATE_ANY] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_ANY);
-    m_apdwUnusedIntervalsA[i][UPDATE_FULL] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_FULL);
-    m_apdwUnusedIntervalsA[i][UPDATE_GUNS] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_GUNS);
-    m_apdwUnusedIntervalsA[i][UPDATE_GUESS] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_GUESS);
-    m_apdwUnusedIntervalsA[i][UPDATE_TARGETS] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_TARGETS);
-    m_apdwUnusedIntervalsA[i][UPDATE_THROTTLE] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_THROTTLE);
-    m_apdwUnusedIntervalsA[i][UPDATE_HITS] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_HITS);
-    m_apdwUnusedIntervalsA[i][UPDATE_PING] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_PING);
-    m_apdwUnusedIntervalsA[i][UPDATE_FPS] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_FPS);
-    m_apdwUnusedIntervalsA[i][UPDATE_SHIELDS] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_SHIELDS);
-    m_apdwUnusedIntervalsA[i][UPDATE_DAMAGE] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_DAMAGE);
-    m_apdwUnusedIntervalsA[i][UPDATE_ECM] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_ECM);
-    m_apdwUnusedIntervalsA[i][UPDATE_CHECKSUM] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_CHECKSUM);
-    m_apdwUnusedIntervalsA[i][UPDATE_SCORE] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_SCORE);
-    m_apdwUnusedIntervalsA[i][UPDATE_STATS] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_STATS);
-    m_apdwUnusedIntervalsA[i][UPDATE_HOSTILES] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_HOSTILES);
-    m_apdwUnusedIntervalsA[i][UPDATE_ALLIED] =
-        INTERVAL(INTERVALS_UNUSED_A, iRow, INTERVALCOL_ALLIED);
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_Z] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_TURN_Z);
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_Y] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_TURN_Y);
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_X] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_TURN_X);
+        paiRowA[INTERVALCOL_WANT_VELOCITY];
+    m_apdwUnusedIntervalsA[i][UPDATE_VELOCITY] = paiRowA[INTERVALCOL_VELOCITY];
+    m_apdwUnusedIntervalsA[i][UPDATE_ACCEL] = paiRowA[INTERVALCOL_ACCEL];
+    m_apdwUnusedIntervalsA[i][UPDATE_POSITION] = paiRowA[INTERVALCOL_POSITION];
+    m_apdwUnusedIntervalsA[i][UPDATE_AXES] = paiRowA[INTERVALCOL_AXES];
+    m_apdwUnusedIntervalsA[i][UPDATE_RIGHT] = paiRowA[INTERVALCOL_RIGHT];
+    m_apdwUnusedIntervalsA[i][UPDATE_ANY] = paiRowA[INTERVALCOL_ANY];
+    m_apdwUnusedIntervalsA[i][UPDATE_FULL] = paiRowA[INTERVALCOL_FULL];
+    m_apdwUnusedIntervalsA[i][UPDATE_GUNS] = paiRowA[INTERVALCOL_GUNS];
+    m_apdwUnusedIntervalsA[i][UPDATE_GUESS] = paiRowA[INTERVALCOL_GUESS];
+    m_apdwUnusedIntervalsA[i][UPDATE_TARGETS] = paiRowA[INTERVALCOL_TARGETS];
+    m_apdwUnusedIntervalsA[i][UPDATE_THROTTLE] = paiRowA[INTERVALCOL_THROTTLE];
+    m_apdwUnusedIntervalsA[i][UPDATE_HITS] = paiRowA[INTERVALCOL_HITS];
+    m_apdwUnusedIntervalsA[i][UPDATE_PING] = paiRowA[INTERVALCOL_PING];
+    m_apdwUnusedIntervalsA[i][UPDATE_FPS] = paiRowA[INTERVALCOL_FPS];
+    m_apdwUnusedIntervalsA[i][UPDATE_SHIELDS] = paiRowA[INTERVALCOL_SHIELDS];
+    m_apdwUnusedIntervalsA[i][UPDATE_DAMAGE] = paiRowA[INTERVALCOL_DAMAGE];
+    m_apdwUnusedIntervalsA[i][UPDATE_ECM] = paiRowA[INTERVALCOL_ECM];
+    m_apdwUnusedIntervalsA[i][UPDATE_CHECKSUM] = paiRowA[INTERVALCOL_CHECKSUM];
+    m_apdwUnusedIntervalsA[i][UPDATE_SCORE] = paiRowA[INTERVALCOL_SCORE];
+    m_apdwUnusedIntervalsA[i][UPDATE_STATS] = paiRowA[INTERVALCOL_STATS];
+    m_apdwUnusedIntervalsA[i][UPDATE_HOSTILES] = paiRowA[INTERVALCOL_HOSTILES];
+    m_apdwUnusedIntervalsA[i][UPDATE_ALLIED] = paiRowA[INTERVALCOL_ALLIED];
+    m_apdwUnusedIntervalsB[i][UPDATE_TURN_Z] = paiRowB[INTERVALCOL_TURN_Z];
+    m_apdwUnusedIntervalsB[i][UPDATE_TURN_Y] = paiRowB[INTERVALCOL_TURN_Y];
+    m_apdwUnusedIntervalsB[i][UPDATE_TURN_X] = paiRowB[INTERVALCOL_TURN_X];
     m_apdwUnusedIntervalsB[i][UPDATE_TURN_NOW_Z] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_TURN_NOW_Z);
+        paiRowB[INTERVALCOL_TURN_NOW_Z];
     m_apdwUnusedIntervalsB[i][UPDATE_TURN_NOW_Y] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_TURN_NOW_Y);
+        paiRowB[INTERVALCOL_TURN_NOW_Y];
     m_apdwUnusedIntervalsB[i][UPDATE_TURN_NOW_X] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_TURN_NOW_X);
+        paiRowB[INTERVALCOL_TURN_NOW_X];
     m_apdwUnusedIntervalsB[i][UPDATE_TURN_ACCEL_Z] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_TURN_ACCEL_Z);
+        paiRowB[INTERVALCOL_TURN_ACCEL_Z];
     m_apdwUnusedIntervalsB[i][UPDATE_TURN_ACCEL_Y] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_TURN_ACCEL_Y);
+        paiRowB[INTERVALCOL_TURN_ACCEL_Y];
     m_apdwUnusedIntervalsB[i][UPDATE_TURN_ACCEL_X] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_TURN_ACCEL_X);
-    m_apdwUnusedIntervalsB[i][UPDATE_ALL] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_ALL);
-    m_apdwUnusedIntervalsB[i][UPDATE_CONTROLS] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_CONTROLS);
+        paiRowB[INTERVALCOL_TURN_ACCEL_X];
+    m_apdwUnusedIntervalsB[i][UPDATE_ALL] = paiRowB[INTERVALCOL_ALL];
+    m_apdwUnusedIntervalsB[i][UPDATE_CONTROLS] = paiRowB[INTERVALCOL_CONTROLS];
     m_apdwUnusedIntervalsB[i][UPDATE_WANT_VELOCITY] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_WANT_VELOCITY);
-    m_apdwUnusedIntervalsB[i][UPDATE_VELOCITY] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_VELOCITY);
-    m_apdwUnusedIntervalsB[i][UPDATE_ACCEL] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_ACCEL);
-    m_apdwUnusedIntervalsB[i][UPDATE_POSITION] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_POSITION);
-    m_apdwUnusedIntervalsB[i][UPDATE_AXES] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_AXES);
-    m_apdwUnusedIntervalsB[i][UPDATE_RIGHT] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_RIGHT);
-    m_apdwUnusedIntervalsB[i][UPDATE_ANY] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_ANY);
-    m_apdwUnusedIntervalsB[i][UPDATE_FULL] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_FULL);
-    m_apdwUnusedIntervalsB[i][UPDATE_GUNS] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_GUNS);
-    m_apdwUnusedIntervalsB[i][UPDATE_GUESS] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_GUESS);
-    m_apdwUnusedIntervalsB[i][UPDATE_TARGETS] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_TARGETS);
-    m_apdwUnusedIntervalsB[i][UPDATE_THROTTLE] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_THROTTLE);
-    m_apdwUnusedIntervalsB[i][UPDATE_HITS] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_HITS);
-    m_apdwUnusedIntervalsB[i][UPDATE_PING] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_PING);
-    m_apdwUnusedIntervalsB[i][UPDATE_FPS] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_FPS);
-    m_apdwUnusedIntervalsB[i][UPDATE_SHIELDS] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_SHIELDS);
-    m_apdwUnusedIntervalsB[i][UPDATE_DAMAGE] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_DAMAGE);
-    m_apdwUnusedIntervalsB[i][UPDATE_ECM] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_ECM);
-    m_apdwUnusedIntervalsB[i][UPDATE_CHECKSUM] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_CHECKSUM);
-    m_apdwUnusedIntervalsB[i][UPDATE_SCORE] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_SCORE);
-    m_apdwUnusedIntervalsB[i][UPDATE_STATS] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_STATS);
-    m_apdwUnusedIntervalsB[i][UPDATE_HOSTILES] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_HOSTILES);
-    m_apdwUnusedIntervalsB[i][UPDATE_ALLIED] =
-        INTERVAL(INTERVALS_UNUSED_B, iRow, INTERVALCOL_ALLIED);
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_Z] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_TURN_Z);
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_Y] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_TURN_Y);
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_X] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_TURN_X);
+        paiRowB[INTERVALCOL_WANT_VELOCITY];
+    m_apdwUnusedIntervalsB[i][UPDATE_VELOCITY] = paiRowB[INTERVALCOL_VELOCITY];
+    m_apdwUnusedIntervalsB[i][UPDATE_ACCEL] = paiRowB[INTERVALCOL_ACCEL];
+    m_apdwUnusedIntervalsB[i][UPDATE_POSITION] = paiRowB[INTERVALCOL_POSITION];
+    m_apdwUnusedIntervalsB[i][UPDATE_AXES] = paiRowB[INTERVALCOL_AXES];
+    m_apdwUnusedIntervalsB[i][UPDATE_RIGHT] = paiRowB[INTERVALCOL_RIGHT];
+    m_apdwUnusedIntervalsB[i][UPDATE_ANY] = paiRowB[INTERVALCOL_ANY];
+    m_apdwUnusedIntervalsB[i][UPDATE_FULL] = paiRowB[INTERVALCOL_FULL];
+    m_apdwUnusedIntervalsB[i][UPDATE_GUNS] = paiRowB[INTERVALCOL_GUNS];
+    m_apdwUnusedIntervalsB[i][UPDATE_GUESS] = paiRowB[INTERVALCOL_GUESS];
+    m_apdwUnusedIntervalsB[i][UPDATE_TARGETS] = paiRowB[INTERVALCOL_TARGETS];
+    m_apdwUnusedIntervalsB[i][UPDATE_THROTTLE] = paiRowB[INTERVALCOL_THROTTLE];
+    m_apdwUnusedIntervalsB[i][UPDATE_HITS] = paiRowB[INTERVALCOL_HITS];
+    m_apdwUnusedIntervalsB[i][UPDATE_PING] = paiRowB[INTERVALCOL_PING];
+    m_apdwUnusedIntervalsB[i][UPDATE_FPS] = paiRowB[INTERVALCOL_FPS];
+    m_apdwUnusedIntervalsB[i][UPDATE_SHIELDS] = paiRowB[INTERVALCOL_SHIELDS];
+    m_apdwUnusedIntervalsB[i][UPDATE_DAMAGE] = paiRowB[INTERVALCOL_DAMAGE];
+    m_apdwUnusedIntervalsB[i][UPDATE_ECM] = paiRowB[INTERVALCOL_ECM];
+    m_apdwUnusedIntervalsB[i][UPDATE_CHECKSUM] = paiRowB[INTERVALCOL_CHECKSUM];
+    m_apdwUnusedIntervalsB[i][UPDATE_SCORE] = paiRowB[INTERVALCOL_SCORE];
+    m_apdwUnusedIntervalsB[i][UPDATE_STATS] = paiRowB[INTERVALCOL_STATS];
+    m_apdwUnusedIntervalsB[i][UPDATE_HOSTILES] = paiRowB[INTERVALCOL_HOSTILES];
+    m_apdwUnusedIntervalsB[i][UPDATE_ALLIED] = paiRowB[INTERVALCOL_ALLIED];
+    m_apdwUnusedIntervalsC[i][UPDATE_TURN_Z] = paiRowC[INTERVALCOL_TURN_Z];
+    m_apdwUnusedIntervalsC[i][UPDATE_TURN_Y] = paiRowC[INTERVALCOL_TURN_Y];
+    m_apdwUnusedIntervalsC[i][UPDATE_TURN_X] = paiRowC[INTERVALCOL_TURN_X];
     m_apdwUnusedIntervalsC[i][UPDATE_TURN_NOW_Z] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_TURN_NOW_Z);
+        paiRowC[INTERVALCOL_TURN_NOW_Z];
     m_apdwUnusedIntervalsC[i][UPDATE_TURN_NOW_Y] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_TURN_NOW_Y);
+        paiRowC[INTERVALCOL_TURN_NOW_Y];
     m_apdwUnusedIntervalsC[i][UPDATE_TURN_NOW_X] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_TURN_NOW_X);
+        paiRowC[INTERVALCOL_TURN_NOW_X];
     m_apdwUnusedIntervalsC[i][UPDATE_TURN_ACCEL_Z] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_TURN_ACCEL_Z);
+        paiRowC[INTERVALCOL_TURN_ACCEL_Z];
     m_apdwUnusedIntervalsC[i][UPDATE_TURN_ACCEL_Y] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_TURN_ACCEL_Y);
+        paiRowC[INTERVALCOL_TURN_ACCEL_Y];
     m_apdwUnusedIntervalsC[i][UPDATE_TURN_ACCEL_X] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_TURN_ACCEL_X);
-    m_apdwUnusedIntervalsC[i][UPDATE_ALL] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_ALL);
-    m_apdwUnusedIntervalsC[i][UPDATE_CONTROLS] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_CONTROLS);
+        paiRowC[INTERVALCOL_TURN_ACCEL_X];
+    m_apdwUnusedIntervalsC[i][UPDATE_ALL] = paiRowC[INTERVALCOL_ALL];
+    m_apdwUnusedIntervalsC[i][UPDATE_CONTROLS] = paiRowC[INTERVALCOL_CONTROLS];
     m_apdwUnusedIntervalsC[i][UPDATE_WANT_VELOCITY] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_WANT_VELOCITY);
-    m_apdwUnusedIntervalsC[i][UPDATE_VELOCITY] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_VELOCITY);
-    m_apdwUnusedIntervalsC[i][UPDATE_ACCEL] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_ACCEL);
-    m_apdwUnusedIntervalsC[i][UPDATE_POSITION] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_POSITION);
-    m_apdwUnusedIntervalsC[i][UPDATE_AXES] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_AXES);
-    m_apdwUnusedIntervalsC[i][UPDATE_RIGHT] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_RIGHT);
-    m_apdwUnusedIntervalsC[i][UPDATE_ANY] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_ANY);
-    m_apdwUnusedIntervalsC[i][UPDATE_FULL] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_FULL);
-    m_apdwUnusedIntervalsC[i][UPDATE_GUNS] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_GUNS);
-    m_apdwUnusedIntervalsC[i][UPDATE_GUESS] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_GUESS);
-    m_apdwUnusedIntervalsC[i][UPDATE_TARGETS] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_TARGETS);
-    m_apdwUnusedIntervalsC[i][UPDATE_THROTTLE] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_THROTTLE);
-    m_apdwUnusedIntervalsC[i][UPDATE_HITS] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_HITS);
-    m_apdwUnusedIntervalsC[i][UPDATE_PING] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_PING);
-    m_apdwUnusedIntervalsC[i][UPDATE_FPS] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_FPS);
-    m_apdwUnusedIntervalsC[i][UPDATE_SHIELDS] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_SHIELDS);
-    m_apdwUnusedIntervalsC[i][UPDATE_DAMAGE] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_DAMAGE);
-    m_apdwUnusedIntervalsC[i][UPDATE_ECM] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_ECM);
-    m_apdwUnusedIntervalsC[i][UPDATE_CHECKSUM] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_CHECKSUM);
-    m_apdwUnusedIntervalsC[i][UPDATE_SCORE] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_SCORE);
-    m_apdwUnusedIntervalsC[i][UPDATE_STATS] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_STATS);
-    m_apdwUnusedIntervalsC[i][UPDATE_HOSTILES] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_HOSTILES);
-    m_apdwUnusedIntervalsC[i][UPDATE_ALLIED] =
-        INTERVAL(INTERVALS_UNUSED_C, 0, INTERVALCOL_ALLIED);
+        paiRowC[INTERVALCOL_WANT_VELOCITY];
+    m_apdwUnusedIntervalsC[i][UPDATE_VELOCITY] = paiRowC[INTERVALCOL_VELOCITY];
+    m_apdwUnusedIntervalsC[i][UPDATE_ACCEL] = paiRowC[INTERVALCOL_ACCEL];
+    m_apdwUnusedIntervalsC[i][UPDATE_POSITION] = paiRowC[INTERVALCOL_POSITION];
+    m_apdwUnusedIntervalsC[i][UPDATE_AXES] = paiRowC[INTERVALCOL_AXES];
+    m_apdwUnusedIntervalsC[i][UPDATE_RIGHT] = paiRowC[INTERVALCOL_RIGHT];
+    m_apdwUnusedIntervalsC[i][UPDATE_ANY] = paiRowC[INTERVALCOL_ANY];
+    m_apdwUnusedIntervalsC[i][UPDATE_FULL] = paiRowC[INTERVALCOL_FULL];
+    m_apdwUnusedIntervalsC[i][UPDATE_GUNS] = paiRowC[INTERVALCOL_GUNS];
+    m_apdwUnusedIntervalsC[i][UPDATE_GUESS] = paiRowC[INTERVALCOL_GUESS];
+    m_apdwUnusedIntervalsC[i][UPDATE_TARGETS] = paiRowC[INTERVALCOL_TARGETS];
+    m_apdwUnusedIntervalsC[i][UPDATE_THROTTLE] = paiRowC[INTERVALCOL_THROTTLE];
+    m_apdwUnusedIntervalsC[i][UPDATE_HITS] = paiRowC[INTERVALCOL_HITS];
+    m_apdwUnusedIntervalsC[i][UPDATE_PING] = paiRowC[INTERVALCOL_PING];
+    m_apdwUnusedIntervalsC[i][UPDATE_FPS] = paiRowC[INTERVALCOL_FPS];
+    m_apdwUnusedIntervalsC[i][UPDATE_SHIELDS] = paiRowC[INTERVALCOL_SHIELDS];
+    m_apdwUnusedIntervalsC[i][UPDATE_DAMAGE] = paiRowC[INTERVALCOL_DAMAGE];
+    m_apdwUnusedIntervalsC[i][UPDATE_ECM] = paiRowC[INTERVALCOL_ECM];
+    m_apdwUnusedIntervalsC[i][UPDATE_CHECKSUM] = paiRowC[INTERVALCOL_CHECKSUM];
+    m_apdwUnusedIntervalsC[i][UPDATE_SCORE] = paiRowC[INTERVALCOL_SCORE];
+    m_apdwUnusedIntervalsC[i][UPDATE_STATS] = paiRowC[INTERVALCOL_STATS];
+    m_apdwUnusedIntervalsC[i][UPDATE_HOSTILES] = paiRowC[INTERVALCOL_HOSTILES];
+    m_apdwUnusedIntervalsC[i][UPDATE_ALLIED] = paiRowC[INTERVALCOL_ALLIED];
   }
+#if AOA_VERSION >= AOA_2_9_2
+  g_pcWorld->GetParams()->GetValue("MaxLoadRange", &m_iMaxLoadRange);
+#endif
   // without a socket there is no game
   m_hSocket = OpenUdpSocket(wPort, false);
   if (m_hSocket == 0u) {
@@ -702,7 +630,7 @@ void CAOAComm::SendKeepAlive(BYTE ucSelf, int eAlive) {
     g_cLog.Printf("WARNING ::SendKeepAlive pcPeer NULL");
     return;
   }
-  if (eAlive < 0 || eAlive >= KEEP_ALIVE_KINDS) {
+  if (eAlive < 0 || eAlive >= ALIVE_KINDS) {
     g_cLog.Printf("WARNING ::SendKeepAlive bad eAlive type %d", eAlive);
     return;
   }
@@ -725,6 +653,7 @@ void CAOAComm::RequestNewShipLoad(const char* pcShip) {
 }
 
 // FUNCTION: AOA_2_8_0 0x488230
+// ?SendImpactMissile@CAOAComm@@QAEXEPAVCGameShip@@0E@Z
 void CAOAComm::SendImpactMissile(BYTE ucSelf, CGameShip* pcObjMissile,
                                  CGameShip* pcObj, BYTE bTarget) {
   if (pcObjMissile == NULL) {
@@ -734,7 +663,12 @@ void CAOAComm::SendImpactMissile(BYTE ucSelf, CGameShip* pcObjMissile,
   if (ucSelf == SELF_ALL) {
     for (int i = 1; i < g_pcWorld->m_ucMaxPlayers; i++) {
       CPlayer* pcSelf = &g_pcWorld->m_acSelf[i];
+#if AOA_VERSION >= AOA_2_9_2
+      if (pcSelf->m_bActive && pcSelf->m_pcNet != NULL &&
+          pcObjMissile->m_dwArena == pcSelf->m_dwArena) {
+#else
       if (pcSelf->m_bActive && pcSelf->m_pcNet != NULL) {
+#endif
         SImpactMissile* psMsg = PEER_MSG(SImpactMissile, pcSelf);
         psMsg->m_dwMissile = pcObjMissile->m_dwNetId;
         if (pcObj != NULL)
@@ -885,6 +819,12 @@ void CAOAComm::SetServerHost(const char* pcHost) {
   m_bHostSet = true;
   strcpy(m_acServerHost, pcHost);
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x486100
+// ?LoadAIFlags@CAOAComm@@QAEXXZ
+void CAOAComm::LoadAIFlags() { g_cLog.Printf("loading AI flags"); }
+#endif
 
 // Fills the offline arena: a flag for each fight, and two pairs of guards.
 // FUNCTION: AOA_2_8_0 0x488A10
@@ -1780,7 +1720,11 @@ void CAOAComm::SendRequestSearchOfPlayerName(const char* pcName) {
 }
 
 // FUNCTION: AOA_2_8_0 0x48ADD0
+#if AOA_VERSION >= AOA_2_8_2
+void CAOAComm::SendChangeMySquad(const char* pcSquad) {
+#else
 void CAOAComm::SendChangeMySquad(const char* pcHandle, const char* pcSquad) {
+#endif
   if (m_pcPeerAddr == NULL) {
     g_cLog.Printf("WARNING CAOAComm::SendChangeMySquad station packet is null");
     return;
@@ -1789,8 +1733,12 @@ void CAOAComm::SendChangeMySquad(const char* pcHandle, const char* pcSquad) {
   memset(psMsg, 0, sizeof(*psMsg));
   psMsg->m_dwRequest = ++m_dwLastRequest;
   psMsg->m_cCommand = SQUAD_CHANGE_MINE;
+#if AOA_VERSION >= AOA_2_8_2
+  strcpy(psMsg->m_acHandle, pcSquad);
+#else
   strcpy(psMsg->m_acHandle, pcHandle);
   strcpy(psMsg->m_acSquad, pcSquad);
+#endif
   SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
             true);
 }
@@ -1825,6 +1773,24 @@ void CAOAComm::SendDeleteSquadMessage(DWORD dwId) {
   SendRetry(m_pcPeerAddr, sizeof(DWORD), cePacketDeleteSquadMessage, 0u, true);
 }
 
+#if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_9_2 0x488410
+// ?SendDeleteAllSquadMessages@CAOAComm@@QAEXXZ
+// FUNCTION: AOA_2_8_2 0x48BAD0
+void CAOAComm::SendDeleteAllSquadMessages() {
+  if (m_pcPeerAddr == NULL) {
+    g_cLog.Printf(
+        "WARNING CAOAComm::SendRequestSquadList station packet is null");
+    return;
+  }
+  DWORD* pdwMsg = STATION_MSG(DWORD);
+  memset(pdwMsg, 0, sizeof(*pdwMsg));
+  *pdwMsg = 0u;
+  SendRetry(m_pcPeerAddr, sizeof(DWORD), cePacketDeleteAllSquadMessages, 0u,
+            true);
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x48AF90
 void CAOAComm::SendRequestSquadListByPlayer() {
   if (m_pcPeerAddr == NULL) {
@@ -1840,6 +1806,26 @@ void CAOAComm::SendRequestSquadListByPlayer() {
   SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), cePacketSquadRequest, 0u,
             true);
 }
+
+#if AOA_VERSION >= AOA_2_8_2
+// Accept the invitation or solicitation of a squad message, or turn it down.
+// FUNCTION: AOA_2_9_2 0x4884D0
+// ?SendActOnSquadMOTD@CAOAComm@@QAEXK_N@Z
+// FUNCTION: AOA_2_8_2 0x48BB90
+void CAOAComm::SendActOnSquadMOTD(DWORD dwId, bool bAccept) {
+  if (m_pcPeerAddr == NULL) {
+    g_cLog.Printf(
+        "WARNING CAOAComm::SendActOnSquadMOTD station packet is null");
+    return;
+  }
+  SActOnSquadMessage* psMsg = STATION_MSG(SActOnSquadMessage);
+  memset(psMsg, 0, sizeof(*psMsg));
+  psMsg->m_dwId = dwId;
+  psMsg->m_bAccept = bAccept != 0;
+  SendRetry(m_pcPeerAddr, sizeof(SActOnSquadMessage), cePacketActOnSquadMessage,
+            0u, true);
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x48B000
 void CAOAComm::SendProposeSquadTreaty(const char* pcSquad, char* pcOther,
@@ -2032,7 +2018,12 @@ void CAOAComm::AttentionMessage(const char* szMsg, BYTE ubTo) {
 }
 
 // FUNCTION: AOA_2_8_0 0x48B980
+#if AOA_VERSION >= AOA_2_9_2
+void CAOAComm::SendRemoveObject(BYTE ucSelf, unsigned short usShip,
+                                BYTE bDestroyed) {
+#else
 void CAOAComm::SendRemoveObject(BYTE ucSelf, unsigned short usShip) {
+#endif
   CPlayer* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
   if (!pcSelf->IsOnline()) {
     g_cLog.Printf("WARNING ::SendRemoveObject %s not connected",
@@ -2044,9 +2035,17 @@ void CAOAComm::SendRemoveObject(BYTE ucSelf, unsigned short usShip) {
                   pcSelf->m_szName);
     return;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  PEER_MSG(SRemoveObject, &g_pcWorld->m_acSelf[ucSelf])->m_usShip = usShip;
+  PEER_MSG(SRemoveObject, &g_pcWorld->m_acSelf[ucSelf])->m_bDestroyed =
+      bDestroyed != 0;
+  SendRetry(&g_pcWorld->m_acSelf[ucSelf].m_pcNet->m_cServer,
+            sizeof(SRemoveObject), cePacketRemoveObject, ucSelf, false);
+#else
   *PEER_MSG(unsigned short, &g_pcWorld->m_acSelf[ucSelf]) = usShip;
   SendRetry(&g_pcWorld->m_acSelf[ucSelf].m_pcNet->m_cServer,
             sizeof(unsigned short), cePacketRemoveObject, ucSelf, false);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x48BA50
@@ -2071,6 +2070,36 @@ void CAOAComm::SendFireMissile(SObjectMissile* psMissile, BYTE ucSelf) {
   SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SObjectMissile),
             cePacketFireMissile, ucSelf, false);
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4890B0
+// ?SendFireTorpedo@CAOAComm@@QAEXEPAVCGameShip@@0H@Z
+void CAOAComm::SendFireTorpedo(BYTE ucSelf, CGameShip* pcFrom, CGameShip* pcTo,
+                               int iUnused) {
+  if (!pcFrom || !pcTo) {
+    g_cLog.Printf("WARNING: NULL From[%d]/To[%d] in CAOAComm::SendFireTorpedo",
+                  pcFrom, pcTo);
+    return;
+  }
+  CPlayer* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
+  if (pcSelf == NULL) {
+    g_cLog.Printf("WARNING ::SendFireMissile Null back from world [%d]",
+                  ucSelf);
+    return;
+  }
+  SFireTorpedo* psMsg = PEER_MSG(SFireTorpedo, pcSelf);
+  psMsg->m_dwTarget = pcTo->m_dwNetId;
+  psMsg->m_dwOwner = pcFrom->m_dwNetId;
+  psMsg->m_vPos.x = pcFrom->m_sState.m_vPos.x;
+  psMsg->m_vPos.y = pcFrom->m_sState.m_vPos.y;
+  psMsg->m_vPos.z = pcFrom->m_sState.m_vPos.z;
+  psMsg->m_vVelocity.x = pcFrom->m_sState.m_vVelocity.x * TORPEDO_START_SPEED;
+  psMsg->m_vVelocity.y = pcFrom->m_sState.m_vVelocity.y * TORPEDO_START_SPEED;
+  psMsg->m_vVelocity.z = pcFrom->m_sState.m_vVelocity.z * TORPEDO_START_SPEED;
+  SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SFireTorpedo),
+            cePacketFireTorpedo, ucSelf, false);
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x48BB40
 void CAOAComm::SendTurretStatus(BYTE ucSelf, DWORD* pdwTurrets, DWORD dwAwake,
@@ -2260,6 +2289,37 @@ void CAOAComm::SendSpawnMentorAI(BYTE ucSelf, const char* pcName,
             false);
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x489970
+// ?SendLoadMission@CAOAComm@@QAEXEPBD@Z
+void CAOAComm::SendLoadMission(BYTE ucSelf, const char* pcName) {
+  if (pcName == NULL) return;
+  CGameNet* pcNet = g_pcWorld->m_acSelf[ucSelf].m_pcNet;
+  if (pcNet == NULL) return;
+  CSockAddr* pcServer = &pcNet->m_cServer;
+  SLoadMission* psMsg = (SLoadMission*)pcServer->m_abData;
+  memset(psMsg, 0, sizeof(SLoadMission));
+  strcpy(psMsg->m_acName, pcName);
+  psMsg->m_cEnd = '\0';
+  SendRetry(pcServer, sizeof(SLoadMission), cePacketLoadMission, ucSelf, false);
+}
+
+// FUNCTION: AOA_2_9_2 0x489A10
+// ?SendUnloadMission@CAOAComm@@QAEXEPBD@Z
+void CAOAComm::SendUnloadMission(BYTE ucSelf, const char* pcName) {
+  if (pcName == NULL) return;
+  CGameNet* pcNet = g_pcWorld->m_acSelf[ucSelf].m_pcNet;
+  if (pcNet == NULL) return;
+  CSockAddr* pcServer = &pcNet->m_cServer;
+  SLoadMission* psMsg = (SLoadMission*)pcServer->m_abData;
+  memset(psMsg, 0, sizeof(SLoadMission));
+  strcpy(psMsg->m_acName, pcName);
+  psMsg->m_cEnd = '\0';
+  SendRetry(pcServer, sizeof(SLoadMission), cePacketUnloadMission, ucSelf,
+            false);
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x48C2C0
 void CAOAComm::SendRequestHandleAttach(const char* szHandle,
                                        const char* psPassword, BYTE bNew) {
@@ -2426,6 +2486,19 @@ void CAOAComm::SendRequestCustomConfig(DWORD dwSelf, DWORD dwConfig,
             cePacketRequestCustomConfig, (BYTE)dwSelf, false);
 }
 
+#if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_9_2 0x48A1B0
+// ?SendStationReady@CAOAComm@@QAEXXZ
+// FUNCTION: AOA_2_8_2 0x48D570
+void CAOAComm::SendStationReady() {
+  if (m_pcPeerAddr != NULL && m_bPingStation) {
+    DWORD* pdwMsg = STATION_MSG(DWORD);
+    memset(pdwMsg, 0, sizeof(*pdwMsg));
+    SendRetry(m_pcPeerAddr, sizeof(DWORD), cePacketStationReady, 0u, true);
+  }
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x48C950
 void CAOAComm::SendStationPing() {
   if (m_pcPeerAddr != NULL && m_bPingStation) {
@@ -2474,6 +2547,15 @@ bool CAOAComm::SendLoadObject(BYTE ucSelf, CGameShip* pcShip, BYTE bTarget) {
                   g_pcWorld->m_acSelf[ucSelf].m_szName, ucSelf);
     return false;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  if (g_pcWorld->m_acSelf[ucSelf].m_dwArena != pcShip->m_dwArena) return false;
+  if (pcShip->m_sState.DistanceTo(&g_pcWorld->m_acSelf[ucSelf].m_sState) >
+          m_iMaxLoadRange &&
+      pcShip->m_iTerrainType != TERRAIN_FLY_THROUGH) {
+    g_cLog.Printf("Too far away, not loading");
+    return false;
+  }
+#endif
   DWORD* pdwLoads = pcShip->m_pdwLoadTimes;
   if (pdwLoads != NULL) {
     if (pdwLoads[ucSelf] + m_lTimeBetweenObjLoads > g_pcTime->m_dwNow)
@@ -2495,6 +2577,9 @@ bool CAOAComm::SendLoadObject(BYTE ucSelf, CGameShip* pcShip, BYTE bTarget) {
   psMsg->m_fY = pcShip->m_sState.m_vPos.y;
   psMsg->m_fZ = pcShip->m_sState.m_vPos.z;
   psMsg->m_bTarget = bTarget;
+#if AOA_VERSION >= AOA_2_9_2
+  psMsg->m_dwArena = pcShip->m_dwArena;
+#endif
   if (pcShip->m_pcTeam != NULL) {
     strcpy(psMsg->m_szTeam, pcShip->m_pcTeam->m_szName);
     psMsg->m_dwTeamTag = pcShip->m_pcTeam->m_dwTag;
@@ -2502,7 +2587,11 @@ bool CAOAComm::SendLoadObject(BYTE ucSelf, CGameShip* pcShip, BYTE bTarget) {
     psMsg->m_dwTeamTag = 0u;
   psMsg->m_ucOwnTeamSlot = pcShip->GetOwnTeamSlot();
   psMsg->m_ucOtherTeamSlot = pcShip->GetOtherTeamSlot();
+#if AOA_VERSION >= AOA_2_9_2
+  psMsg->m_iTerrainType = pcShip->m_iSentTerrainType;
+#else
   psMsg->m_iTerrainType = pcShip->m_iTerrainType;
+#endif
   if (psMsg->m_iTerrainType == TERRAIN_WARPGATE) {
     if (pcShip->m_psTerrainExtra == NULL)
       g_cLog.Printf(
@@ -2557,6 +2646,44 @@ void CAOAComm::SendTransferFlag(DWORD dwFlag, DWORD dwHolder, BYTE bShow,
     }
   }
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x48A100
+// ?SendWingCommand@CAOAComm@@QAEXEKK@Z
+void CAOAComm::SendWingCommand(BYTE byCommand, DWORD dwUnused, DWORD dwTarget) {
+  CPlayer* pcSelf = g_pcWorld->GetSelf();
+  if (pcSelf->m_pcNet == NULL) {
+    g_cLog.Printf("WARNING ::SendWingCommand [%d] NULL Peer", 0);
+    return;
+  }
+  if (!pcSelf->IsOnline()) {
+    g_cLog.Printf("WARNING ::SendWingCommand [%d] Not Conected", 0);
+    return;
+  }
+  CSockAddr* pcAddr = &pcSelf->m_pcNet->m_cServer;
+  SWingCommand* psMsg = (SWingCommand*)pcAddr->m_abData;
+  memset(psMsg, 0, sizeof(*psMsg));
+  psMsg->m_byCommand = byCommand;
+  psMsg->m_dwTarget = dwTarget;
+  psMsg->m_dwUnused = dwUnused;
+  SendRetry(pcAddr, sizeof(SWingCommand), cePacketWingCommand, 0u, true);
+}
+
+// FUNCTION: AOA_2_9_2 0x48A1F0
+// ?SendChangeMyArena@CAOAComm@@QAEXK@Z
+void CAOAComm::SendChangeMyArena(DWORD dwArena) {
+  CPlayer* pcSelf = g_pcWorld->GetSelf();
+  if (!pcSelf->IsOnline()) {
+    g_cLog.Printf("CAOAComm::SendChangeMyArena not connected");
+    return;
+  }
+  SChangeMyArena* psMsg = PEER_MSG(SChangeMyArena, pcSelf);
+  memset(psMsg, 0, sizeof(*psMsg));
+  psMsg->m_dwArena = dwArena;
+  SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SChangeMyArena),
+            cePacketChangeMyArena, 0u, false);
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x48CFA0
 void CAOAComm::SendChatTextToStation(DWORD dwFrom, const char* pcText,

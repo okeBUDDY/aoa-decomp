@@ -1,15 +1,21 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_SquadListWin.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_SquadListWin.cpp"
+#endif
 // AoAClientCode\AoA_SquadListWin.cpp: the in-game list of squads and the
 // window of one squad.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: functions change places otherwise (docs/pch.md)
 #include "Str.hpp"
-#include "WinTypes.hpp"
 #include "LogFile.hpp"
-// clang-format on
 #include "AoA_SquadListWin.hpp"
+// clang-format on
 #include "AoAGfxChatWin.hpp"
 #include "Dx7Api.hpp"
 #include "GameWndMgr.hpp"
+#include "WinTypes.hpp"
 
 #define WINDOW_GRAY SGfxColor(10u, 10u, 10u)  // behind the tables
 #define SQUAD_ICON_WIDTH 32
@@ -167,7 +173,9 @@ void CSquadListWin::SetSurface(unsigned long dwSurface) {
   CDxSurface* pcSurface = (CDxSurface*)dwSurface;
   CGfxWinBase::SetSurface(dwSurface);
   pcSurface->PackColor(&m_sGroundColor);
+#if AOA_VERSION < AOA_2_9_2
   m_cSmallFont.SetSurface(pcSurface);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4179A0
@@ -567,7 +575,9 @@ void CSquadPopupWin::SetSurface(unsigned long dwSurface) {
   CDxSurface* pcSurface = (CDxSurface*)dwSurface;
   CGfxWinBase::SetSurface(dwSurface);
   pcSurface->PackColor(&m_sGroundColor);
+#if AOA_VERSION < AOA_2_9_2
   m_cNameFont.SetSurface(pcSurface);
+#endif
   SetText(m_cText.Str());
 }
 

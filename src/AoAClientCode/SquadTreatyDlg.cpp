@@ -1,18 +1,20 @@
 // Squad treaties page of the Squads window (IDD 0xBA). The original file
 // name is unknown.
-// clang-format off: functions change places otherwise (docs/pch.md)
-// not used here; the order of the functions asks for headers of about their
-// size at this place
-#include <math.h>
-#include "LifeLinker.hpp"
-#include "Random.hpp"
+// player.h stands in front of the MFC headers, since the order of the functions
+// asks for about its size there (docs/pch.md).
+#include "player.h"
+
 #include "StdAfx.h"
-// not used here either; the order of the libraries in the exe asks for it
-#include <fstream.h>
-// clang-format on
-#include "SquadTreatyDlg.h"
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here, behind those of
+// MFC: the first object decides the order of the libraries
+#endif
+
+#include <fstream.h>  // not used here; its library stands behind those of MFC
+
 #include "ActiveSkin.h"
 #include "ClientComm.h"
+#include "SquadTreatyDlg.h"
 #include "Str.hpp"
 #pragma hdrstop
 
@@ -70,6 +72,9 @@ CSquadTreatyDlg::CSquadTreatyDlg(CWnd* pcParent)
 // ??_GCSquadTreatyDlg@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x4010A0
 // ??1CSquadTreatyDlg@@UAE@XZ
+#if AOA_VERSION >= AOA_2_9_2
+CSquadTreatyDlg::~CSquadTreatyDlg() { g_pcComm->RemoveChatListener(this); }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4010F0
 // ?DoDataExchange@CSquadTreatyDlg@@UAEXPAVCDataExchange@@@Z
@@ -798,3 +803,5 @@ void CSquadTreatyDlg::SetRank(int iRank) { m_iRank = iRank; }
 // ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinPanel@@$1?_GUID_53fa8d46_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
 // FUNCTION: AOA_2_8_0 0x403870
 // ?OnRequestDone@IChatListener@@UAEXU?$SIDQueueNode@USStationRequest@@@@@Z
+// TEMPLATE: AOA_2_9_2 0x401960
+// ??1?$_com_ptr_t@V?$_com_IIID@UISkinPanel@@$1?_GUID_53fa8d46_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@QAE@XZ

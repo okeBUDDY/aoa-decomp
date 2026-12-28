@@ -61,14 +61,46 @@ struct SEntityEntry {
 template <class T>
 class CItemList {
  public:
+#if AOA_VERSION >= AOA_2_9_2
+  virtual ~CItemList() {}                  // slot 0
+  virtual void Update(CGameShip* pcShip);  // slot 1
+  virtual bool Remove(CGameShip* pcShip);  // slot 2
+#else
   virtual void Update(CGameShip* pcShip) = 0;  // slot 0
   virtual bool Remove(CGameShip* pcShip) = 0;  // slot 1
-  virtual void RemoveAll();                    // slot 2 0x4C4360
+#endif
+  virtual void RemoveAll();  // slot 2 0x4C4360
 
   CItemArray<T> m_cItems;  // +0x04
 };
 
 // Written behind the class, as the order of the copies in the exe shows.
+#if AOA_VERSION >= AOA_2_9_2
+template <class T>
+void CItemList<T>::Update(CGameShip* pcShip) {
+  for (unsigned int i = 0u; i < m_cItems.m_cEntries.GetCount(); i++)
+    if (m_cItems.m_cEntries[i].m_pcShip == pcShip) return;
+  unsigned int uIndex;
+  T& rsEntry = AddItem(m_cItems.m_cEntries, &uIndex);
+  rsEntry.m_bActive = true;
+  rsEntry.m_bUnused = true;
+  rsEntry.m_pcShip = pcShip;
+  unsigned int uTo = m_cItems.m_iFirst + m_cItems.m_iPassed;
+  m_cItems.m_cEntries.MoveItem(uIndex, uTo);
+}
+
+template <class T>
+bool CItemList<T>::Remove(CGameShip* pcShip) {
+  for (unsigned int i = 0u; i < m_cItems.m_cEntries.GetCount(); i++) {
+    if (m_cItems.m_cEntries[i].m_pcShip == pcShip) {
+      m_cItems.m_cEntries.Remove(i, i);
+      return true;
+    }
+  }
+  return false;
+}
+#endif
+
 template <class T>
 void CItemList<T>::RemoveAll() {
   m_cItems.m_cEntries.Remove(-1, -1);
@@ -83,6 +115,11 @@ class CSceneEntityList : public CItemList<SEntityEntry> {
   virtual ~CSceneEntityList();             // slot 3 0x4C3DA0
   void SetRemovalCallback(PFN_ENTITYREMOVED pCallback,
                           void* pvArg);  // 0x4C3E60
+#if AOA_VERSION >= AOA_2_9_2
+  // pCallback says which ships get into the list
+  void SetValidateCallback(PFN_ENTITYFILTER pCallback,
+                           void* pvArg);  // 2.9.2: 0x4C2E70
+#endif
   bool IsWanted(CGameShip* pcShip);      // 0x4C3EB0
   void Fill();                           // 0x4C3F40
 
@@ -124,8 +161,8 @@ class CSceneEntityList : public CItemList<SEntityEntry> {
   bool m_bSolids;   // +0x2C terrain that is TERRAIN_SOLID or _PASSABLE
   bool m_bTurrets;  // +0x2D
   bool m_bShips;    // +0x2E
-  PFN_ENTITYFILTER m_pFilter;            // +0x30
-  void* m_pvFilterArg;                   // +0x34
+  PFN_ENTITYFILTER m_pValidateCallback;  // +0x30
+  void* m_pvValidateArg;                 // +0x34
   PFN_ENTITYREMOVED m_pRemovalCallback;  // +0x38
   void* m_pvRemovalArg;                  // +0x3C
 };

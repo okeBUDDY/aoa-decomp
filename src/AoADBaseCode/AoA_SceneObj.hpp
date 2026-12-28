@@ -125,6 +125,16 @@ class CSceneObj : public CSceneObjName, public CShipSystemManager {
   int GetRole() const { return m_uRole; }
   const CStr* GetTypeNamePtr() const { return &m_cTypeName; }
 
+#if AOA_VERSION >= AOA_2_9_2
+  // ms until the torpedo may be fired, -1 while none is being armed
+  int GetArmTime() const { return m_bArming ? m_iArmTime : -1; }
+  int TickArmTime(DWORD dwTime);
+
+  bool m_bArming;  // the pilot arms a torpedo
+  bool m_bUnusedA;
+  int m_iUnused;
+  int m_iArmTime;  // (GetArmTime); -1 until the first tick
+#endif
   int m_iObjClass;              // +0x108 OBJCLASS_* of the vessel
   unsigned int m_uSerial;       // +0x10C
   SFlightLimits m_sLimits;      // +0x110

@@ -1,6 +1,13 @@
 #line 2 "D:\\dv\\aoa\\Src\\AoAAICode\\Missile_AI.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\Src\\AoAAICode\\Missile_AI.cpp"
+#endif
 // What flies a missile after its target (0x4E4D40-0x4E5254, original file
 // D:\dv\aoa\Src\AoAAICode\Missile_AI.cpp).
+
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 
 // the headers below need these first
 #include "LogFile.hpp"
@@ -112,7 +119,7 @@ void CMissileAI::Launch(DWORD dwSystemId) {
     D3DVECTOR vPos = *pcGfx->GetWorldPos();
     if (!pcTgtObj->m_pcGfxObj)
       g_cLog.Printf("[DEBUG WARNING] Msg[%s] %s:%d", "pcTgtObj->GetGfxObj()",
-                    "D:\\dv\\aoa\\Src\\AoAAICode\\Missile_AI.cpp", 0x151);
+                    __FILE__, 0x151);
     ((CGfxItemBase*)pcTgtObj->m_pcGfxObj)
         ->ToLocalPos(&vPos.x, &vPos.y, &vPos.z);
     m_cPilot.SetOffset(vPos.x, vPos.y, vPos.z);

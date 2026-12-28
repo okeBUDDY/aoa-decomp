@@ -1,7 +1,10 @@
 // What an AI script can do and the events it does it on (0x4E0300-0x4E0D6F,
 // original directory D:\dv\aoa\src\AoAAICode; the file name is a guess).
-#include "AIActions.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 #include <math.h>
+#include "AIActions.hpp"
 #include "ClientComm.h"
 #include "GfxObj.hpp"
 #include "Random.hpp"
@@ -211,7 +214,11 @@ void CActionIntercept::DoAction(CObjectAI* pcObjAI) {
   }
   CGameShip* pcTarget = g_pcWorld->FindObjectByName(m_sWaypoint.m_cName.Str());
   if (pcTarget)
+#if AOA_VERSION >= AOA_2_9_2
+    pcObjAI->InitInterceptAI(pcTarget, 0);
+#else
     pcObjAI->InitInterceptAI(pcTarget);
+#endif
   else
     pcObjAI->InitInterceptAI(m_fSpeed, m_dwDelay, m_fInterceptUnused,
                              &m_sWaypoint);

@@ -28,6 +28,8 @@ class CTimeWin : public CGfxWin,
   DWORD m_dwClockText;      // +0x180 items of the text manager
   DWORD m_dwFlightText;     // +0x184
 };
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CheckTimeWin[sizeof(CTimeWin) == 0x188u ? 1 : -1];
+#endif
 
 #endif

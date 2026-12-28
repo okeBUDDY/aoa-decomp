@@ -69,11 +69,19 @@ struct SMeshFace {
   void Shift(int iFrom, short sDelta);  // 0x4FDED0
   void Flip();                          // 0x4FDF00
 
+#if AOA_VERSION >= AOA_2_9_2
+  // works out the lengths of the sides, given the corners; the longest side
+  int MeasureSides(const CVector& rvA, const CVector& rvB, const CVector& rvC);
+#endif
   // the corner that uses vertex iVertex, or FACE_NO_CORNER
   int FindCorner(int iVertex) const;  // 0x503230 (FaceInfo.cpp)
   // the indices are checked (asserts in FaceInfo.hpp)
   WORD GetVertex(unsigned int uIndex) const {
 #line 246 "..\\..\\Src\\GfxCode\\FaceInfo.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 246 "..\\..\\src\\gfxapi\\FaceInfo.hpp"
+#endif
+#line 246
     AOA_ASSERT(uIndex < ceIndexINVALID);
     return m_awVertex[uIndex];
   }
@@ -129,11 +137,13 @@ typedef CVarArray<SMeshState> CMeshStates;
 class CMeshStageStates : public CVarArray<SMeshState> {
  public:
   CMeshStageStates() { m_bSimpleCopy = true; }
+#if AOA_VERSION < AOA_2_9_2
   CMeshStageStates& operator=(const CMeshStageStates& rcOther) {
     m_bSimpleCopy = rcOther.m_bSimpleCopy;
     Set(rcOther.m_uCount, rcOther.m_pacList);
     return *this;
   }
+#endif
 };
 
 // the place of the state in a list, or -1
@@ -168,7 +178,7 @@ inline void SetMeshState(CMeshStates& rcStates, DWORD dwType, DWORD dwValue) {
 // One way to draw a mesh (0x78 bytes).
 class CMeshRenderConfig {
  public:
-  CMeshRenderConfig() : m_cMat(NULL), m_cStates(true) {
+  CMeshRenderConfig() : m_cMat(NULL), m_cStageStates(false), m_cStates(true) {
     m_cStageStates.SetSize(MAX_TEX_COORDS);
   }
 
@@ -193,6 +203,9 @@ class CMeshNamed {
 // A named list of triangles in the oldest files (dtor 0x500550).
 class CMeshGroup : public CMeshNamed {
  public:
+#if AOA_VERSION >= AOA_2_9_2
+  void Read(CDataStream& rcStream);
+#endif
   CSimpleVarArray<WORD> m_cFaces;  // +0x0C
 };
 
@@ -257,10 +270,14 @@ class CGfxMesh : public CGfxItemBase {
   CVector UpdatePlane(WORD wFace);  // 0x5005C0
 
   bool ReadOld(CDataStream& rcStream, uint32 uVersion);  // 0x4FFDF0
+#if AOA_VERSION >= AOA_2_9_2
+  void SetAxes(const CMatrix3& rcAxes);
+#else
   void SetAxes(const CMatrix3& rcAxes) {
     m_cAxes = rcAxes;
     m_cNode.SetAxes(rcAxes);
   }
+#endif
 
   CMeshRenderConfig* FindConfig(const char* szName) {
     CMeshRenderConfig* pcConfig = NULL;
@@ -274,6 +291,9 @@ class CGfxMesh : public CGfxItemBase {
     return pcConfig;
   }
   SMeshFace* GetFace(unsigned int uFace) { return &m_cFaces.m_pacList[uFace]; }
+#if AOA_VERSION >= AOA_2_9_2
+  CMeshRenderConfig* GetActiveConfig() { return m_pcActiveRenderConfig; }
+#endif
   void SetActiveConfig(CMeshRenderConfig* pcConfig) {
     m_pcActiveRenderConfig = pcConfig;
   }
@@ -298,6 +318,7 @@ class CGfxMesh : public CGfxItemBase {
   bool m_bDiffuse;
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CGfxMeshSizeCheck[sizeof(CGfxMesh) == 0x298u &&
                                        sizeof(SMeshVertex) == 0x40u &&
                                        sizeof(SMeshFace) == 0x24u &&
@@ -305,5 +326,6 @@ typedef char CGfxMeshSizeCheck[sizeof(CGfxMesh) == 0x298u &&
                                        sizeof(CMeshRenderConfig) == 0x78u
                                    ? 1
                                    : -1];
+#endif
 
 #endif

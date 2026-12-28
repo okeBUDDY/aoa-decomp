@@ -37,7 +37,15 @@ BYTE g_abCipherKey[256] = {
     0x00, 0x00, 0x00, 0x00,
 };
 
+static inline void SwapBytes(BYTE& rbyA, BYTE& rbyB) {
+  BYTE bySave = rbyA;
+  rbyA = rbyB;
+  rbyB = bySave;
+}
+
 // FUNCTION: AOA_2_8_0 0x56D250
+// ?Init@CCipher@@QAEXPBE@Z
+// FUNCTION: AOA_2_9_2 0x52AC80
 // ?Init@CCipher@@QAEXPBE@Z
 void CCipher::Init(const BYTE* pbKey) {
   if (pbKey == NULL) {
@@ -47,9 +55,7 @@ void CCipher::Init(const BYTE* pbKey) {
     for (i = 0; i < 256; i++) m_abState[i] = i;
     for (i = 0; i < 256; i++) {
       BYTE byOther = cRandom.RandRange(i, 255);
-      BYTE bySave = m_abState[i];
-      m_abState[i] = m_abState[byOther];
-      m_abState[byOther] = bySave;
+      SwapBytes(m_abState[i], m_abState[byOther]);
     }
   } else
     memcpy(m_abState, pbKey, sizeof(m_abState));

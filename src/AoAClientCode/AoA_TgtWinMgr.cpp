@@ -1,11 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWinMgr.cpp"
 // AoAClientCode\AoA_TgtWinMgr.cpp: keeps the target windows and the brackets
 // around their targets up to date.
-#include "AoA_TgtWinMgr.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "AoA_DispMgr.hpp"
 #include "AoA_ShipSystem.hpp"
+#include "AoA_TgtWinMgr.hpp"
 #include "Dx7Api.hpp"
 #include "PlayerLoginInfo.hpp"
 #include "Str.hpp"

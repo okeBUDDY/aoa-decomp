@@ -132,3 +132,14 @@ float SShipState::DistanceTo(SShipState* psOther) {
   float fX = psOther->m_vPos.x - m_vPos.x;
   return (float)sqrt(fX * fX + fY * fY + fZ * fZ);
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4BEA40
+// ?DistanceTo@SShipState@@QAEMMMM@Z
+float SShipState::DistanceTo(float fX, float fY, float fZ) {
+  float fDX = fX - m_vPos.x;
+  float fDY = fY - m_vPos.y;
+  float fDZ = fZ - m_vPos.z;
+  return (float)sqrt(fDX * fDX + fDY * fDY + fDZ * fDZ);
+}
+#endif

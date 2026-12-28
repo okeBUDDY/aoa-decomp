@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\Src\\AoADBaseCode\\GunSystemData.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\Src\\AoADBaseCode\\GunSystemData.cpp"
+#endif
 // The gun system (original Z:\Src\AoADBaseCode\GunSystemData.cpp, linked
 // right after AoA_ShipSystem.cpp).
 
@@ -64,6 +67,9 @@ CGunSystemData::CGunSystemData() {
   m_dwReadyAt = 0u;
   m_bTriggered = false;
   m_bTriggerToSend = false;
+#if AOA_VERSION >= AOA_2_9_2
+  m_bSlow = false;
+#endif
   m_uGroups = (uint32)-1;
   m_dwOnGroups = 0u;
   m_iGrade = GUNGRADE_NONE;
@@ -283,7 +289,7 @@ void CGunSystemData::SetGunState(int iGroup, bool bOn) {
 // FUNCTION: AOA_2_8_0 0x4DC410
 // ?AddToGroup@CGunSystemData@@QAEXH@Z
 void CGunSystemData::AddToGroup(int lGroup) {
-#line 328
+#line LINE_IN(328, 328, 329)
   AOA_ASSERT(lGroup < 32);
   m_uGroups |= 1u << lGroup;
   if (g_dwGunsFiring & (1u << lGroup)) SetGunState(lGroup, true);
@@ -292,7 +298,7 @@ void CGunSystemData::AddToGroup(int lGroup) {
 // FUNCTION: AOA_2_8_0 0x4DC4B0
 // ?RemoveFromGroup@CGunSystemData@@QAEXH@Z
 void CGunSystemData::RemoveFromGroup(int lGroup) {
-#line 338
+#line LINE_IN(338, 338, 339)
   AOA_ASSERT(lGroup < 32);
   m_uGroups &= ~(1u << lGroup);
   if (g_dwGunsFiring & (1u << lGroup)) SetGunState(lGroup, false);
@@ -317,7 +323,7 @@ bool CGunSystemData::LoadConfig(CDataStream* pcStream) {
   }
   uint32 uVer;
   pcStream->Read(uVer);
-#line 365
+#line LINE_IN(365, 365, 366)
   AOA_ASSERT(uVer == GUNCONFIGVER);
   pcStream->Read(m_uGroups);
   return true;
@@ -383,7 +389,7 @@ void CGunSystemData::Read(CDataStream* pcStream) {
 void CGunSystemData::CopyFrom(CShipSystem* pcSrc, bool bAll) {
   CShipSystem::CopyFrom(pcSrc, bAll);
   CShipSystem& cSys = *pcSrc;
-#line 464
+#line LINE_IN(464, 464, 465)
   AOA_ASSERT(cSys.IsGunSystem());
   CGunSystemData& cGuns = (CGunSystemData&)cSys;
   m_dwOnGroups = cGuns.m_dwOnGroups;
@@ -424,8 +430,13 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 // ?RandomizeReload@CGunSystemData@@QAEXXZ
 // Ready again after ten reloads and up to 200 ms more at random.
 void CGunSystemData::RandomizeReload() {
+#if AOA_VERSION < AOA_2_9_2
   DWORD dwNow = g_pcTime->m_dwNow;
+#endif
   float fRan = g_pcRandom->Ran1();
+#if AOA_VERSION >= AOA_2_9_2
+  DWORD dwNow = g_pcTime->m_dwNow;
+#endif
   m_dwNextShot = dwNow - (int)(-MS_PER_SECOND_F / m_fRate * MAX_RELOADS_AHEAD) +
                  (int)(fRan * RELOAD_SPREAD);
 }
@@ -460,6 +471,13 @@ void CGunSystemData::GetDefinition(SShipSystemDef* pcDef) {
 // Enabled and past its reload; a next shot more than ten reloads ahead (a
 // clock change) is pulled back to one reload from now.
 bool CGunSystemData::IsReloaded() {
+#if AOA_VERSION >= AOA_2_9_2
+  if (m_fRate == 0.0f) return false;
+  float fReload = -MS_PER_SECOND_F / m_fRate;
+  if (m_dwNextShot > g_pcTime->m_dwNow - (int)(fReload * MAX_RELOADS_AHEAD))
+    m_dwNextShot = g_pcTime->m_dwNow - (int)fReload + 1u;
+  return (m_bEnabled && m_dwNextShot < g_pcTime->m_dwNow) ? true : false;
+#else
   if (m_fRate != 0.0f) {
     float fReload = -MS_PER_SECOND_F / m_fRate;
     DWORD dwNow = g_pcTime->m_dwNow;
@@ -468,6 +486,7 @@ bool CGunSystemData::IsReloaded() {
     if (m_bEnabled && m_dwNextShot < g_pcTime->m_dwNow) return true;
   }
   return false;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4DD370
@@ -491,12 +510,40 @@ bool CGunSystemData::CheckCharged() {
   return true;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+#define RELOAD_LARGE_SHIP_F 600.0f  // ms instead of 1000
+#define RELOAD_STATION_F 3000.0f
+#define SLOW_RELOAD 3.0f
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4DD440
 // ?ResetReload@CGunSystemData@@QAEXXZ
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4DC070
+// ?ResetReload@CGunSystemData@@QAEXH@Z
+void CGunSystemData::ResetReload(int iReload) {
+  if (m_fRate == 0.0f) m_fRate = m_fMaxRate / m_fCapacity;
+  float fTime;
+  switch (iReload) {
+    case ceReloadLargeShip:
+      fTime = RELOAD_LARGE_SHIP_F;
+      break;
+    case ceReloadStation:
+      fTime = RELOAD_STATION_F;
+      break;
+    default:
+      fTime = MS_PER_SECOND_F;
+      break;
+  }
+  if (m_bSlow) fTime *= SLOW_RELOAD;
+  m_dwNextShot = g_pcTime->m_dwNow + (int)(fTime / m_fRate);
+}
+#else
 void CGunSystemData::ResetReload() {
   if (m_fRate == 0.0f) m_fRate = m_fMaxRate / m_fCapacity;
   m_dwNextShot = g_pcTime->m_dwNow - (int)(-MS_PER_SECOND_F / m_fRate);
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4DD490
 // ?Cool@CGunSystemData@@QAEXM@Z
@@ -557,3 +604,5 @@ void CGunSystemData::AddGradeName(CStr& rcName) {
       break;
   }
 }
+// FUNCTION: AOA_2_9_2 0x479D80
+// ?Read@CDataStream@@QAEXAAVCStr@@@Z

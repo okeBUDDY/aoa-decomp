@@ -7,6 +7,10 @@
 
 // One attached joystick (0x278 bytes).
 struct SJoyDevice {
+#if AOA_VERSION >= AOA_2_9_2
+  SJoyDevice();
+  ~SJoyDevice();
+#else
   SJoyDevice() {
     memset(&m_sInstance, 0, sizeof(m_sInstance));
     piDxInputDevice = NULL;
@@ -15,6 +19,7 @@ struct SJoyDevice {
   ~SJoyDevice() {
     if (piDxInputDevice) piDxInputDevice->Release();
   }
+#endif
 
   IDirectInputDevice7* piDxInputDevice;  // +0x000
   DIDEVICEINSTANCE m_sInstance;          // +0x004
@@ -53,13 +58,18 @@ class CInputDx {
     return NULL;
   }
   bool HasOption(int iBit) const { return (m_dwOptions >> iBit) & 1u; }
+#if AOA_VERSION >= AOA_2_9_2
+  bool Acquire();
+  bool SelectDevice(unsigned int uDevice);
+#else
   void Acquire();
+  void SelectDevice();
+#endif
   long GetThrottle() { return m_lThrottle; }
   void Unacquire() {
     IDirectInputDevice7* piDevice = GetDevice();
     if (piDevice) piDevice->Unacquire();
   }
-  void SelectDevice();
 
   CLinkIDList<SJoyDevice> m_cDevices;  // +0x00
   CJoyDeviceNode* m_pcDevice;          // +0x10 the one in use

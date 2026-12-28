@@ -25,6 +25,13 @@ class CGfxLinePath {
   virtual void Read(CDataStream& rcStream);
 
   void SetLimits(float fBend, DWORD dwMaxSpan);
+#if AOA_VERSION >= AOA_2_8_2
+  void SetUnused(float fA, float fB) {
+    m_fMinLineLen = fA;
+    m_fMaxLineLen = fB;
+  }
+  void SetMaxAge(DWORD dwMaxAge) { m_dwMaxAge = dwMaxAge; }
+#endif
   void Clear();
   // the number of points up to and with the last one before dwTime
   int GetCountSince(DWORD dwTime, int* piFirst);
@@ -57,8 +64,10 @@ class CGfxLinePath {
   CVarArray<SLinePathPoint> m_cPoints;  // +0x04
   int m_iLast;                          // +0x18
   float m_fMinCos;  // +0x1C a sharper bend starts a new line
-  float m_fUnusedA;
-  float m_fUnusedB;
+  // From 2.8.2 on a bend starts a new line only between these distances from
+  // the start of the last one; 2.8.0 only sets them.
+  float m_fMinLineLen;
+  float m_fMaxLineLen;
   int m_iCur;          // +0x28 the point that GetNext and GetPrev go on from
   DWORD m_dwMaxSpan;   // +0x2C a longer line is ended
   DWORD m_dwMaxAge;    // +0x30 older points are removed

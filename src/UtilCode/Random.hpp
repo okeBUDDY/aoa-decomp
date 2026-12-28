@@ -42,14 +42,19 @@
 
 // makes seeds taken within the same second differ
 static long s_lSeedCount =
-    0;  // one per source file: 0x5E3510, 0x608F88, 0x608FF0
+    0;  // one per source file: 0x5E3510, 0x608F88, 0x608FF0; also where only
+        // the place is left, as 0x5E3814 for HyBattle.cpp
 
 // The generators and their state. That CRandom is a separate class shows in
 // InitAppResources, where the constructor call's result is not used.
 class CRandomGen {
  public:
   // Seeds every generator; 0 takes the seed from the time.
+#if AOA_VERSION >= AOA_2_9_2
+  CRandomGen(long lSeed = 0)
+#else
   CRandomGen(long lSeed)  // 0x448960
+#endif
   {
     if (lSeed == 0) {
       lSeed = time(NULL) ^ (s_lSeedCount + RAN_SEED_OFFSET);
@@ -59,8 +64,13 @@ class CRandomGen {
 
     int i, j;
     long k;
+#if AOA_VERSION >= AOA_2_9_2
+    m_lIdum1 = lSeed;
+    m_lIy1 = 0;
+#else
     m_lIy1 = 0;
     m_lIdum1 = lSeed;
+#endif
     for (j = RAN_NTAB + RAN_WARMUPS - 1; j >= 0; j--) {
       k = m_lIdum1 / RAN1_IQ;
       m_lIdum1 = RAN1_IA * (m_lIdum1 - k * RAN1_IQ) - RAN1_IR * k;
@@ -149,6 +159,13 @@ class CRandomGen {
   }
   float Rand1() { return Ran1(); }
   int RandUpTo(int iMost) { return RandInt(0, iMost); }
+#if AOA_VERSION >= AOA_2_9_2
+  // a whole number between two others that are not reached, in either order
+  int RandInside(int iA, int iB) {
+    if (iB >= iA) return (int)((iB - iA - 1) * Ran1() + iA + 1.0f);
+    return (int)((iA - iB - 1) * Ran1() + iB + 1.0f);
+  }
+#endif
   // a whole number from 1 to iMost, less iLess
   int RandLess(int iMost, int iLess) { return RandInt(1, iMost) - iLess; }
 
@@ -183,10 +200,14 @@ class CRandomGen {
   unsigned long m_aulC2[PSDES_ROUNDS];  // +0x218
 };
 
+#if AOA_VERSION >= AOA_2_9_2
+typedef CRandomGen CRandom;  // its constructor is expanded a level higher
+#else
 class CRandom : public CRandomGen {
  public:
   CRandom(long lSeed = 0) : CRandomGen(lSeed) {}
 };
+#endif
 
 extern CRandom g_cRandom;  // 0x608D60
 

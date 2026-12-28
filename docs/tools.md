@@ -8,12 +8,19 @@ Every script says at its top how it is called.
 | `tools/check.py` | Compiles annotated files and checks every annotated function against the exe |
 | `tools/checkall.sh` | Clean full check, one check.py per source file in parallel (about a minute); writes `build/check_full.log` and prints progress |
 | `tools/check_refs.py` | Checks that calls and globals in matched functions go to the right addresses, which check.py masks (run after checkall.sh; `-a` includes data) |
+| `tools/find_twin.py` | For matched functions that refer to the wrong thing: finds the copy in the exe whose references all fit (swapped addresses in `docs/versions/`) |
+| `tools/reccmp_doubts.py` | Functions that match in check.py but not in reccmp; run it for a build that is not identical yet |
 | `tools/strcheck.py`, `tools/check_data.py` | Compare the texts, numbers, jump tables and data that matched functions use; `checkall.sh` runs them |
 | `tools/check_eh.py` | Compares the clean-up tables (states of the exception handling) of all matched functions, which nothing else does; `-v` prints both sides. `checkall.sh` runs it and writes `build/check_eh.log` |
 | `tools/checkdefines.py` | Reports a `#define` name with several values, or one in a `.cpp` that repeats a header's; nothing else shows either. `checkall.sh` runs it and writes `build/checkdefines.log` |
 | `tools/link.py` | Links all objects into `build/link/AoAClient.exe` as the original was, with the functions in the original's order (`tools/linkorder.py`, needs `build/check_full.log`; `--plain` leaves that out); `--strict` fails on missing or doubled symbols |
 | `tools/exediff.py` | Compares that exe with the original, section by section |
 | `tools/samebytes.py` | Counts the bytes of that exe that equal the original at the same place, per section; `-l` lists what differs |
+| `tools/newversion.sh 2.8.2` | Makes `build/v2.8.2`, the folder in which another build of the game (here 2.8.2) is worked on: run the same scripts through it, `build/v2.8.2/tools/checkall.sh` |
+| `tools/shifts.py` | For another build: the open functions whose instructions are the exe's but for numbers, and which number changes (`0x348->0x34C`) stand in the most functions. Mostly members that moved, so a class put right settles many functions; `-s` prints the sums only |
+| (compiler of 2.9.2) | 2.9.2 was built with VC6 SP5, 2.8.0 and 2.8.2 with SP4. Both make the same code from all 221 of our objects; only two adjustor functions of AoA_ShipSystem.obj change places. So a function that differs in 2.9.2 has other source |
+| `tools/version.py` | Describes the builds and how their differences are written (`#if AOA_VERSION >= AOA_2_8_2`) |
+| `tools/versionfuncs.py` | Makes the function list of another build, `docs/versions/2.8.2/functions.txt` |
 | `tools/layout.py` | Puts the layout of `.clang-format` on the sources and keeps the line numbers of the asserts right |
 | `tools/flipfix.py` | Settles functions that flip with the number of declarations in front of them |
 | `tools/reccmp_build.py` | Builds the exe with debug information and runs reccmp on it (see reccmp below) |
@@ -25,6 +32,9 @@ Every script says at its top how it is called.
 | `tools/mfcords.py` | Maps MFC42.DLL ordinals (and the exe's MFC import thunks) to decorated names, from the toolchain's `mfc42.lib`. `docs/versions/2.8.0/import_thunks.json` is its output for the exe |
 | `tools/make_lgn.py` | Writes a v13 `.lgn` player login file (and optionally `notify_state.dat`) for autologin. See `docs/AUTOLOGIN.md` |
 | `tools/filemap.py` | Lists the `__FILE__` strings and the code that references them (a rough obj map) |
+| `tools/vtable.py` | Prints an MFC class's vtable and message map |
+| `tools/dec.sh` | Decompiles addresses with Ghidra on a copy of the project |
+| `tools/coff.py`, `tools/exeres.py`, `tools/mslink.py` | Parts of others: reading objects, the resources for the linker, and the linker with Microsoft's qsort |
 | `tools/ghidra/` | Headless Ghidra scripts (export the function list, batch decompile) |
 
 ## check.py
@@ -46,6 +56,7 @@ cd build/reccmp && reccmp-vtable --target AOA_2_8_0       # also reccmp-datacmp,
 ```
 
 - The marks in `src/` have reccmp's form with the target `AOA_2_8_0`; all variants are at the top of `tools/marks.py`. `FUNCTION` without a name stands right above the function's text. In files with more than one `#line` row reccmp can't find a function by its line, so the symbol follows on the next line there.
+- Each build is a target of its own in `reccmp-project.yml`: `AOA_2_8_0`, `AOA_2_8_2`, `AOA_2_9_2`. Run `build/v2.8.2/tools/reccmp_build.py` or `build/v2.9.2/tools/reccmp_build.py`; the results are in that folder's `build/reccmp`. The marks in `src/` have the addresses of 2.8.0, so for the other two the script writes the addresses from `docs/versions/` into `marks.csv`; only functions that 2.8.0 lacks have a mark with the build's name.
 - The debug build is a second one in `build/reccmp`. `/Z7` changes no function's code (all compared), but the order of the functions in 11 files, so `tools/exediff.py` goes on with `build/link`.
 - `build/reccmp/marks.csv` is written by the script. It holds the addresses of library functions, vtables and global data, taken from the operands of the matched functions, and the names of folded functions. An address with two objects is listed in `build/reccmp/two_objects.txt`.
 - reccmp names the target of each operand and sees what the linker chose, so it finds more than `check.py`, which masks operands and looks at the objects. `check.py` stays the quick check for one file. A function counts as matched if `check.py` says so; what only reccmp calls different is a question of the link: another folded copy, another place, or a wrong name.

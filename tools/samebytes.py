@@ -5,9 +5,10 @@ usage: tools/samebytes.py [-l]      -l lists the places that differ: address, wh
 Ends with 0 only if the files are identical. Clean-up code of exception frames has no name in the map; it shows as an offset to the last import of MFC42."""
 import hashlib, os, sys
 import pefile
+from version import ROOT
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import exediff
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAP = 16        # differing bytes closer than this are listed as one place
 WIDTH = 24      # bytes shown per place
 
@@ -39,7 +40,12 @@ def show(orig, ours):
 
 
 def main():
-    ours = open(os.path.join(ROOT, 'build', 'link', 'AoAClient.exe'), 'rb').read()
+    path = os.path.join(ROOT, 'build', 'link', 'AoAClient.exe')
+    if not os.path.exists(path): sys.exit('no build/link/AoAClient.exe: the last tools/link.py failed or never ran')
+    made = os.path.getmtime(path)
+    newer = [f for d, _, fs in os.walk(os.path.join(ROOT, 'src'), followlinks=True) for f in fs if os.path.getmtime(os.path.join(d, f)) > made]
+    if newer: sys.exit('build/link/AoAClient.exe is older than %d files of src/, such as %s: run tools/link.py' % (len(newer), newer[0]))
+    ours = open(path, 'rb').read()
     orig = open(os.path.join(ROOT, 'orig', 'AoAClient.exe'), 'rb').read()
     rows = [('file', orig, ours)]
     pes = [pefile.PE(data=d, fast_load=True) for d in (orig, ours)]

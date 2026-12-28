@@ -12,14 +12,20 @@
 
 class CDxSurface;
 
+#if AOA_VERSION >= AOA_2_9_2
+class CGdiFont {
+#else
 class CGdiFont : public CGfxNamed {
+#endif
  public:
   CGdiFont();                                           // 0x50A250
   CGdiFont(const char* pcName, int iSize, int iWidth);  // 0x50A300
   ~CGdiFont();                                          // 0x50A400
-  void SetSurface(
-      CDxSurface* pcSurface);  // 0x50A430 makes the font for its device context
-  void Free();                 // 0x50A490
+#if AOA_VERSION < AOA_2_9_2
+  // makes the font for its device context
+  void SetSurface(CDxSurface* pcSurface);  // 0x50A430
+#endif
+  void Free();  // 0x50A490
   void Create(const CStr& rcName, int iSize,
               int iWidth);  // 0x50A4B0 (re)creates m_hFont
 
@@ -39,6 +45,9 @@ class CGdiFont : public CGfxNamed {
            m_bStrikeOut == rcFont.m_bStrikeOut &&
            m_iSpacing == rcFont.m_iSpacing;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  const CStr& GetName() const { return m_cName; }
+#endif
   HFONT GetFontHandle() const { return m_hFont; }
   int GetSize() const { return m_iSize; }
   int GetWidth() const { return m_iWidth; }
@@ -79,6 +88,9 @@ class CGdiFont : public CGfxNamed {
   int m_iPixels;   // +0x18 height in pixels
   int m_iHeight;   // +0x1C
   int m_iSpacing;  // +0x20 extra space between characters
+#if AOA_VERSION >= AOA_2_9_2
+  CStr m_cName;  // +0x18 (what stands in front begins at +0x00)
+#endif
   unsigned char m_bBold : 1;       // +0x24 bit 0
   unsigned char m_bItalic : 1;     //       bit 1
   unsigned char m_bUnderline : 1;  //       bit 2
@@ -86,10 +98,15 @@ class CGdiFont : public CGfxNamed {
   unsigned char m_bColorSet : 1;   //       bit 4 m_dwColor set
   unsigned char m_abPadding[7];    // +0x25
   bool m_bRecreate;                // +0x2C
+#if AOA_VERSION >= AOA_2_9_2
+  bool m_bUnused2D;  // +0x2D only set to false
+#endif
   int m_aiCharWidth[CHAR_VALUES];  // +0x30 indexed by (signed) char
   SGfxColor m_sColor;              // +0x430
   unsigned long m_dwColor;         // +0x434
+#if AOA_VERSION < AOA_2_9_2
   CDxSurface* m_pcSurface;  // +0x438 whose device context the font is made for
+#endif
 };
 
 // Selects fonts and text colors into a device context, skipping what is

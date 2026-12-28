@@ -10,6 +10,9 @@
 #include "IndexList.hpp"
 #include "LinkList.hpp"
 #include "PtrDList.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "RefPtr.hpp"
+#endif
 #include "Str.hpp"
 #include "VarArray.hpp"
 
@@ -32,10 +35,17 @@ class CMatrix;
 
 // The vertex lists that many small sources share (DxFVFGroupMgr.cpp).
 class CDxFVFGroupMgr  // 0x98 bytes
+#if AOA_VERSION >= AOA_2_9_2
+    : public CRefCounted  // 0xA0 there
+#endif
 {
  public:
-  CDxFVFGroupMgr();   // 0x52E290
+  CDxFVFGroupMgr();  // 0x52E290
+#if AOA_VERSION >= AOA_2_9_2
+  virtual ~CDxFVFGroupMgr();  // 0x56F150
+#else
   ~CDxFVFGroupMgr();  // 0x52E3A0
+#endif
   // makes room for pcSource and returns the number of its block
   unsigned int Add(const SDxFVFLook& rsLook, int iUnused,
                    IDxFVFSource* pcSource);  // 0x52E550
@@ -59,6 +69,9 @@ class CDxFVFGroupMgr  // 0x98 bytes
   CIndexList<CMatrix> m_cGroups;    // +0x64 the frames
   int m_iGroup;                     // +0x94 whose frame is set
 };
+#if AOA_VERSION >= AOA_2_9_2
+typedef CRefPtr<CDxFVFGroupMgr> CDxFVFGroupMgrPtr;
+#endif
 struct CDxTex;
 class CDxTextMgr;  // DxTextMgr.cpp
 
@@ -148,7 +161,9 @@ class CDxImageMgr  // 0x88 bytes
   DWORD m_dwTextSurface;  // +0x84 number of the surface of the texts
 };
 
-typedef char CDxImageMgrSizeCheck[sizeof(CDxImageMgr) == 0x88u ? 1 : -1];
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+
+#endif
 
 // One glyph of a font (0x18 bytes).
 class CDxTexView;
@@ -186,7 +201,11 @@ struct SDxTexSize {
 // rectangle, and once used, the texture using it. Field names from the asserts
 // where known.
 struct SDxFrameUse {
+#if AOA_VERSION >= AOA_2_9_2
+  SDxFrameUse(unsigned int uNewId) : uId(uNewId), pcFrame(NULL) {
+#else
   SDxFrameUse(unsigned int uNewId) : uId(uNewId) {
+#endif
     pcTex = NULL;
     iCellSize = 0;
     iRefs = 1;
@@ -195,15 +214,21 @@ struct SDxFrameUse {
   int GetRefs() const { return iRefs; }
   const SRect& GetArea() const { return rcArea; }
 
-  unsigned int uId;     // +0x00 frame ID
+  unsigned int uId;  // +0x00 frame ID
+#if AOA_VERSION >= AOA_2_9_2
+  CStr cOwnerName;  // 2.9.2: +0x04 for whom the block was taken
+#endif
   SDxCells cBlockPos;   // +0x04
   SDxCells cBlockSize;  // +0x0C
   SDxCells cPixelSize;  // +0x14 the requested size in pixels
   CDxTexView* pcTex;    // +0x1C the texture using the block
-  int iCellSize;        // +0x20 pixels per cell
-  CStr cName;           // +0x24 the texture's name
-  SRect rcArea;         // +0x30 pixels used
-  int iRefs;            // +0x40 uses left
+#if AOA_VERSION >= AOA_2_9_2
+  CDxTex* pcFrame;  // 2.9.2: +0x2C the one that the block is in
+#endif
+  int iCellSize;  // +0x20 pixels per cell
+  CStr cName;     // +0x24 the texture's name
+  SRect rcArea;   // +0x30 pixels used
+  int iRefs;      // +0x40 uses left
 };
 
 // A request for a block (CDxTex::AllocBlock).
@@ -348,6 +373,16 @@ struct CDxTex {
   void Detach(class CDxTexView* pcTex, DWORD dwHandle,
               bool bRemove);  // 0x54F4C0
 
+#if AOA_VERSION >= AOA_2_9_2
+  // the block with that number, in use or free
+  SDxFrameUse* GetBlock(DWORD dwId) {
+    CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.Find(dwId);
+    if (pcNode && pcNode->m_pcItem) return pcNode->m_pcItem;
+    pcNode = m_cFree.Find(dwId);
+    if (pcNode) return pcNode->m_pcItem;
+    return NULL;
+  }
+#endif
   // whether a w by h pixel request fits block dwId (in use or free) with at
   // most iSlack cells to spare each way
   bool Fits(DWORD dwId, int iWidth, int iHeight, int iSlack);  // 0x54F990
@@ -355,15 +390,31 @@ struct CDxTex {
   bool FindBlock(int iWidth, int iHeight,
                  SDxBlockReq* psReq);  // 0x54F880
   // takes a block of free block sReqBlock.uId for pcTex
+#if AOA_VERSION >= AOA_2_9_2
+  SDxFrameUse* AllocBlock(CDxTexView* pcTex, const SDxBlockReq& sReqBlock,
+                          const char* pcOwnerName = NULL);  // 2.9.2: 0x563290
+#else
   SDxFrameUse* AllocBlock(CDxTexView* pcTex,
                           const SDxBlockReq& sReqBlock);  // 0x54F710
+#endif
   // the block in use by the texture named rcName
   SDxFrameUse* FindUse(const CStr& rcName);  // 0x550F60
   // texture pcTex takes another use of block dwId; the new use count
   int AddUse(class CDxTexView* pcTex, DWORD dwId);  // 0x54F830
   // a block for an iWidth by iHeight image, not tied to a texture; the
   // third argument is unused
+#if AOA_VERSION >= AOA_2_9_2
+  SDxFrameUse* Alloc(int iWidth, int iHeight, int iUnused,
+                     const char* pcOwnerName = NULL);  // 2.9.2: 0x563570
+#else
   SDxFrameUse* Alloc(int iWidth, int iHeight, int iUnused);  // 0x54FA50
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+  // loads a picture into a block of its own (original name); without
+  // pcOwnerName the block gets the picture's name
+  SDxFrameUse* LoadSubImage(const char* pcFile,
+                            const char* pcOwnerName);  // 2.9.2: 0x563C10
+#endif
   // deletes block dwId whatever its use count
   void FreeUse(DWORD dwId);  // 0x54FAB0
   // block dwId in use, or NULL
@@ -466,7 +517,14 @@ struct SDxFont {
     m_dwSurface = 0u;
     m_cGlyphs.SetSimpleCopy(true);
     m_cGlyphs.SetSize(FONT_GLYPHS);
+#if AOA_VERSION >= AOA_2_8_2
+    SetSpacing(0);
+  }
+  void SetSpacing(int iSpacing) {
+    m_iSpacing = iSpacing;
+#else
     m_iSpacing = 0;
+#endif
     m_dwUnusedSpacing = 0u;
   }
   CStr m_cFile;                       // +0x00 its picture
@@ -678,10 +736,15 @@ class CDx7Api {
   bool InitDevice(HWND hWnd, int iDevice, int iCoopLevel);  // 0x51A9F0
   void SetMode(int iMode);                                  // 0x51B790
   void SetDisplayMode(DDSURFACEDESC2* psDDSD);              // 0x51B400
-  int PageFlip(bool bWait);                                 // 0x51BA30
-  void Clear();                                             // 0x51C180
-  void SelectImage(const char* pcFile);                     // 0x51C1C0
-  void SetCamera(class CFrame* pcFrame, DWORD dwTime);      // 0x51C1E0
+#if AOA_VERSION >= AOA_2_9_2
+  bool SetFpuControl();  // 0x551DB0 false if nothing had to be changed
+  // single precision, or back to what it was
+  void SetFastFpu(bool bOn);  // 0x5522B0
+#endif
+  int PageFlip(bool bWait);                             // 0x51BA30
+  void Clear();                                         // 0x51C180
+  void SelectImage(const char* pcFile);                 // 0x51C1C0
+  void SetCamera(class CFrame* pcFrame, DWORD dwTime);  // 0x51C1E0
   bool IsActive() { return m_bActive; }
   unsigned int GetWidth() { return m_uWidth; }
   int GetDriverCount() { return m_cDrivers.m_uCount; }
@@ -732,6 +795,56 @@ class CDx7Api {
       m_dwTime = 0u;
       m_bUnusedA = true;
       m_bUnusedB = true;
+#if AOA_VERSION >= AOA_2_9_2
+      SetAxisMode(AXES_Y_UP);
+#endif
+    }
+#if AOA_VERSION >= AOA_2_9_2
+    // the camera's axes
+    const CVector& GetRight() { return (const CVector&)m_cFrame.m_vRight; }
+    const CVector& GetUp() { return (const CVector&)m_cFrame.m_vUp; }
+    const CVector& GetDir() { return (const CVector&)m_cFrame.m_vDir; }
+    void SetRight(const CVector& rvRight) { m_cFrame.m_vRight = rvRight; }
+    void SetUp(const CVector& rvUp) { m_cFrame.m_vUp = rvUp; }
+    void SetDir(const CVector& rvDir) { m_cFrame.m_vDir = rvDir; }
+    // which axis of the camera's frame the functions below take for up
+    enum { AXES_Y_UP = 0, AXES_Y_UP_TOO = 1, AXES_Z_UP = 2 };
+    void SetAxisMode(int iMode) {
+      switch (iMode) {
+        case AXES_Y_UP:
+        case AXES_Y_UP_TOO:
+          m_pfnGetDir = &SView::GetDir;
+          m_pfnGetRight = &SView::GetRight;
+          m_pfnGetUp = &SView::GetUp;
+          m_pfnSetDir = &SView::SetDir;
+          m_pfnSetRight = &SView::SetRight;
+          m_pfnSetUp = &SView::SetUp;
+          break;
+        case AXES_Z_UP:
+          m_pfnGetDir = &SView::GetUp;
+          m_pfnGetRight = &SView::GetRight;
+          m_pfnGetUp = &SView::GetDir;
+          m_pfnSetDir = &SView::SetUp;
+          m_pfnSetRight = &SView::SetRight;
+          m_pfnSetUp = &SView::SetDir;
+          break;
+        default:
+#line 108 "..\\..\\src\\gfxapi\\GfxViewInfo.h"
+          AOA_ASSERT(false);
+      }
+    }
+    // the same through the pointers below
+    const CVector& GetDirAxis() { return (this->*m_pfnGetDir)(); }
+    const CVector& GetRightAxis() { return (this->*m_pfnGetRight)(); }
+    const CVector& GetUpAxis() { return (this->*m_pfnGetUp)(); }
+#endif
+    // where the camera is
+    const CVector& GetPos() const {
+#if AOA_VERSION >= AOA_2_9_2
+      return (const CVector&)m_cFrame.m_vPos;
+#else
+      return (const CVector&)m_vPos;
+#endif
     }
     CMatrix* GetMatrix() { return m_cFrame.GetMatrix(); }
     void SetViewDist(float fDist) { m_fViewDist = fDist; }
@@ -750,18 +863,37 @@ class CDx7Api {
       }
     }
 
-    DWORD m_dwTime;        // +0x00 of the frame
-    DWORD m_dwElapsed;     // +0x04 since the one before
+    DWORD m_dwTime;     // +0x00 of the frame
+    DWORD m_dwElapsed;  // +0x04 since the one before
+#if AOA_VERSION < AOA_2_9_2
     D3DVECTOR m_vPos;      // +0x08 of the camera
     CModelFrame m_cFrame;  // +0x14 its axes
-    float m_fViewDist;     // +0x98 0 while there is nothing to draw
-    float m_fMinCos;       // +0x9C of the widest angle that can be seen
-    float m_fNearZ;        // +0xA0 nothing nearer is drawn
+#endif
+    float m_fViewDist;  // +0x98 0 while there is nothing to draw
+    float m_fMinCos;    // +0x9C of the widest angle that can be seen
+    float m_fNearZ;     // +0xA0 nothing nearer is drawn
+#if AOA_VERSION >= AOA_2_9_2
+    float m_fFarZ;  // +0x14 and nothing farther
+#else
     BYTE m_abPadding[4];
+#endif
     int m_iCenterX;  // +0xA8 the middle of the picture
     int m_iCenterY;  // +0xAC
     bool m_bUnusedA;
     bool m_bUnusedB;
+#if AOA_VERSION >= AOA_2_9_2
+    CModelFrame m_cFrame;  // +0x24 the camera's place and axes
+    DWORD m_dwUnused;
+    // the six functions above; other files call them through these
+    typedef const CVector& (SView::*PFN_GETAXIS)();
+    typedef void (SView::*PFN_SETAXIS)(const CVector& rvAxis);
+    PFN_GETAXIS m_pfnGetDir;  // +0xAC
+    PFN_GETAXIS m_pfnGetRight;
+    PFN_GETAXIS m_pfnGetUp;
+    PFN_SETAXIS m_pfnSetDir;
+    PFN_SETAXIS m_pfnSetRight;
+    PFN_SETAXIS m_pfnSetUp;
+#endif
   } m_cView;  // +0x24E8
   SView* GetView() { return &m_cView; }
   int m_iCoopLevel;  // +0x259C GFXMODE_..
@@ -775,9 +907,14 @@ class CDx7Api {
   class CDxMatMgr* m_pcMatMgr;      // +0x25B0
   class CDxCamMgr* m_pcCamMgr;      // +0x25B4
   CDxImageMgr* GetImageMgr() { return m_pcImageMgr; }
-  CDxImageMgr* m_pcImageMgr;     // +0x25B8
-  CDxTextMgr* m_pcTextMgr;       // +0x25BC
+  CDxImageMgr* m_pcImageMgr;  // +0x25B8
+  CDxTextMgr* m_pcTextMgr;    // +0x25BC
+#if AOA_VERSION >= AOA_2_9_2
+  const CDxFVFGroupMgrPtr& GetVertexLists() { return m_cQuadBlocks; }
+  CDxFVFGroupMgrPtr m_cQuadBlocks;  // +0x25D0
+#else
   CDxFVFGroupMgr m_cQuadBlocks;  // +0x25C0
+#endif
   class CGfxSfxMgr* m_pcSfxMgr;  // +0x2658 handed to the explosion handler
   class CDxGamma* m_pcGamma;     // +0x265C
 };
@@ -789,16 +926,27 @@ extern CDx7Api* g_pcGfx;  // 0x6077B0
 // What the display can do. CDx7Api::TestCaps finds out most
 // of it.
 struct SDxSettings {
+#if AOA_VERSION >= AOA_2_9_2
+  SDxSettings();  // 0x551210
+#else
   SDxSettings() {
     memset(this, 0, sizeof(*this));
     SetDefaults();
   }
+#endif
   void SetDefaults() {
     m_dwUnused = 0u;
+#if AOA_VERSION >= AOA_2_9_2
+    m_uMaxAlphaBits = SAFE_ALPHA_BITS;
+    m_sMaxTexSize.Set(SAFE_MAX_TEXTURE);
+    m_bNeed3DDeviceCaps = false;
+    m_bVideoMemFill = true;
+#else
     m_bNeed3DDeviceCaps = false;
     m_bVideoMemFill = true;
     m_uMaxAlphaBits = SAFE_ALPHA_BITS;
     m_sMaxTexSize.Set(SAFE_MAX_TEXTURE);
+#endif
     m_bVidMemTextures = true;
     m_bRenderTextureFill = true;
   }

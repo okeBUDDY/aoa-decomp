@@ -3,8 +3,11 @@
 // clang-format off: tools/check.py reads the row whole
 // FLAGS: /ML /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
 // clang-format on
-#include "StrParser.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // 2.9.2 has a header of the C++ library here
+#endif
 #include <string.h>
+#include "StrParser.hpp"
 
 // FUNCTION: AOA_2_8_0 0x569B00
 // ??0CStrParser@@QAE@XZ
@@ -75,6 +78,9 @@ void CStrParser::Parse() {
     pcPos = pcEnd;
     if (*pcEnd == m_cClose) pcPos = pcEnd + 1;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  m_bChanged = false;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x569EE0

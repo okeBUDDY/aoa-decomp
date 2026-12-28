@@ -11,7 +11,6 @@
 #include "Compress.hpp"
 #include "DataFile.hpp"
 
-#define CRC_BLOCK_SIZE 256000u
 #define MODE_TEXT_LEN 3u
 
 // the length of an open file
@@ -62,6 +61,9 @@ int CDataFile::Open(const char* pcPath, int iMode) {
   Reset();
   m_iMode = iMode;
   m_cPath.Set(pcPath);
+#if AOA_VERSION >= AOA_2_9_2
+  if (m_cPath.IsEmpty()) return DATAFILE_NOT_OPENED;
+#endif
   if ((iMode & FILE_READ) && (iMode & FILE_WRITE))
     cMode = "w+";
   else if (iMode & FILE_READ)
@@ -108,6 +110,7 @@ void CDataFile::Close() {
   }
 }
 
+#if AOA_VERSION < AOA_2_8_2
 // FUNCTION: AOA_2_8_0 0x56A900
 WORD CDataFile::GetCrc() {
   if (m_pfFile == NULL) return 0u;
@@ -123,3 +126,4 @@ WORD CDataFile::GetCrc() {
   delete[] pbBuf;
   return wCrc;
 }
+#endif

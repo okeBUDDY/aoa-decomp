@@ -10,6 +10,8 @@ one for exediff.py. Then reccmp-reccmp runs with the arguments. The other reccmp
     cd build/reccmp; reccmp-vtable --target AOA_2_8_0; reccmp-datacmp --target AOA_2_8_0; reccmp-stackcmp --target AOA_2_8_0 0x533af0
 
 build/reccmp/marks.csv tells reccmp what the marks in src/ can't:
+- for 2.8.2 and 2.9.2 (run it as build/v2.8.2/tools/reccmp_build.py, target AOA_2_8_2) the address of every function that
+  2.8.0 has too: the mark in src/ has that of 2.8.0, docs/versions/ the other one;
 - where the linker folded equal functions, the name that the PDB kept for the address;
 - the addresses of library functions, vtables and global data. They come from the matched functions: an operand at the same place in both
   exes names the same object. If an address gets two objects, the more
@@ -19,16 +21,17 @@ import bisect, glob, json, os, re, struct, subprocess, sys, time
 from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import capstone
-import check, link, marks, objdiff
+import check, link, marks, objdiff, version
 from coff import Obj
 
 ROOT = check.ROOT
 OUT = os.path.join(ROOT, 'build', 'reccmp')
-VENV = os.environ.get('RECCMP_VENV') or os.path.join(os.path.dirname(ROOT), 'ext', 'reccmp-venv')       # as in tools/setup.sh
+TOP = version.TOP       # reccmp-project.yml has all builds
+VENV = os.environ.get('RECCMP_VENV') or os.path.join(os.path.dirname(TOP), 'ext', 'reccmp-venv')       # as in tools/setup.sh
 BIN = os.environ.get('RECCMP') or os.path.join(VENV, 'bin')
 
 def compile_all():
-    names = [l.strip() for l in open(os.path.join(ROOT, 'tools', 'link_order.txt')) if l.strip() and l[0] not in '#[']
+    names = [l for l in version.link_order()[0] if l[0] != '[']
     newest = max(os.path.getmtime(p) for p in glob.glob(os.path.join(ROOT, 'src', '**', '*.h*'), recursive=True))
     plain = check.file_flags
     check.file_flags = lambda src: plain(src) + ['/Z7']
@@ -46,25 +49,27 @@ def compile_all():
 def link_exe():
     """as in link.py, with a PDB"""
     link.main()     # makes the resources and xaudio.lib, and says what is missing
-    parts = ([], []); now = parts[0]
-    for l in open(os.path.join(ROOT, 'tools', 'link_order.txt')):
-        l = l.strip()
-        if l == '[UtilCode.lib]': now = parts[1]
-        elif l and l[0] != '#': now.append('build/reccmp/obj/%s.obj' % os.path.splitext(l)[0])
-    lib = os.path.join(OUT, 'UtilCode.lib')
-    if os.path.exists(lib): os.remove(lib)
-    log = link.tool('lib', ['/nologo', '/out:build\\reccmp\\UtilCode.lib'] + parts[1])
+    objs, own = [], {}; now = objs
+    for l in version.link_order()[0]:
+        if l[0] == '[': now = own[l[1:-1]] = []
+        else: now.append('build/reccmp/obj/%s.obj' % os.path.splitext(l)[0])
+    log = link.libraries(own, 'reccmp')
     pdb = os.path.join(OUT, 'AoAClient.pdb')
     if os.path.exists(pdb): os.remove(pdb)     # the linker would keep the types of the last build in it
     opts = ['/debug', '/debugtype:cv', '/pdb:build\\reccmp\\AoAClient.pdb', '/map:build\\reccmp\\AoAClient.map', '/out:build\\reccmp\\AoAClient.exe']
-    libs = [l.replace('build/link/UtilCode', 'build/reccmp/UtilCode') for l in link.LIBS]
-    log += link.tool('link', link.OPTIONS + opts + parts[0] + libs + ['build/link/AoAClient.res'])
-    if ' error ' in log: sys.exit(log)
+    if version.NAME == '2.9.2': opts.append('/force:unresolved')      # not all of it is written; link.main() names what is missing
+    libs = ['build/reccmp/' + os.path.basename(l) if os.path.basename(l) in own else l for l in link.LIBS]
+    log += link.tool('link', link.OPTIONS + opts + objs + libs + ['build/link/AoAClient.res'])
+    if re.search(' error ' if version.NAME != '2.9.2' else r' error (?!LNK2001)', log): sys.exit(log)
 
 def write_yml():
-    with open(os.path.join(ROOT, 'reccmp-user.yml'), 'w') as f: f.write('targets:\n  AOA_2_8_0:\n    path: %s\n' % check.EXE)
+    with open(os.path.join(TOP, 'reccmp-user.yml'), 'w') as f:
+        f.write('targets:\n')
+        for n in version.BUILDS:
+            exe = os.path.join(TOP, 'build', 'v' + n, 'orig', 'AoAClient.exe')
+            if os.path.exists(exe): f.write('  %s:\n    path: %s\n' % (version.target(n), exe))
     with open(os.path.join(OUT, 'reccmp-build.yml'), 'w') as f:
-        f.write('project: %s\ntargets:\n  AOA_2_8_0:\n    path: AoAClient.exe\n    pdb: AoAClient.pdb\n' % ROOT)
+        f.write('project: %s\ntargets:\n  %s:\n    path: AoAClient.exe\n    pdb: AoAClient.pdb\n' % (TOP, version.TARGET))
 
 PDB_NAMES = """
 import sys
@@ -118,6 +123,7 @@ def write_csv(skip=True):
     where = map_symbols()
     img, base = objdiff.exe_image(check.EXE)
     our, ourbase = objdiff.exe_image(os.path.join(OUT, 'AoAClient.exe'))
+    own = {int(m[2], 16) for f in glob.glob(os.path.join(ROOT, 'src', '**', '*.*'), recursive=True) for m in marks.pattern(version.TARGET).finditer(open(f, encoding='latin1').read())}
     calls, rows, used, objs = set(), {}, defaultdict(set), {}
     users = defaultdict(set)    # address there -> files with functions that name it
     pairs, back = defaultdict(Counter), defaultdict(Counter)    # address there <-> address in ours, with the number of places
@@ -157,6 +163,12 @@ def write_csv(skip=True):
         if n and n[1] and len({o for o, _ in origs}) == 1:
             for orig, sym in origs:
                 if sym != n[1]: rows[orig] = 'function', n[1], ''
+    if version.NAME != '2.8.0':       # reccmp reads only the marks with this build's name
+        for here, origs in used.items():
+            n = pdb.get(here)
+            if not n or not n[1] and re.match(r'\$E\d', n[2]) or len({o for o, _ in origs}) > 1: continue
+            for orig, _ in origs:
+                if orig not in own: rows[orig] = 'function', n[1], '' if n[1] else n[2]
     if not skip:
         return {a: rows[a] + (users[a],) for a in rows if rows[a][0] in ('vtable', 'global')}
     said = {a for f in glob.glob(os.path.join(ROOT, 'src', '**', '*.*'), recursive=True) for a, _ in marks.read_data(f)}
@@ -188,7 +200,7 @@ def main():
     os.chdir(ROOT); os.makedirs(OUT, exist_ok=True); os.environ.pop('TMPDIR', None)
     compile_all(); link_exe(); write_yml(); write_csv()
     os.chdir(OUT); sys.stdout.flush()
-    code = subprocess.run([os.path.join(BIN, 'reccmp-reccmp'), '--target', 'AOA_2_8_0', '--no-daemon'] + (sys.argv[1:] or ['--silent', '--json', 'report.json'])).returncode
+    code = subprocess.run([os.path.join(BIN, 'reccmp-reccmp'), '--target', version.TARGET, '--no-daemon'] + (sys.argv[1:] or ['--silent', '--json', 'report.json'])).returncode
     if not sys.argv[1:] and not code: different()
     return code
 

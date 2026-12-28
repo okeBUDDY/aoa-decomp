@@ -23,7 +23,12 @@ CSquadsDlg::CSquadsDlg(CWnd* pcParent)
     : CDialog(IDD_STATION_SQUADS, pcParent),
       m_pcTreaty(new CSquadTreatyDlg(NULL)),
       m_pcRoster(new CSquadRosterDlg(NULL)),
-      m_pcMessages(new CSquadMessagesDlg(NULL)) {}
+      m_pcMessages(new CSquadMessagesDlg(NULL)) {
+#if AOA_VERSION >= AOA_2_8_2
+  m_bShowRoster = false;
+  m_bSquadGone = false;
+#endif
+}
 
 // CObject::operator delete (afx.inl), the out-of-line COMDAT the EH unwind
 // funclets of the ctor call when a page's ctor throws.
@@ -34,6 +39,9 @@ CSquadsDlg::CSquadsDlg(CWnd* pcParent)
 // ??_GCSquadsDlg@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x404D50
 // ??1CSquadsDlg@@UAE@XZ
+#if AOA_VERSION >= AOA_2_9_2
+CSquadsDlg::~CSquadsDlg() {}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x404DE0
 // ?GetMessageMap@CSquadsDlg@@MBEPBUAFX_MSGMAP@@XZ
@@ -79,11 +87,13 @@ BOOL CSquadsDlg::OnInitDialog() {
 
   CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
   pCombo->ResetContent();
+#if AOA_VERSION < AOA_2_8_2
   if (m_pdwSquads) {
     for (unsigned int i = 0u; i < uCount; i++)
       pCombo->InsertString(
           i, m_pcSquadMgr->FindSquadById(m_pdwSquads[i])->GetName());
   }
+#endif
   m_pcTreaty->Create(IDD_SQUAD_TREATY, this);
   m_pcRoster->Create(IDD_SQUAD_ROSTER, this);
   m_pcMessages->Create(IDD_SQUAD_MESSAGES, this);
@@ -101,6 +111,12 @@ BOOL CSquadsDlg::OnInitDialog() {
                              rcPage.right - rcPage.left,
                              rcPage.bottom - rcPage.top, SWP_NOZORDER);
 
+#if AOA_VERSION >= AOA_2_8_2
+  m_pcRoster->ShowWindow(SW_SHOW);
+  m_pcTreaty->ShowWindow(SW_HIDE);
+  m_pcMessages->ShowWindow(SW_HIDE);
+  g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
+#else
   if (m_pdwSquads) {
     pCombo->SetCurSel(0);
     CString strSquad;
@@ -123,9 +139,121 @@ BOOL CSquadsDlg::OnInitDialog() {
     m_pcTreaty->ShowWindow(SW_HIDE);
     m_pcMessages->ShowWindow(SW_SHOW);
   }
+#endif
   return TRUE;
 }
 
+#if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_8_2 0x405470
+void CSquadsDlg::OnSquadListArrived(unsigned int uCount,
+                                    SSquadListRecord* psSquads) {
+  if (psSquads) {
+    CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
+    char acSquad[NAME_LEN + 1] = "";
+    GetDlgItemText(IDC_SQUAD_COMBO, acSquad, NAME_LEN);
+    g_cLog.Printf(
+        "CAoA_Squad_mfc::OnSelfSquadListArrival Show current squad as [%s]",
+        acSquad);
+    for (unsigned int i = 0u; i < uCount; i++)
+      g_cLog.Printf("#%d name[%s] priv[%d]", i, psSquads[i].m_acName,
+                    psSquads[i].m_cRank);
+    pCombo->ResetContent();
+    if (acSquad[0] == '\0') {
+      g_cLog.Printf(
+          "CAoA_Squad_mfc::OnSelfSquadListArrival Blank detected, assuming "
+          "first entry default [%s]",
+          psSquads->m_acName);
+      strcpy(acSquad, psSquads->m_acName);
+      g_pcComm->SendGetSquadRoster(acSquad);
+    }
+    int iRank = RANK_MEMBER;
+    for (i = 0u; i < uCount; i++) {
+      pCombo->InsertString(-1, psSquads[i].m_acName);
+      if (!strcmp(psSquads[i].m_acName, acSquad)) iRank = psSquads[i].m_cRank;
+    }
+    pCombo->SelectString(-1, acSquad);
+    if (m_bSquadGone) {
+      m_bSquadGone = false;
+      g_pcComm->SendChangeMySquad(acSquad);
+    }
+    m_pcRoster->ShowSquad(acSquad);
+    m_pcTreaty->ShowSquad(acSquad);
+    m_pcMessages->SetSquad(acSquad);
+    m_pcRoster->SetRank(iRank);
+    m_pcTreaty->SetRank(iRank);
+    m_pcMessages->SetRank(iRank);
+  }
+}
+
+// FUNCTION: AOA_2_9_2 0x4062A0
+// ?OnRosterArrived@CSquadsDlg@@UAEXPAUSSquadRosterHeader@@PAUSSquadRosterRecord@@I@Z
+// FUNCTION: AOA_2_8_2 0x4056A0
+void CSquadsDlg::OnRosterArrived(SSquadRosterHeader* psSquad,
+                                 SSquadRosterRecord* psMembers,
+                                 unsigned int uCount) {
+  GetDlgItem(IDC_SQUAD_COMBO);
+  char acSquad[NAME_LEN + 1];
+  GetDlgItemText(IDC_SQUAD_COMBO, acSquad, NAME_LEN);
+  if (!strcmp(psSquad->m_acName, acSquad)) {
+    for (unsigned int i = 0u; i < uCount; i++) {
+      if (!strcmp(g_pcAOAStationDlg->GetPlayerName(), psMembers[i].m_acName)) {
+        m_pcRoster->ShowSquad(acSquad);
+        m_pcTreaty->ShowSquad(acSquad);
+        m_pcMessages->SetSquad(acSquad);
+        m_pcRoster->SetRank(psMembers[i].m_cRank);
+        m_pcTreaty->SetRank(psMembers[i].m_cRank);
+        m_pcMessages->SetRank(psMembers[i].m_cRank);
+      }
+    }
+  }
+  if (m_bShowRoster) {
+    m_bShowRoster = false;
+    m_pcRoster->ShowWindow(SW_SHOW);
+    m_pcTreaty->ShowWindow(SW_HIDE);
+    m_pcMessages->ShowWindow(SW_HIDE);
+  }
+}
+
+// FUNCTION: AOA_2_9_2 0x406420
+// ?OnSquadDlgDone@CSquadsDlg@@UAEXXZ
+// FUNCTION: AOA_2_8_2 0x405820
+void CSquadsDlg::OnSquadDlgDone() {
+  g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
+}
+
+// FUNCTION: AOA_2_8_2 0x405840
+void CSquadsDlg::OnSquadLeft() {
+  g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
+  m_bSquadGone = true;
+}
+
+void CSquadsDlg::OnSquadDisbanded()  // folded into 0x405840
+{
+  g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
+  m_bSquadGone = true;
+}
+
+// FUNCTION: AOA_2_8_2 0x405860
+// ?OnInviteAccepted@CSquadsDlg@@UAEXXZ
+// FUNCTION: AOA_2_9_2 0x406460
+// ?OnInviteAccepted@CSquadsDlg@@UAEXXZ
+void CSquadsDlg::OnInviteAccepted() {
+  g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
+  g_pcComm->SendRequestTCPData(NULL, NULL, JOB_SQUAD_MESSAGES, NULL);
+  char acSquad[NAME_LEN + 1] = "";
+  GetDlgItemText(IDC_SQUAD_COMBO, acSquad, NAME_LEN);
+  g_pcComm->SendGetSquadRoster(acSquad);
+}
+
+void CSquadsDlg::OnSolicitationAccepted()  // folded into 0x405860
+{
+  g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
+  g_pcComm->SendRequestTCPData(NULL, NULL, JOB_SQUAD_MESSAGES, NULL);
+  char acSquad[NAME_LEN + 1] = "";
+  GetDlgItemText(IDC_SQUAD_COMBO, acSquad, NAME_LEN);
+  g_pcComm->SendGetSquadRoster(acSquad);
+}
+#else
 // FUNCTION: AOA_2_8_0 0x4054A0
 void CSquadsDlg::OnActiveSquad(int iSquadId) {
   unsigned int uCount;
@@ -163,9 +291,23 @@ void CSquadsDlg::OnActiveSquad(int iSquadId) {
     m_pcMessages->ShowWindow(SW_SHOW);
   }
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4056F0
 void CSquadsDlg::OnSelChangeSquad() {
+#if AOA_VERSION >= AOA_2_8_2
+  m_pcRoster->ClearList();
+  CString strSquad;
+  CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
+  pCombo->GetLBText(pCombo->GetCurSel(), strSquad);
+  g_pcComm->SendChangeMySquad(strSquad);
+  m_pcTreaty->ShowSquad(strSquad);
+  m_pcRoster->ShowSquad(strSquad);
+  m_pcMessages->SetSquad(strSquad);
+  g_pcComm->SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
+  g_pcComm->SendGetSquadRoster(strSquad);
+  g_pcComm->SendChangeMySquad(strSquad);
+#else
   CString strSquad;
   CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
   pCombo->GetLBText(pCombo->GetCurSel(), strSquad);
@@ -187,6 +329,7 @@ void CSquadsDlg::OnSelChangeSquad() {
   m_pcRoster->SetRank(iRank);
   m_pcMessages->SetRank(iRank);
   m_pcMessages->SetSquad(strSquad);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x405880
@@ -223,11 +366,17 @@ void CSquadsDlg::OnRosters() {
   pTreaty->raw_ApplySkin(pForm, NULL);
   pMessages->put_Pressed(VARIANT_FALSE);
   pTreaty->put_Pressed(VARIANT_FALSE);
+#if AOA_VERSION >= AOA_2_8_2
+  char acSquad[NAME_LEN + 1] = "";
+  GetDlgItemText(IDC_SQUAD_COMBO, acSquad, NAME_LEN);
+  if (acSquad[0] != '\0') g_pcComm->SendGetSquadRoster(acSquad);
+#endif
   m_pcRoster->ShowWindow(SW_SHOW);
   m_pcTreaty->ShowWindow(SW_HIDE);
   m_pcMessages->ShowWindow(SW_HIDE);
 }
 
+#if AOA_VERSION < AOA_2_8_2
 // FUNCTION: AOA_2_8_0 0x405A90
 void CSquadsDlg::OnDiplomacy() {
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
@@ -242,6 +391,10 @@ void CSquadsDlg::OnDiplomacy() {
   m_pcTreaty->ShowWindow(SW_SHOW);
   m_pcMessages->ShowWindow(SW_HIDE);
 }
+#else
+// The empty functions of all files share one place.
+void CSquadsDlg::OnDiplomacy() {}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x405C60
 void CSquadsDlg::OnMessages() {
@@ -278,8 +431,12 @@ void CSquadsDlg::OnRetireSquad() {
   CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
   pCombo->GetLBText(pCombo->GetCurSel(), strSquad);
   if (MessageBox("Retire squad, are you sure?", "warning", MB_OKCANCEL) !=
+#if AOA_VERSION >= AOA_2_8_2
+      IDCANCEL) {
+#else
           IDCANCEL &&
       m_pcSquadMgr->FindSquad(strSquad)->GetLeader() == m_dwPlayerId) {
+#endif
     m_pcSquadMgr->RetireSquad(strSquad);
   }
 }

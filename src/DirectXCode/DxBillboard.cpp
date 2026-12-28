@@ -1,7 +1,13 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxBillboard.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxBillboard.cpp"
+#endif
 // Pictures of far-away items (original:
 // D:\dv\aoa\src\DirectXCode\DxBillboard.cpp).
 #include "DxBillboard.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete can't throw
+#endif
 #include <d3d.h>
 #include <math.h>
 #include "Str.hpp"
@@ -155,14 +161,6 @@ CDxBillboardMgr::CDxBillboardMgr() {
 // ??1CDxBillboardMgr@@QAE@XZ
 CDxBillboardMgr::~CDxBillboardMgr() {}
 
-// GUESS: not in the exe, the linker dropped it. Known from: this file's name
-// stands in front of the texts of Restore, so an assert came first. Made up:
-// the rest.
-void HideBillboard(CDxBillboard* pcBillboard) {
-  AOA_ASSERT(pcBillboard);
-  pcBillboard->SetVisible(false);
-}
-
 // FUNCTION: AOA_2_8_0 0x51CB30
 // ?Restore@CDxBillboardMgr@@QAEXXZ
 void CDxBillboardMgr::Restore() {
@@ -202,6 +200,16 @@ CDxBillboard* CDxBillboardMgr::Add(CGfxItemBase* pcItem) {
   }
   pcBillboard->m_bRedraw = true;
   return pcBillboard;
+}
+
+// Not in the exe, as nothing calls it. Written after the build of September
+// 2001 (2.7.1), which still has it (docs/guesses.md); the name is ours. Here it
+// shows by this file's name, which stands in front of the texts of Update.
+void CDxBillboardMgr::Remove(unsigned int uId) {
+  CDxBillboardNode* pcNode = m_cList.Find(uId);
+#line 330
+  AOA_ASSERT(pcNode);
+  pcNode->DeleteNode();
 }
 
 // TEMPLATE: AOA_2_8_0 0x51D820

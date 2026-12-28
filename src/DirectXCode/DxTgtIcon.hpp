@@ -62,9 +62,15 @@ class CDxTgtIcon : public CDxTexView  // 0x344 bytes
   DWORD m_dwUnusedB;
   SRect m_arcMarks[TARGET_WINDOWS];  // +0x120 the marked ships' rectangles, by
                                      // window
+#if AOA_VERSION >= AOA_2_9_2
+  CIndexList<CDxPoster> m_cRings;  // +0x170 around the systems targeted
+#else
   CDxPoster m_acRings[ceWindowCount];  // +0x170 around the systems targeted
+#endif
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CDxTgtIconSizeCheck[sizeof(CDxTgtIcon) == 0x344u ? 1 : -1];
+#endif
 
 #endif

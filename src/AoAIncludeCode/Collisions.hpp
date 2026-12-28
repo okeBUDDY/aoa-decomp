@@ -29,7 +29,12 @@ class CCollisions {
     m_cObjects.RemoveAll();
     m_cMissiles.RemoveAll();
   }
-  void Update();          // 0x4B6080
+  void Update();  // 0x4B6080
+#if AOA_VERSION >= AOA_2_9_2
+  void CollideObjects();  // the players against the solid objects
+  void CollideWithArenaWarp(CGameShip* pcObj, CGameShip* pcWarp);
+  void CollideWithStopWarp(CGameShip* pcObj, CGameShip* pcWarp);
+#endif
   void UpdateMissiles();  // 0x4B6610
   // the shake, spin and sound of a collision, fHit is 0 to 1
   void ShakeShip(CGameShip* pcObj, CGameShip* pcOther, float fHit);  // 0x4B6F50
@@ -59,6 +64,9 @@ class CCollisions {
 
   CPtrDataList<SCollisionObj> m_cObjects;   // +0x00
   CPtrDataList<SCollisionObj> m_cMissiles;  // +0x10
+#if AOA_VERSION >= AOA_2_9_2
+  bool m_bWarpMenu;  // +0x20 the menu of a warp gate is asked for
+#endif
   long m_lFlagTime;  // +0x20 server param FLAGDISABLEDFOR
 };
 

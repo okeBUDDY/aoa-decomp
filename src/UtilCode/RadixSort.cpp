@@ -107,3 +107,37 @@ void CRadixSort::Sort() {
     m_pdwTemp = pdwTemp;
   }
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// The item with these data gets the key; a new one is added if there is none.
+// Items without data are always added.
+// FUNCTION: AOA_2_9_2 0x52B740
+// ?SetKey@CRadixSort@@QAEXKK@Z
+void CRadixSort::SetKey(DWORD dwKey, DWORD dwData) {
+  if (dwData != 0u) {
+    for (unsigned int i = 0u; i < m_uCount; i++) {
+      if (m_pacList[i].m_dwData == dwData) {
+        m_pacList[i].m_dwKey = dwKey;
+        return;
+      }
+    }
+  }
+  SSortItem sItem(dwKey, dwData);
+  Add(1u, &sItem);
+}
+
+// Removes the item with these data, or all that have none.
+// FUNCTION: AOA_2_9_2 0x52B7A0
+// ?RemoveItem@CRadixSort@@QAEXK@Z
+void CRadixSort::RemoveItem(DWORD dwData) {
+  unsigned int i = 0u;
+  while (i < m_uCount) {
+    if (m_pacList[i].m_dwData == dwData) {
+      Remove(i, i);
+      if (dwData != 0u) return;
+    } else {
+      i++;
+    }
+  }
+}
+#endif

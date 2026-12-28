@@ -23,7 +23,9 @@
 // ??0CGdiFont@@QAE@XZ
 CGdiFont::CGdiFont() {
   m_hFont = NULL;
+#if AOA_VERSION < AOA_2_9_2
   m_pcSurface = NULL;
+#endif
   m_bRecreate = true;
   m_bBold = false;
   m_bItalic = false;
@@ -37,13 +39,18 @@ CGdiFont::CGdiFont() {
   m_iSize = 0;
   m_iPixels = 0;
   m_iSpacing = 0;
+#if AOA_VERSION >= AOA_2_9_2
+  m_bUnused2D = false;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x50A300
 // ??0CGdiFont@@QAE@PBDHH@Z
 CGdiFont::CGdiFont(const char* pcName, int iSize, int iWidth) {
   m_hFont = NULL;
+#if AOA_VERSION < AOA_2_9_2
   m_pcSurface = NULL;
+#endif
   m_bRecreate = true;
   m_bBold = false;
   m_bItalic = false;
@@ -53,16 +60,24 @@ CGdiFont::CGdiFont(const char* pcName, int iSize, int iWidth) {
   m_iSpacing = 0;
   m_sColor.Set(DEFAULT_FONT_COLOR);
   m_dwColor = m_sColor.GetRef();
+#if AOA_VERSION >= AOA_2_9_2
+  m_bUnused2D = false;
+#endif
   Create(CStr(pcName), iSize, iWidth);
 }
 
 // FUNCTION: AOA_2_8_0 0x50A400
 // ??1CGdiFont@@QAE@XZ
 CGdiFont::~CGdiFont() {
+#if AOA_VERSION >= AOA_2_9_2
+  Free();
+#else
   if (m_hFont) DeleteObject(m_hFont);
   m_hFont = NULL;
+#endif
 }
 
+#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x50A430
 // ?SetSurface@CGdiFont@@QAEXPAVCDxSurface@@@Z
 void CGdiFont::SetSurface(CDxSurface* pcSurface) {
@@ -71,6 +86,7 @@ void CGdiFont::SetSurface(CDxSurface* pcSurface) {
   m_pcSurface = pcSurface;
   if (!m_hFont && !m_cName.IsEmpty()) Create(m_cName, m_iSize, m_iWidth);
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x50A490
 // ?Free@CGdiFont@@QAEXXZ
@@ -89,6 +105,12 @@ void CGdiFont::Create(const CStr& rcName, int iSize, int iWidth) {
   m_iHeight = m_iSize + LINE_GAP;
   m_iPixels = MulDiv(iSize, SCREEN_DPI, POINTS_PER_INCH);
   memset(m_aiCharWidth, 0, sizeof(m_aiCharWidth));
+#if AOA_VERSION >= AOA_2_9_2
+  m_hFont = CreateFont(m_iPixels, m_iWidth, 0, 0,
+                       m_bBold ? FW_BOLD : FW_DONTCARE, m_bItalic, m_bUnderline,
+                       m_bStrikeOut, 0u, 0u, 0u, 0u, 0u, m_cName.Str());
+  m_bRecreate = false;
+#else
   if (m_pcSurface) {
     HDC hDC = m_pcSurface->GetDC();
     if (hDC) {
@@ -120,6 +142,7 @@ void CGdiFont::Create(const CStr& rcName, int iSize, int iWidth) {
       m_bRecreate = false;
     }
   }
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x50A7F0
@@ -158,8 +181,14 @@ inline CGdiFont& CGdiFont::operator=(const CGdiFont& rcFont) {
   m_iSpacing = rcFont.m_iSpacing;
   m_sColor = rcFont.m_sColor;
   m_dwColor = rcFont.m_dwColor;
+#if AOA_VERSION < AOA_2_9_2
   m_pcSurface = rcFont.m_pcSurface;
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+  m_cName = rcFont.m_cName.Str();
+#else
   m_cName = rcFont.m_cName;
+#endif
   m_iSize = rcFont.m_iSize;
   m_iWidth = rcFont.m_iWidth;
   m_bRecreate = true;
@@ -181,7 +210,11 @@ void CGdiText::SetFont(CGdiFont* pcFont) {
     m_cFont = *pcFont;
     m_hFont = pcFont->GetHandle();
   }
+#if AOA_VERSION >= AOA_2_9_2
+  SelectObject(m_hDC, m_hFont);
+#else
   SelectObject(m_hDC, GetFontHandle());
+#endif
   SetTextCharacterExtra(m_hDC, m_cFont.GetSpacing());
   m_bChanged = false;
 }

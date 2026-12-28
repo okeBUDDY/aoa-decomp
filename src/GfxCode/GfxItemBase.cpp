@@ -287,21 +287,43 @@ void CGfxItemBase::SetVisible(bool bVisible) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4F9B40
+#if AOA_VERSION >= AOA_2_9_2
+// ?CheckSize@CGfxItemBase@@QAE_NM@Z
+bool CGfxItemBase::CheckSize(float fSize) {
+  if (fSize < 0.0f) return m_fSize >= m_fMinSize && m_fSize < m_fMaxSize;
+  return fSize >= m_fMinSize && fSize < m_fMaxSize;
+}
+#else
 // ?CheckSize@CGfxItemBase@@QAEXM@Z
 void CGfxItemBase::CheckSize(float fSize) { m_bSizeOk = IsSizeInLimits(fSize); }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4F9BB0
 // ?UpdateView@CGfxItemBase@@QAEXPAVCGfxKtx@@PAUSView@CDx7Api@@@Z
 void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView) {
+#if AOA_VERSION >= AOA_2_9_2
+  (D3DVECTOR&)m_vToItem =
+      (const D3DVECTOR&)m_cNode.GetPos() - (const D3DVECTOR&)pcViewer->GetPos();
+#else
   m_vToItem = m_cNode.GetPos() - pcViewer->GetPos();
+#endif
   m_fDist = m_vToItem.GetLength();
   m_vToItem /= m_fDist;
   float fEdge = Abs(m_fDist - m_fRadius);
   m_fEdgeDist = fEdge;
   CMatrix* pcFrame = pcViewer->GetMatrix();
+#if AOA_VERSION >= AOA_2_9_2
+  CVector vDir;
+  (D3DVECTOR&)vDir = pcFrame->m_vDir;
+#else
   CVector vDir;
   vDir.Set(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+  m_fCos = vDir.Dot(m_vToItem);
+#else
   m_fCos = m_vToItem.Dot(vDir);
+#endif
   m_fDepth = m_fCos * m_fDist;
   if (m_fDist != 0.0f) {
     m_fSize = m_fRadius + m_fRadius;
@@ -322,7 +344,11 @@ void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView) {
     m_fEdgeCos = m_fCos;
   }
   m_bInRange = m_fDist > 0.0f && fEdge < MAX_ITEM_DIST;
+#if AOA_VERSION >= AOA_2_9_2
+  bool bSizeOk = CheckSize(m_fSize);
+#else
   bool bSizeOk = IsSizeInLimits(m_fSize);
+#endif
   SetVisible(m_bInView && bSizeOk && m_bEnabled && m_fSize > MIN_SHOWN_SIZE &&
              m_bInRange);
   m_bViewed = true;
@@ -347,7 +373,7 @@ bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter,
     float fCenterX = (float)pView->m_iCenterX;
     float fCenterY = (float)pView->m_iCenterY;
     float fScale = pView->m_fViewDist;
-    CVector vPos = GetWorldPosRef() - (CVector&)pView->m_vPos;
+    CVector vPos = GetWorldPosRef() - pView->GetPos();
     ((CFrame*)&pView->m_cFrame.m_vRight)->TransformBack(&vPos, false);
     if (vPos.z < pView->m_fNearZ) {
       m_vScreen.x = -1.0f;

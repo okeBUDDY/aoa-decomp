@@ -1,9 +1,15 @@
 #line 2 "D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_SceneObj.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoADBaseCode\\AoA_SceneObj.cpp"
+#endif
 // What a kind of ship, missile or pod is, and the configurations of a ship's
 // systems (0x4D0010-0x4D2280). __FILE__ is
 // D:\dv\aoa\src\AoADBaseCode\AoA_SceneObj.cpp.
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 #include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -92,13 +98,19 @@ void CSceneObj::Reset() {
   m_cUnusedText.Free();
   m_cGfxName.Free();
   RemoveAllSystems();
+#if AOA_VERSION < AOA_2_9_2
   m_uUnusedSaved = 0u;
+#endif
   m_sLimits.m_usMaxSpeed = DEFAULT_MAX_SPEED;
   m_sLimits.m_usAccel = DEFAULT_ACCEL;
   m_sLimits.m_usTurnAccelX = m_sLimits.m_usTurnRateX = DEFAULT_TURN_RATE;
   m_sLimits.m_usTurnAccelY = m_sLimits.m_usTurnRateY = DEFAULT_TURN_RATE;
   m_sLimits.m_usTurnAccelZ = m_sLimits.m_usTurnRateZ = DEFAULT_TURN_RATE;
   m_sLimits.m_iUnusedLimit = DEFAULT_UNUSED_LIMIT;
+#if AOA_VERSION >= AOA_2_9_2
+  m_uUnusedSaved = 0u;
+  m_bArming = false;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4D04F0
@@ -109,7 +121,7 @@ void CSceneObj::Read(CDataStream& rcStream) {
   uint32 uClass;
 
   rcStream.Read(uID);
-#line 414
+#line LINE_IN(414, 414, 416)
   AOA_ASSERT(uID == SCENEOBJDATA_ID);
   rcStream.Read(uVer);
   if (VERSION_MAJOR(uVer) != VERSION_MAJOR(SCENEOBJDATA_VER)) {
@@ -259,6 +271,17 @@ bool CSceneObj::ReadConfig(CDataStream& rcStream) {
   return true;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4CFDE0
+// ?TickArmTime@CSceneObj@@QAEHK@Z
+int CSceneObj::TickArmTime(DWORD dwTime) {
+  if (!m_bArming) return -1;
+  m_iArmTime -= dwTime;
+  if (m_iArmTime < 0) m_iArmTime = 0;
+  return m_iArmTime;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4D1490
 // ?LoadSystemTypes@CSceneObj@@QAEXXZ
 void CSceneObj::LoadSystemTypes() {
@@ -318,6 +341,19 @@ bool CSceneObj::SelectFirstMissile() {
       }
     }
   }
+#if AOA_VERSION >= AOA_2_8_2
+  // none is armed: arm the first mount that has some
+  for (pcMount = (CMountSystemData*)GetFirstMount(OBJCLASS_MISSILE); pcMount;
+       pcMount = (CMountSystemData*)GetNextMount()) {
+    CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE);
+    if (pcSlot && pcSlot->m_iLoaded > 0) {
+      pcMount->SetArmed(true);
+      pcSlot->m_iSelected = 1;
+      pcSlot->m_bChanged = true;
+      return true;
+    }
+  }
+#endif
   return false;
 }
 

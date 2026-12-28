@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_InfoWin.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_InfoWin.cpp"
+#endif
 // AoAClientCode\AoA_InfoWin.cpp: a window that shows a picture from hud.aoa.
 #include "AoA_InfoWin.hpp"
 #include "AoA_Notify.hpp"
@@ -77,15 +80,12 @@ void CInfoWin::SetGfxEngine(void* pcGfxEngine) {
   CStr cFile("hud.aoa");
   CDataHandler cData(cFile.m_pcStr, 0);
   if (!cData.IsValid()) {
-    g_cLog.Printf("ERROR[%s]: unable to locate <%s>",
-                  "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_InfoWin.cpp",
-                  cFile.Str());
+    g_cLog.Printf("ERROR[%s]: unable to locate <%s>", __FILE__, cFile.Str());
     return;
   }
   char* pcData = cData.GetEntry(s_acImageNames[0].Str(), NULL);
   if (!pcData) {
-    g_cLog.Printf("ERROR[%s]: unable to locate [%s] from [%s]",
-                  "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_InfoWin.cpp",
+    g_cLog.Printf("ERROR[%s]: unable to locate [%s] from [%s]", __FILE__,
                   s_acImageNames[0].Str(), cFile.Str());
     return;
   }
@@ -94,8 +94,7 @@ void CInfoWin::SetGfxEngine(void* pcGfxEngine) {
   bool bLoaded = pcImage->LoadFile(pcData, true, false);
   delete pcData;
   if (!bLoaded) {
-    g_cLog.Printf("ERROR[%s]: unable to create target win frame",
-                  "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_InfoWin.cpp");
+    g_cLog.Printf("ERROR[%s]: unable to create target win frame", __FILE__);
     pcImage->Free();
     return;
   }

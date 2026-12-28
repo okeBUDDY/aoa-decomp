@@ -92,7 +92,13 @@ class CDxMesh : public CGfxList,
     pwIndex[0] = rsFace.m_awVertex[0];
     pwIndex[1] = rsFace.m_awVertex[1];
   }
-  void RemoveMaterial() {
+#if AOA_VERSION >= AOA_2_9_2
+  void RemoveMaterial();  // 2.9.2: 0x56CB00
+  // the lines that show the normals; they are made when first needed
+  void ShowFaceLines(bool bShow);    // 2.9.2: 0x56D3B0
+  void ShowVertexLines(bool bShow);  // 2.9.2: 0x56D400
+#endif
+  void ReleaseMaterial() {
     if (g_pcGfx && m_pcMat) {
       CDxMat* pcMat = m_pcMat;
       g_pcGfx->m_pcMatMgr->Remove(pcMat);
@@ -150,7 +156,9 @@ class CDxMeshMgr : public CLinkIDList<CDxMesh> {
   static int s_iNextName;    // 0x5DE0C0
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CDxMeshSizeCheck
     [sizeof(CDxMesh) == 0x20Cu && sizeof(CDxMeshMgr) == 0x14u ? 1 : -1];
+#endif
 
 #endif

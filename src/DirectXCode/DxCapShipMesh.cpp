@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxCapShipMesh.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxCapShipMesh.cpp"
+#endif
 // The Direct3D object of a capital ship (original:
 // D:\dv\aoa\src\DirectXCode\DxCapShipMesh.cpp).
 #include "DxCapShipMesh.hpp"
@@ -20,6 +23,13 @@
 #define SHIELD_RANGE_PART (1.0f / 6.0f)
 #define SHIELD_COLOR 0x2Du, 0x55u, 0x9Fu, 0x32u
 #define SHIELD_HIT_ALPHA 0x5A
+#if AOA_VERSION >= AOA_2_9_2
+#define WARNING_COLOR COLOR_MAX, COLOR_MAX, 0u  // yellow
+#define FADING_COLOR COLOR_MAX, 180u, 0u        // orange
+#else
+#define WARNING_COLOR COLOR_MAX, 0u, 0u  // red
+#define FADING_COLOR COLOR_MAX, 0u, 0u
+#endif
 #define ERROR_BEEP 100u, 100u  // Hz, ms
 
 extern CAOAWorld* g_pcWorld;                // 0x5E34F4
@@ -58,9 +68,13 @@ inline SGfxColor MakeColor(BYTE ucRed, BYTE ucGreen, BYTE ucBlue,
   return sColor;
 }
 
-// pure red, as solid as ucAlpha says
-inline SGfxColor MakeRed(BYTE ucAlpha) {
-  return MakeColor(COLOR_MAX, 0u, 0u, ucAlpha);
+// the color of the collision warning, as solid as ucAlpha says
+inline SGfxColor MakeWarningColor(BYTE ucAlpha) {
+  return MakeColor(WARNING_COLOR, ucAlpha);
+}
+// the one while it fades away
+inline SGfxColor MakeFadingColor(BYTE ucAlpha) {
+  return MakeColor(FADING_COLOR, ucAlpha);
 }
 
 // a dummy's states as those of a mesh; both are the same list
@@ -76,6 +90,14 @@ CDxCapShipMesh::SPart::SPart() { m_cList.Setup(false, true, false, 1u); }
 // FUNCTION: AOA_2_8_0 0x5210F0
 // ??0CDxCapShipMesh@@QAE@XZ
 CDxCapShipMesh::CDxCapShipMesh() : m_cBlock(0) {
+#if AOA_VERSION >= AOA_2_9_2
+#line 36
+  AOA_ASSERT(g_pcGfx);
+  m_cPoster =
+      std::auto_ptr<CDxPoster>(new CDxPoster(g_pcGfx->GetVertexLists()));
+  m_cMeshMgr = std::auto_ptr<CDxDynamicMeshMgr>(
+      new CDxDynamicMeshMgr(g_pcGfx->GetVertexLists()));
+#endif
   m_dwUnused = 0u;
   m_pcSystems = NULL;
   m_pcObj = NULL;
@@ -116,8 +138,8 @@ void CDxCapShipMesh::OnFrame(DWORD dwView) {
       }
     }
   }
-  m_cPoster.Update(psView, m_pcObj->GetWorldMatrix());
-  m_cMeshMgr.Update(psView, m_pcObj->GetWorldMatrix());
+  GetPoster()->Update(psView, m_pcObj->GetWorldMatrix());
+  GetDynamicMeshes()->Update(psView, m_pcObj->GetWorldMatrix());
   if (m_pcSystems) {
     // would the own ship fly into it?
     CGfxItemBase*& rpcOwn = (CGfxItemBase*&)g_pcWorld->m_acSelf[0].m_pcGfxObj;
@@ -132,9 +154,10 @@ void CDxCapShipMesh::OnFrame(DWORD dwView) {
     float fRange = fSpeed * WARNING_TIME;
     if (m_pcSystems->HitTest(rvOwnPos, vDir, fRange, &sSel, false) &&
         sSel.m_cHitItemList.GetCount()) {
-#line 112
+#line LINE_IN(112, 112, 116)
       AOA_ASSERT(sSel.m_cHitItemList[0].pcGfxItem);
-      CVector vHit = m_pcObj->GetPos() + sSel.m_cHitItemList[0u].m_vPos;
+      const CVector& rvHitPos = sSel.m_cHitItemList[0u].m_vPos;
+      CVector vHit = m_pcObj->GetPos() + rvHitPos;
       float fDist = rvOwnPos.GetDistance(vHit);
       // the nearer, the brighter the warning
       float fNear;
@@ -161,7 +184,7 @@ void CDxCapShipMesh::OnFrame(DWORD dwView) {
           (BYTE)(SHIELD_ALPHA -
                  (dwTime * SHIELD_ALPHA - m_sWarning.m_dwTime * SHIELD_ALPHA) /
                      ceWarningTime);
-      SGfxColor sColor = MakeRed((BYTE)(ucAlpha * m_sWarning.m_fLight));
+      SGfxColor sColor = MakeFadingColor((BYTE)(ucAlpha * m_sWarning.m_fLight));
       m_sWarning.m_pcMesh->SetFading(sColor.GetARGB(), &m_sWarning.m_vHit,
                                      m_sWarning.m_fRange);
     }
@@ -173,7 +196,7 @@ void CDxCapShipMesh::OnFrame(DWORD dwView) {
 void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos,
                                    float fNear) {
   if (!pcItem || pcItem->m_eType != CGfxItemBase::ceTypeDummy) return;
-  CDxDynamicMesh* pcMesh = m_cMeshMgr.Get(m_uWarningId);
+  CDxDynamicMesh* pcMesh = GetDynamicMeshes()->Get(m_uWarningId);
   if (!pcMesh) {
     CGfxDummy cDummy;
     CDxStageStates::MakePlainList(&ToMeshStates(cDummy.m_cStageStates[0u]),
@@ -183,14 +206,14 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos,
     SetMeshState(rcStates, D3DRENDERSTATE_LIGHTING, FALSE);
     SetMeshState(rcStates, D3DRENDERSTATE_ZENABLE, TRUE);
     SetMeshState(rcStates, D3DRENDERSTATE_ZWRITEENABLE, FALSE);
-    cDummy.m_sColor = MakeRed(COLOR_MAX);
+    cDummy.m_sColor = MakeWarningColor(COLOR_MAX);
     cDummy.m_dwScale = CDxDynamicMesh::ceScaleFull;
     CGfxObj* pcShieldG = (CGfxObj*)g_cResMgr.FindGfxObj("shieldsphere");
-#line 182
+#line LINE_IN(182, 182, 186)
     AOA_ASSERT(pcShieldG);
     CGfxMesh* pcShieldM = pcShieldG->m_cMeshes.GetItemAt(0u);
     AOA_ASSERT(pcShieldM);
-    pcMesh = m_cMeshMgr.Add(pcShieldM, &cDummy);
+    pcMesh = GetDynamicMeshes()->Add(pcShieldM, &cDummy);
     unsigned int uId = pcMesh->m_uId;
     m_uWarningId = uId;
     m_sWarning.m_pcMesh = pcMesh;
@@ -206,7 +229,8 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos,
   m_sWarning.m_fRange = m_sWarning.m_fRadius * WARNING_RANGE_PART;
   m_sWarning.m_fLight = 1.0f - fNear;
   m_iWarningItem = pcItem->m_iItemId;
-  SGfxColor sColor = MakeRed((BYTE)(m_sWarning.m_fLight * (float)SHIELD_ALPHA));
+  SGfxColor sColor =
+      MakeWarningColor((BYTE)(m_sWarning.m_fLight * (float)SHIELD_ALPHA));
   pcMesh->SetFading(sColor.GetARGB(), pvPos,
                     pcItem->GetRadius() * WARNING_RANGE_PART);
   pcMesh->m_bOn = true;
@@ -215,7 +239,7 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos,
 // FUNCTION: AOA_2_8_0 0x521CA0
 // ?SetShip@CDxCapShipMesh@@QAEXPAVCSceneObj@@PAVCGfxObj@@@Z
 void CDxCapShipMesh::SetShip(CSceneObj* pcSystems, CGfxObj* pcObj) {
-#line 266
+#line LINE_IN(266, 266, 270)
   AOA_ASSERT(GetMatMgr());
   if (m_pcObj) Unlink(m_pcObj, true);
   ClearShip();
@@ -238,7 +262,11 @@ void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit) {
   pcObj->GetWorldMatrix();
   pcObj->GetWorldPos();
   CVector vNormal = psHit->m_vLocalNormal;
+#if AOA_VERSION >= AOA_2_9_2
+  CVector vRight = g_pcGfx->m_cView.GetRightAxis();
+#else
   CVector vRight = (const CVector&)g_pcGfx->m_cView.m_cFrame.m_vRight;
+#endif
   CVector vUp;
   vUp.Cross(vRight, vNormal);
   vUp.NormalizeLen();
@@ -256,7 +284,7 @@ void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit) {
       if (!m_cShields.GetCount()) return;
       SShield& rsShield = m_cShields[pcItem->m_dwShield];
       CDxDynamicMesh* pcDyMesh = rsShield.m_pcMesh;
-#line 421
+#line LINE_IN(421, 421, 425)
       AOA_ASSERT(pcDyMesh);
       pcSfx = AddSfx(pcSfxMgr, "ShieldHit1.sfx", GetHitPos(psHit), iItemId,
                      &vNormal, &vUp);
@@ -320,10 +348,10 @@ void CDxCapShipMesh::BuildDummies() {
         SetMeshState(rcStates, D3DRENDERSTATE_ZWRITEENABLE, FALSE);
         cDummy.m_dwScale = CDxDynamicMesh::ceScaleFull;
         CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.FindGfxObj("shieldsphere");
-#line 492
+#line LINE_IN(492, 492, 496)
         AOA_ASSERT(pcGfxObj);
         CDxDynamicMesh* pcMesh =
-            m_cMeshMgr.Add(GetMeshAt(pcGfxObj, 0u), &cDummy);
+            GetDynamicMeshes()->Add(GetMeshAt(pcGfxObj, 0u), &cDummy);
         unsigned int uShield = 0u;
         SShield& rsShield = m_cShields.AddNewItem(&uShield);
         rsShield.m_pcMesh = pcMesh;
@@ -335,7 +363,11 @@ void CDxCapShipMesh::BuildDummies() {
         pcMesh->SetFrame(GetDummyFrame(pcDummy), true);
       }
       // another object fixed to the ship
-      if (pcDummy->m_dwKind == ceDummyObj) {
+#if AOA_VERSION >= AOA_2_9_2
+      if (pcDummy->GetValue(DUMMY_CATEGORY) == ceDummyObj) {
+#else
+      if (pcDummy->GetCategory() == ceDummyObj) {
+#endif
         if (!GetDummyFile(pcDummy).IsEmpty()) {
           CGfxObj* pcObj =
               (CGfxObj*)g_cResMgr.FindGfxObj(GetDummyFile(pcDummy).Str());
@@ -355,24 +387,33 @@ void CDxCapShipMesh::BuildDummies() {
             pcDxObj->Link(pcObj, ceLinkGfxObj, true);
             pcDxObj->Show(false);
           }
-          CDxDynamicMesh* pcMesh = m_cMeshMgr.Add(pcObj, pcDummy);
+          CDxDynamicMesh* pcMesh = GetDynamicMeshes()->Add(pcObj, pcDummy);
           SetMeshScale(pcMesh, pcDummy->m_dwScale);
           pcMesh->SetColor(COLOR_WHITE);
           pcMesh->SetFrame(GetDummyFrame(pcDummy), false);
           pcMesh->SetSize(GetDummyBox(pcDummy), true);
         } else {
           // without a file: a flat picture
-          CDxQuad* pcQuad = m_cPoster.AddDummy(pcDummy);
+          CDxQuad* pcQuad = GetPoster()->AddDummy(pcDummy);
           SetQuadPos(pcQuad, pcDummy->GetPos());
           float fWidth =
               pcDummy->m_cBox.m_vMax.x - pcDummy->m_cBox.m_vMin.x + 1.0f;
           float fHeight =
               pcDummy->m_cBox.m_vMax.y - pcDummy->m_cBox.m_vMin.y + 1.0f;
           pcQuad->SetSize(fWidth, fHeight);
+#if AOA_VERSION >= AOA_2_9_2
+          const CVector& rvRight =
+              (const CVector&)pcDummy->m_cNode.m_cFrame.m_vRight;
+          const CVector& rvUp = (const CVector&)pcDummy->m_cNode.m_cFrame.m_vUp;
+          CVector vLeft;
+          vLeft = -rvRight;
+          pcQuad->SetAxes(vLeft, rvUp);
+#else
           CVector vRight;
           vRight = -(const CVector&)pcDummy->m_cNode.m_cFrame.m_vRight;
           pcQuad->SetAxes(vRight,
                           (const CVector&)pcDummy->m_cNode.m_cFrame.m_vUp);
+#endif
         }
       }
     }
@@ -390,7 +431,7 @@ void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj,
   D3DMATRIX sWorld;
   CDxMesh::ToD3DMatrix(&sWorld, m_pcObj->GetWorldMatrix());
   piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &sWorld);
-  m_cPoster.Draw(piDevice, 0u);
+  GetPoster()->Draw(piDevice, 0u);
 }
 
 // TEMPLATE: AOA_2_8_0 0x5229A0
@@ -401,3 +442,19 @@ void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj,
 // emitted here from headers
 // TEMPLATE: AOA_2_8_0 0x441F50
 // ??1?$CIndexList@USBlock@CDxFVFBlock@@@@QAE@XZ
+// TEMPLATE: AOA_2_9_2 0x4E8630
+// ?Add@?$CVarArray@USMeshState@@@@QAEIIPBUSMeshState@@@Z
+// FUNCTION: AOA_2_9_2 0x4F19A0
+// ??1CGfxDummy@@UAE@XZ
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x4F28D0
+// ??1CNamedValues@@UAE@XZ
+// TEMPLATE: AOA_2_9_2 0x4F29D0
+// ??1?$auto_ptr@VCDxPoster@@@std@@QAE@XZ
+// TEMPLATE: AOA_2_9_2 0x4F29F0
+// ??1?$auto_ptr@VCDxDynamicMeshMgr@@@std@@QAE@XZ
+// SYNTHETIC: AOA_2_9_2 0x4F30A0
+// ??_G?$pair@$$CBVCStr@@K@std@@QAEPAXI@Z
+// SYNTHETIC: AOA_2_9_2 0x4F2A70
+// ??_GCNamedValues@@UAEPAXI@Z

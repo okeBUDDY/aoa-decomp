@@ -28,14 +28,19 @@ class CKeyWin : public CGfxWinBase {
   CKeyView m_cKeys;
 };
 
-CKeyWin::CKeyWin() {}
+// GUESS: that it does anything. ~CKeyView (0x414100) stands in front of its
+// deleting destructor, so an unfinished CKeyWin has to clean up its view.
+CKeyWin::CKeyWin() { SetVisible(false); }
 
 // GUESS: not in the exe, the linker dropped it. Known from: its texts, in this
 // file's place in .data ("pcKeyMgr" of an assert, the error text,
-// "Description", "General"). Made up: the rest.
+// "Description", "General"), and ~CKeyInfo (0x414150), which stands here too,
+// so it had a key of its own. Made up: the rest.
 const char* GetKeyColumnName(CKeyWin* pcWin, CKeyMgr* pcKeyMgr,
                              bool bDescription) {
+#line 38
   AOA_ASSERT(pcKeyMgr);
+  CKeyInfo cKey;
   if (!pcWin)
     g_cLog.Printf("ERROR[%s]: unable to create comm win frame", __FILE__);
   if (bDescription) return "Description";

@@ -1,13 +1,25 @@
 // Three practice ships (0x4857D0-0x485E07); see PracticeDrones.hpp.
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "AoAGame.h"
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
 #include "AIScript.hpp"
 #include "AoAScene.h"
+#if AOA_VERSION >= AOA_2_8_2
+#include "ObjectAI.hpp"
+#endif
 #include "PracticeDrones.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "Localization.hpp"
+#define TO_SAFE_ZONE_TEXT g_pcLocalization->GetText(LTEXT_TEAM_TO_SAFE_ZONE)
+#else
+#define TO_SAFE_ZONE_TEXT "Reseting your team to safe zone"
+#endif
 
 #define DRONE_VESSEL "eagle"
 #define DRONE_SHIELD 92u  // percent
@@ -110,6 +122,27 @@ void CPracticeDrones::Reset() {
   m_cDrones.Add(sDrone);
 }
 
+#if AOA_VERSION >= AOA_2_8_2
+// GUESS: not in the exe, the linker dropped it. Known from: "robot_ai.scr"
+// between the texts of Reset and OnObjectRemoved, and from build 2.7.1
+// (0x4CCCB0), whose log text calls it CWingman::EnableAI. A robot takes over
+// from the pilot that keeps the ship beside the player.
+void EnableAI(CPracticeDrones* pcDrones, unsigned int uIndex) {
+  CPracticeDrones::SDrone& rsDrone = pcDrones->m_cDrones[uIndex];
+  rsDrone.m_cPilot.SetActive(false, rsDrone.m_pcShip);
+  if (g_pcWorld->GetAIScripts()->FindParams(rsDrone.m_pcShip))
+    g_pcWorld->GetAIScripts()->RemoveObject(rsDrone.m_pcShip);
+  CRobotAI* pcAI = new CRobotAI;
+  if (g_pcWorld->GetAIScripts()->ObjectToAI(rsDrone.m_pcShip, NULL, pcAI,
+                                            "robot_ai.scr", "scripts.aoa")) {
+    pcAI->m_vHome = rsDrone.m_pcShip->m_sState.m_vPos;
+  } else {
+    g_cLog.Printf("WARNING CWingman::EnableAI AddAI");
+    delete pcAI;
+  }
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x485C60
 // ?OnObjectRemoved@CPracticeDrones@@UAEXPAVCGameShip@@@Z
 void CPracticeDrones::OnObjectRemoved(CGameShip* pcShip) {
@@ -133,7 +166,7 @@ void CPracticeDrones::OnObjectRemoved(CGameShip* pcShip) {
     }
   }
   if (pcShip == g_pcWorld->GetSelf()) {
-    ShowSceneMessage("Reseting your team to safe zone");
+    ShowSceneMessage(TO_SAFE_ZONE_TEXT);
     Reset();
   }
 }

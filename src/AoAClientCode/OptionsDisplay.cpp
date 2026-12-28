@@ -1,8 +1,11 @@
 // AoAClientCode\OptionsDisplay.cpp: the options window that Esc opens in
 // flight, with the pages for the controls and the fighters.
-#include "OptionsDisplay.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include <math.h>
 #include "Dx3DSurface.hpp"
+#include "OptionsDisplay.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #pragma hdrstop
@@ -14,6 +17,9 @@
 #include "ResMgr.hpp"
 #include "Timer.hpp"
 #line 127 "D:\\dv\\aoa\\src\\AoAClientCode\\OptionsDisplay.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 127 "C:\\dv\\aoa\\src\\AoAClientCode\\OptionsDisplay.cpp"
+#endif
 
 extern CResMgr g_cResMgr;  // 0x5E4200
 extern CTimer* g_pcTime;   // 0x5E350C
@@ -256,6 +262,7 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D) {
   m_cFighterWin.Setup(pc3D);
   m_cCtrlWin.Setup(pc3D);
   CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.FindGfxObj("optionsdisplay");
+#line 369
   AOA_ASSERT(pcGfxObj);
   float fDist = ((int)m_pc3D->m_pcTarget->GetSurfWidth() >> 1) /
                 (float)tan(RIGHT_ANGLE_RADIANS / 2);

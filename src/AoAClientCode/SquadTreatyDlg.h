@@ -14,6 +14,9 @@ class CSquadTreatyDlg : public CDialog,
                         public IChatListener {
  public:
   CSquadTreatyDlg(CWnd* pcParent);  // 0x401000
+#if AOA_VERSION >= AOA_2_9_2
+  virtual ~CSquadTreatyDlg();
+#endif
   // Destructor is compiler-generated (0x4010A0).
 
   virtual void OnTreatyProposed(CVarArray<struct STreaty>* pcList,

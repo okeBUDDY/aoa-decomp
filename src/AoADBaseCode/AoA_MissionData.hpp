@@ -7,6 +7,9 @@
 
 #include "Str.hpp"
 #include "VarArray.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "Formation.hpp"
+#endif
 
 #define TEAM_LISTS 5
 
@@ -47,7 +50,7 @@ struct SMissionGoal {
 // A point that a group flies to (0x3C bytes).
 struct SMissionWaypoint {
   CStr m_cOrder;          // +0x00 "Idle At", "Patrol To" or "Escort To"
-  CStr m_cUnusedText;     // +0x0C
+  CStr m_cTargetGroup;    // +0x0C the group to fly to instead of a point
   DWORD m_dwX;            // +0x18 signed
   DWORD m_dwY;            // +0x1C
   DWORD m_dwZ;            // +0x20
@@ -69,6 +72,10 @@ enum {
 // A group of ships (0xC0 bytes).
 struct SMissionGroup {
   SMissionGroup() { m_pcLeader = NULL; }
+#if AOA_VERSION >= AOA_2_9_2
+  const char* GetName() const { return m_cName.Str(); }
+  unsigned int GetWaypointCount() const { return m_cWaypoints.GetCount(); }
+#endif
   CStr m_cName;                              // +0x00
   CStr m_cTeam;                              // +0x0C
   CStr m_cUnusedA;                           // +0x18 "none"
@@ -83,8 +90,11 @@ struct SMissionGroup {
   CVarArray<SMissionMember> m_cMembers;      // +0x6C who flies in it
   CVarArray<SMissionGoal> m_cGoals;          // +0x80
   CVarArray<SMissionWaypoint> m_cWaypoints;  // +0x94
-  CVarArray<CGameShip*> m_cShips;            // +0xA8
-  CGameShip* m_pcLeader;                     // +0xBC
+#if AOA_VERSION >= AOA_2_9_2
+  CFormation m_cFormation;  // +0xA8 how its ships fly
+#endif
+  CVarArray<CGameShip*> m_cShips;  // +0xA8
+  CGameShip* m_pcLeader;           // +0xBC
 };
 
 struct SMissionString {
@@ -118,6 +128,14 @@ class CMission {
   void Write(CDataStream& rcStream);  // 0x4CA090
   // Puts pcShip in the mission and in its group pcGroup.
   void AddShip(CGameShip* pcShip, const char* pcGroup);  // 0x4CBC50
+#if AOA_VERSION >= AOA_2_9_2
+  const char* GetName() const { return m_cName.Str(); }
+  unsigned int GetGroupCount() const { return m_cGroups.GetCount(); }
+  SMissionGroup* FindGroup(const char* pcName);  // AOA_2_9_2 0x4C91E0
+  // takes the ship out of the mission and its group; the group's leader is
+  // then the next ship
+  void RemoveShip(CGameShip* pcShip);  // AOA_2_9_2 0x4CA300
+#endif
   void Clear() {
     m_dwMissionId = 0u;
     m_cName.Set("");
@@ -127,20 +145,28 @@ class CMission {
     m_cUnusedA = "";
     m_cUnusedB = "";
     m_cUnusedText = "";
+#if AOA_VERSION >= AOA_2_9_2
+    m_cUnusedD = "";
+    m_cUnusedE = "";
+#endif
     m_cTeams.Empty();
     m_cGroups.Empty();
     m_cShips.Empty();
   }
 
-  CVarArray<CGameShip*> m_cShips;                // +0x04
-  CStr m_cName;                                  // +0x18
-  DWORD m_dwMissionId;                           // +0x24
-  short m_sUnusedA;                              // +0x28
-  short m_sUnusedB;                              // +0x2A
-  CStr m_cUnusedA;                               // +0x2C
-  CStr m_cUnusedB;                               // +0x38
-  CStr m_cUnusedText;                            // +0x44
-  CStr m_cUnusedC;                               // +0x50
+  CVarArray<CGameShip*> m_cShips;  // +0x04
+  CStr m_cName;                    // +0x18
+  DWORD m_dwMissionId;             // +0x24
+  short m_sUnusedA;                // +0x28
+  short m_sUnusedB;                // +0x2A
+  CStr m_cUnusedA;                 // +0x2C
+  CStr m_cUnusedB;                 // +0x38
+  CStr m_cUnusedText;              // +0x44
+  CStr m_cUnusedC;                 // +0x50
+#if AOA_VERSION >= AOA_2_9_2
+  CStr m_cUnusedD;  // +0x5C
+  CStr m_cUnusedE;  // +0x68
+#endif
   CVarArray<SMissionTeam> m_cTeams;              // +0x5C
   CVarArray<SMissionGroup> m_cGroups;            // +0x70
   CVarArray<SMissionUnusedEntry> m_cUnusedList;  // +0x84

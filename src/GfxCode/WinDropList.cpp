@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinDropList.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\GfxCode\\WinDropList.cpp"
+#endif
 // 2D drop-down list (original: D:\dv\aoa\src\GfxCode\WinDropList.cpp).
 
 // the headers below need these first
@@ -66,6 +69,15 @@ void CWinDropList::SetShowPicture(bool bOn) {
   m_bShowPicture = bOn;
   Layout();
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x51EC30
+// ?SetShowEdit@CWinDropList@@QAEX_N@Z
+void CWinDropList::SetShowEdit(bool bOn) {
+  m_bShowEdit = bOn;
+  Layout();
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x513300
 // ?SetTextMargins@CWinDropList@@QAEXHHHH@Z

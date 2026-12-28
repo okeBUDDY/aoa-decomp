@@ -35,14 +35,23 @@ inline void ToFrame(CFrame* pcFrame, CVector* pvVec) {
   pvVec->z = fZ;
 }
 
+// One of the camera's axes; its dot product is summed without brackets, unlike
+// CVector's.
+class CViewAxis : public CVector {
+ public:
+  float Dot(const CVector& rvVec) const {
+    return z * rvVec.z + y * rvVec.y + x * rvVec.x;
+  }
+};
+
 // A chase camera that keeps its view matrix.
 // VTABLE: AOA_2_8_0 0x59581C
 class CFighterView : public CChaseView  // 0xF8 bytes
 {
  public:
-  const CVector& GetViewRight() { return *(CVector*)m_pvRight; }
-  const CVector& GetViewUp() { return *(CVector*)m_pvUp; }
-  const CVector& GetViewDir() { return *(CVector*)m_pvDir; }
+  const CViewAxis& GetViewRight() { return *(CViewAxis*)m_pvRight; }
+  const CViewAxis& GetViewUp() { return *(CViewAxis*)m_pvUp; }
+  const CViewAxis& GetViewDir() { return *(CViewAxis*)m_pvDir; }
   const CVector& GetViewPos() { return *(CVector*)m_pvPos; }
   virtual void Update(DWORD dwNow)  // 0x469DB0
   {
@@ -259,9 +268,11 @@ class CFighterSelectWin : public CGfxWin,
   int m_iPage;                         // +0x1F7C
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CFighterSelectWinSizeCheck[sizeof(CFighterSelectWin) == 0x1F80u &&
                                                 sizeof(CFighterItem) == 0x2A4u
                                             ? 1
                                             : -1];
+#endif
 
 #endif

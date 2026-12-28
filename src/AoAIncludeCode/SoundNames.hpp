@@ -4,8 +4,13 @@
 
 #include "Str.hpp"
 
+#if AOA_VERSION >= AOA_2_9_2
+#define SOUND_NAMES 57
+#define SOUND_NOT_FOUND 59  // Find's answer for any other name
+#else
 #define SOUND_NAMES 56
 #define SOUND_NOT_FOUND 58  // Find's answer for any other name
+#endif
 
 class CSoundNames {
  public:

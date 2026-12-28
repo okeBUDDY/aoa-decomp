@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\GroupCommWin.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\GroupCommWin.cpp"
+#endif
 // AoAClientCode\GroupCommWin.cpp: the in-game chat windows with one player or a
 // group.
 
@@ -300,7 +303,9 @@ void CPrivateChatWin::SetSurface(unsigned long dwSurface) {
   CDxSurface* pcSurface = (CDxSurface*)dwSurface;
   CGfxWinBase::SetSurface(dwSurface);
   pcSurface->PackColor(&m_sGroundColor);
+#if AOA_VERSION < AOA_2_9_2
   m_cTitleFont.SetSurface(pcSurface);
+#endif
   SetText(m_cText.Str());
 }
 

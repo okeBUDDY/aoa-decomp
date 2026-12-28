@@ -7,7 +7,7 @@ usage: tools/check_refs.py [-a] [check log]     (after tools/checkall.sh; -a als
 """
 import sys, os, re, glob, struct
 from collections import defaultdict
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import objdiff
 from coff import Obj

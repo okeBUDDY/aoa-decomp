@@ -1,6 +1,12 @@
 // CalcCrc16 (0x56D850-0x56D895), a file of its own: in Compress.cpp the
 // compiler expands it in its callers. No assert names the file.
+// clang-format off: tools/check.py reads the row whole
+// FLAGS: /ML /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
+// clang-format on
 #include "Compress.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+#include "DataFile.hpp"
+#endif
 
 // CCITT, 0x1021
 // GLOBAL: AOA_2_8_0 0x5E1648
@@ -46,3 +52,24 @@ WORD CalcCrc16(const BYTE* pbData, unsigned int uLen, WORD wInit) {
   }
   return wInit;
 }
+
+#if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_8_2 0x56E9F0
+// ?CalcFileCrc16@@YAGPAU_iobuf@@@Z
+// FUNCTION: AOA_2_9_2 0x52B3F0
+// ?CalcFileCrc16@@YAGPAU_iobuf@@@Z
+WORD CalcFileCrc16(FILE* pfFile) {
+  if (pfFile == NULL) return 0u;
+  BYTE* pbBuf = new BYTE[CRC_BLOCK_SIZE];
+  if (pbBuf == NULL) return 0u;
+  WORD wCrc = 0u;
+  fseek(pfFile, 0, SEEK_SET);
+  unsigned int uRead;
+  do {
+    uRead = fread(pbBuf, 1u, CRC_BLOCK_SIZE, pfFile);
+    wCrc = CalcCrc16(pbBuf, uRead, wCrc);
+  } while (uRead >= CRC_BLOCK_SIZE);
+  delete[] pbBuf;
+  return wCrc;
+}
+#endif

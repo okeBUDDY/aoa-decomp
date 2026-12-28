@@ -1,8 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_StationDlg.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_StationDlg.cpp"
+#endif
 // The station (lobby) window logic:
 // D:\dv\aoa\src\AoAClientCode\AoA_StationDlg.cpp.
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "StdAfx.h"
 
 #include <hlink.h>
@@ -16,12 +22,25 @@
 #include "AoAScene.h"
 #include "ClientComm.h"
 #include "Dx7Api.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "AIScript.hpp"
+#include "FighterAI.hpp"
+#include "ResMgr.hpp"
+#endif
 #include "LoginDlg.h"
 #include "MotdDlg.hpp"
 #include "MyDialog.hpp"
 #include "OuterchangeDlg.hpp"
 #include "PlayerLoginInfo.hpp"
 #include "Timer.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+// Not used here: decides the order of two register reloads in LoginArena.
+#include "MissionProcessHdlr.hpp"
+#endif
+
+#if AOA_VERSION >= AOA_2_9_2
+extern CResMgr g_cResMgr;
+#endif
 
 #define NOTIFY_SOUND_FILE "NotifySound.wav"
 #define FLIGHT_WIDTH 1024  // of the window in flight without full screen
@@ -85,6 +104,10 @@ static inline void EnableControl(HWND hDlg, int iId, BOOL bEnable) {
 
 // GLOBAL: AOA_2_8_0 0x5E36E4
 CAOAStationDlg* g_pcAOAStationDlg;
+#if AOA_VERSION >= AOA_2_9_2
+// 0x5E71A8 of 2.9.2
+CGameShip* g_pcViewShip;
+#endif
 
 // Static init 0x457230 (constructor and atexit registration in one function,
 // which needs /Ob2) and the atexit destructor 0x457250.
@@ -234,6 +257,7 @@ void CAOAStationDlg::Shutdown() {
 // stands in front of the texts of Activate, so an assert came first. Made up:
 // the rest.
 void ClearListWnd(HWND hListWnd) {
+#line 237
   AOA_ASSERT(hListWnd);
   ListView_DeleteAllItems(hListWnd);
 }
@@ -335,7 +359,7 @@ void CAOAStationDlg::InitControls(HWND hDlg) {
 
   // the list of players
   m_hNotifyListWnd = GetDlgItem(m_hWnd, IDC_ST_PLAYER_LIST);
-#line 397
+#line LINE_IN(397, 400, 404)
   AOA_ASSERT(m_hNotifyListWnd);
   ListView_SetExtendedListViewStyle(m_hNotifyListWnd,
                                     LVS_EX_FULLROWSELECT | LVS_EX_CHECKBOXES);
@@ -368,7 +392,7 @@ void CAOAStationDlg::InitControls(HWND hDlg) {
 
   // the list of arenas
   HWND hServerList = GetDlgItem(m_hWnd, IDC_SRV_LIST);
-#line 440
+#line LINE_IN(440, 443, 448)
   AOA_ASSERT(hServerList);
   ListView_SetExtendedListViewStyle(hServerList, LVS_EX_FULLROWSELECT);
   sColumn.pszText = "Server";
@@ -396,7 +420,7 @@ void CAOAStationDlg::InitControls(HWND hDlg) {
 
   // what to search for
   HWND hSearchTypeWnd = GetDlgItem(m_hWnd, IDC_ST_FIND_COLUMN);
-#line 486
+#line LINE_IN(486, 489, 493)
   AOA_ASSERT(hSearchTypeWnd);
   int iItem = ComboBox_AddString(hSearchTypeWnd, "Handle");
   ComboBox_SetItemData(hSearchTypeWnd, iItem, PLAYERCOL_HANDLE);
@@ -408,6 +432,16 @@ void CAOAStationDlg::InitControls(HWND hDlg) {
   m_ahSquadCombo[SQUADCOMBO_MAIN - 1] = GetDlgItem(m_hWnd, IDC_PRF_SQUAD);
   g_pcWorld->GetSquadMgr()->AddListener(this);
   g_pcComm->AddChatListener(this);
+#if AOA_VERSION >= AOA_2_9_2
+  g_cLog.Printf("<1>");
+  g_pcComm->SendStationReady();
+  g_cLog.Printf("<3>");
+  g_pcComm->SendRequestTCPData(g_cLoginInfo.m_cName.Str(), NULL, JOB_CHARACTER,
+                               NULL);
+  g_cLog.Printf("<2>");
+#elif AOA_VERSION >= AOA_2_8_2
+  g_pcComm->SendStationReady();
+#endif
   FillSquadCombo(m_ahSquadCombo[SQUADCOMBO_MAIN - 1]);
   EnableWindow(GetDlgItem(m_hWnd, IDC_BTN_SQUADMGR), m_bSquadMgrActive);
   EnableWindow(m_hWnd, TRUE);
@@ -505,17 +539,162 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
   g_cLog.Printf("STATUS [AoA_Main.cpp]: Requesting a connection.");
 
   // offline there is no server: set up the world here
-  if (g_cLoginInfo.IsOffline()) {
+  bool bOffline = g_cLoginInfo.IsOffline();
+  if (bOffline) {
     g_pcWorld->SetPlayerName("Curt3");
     g_pcWorld->SetSquadName("EDefenders");
     g_pcScene->SetupWorldMode();
+#if AOA_VERSION >= AOA_2_8_2
+    g_pcWorld->m_ucMaxPlayers = 1u;
+    g_pcWorld->m_usMaxObjects = MAX_STATION_OBJECTS;
+    CGameShip* pObj = g_pcWorld->GetObject(NETID_SELF, false);
+#else
     g_pcWorld->m_ucMaxPlayers = 2u;
     g_pcWorld->m_usMaxObjects = MAX_STATION_OBJECTS;
     CGameShip* pObj = g_pcWorld->GetObject(NETID_SELF | 1u, false);
+#endif
     pObj->SetName(g_cLoginInfo.m_cName.Str(), SETNAME_TELL_VIEWS);
     g_pcWorld->ChangeObjectVessel(pObj, g_cLoginInfo.m_cVessel.Str(),
                                   OBJECT_DATABASE_FILE);
     g_pcWorld->SetOffline(true);
+#if AOA_VERSION >= AOA_2_9_2
+    // a battle to look at: a station, freighters and three pairs of fighters
+    // that fly after each other
+    g_pcWorld->GetTerrainObjects()->CreateTerrainFromGfxInfo(
+        (CGfxItemBase*)g_cResMgr.FindGfxObj("CTF_arena"), NULL);
+    CTeam* pcGoodTeam = g_pcWorld->GetTeamHdlr()->Create("good guys", 0u);
+    CTeam* pcBadTeam = g_pcWorld->GetTeamHdlr()->Create("bad guys", 0u);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(g_pcWorld->GetSelf(), pcGoodTeam);
+    CGameShip* pcStation = g_pcWorld->AllocNewObject(0, -1, 0u);
+    pcStation->SetName("Deep Explor", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcStation, "base_719", OBJECT_DATABASE_FILE);
+    pcStation->m_sState.SetPos(-5894.0f, 1956.0f, 24752.0f);
+    pcStation->m_bImmobile = true;
+    CGameShip* pcTug1 = g_pcWorld->AllocNewObject(0, -1, 0u);
+    pcTug1->SetName("Lady Tessa", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcTug1, "tug_01", OBJECT_DATABASE_FILE);
+    pcTug1->m_sState.SetPos(10983.0f, 520.0f, -10232.0f);
+    pcTug1->m_iOwnTeamSlot = DISPSLOT_ALLIED;
+    pcTug1->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcTug1, pcGoodTeam);
+    CGameShip* pcTug2 = g_pcWorld->AllocNewObject(0, -1, 0u);
+    pcTug2->SetName("Hermione", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcTug2, "tug_01", OBJECT_DATABASE_FILE);
+    pcTug2->m_sState.SetPos(20816.0f, 8162.0f, -23482.0f);
+    pcTug2->m_iOwnTeamSlot = DISPSLOT_ALLIED;
+    pcTug2->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcTug2, pcGoodTeam);
+    CGameShip* pcTug3 = g_pcWorld->AllocNewObject(0, -1, 0u);
+    pcTug3->SetName("Ocea IV", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcTug3, "tug_01", OBJECT_DATABASE_FILE);
+    pcTug3->m_sState.SetPos(14707.0f, 2179.0f, -24742.0f);
+    pcTug3->m_iOwnTeamSlot = DISPSLOT_ALLIED;
+    pcTug3->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcTug3, pcGoodTeam);
+    g_pcViewShip = g_pcWorld->AllocNewObject(0, -1, 0u);
+    g_pcViewShip->SetName(g_pcWorld->GetSelf()->m_szName, SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(g_pcViewShip,
+                                  g_pcWorld->GetSelf()->m_cVesselName.Str(),
+                                  g_pcWorld->GetSelf()->m_cDatabaseName.Str());
+    g_pcViewShip->m_iOwnTeamSlot = DISPSLOT_ALLIED;
+    g_pcViewShip->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
+    g_pcViewShip->m_bSolid = false;
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(g_pcViewShip, pcGoodTeam);
+    CPlayer* pcWing1 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcWing1->SetName("Wing1", SETNAME_TELL_VIEWS);
+    pcWing1->m_bAITarget = true;
+    g_pcWorld->ChangeObjectVessel(pcWing1, "Zkole", OBJECT_DATABASE_FILE);
+    pcWing1->m_sState.SetPos(0, 1000.0f, 0);
+    CFighterAI* pcWingAI1 = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+        pcWing1, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcWing1->m_iOwnTeamSlot = DISPSLOT_ALLIED;
+    pcWing1->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
+    // not Wing1: a slip of the original
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcTug3, pcGoodTeam);
+    CPlayer* pcWing2 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcWing2->SetName("Wing2", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcWing2, "Zkole", OBJECT_DATABASE_FILE);
+    pcWing2->m_sState.SetPos(0, 2000.0f, 0);
+    CFighterAI* pcWingAI2 = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+        pcWing2, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcWing2->m_bAITarget = true;
+    pcWing2->m_iOwnTeamSlot = DISPSLOT_ALLIED;
+    pcWing2->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcWing2, pcGoodTeam);
+    g_pcScene->SetPilotTarget(pcWing2);
+    g_pcScene->SetPilotRange(1000.0f);
+    CPlayer* pcWing3 = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcWing3->SetName("Wing3", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcWing3, "Zkole", OBJECT_DATABASE_FILE);
+    pcWing3->m_sState.SetPos(0, 3000.0f, 0);
+    CFighterAI* pcWingAI3 = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+        pcWing3, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcWing3->m_bAITarget = true;
+    pcWing3->m_iOwnTeamSlot = DISPSLOT_ALLIED;
+    pcWing3->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcWing3, pcGoodTeam);
+    CPlayer* pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile->SetName("HST1", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile->m_sState.SetPos(6565.0f, 10851.0f, 174609.0f);
+    pcHostile->m_bAITarget = true;
+    CFighterAI* pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcAI->SetPrey(pcWing1);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
+    pcWingAI1->SetPrey(pcHostile);
+    pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile->SetName("HST2", SETNAME_TELL_VIEWS);
+    pcHostile->m_bAITarget = true;
+    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile->m_sState.SetPos(4249.0f, 13748.0f, 164095.0f);
+    pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcAI->SetPrey(pcWing2);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
+    pcWingAI2->SetPrey(pcHostile);
+    pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile->SetName("HST3", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile->m_bAITarget = true;
+    pcHostile->m_sState.SetPos(4249.0f, 13748.0f, 162095.0f);
+    pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcAI->SetPrey(pcWing3);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
+    pcWingAI3->SetPrey(pcHostile);
+    pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile->SetName("HST4", SETNAME_TELL_VIEWS);
+    pcHostile->m_bAITarget = true;
+    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
+    pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcAI->SetPrey(pcWing1);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
+    pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile->SetName("HST7", SETNAME_TELL_VIEWS);
+    pcHostile->m_bAITarget = true;
+    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
+    pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcAI->SetPrey(pcWing2);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
+    pcHostile = g_pcWorld->AllocNewPlayer(-1, 0u);
+    pcHostile->m_bAITarget = true;
+    pcHostile->SetName("HST8", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pcHostile, "Kafic", OBJECT_DATABASE_FILE);
+    pcHostile->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
+    pcAI = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
+        pcHostile, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+    pcAI->SetPrey(pcWing3);
+    g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile, pcBadTeam);
+    pObj = g_pcWorld->AllocNewObject(0, -1, 0u);
+    pObj->SetName("Dkashi", SETNAME_TELL_VIEWS);
+    g_pcWorld->ChangeObjectVessel(pObj, "ZCS", OBJECT_DATABASE_FILE);
+    pObj->m_sState.SetPos(32325.0f, 7621.0f, 82027.0f);
+#endif
     g_pcScene->SetupFlightMode();
   } else {
     if (g_pcComm != NULL && g_pcComm->m_pcNotify != NULL &&
@@ -587,7 +766,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
           return false;
         case CONNECT_NO_USER:
           g_cLog.Printf("Got no such user");
-#line 832
+#line LINE_IN(832, 860, 1073)
           AOA_ASSERT(false);
           // fall through
         case CONNECT_BAD_EMAIL:
@@ -610,7 +789,7 @@ connected:
 
   // from the dialog to the game
   if (!g_bQuit) {
-#line 850
+#line LINE_IN(850, 878, 1091)
     AOA_ASSERT(g_pcWorld->GetSelf()->GetPeer());
     g_pcWorld->GetSelf()->GetPeer()->SetLastHeard(g_pcTime->Now() +
                                                   PEER_START_TIME);
@@ -805,7 +984,11 @@ int CALLBACK ComparePlayers(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort) {
     else
       bGreater = stricmp(cRecord1.m_cName.Str(), cRecord2.m_cName.Str()) > 0;
   } else if (pColumn->m_dwColumn == PLAYERCOL_SQUAD)
+#if AOA_VERSION >= AOA_2_8_2
+    bGreater = strcmp(cRecord1.m_acSquad, cRecord2.m_acSquad) > 0;
+#else
     bGreater = (DWORD)cRecord1.m_iSquad > (DWORD)cRecord2.m_iSquad;
+#endif
   else if (pColumn->m_dwColumn == PLAYERCOL_LOCATION)
     bGreater = cRecord1.m_iArena > cRecord2.m_iArena;
   else if (pColumn->m_dwColumn == PLAYERCOL_ONLINE)
@@ -841,7 +1024,12 @@ void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat) {
       if (pPlayer->m_iArena != ARENA_STATION) return;
       break;
   }
+#if AOA_VERSION >= AOA_2_8_2
+  char acName[TEXT_LEN];
+  char acText[TEXT_LEN];
+#else
   CStr cText;
+#endif
   // the row, a new one if there is none
   LV_FINDINFO sFind;
   memset(&sFind, 0, sizeof(sFind));
@@ -854,8 +1042,13 @@ void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat) {
   sItem.iItem = iItem;
   sItem.iSubItem = PLAYERCOL_HANDLE;
   sItem.lParam = pPlayer->GetId();
+#if AOA_VERSION >= AOA_2_8_2
+  strcpy(acName, pPlayer->m_cName.Str());
+  sItem.pszText = acName;
+#else
   cText = pPlayer->m_cName;
   sItem.pszText = cText.GetBuffer();
+#endif
   DWORD dwNotify = g_cLoginInfo.GetNotify(pPlayer->GetId());
   bool bAdded = false;
   if (iItem < 0) {
@@ -878,6 +1071,9 @@ void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat) {
   if (iWhat & PLAYERCHANGE_SQUAD) {
     sItem.mask = LVIF_TEXT;
     sItem.iSubItem = PLAYERCOL_SQUAD;
+#if AOA_VERSION >= AOA_2_8_2
+    sItem.pszText = pPlayer->m_acSquad;
+#else
     SSquadData* pSquad =
         g_pcWorld->GetSquadMgr()->FindSquadById(pPlayer->m_iSquad);
     if (pSquad) {
@@ -885,6 +1081,7 @@ void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat) {
       sItem.pszText = cText.GetBuffer();
     } else
       sItem.pszText = "---";
+#endif
     ListView_SetItem(m_hNotifyListWnd, &sItem);
     if (m_dwSortColumn == PLAYERCOL_SQUAD) {
       SortPlayers(PLAYERCOL_SQUAD);
@@ -895,11 +1092,19 @@ void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat) {
     sItem.mask = LVIF_TEXT;
     sItem.iSubItem = PLAYERCOL_LOCATION;
     SArenaInfo* pArena = g_pcComm->GetAOANotify()->FindArena(pPlayer->m_iArena);
+#if AOA_VERSION >= AOA_2_8_2
+    if (pArena)
+      strcpy(acText, pArena->m_cName.Str());
+    else
+      strcpy(acText, "Offline");
+    sItem.pszText = acText;
+#else
     if (pArena)
       cText = pArena->m_cName;
     else
       cText = "Offline";
     sItem.pszText = cText.GetBuffer();
+#endif
     ListView_SetItem(m_hNotifyListWnd, &sItem);
     if (m_dwSortColumn == PLAYERCOL_LOCATION) {
       SortPlayers(PLAYERCOL_LOCATION);
@@ -920,8 +1125,13 @@ void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat) {
   if (iWhat & PLAYERCHANGE_MINUTES) {
     sItem.mask = LVIF_TEXT;
     sItem.iSubItem = PLAYERCOL_ONLINE;
+#if AOA_VERSION >= AOA_2_8_2
+    sprintf(acText, "%d", pPlayer->m_usMinutesOnline);
+    sItem.pszText = acText;
+#else
     cText.Format("%d", pPlayer->m_usMinutesOnline);
     sItem.pszText = cText.GetBuffer();
+#endif
     ListView_SetItem(m_hNotifyListWnd, &sItem);
     if (m_dwSortColumn == PLAYERCOL_ONLINE) {
       SortPlayers(PLAYERCOL_ONLINE);
@@ -1345,7 +1555,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                          "support@aceofangels.com.",
                          "Init Error", MB_OK);
               FreeAppResources();
-              exit(1);
+              exit(EXIT_FAILURE);
             }
             CStr cMode(g_cLoginInfo.m_cResolution);
             pGfx->FillModeCombo(g_hModeCombo, &cMode);
@@ -1554,6 +1764,10 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
         // the trading part; players of a low level can only apply for it
         case IDC_ST_OUTERCHANGE:
           if (wNotify == BN_CLICKED) {
+#if AOA_VERSION >= AOA_2_9_2
+            if (g_pcWorld->GetSelf()->GetPlayer() != NULL &&
+                g_pcAOAStationDlg != NULL) {
+#else
             if (g_pcWorld->GetSelf()->GetPlayer() == NULL ||
                 g_pcWorld->GetSelf()->GetPlayer()->m_ucLevel <
                     OUTERCHANGE_LEVEL) {
@@ -1566,6 +1780,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                 return 0;
               }
             } else if (g_pcAOAStationDlg != NULL) {
+#endif
               g_pcAOAStationDlg->m_pcOuterchangeDlg->Open("El Outerchango",
                                                           NULL, 0);
               g_pcAOAStationDlg->m_pcOuterchangeDlg->Show();
@@ -1686,7 +1901,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                           g_sDlgAccount.m_cFirstName.Str(),
                           g_sDlgAccount.m_cPassword.Str());
             g_pcComm->SendRequestHandleAttach(g_sDlgAccount.m_cFirstName,
-                                              g_sDlgAccount.m_cPassword, 0u);
+                                              g_sDlgAccount.m_cPassword, FALSE);
             return 0;
           }
           break;
@@ -1938,7 +2153,7 @@ void CAOAStationDlg::OnSquadLeft() {
 void CAOAStationDlg::InitSquadMgr(HWND hPane) {
   m_pcPlayer = g_pcWorld->GetSelf()->GetPlayer();
   m_hMOTDListWnd = GetDlgItem(hPane, IDC_ST_MOTD_LIST);
-#line 2558
+#line LINE_IN(2558, 2582, 2803)
   AOA_ASSERT(m_hMOTDListWnd);
   LVCOLUMN sCol;
   sCol.mask = LVCF_TEXT | LVCF_WIDTH;
@@ -2211,7 +2426,7 @@ void CAOAStationDlg::InitRosterPane(HWND hPane) {
              ptBottomRight.y - ptTopLeft.y, TRUE);
   ShowWindow(hPane, SW_SHOW);
   m_hRosterListWnd = GetDlgItem(hPane, IDC_ST_ROSTER_LIST);
-#line 2906
+#line LINE_IN(2906, 2930, 3151)
   AOA_ASSERT(m_hRosterListWnd);
   LVCOLUMN sCol;
   sCol.mask = LVCF_TEXT | LVCF_WIDTH;
@@ -2451,8 +2666,8 @@ void CAOAStationDlg::FillFindList(CVarArray<SSquadListEntry> cList) {
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = i;
     sItem.iSubItem = 0;
-    sItem.lParam = cList.m_pacList[i].m_dwId;
-    sItem.pszText = (char*)cList.m_pacList[i].GetName();
+    sItem.lParam = cList[i].m_dwId;
+    sItem.pszText = (char*)cList[i].GetName();
     ListView_InsertItem(m_hSearchListWnd, &sItem);
     ListView_SetItem(m_hSearchListWnd, &sItem);
   }
@@ -2467,7 +2682,9 @@ void CAOAStationDlg::FillFindList(CVarArray<SSquadListEntry> cList) {
     ListView_InsertItem(m_hSearchListWnd, &sItem);
     ListView_SetItem(m_hSearchListWnd, &sItem);
   }
+#if AOA_VERSION < AOA_2_8_2
   return;
+#endif
 }
 
 // Puts the pane for searching into its place in the squad window.
@@ -2513,7 +2730,7 @@ inline void CAOAStationDlg::InitFindPane(HWND hPane) {
   Button_SetCheck(GetDlgItem(hPane, IDC_ST_FIND_SQUADS), BST_UNCHECKED);
   EnableInviteButton(hPane);
   m_hSearchListWnd = GetDlgItem(hPane, IDC_ST_FIND_LIST);
-#line 3280
+#line LINE_IN(3280, 3304, 3525)
   AOA_ASSERT(m_hSearchListWnd);
   LVCOLUMN sCol;
   sCol.mask = LVCF_TEXT | LVCF_WIDTH;
@@ -2688,6 +2905,14 @@ BOOL CALLBACK NewSquadDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
     case WM_COMMAND:
       switch (wId) {
         case IDOK: {
+#if AOA_VERSION >= AOA_2_8_2
+          char acName[NAME_LEN];
+          GetDlgItemText(hDlg, IDC_NEW_SQUAD_NAME, acName, NAME_LEN - 1);
+          g_pcWorld->GetSquadMgr()->CreateSquad(g_cLoginInfo.m_cName.Str(),
+                                                acName, " ");
+          EndDialog(hDlg, 1);
+          break;
+#else
           EnableWindow(hDlg, FALSE);
           CStr cText(LINE_LEN, CStr::RAW_BUFFER);
           GetDlgItemText(hDlg, IDC_NEW_SQUAD_NAME, cText.m_pcStr, NAME_LEN - 1);
@@ -2698,10 +2923,12 @@ BOOL CALLBACK NewSquadDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
           g_pcWorld->GetSquadMgr()->CreateSquad(g_cLoginInfo.m_cName.Str(),
                                                 cText.Str(), " ");
           break;
+#endif
         }
         case IDCANCEL:
           EndDialog(hDlg, 0);
           break;
+#if AOA_VERSION < AOA_2_8_2
         case IDC_NEW_SQUAD_NAME:
           if (wNotify == EN_CHANGE) {
             // Enter presses the OK button.
@@ -2720,11 +2947,15 @@ BOOL CALLBACK NewSquadDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
             }
           }
           break;
+#endif
       }
       break;
   }
   return FALSE;
 }
+
+// FUNCTION: AOA_2_8_2 0x45E4C0
+// ?GetRequestList@CSquadMgr@@QAE?AV?$CVarArray@USSquadRequestEntry@@@@XZ
 
 // FUNCTION: AOA_2_8_0 0x45DCF0
 // ?FillRequestList@CAOAStationDlg@@QAEXXZ
@@ -2913,7 +3144,7 @@ void CAOAStationDlg::InitUserInfo(HWND hDlg) {
   itoa(m_pcPlayer->GetShotsHit(), acValue, DECIMAL_RADIX);
   cValues.Add(acValue);
   int iAccuracy;
-  if (m_pcPlayer->m_dwShotsFired != 0u) {
+  if (m_pcPlayer->GetShotsFired() != 0u) {
     iAccuracy = (int)m_pcPlayer->m_dwShotsHit /
                 ((int)m_pcPlayer->m_dwShotsFired / FULL_PERCENT);
   } else {
@@ -3054,6 +3285,9 @@ void CAOAStationDlg::OnChatText() {
 // ?OnHandleList@CAOAStationDlg@@UAEXPAY0CA@D@Z
 void CAOAStationDlg::OnHandleList(char (*pacHandles)[NAME_LEN]) {
   char acSelect[HANDLE_SELECT_ROOM];
+#if AOA_VERSION >= AOA_2_8_2
+  g_cLog.Printf("Got aliases!");
+#endif
   HWND hCombo = GetDlgItem(m_hWnd, IDC_PRF_HANDLE);
   ComboBox_ResetContent(hCombo);
   bool bFound = false;
@@ -3092,7 +3326,7 @@ void CAOAStationDlg::OnHandleMissing(const char* pcHandle,
   strcpy(pcNewHandle, pcHandle);
   strcpy(pcNewPassword, pcPassword);
   if (MessageBox(m_hWnd, acText, "Message", MB_OKCANCEL) == IDOK)
-    g_pcComm->SendRequestHandleAttach(pcNewHandle, pcNewPassword, 1u);
+    g_pcComm->SendRequestHandleAttach(pcNewHandle, pcNewPassword, TRUE);
   delete pcNewHandle;
   delete pcNewPassword;
 }
@@ -3278,7 +3512,7 @@ BOOL CALLBACK NewHandleDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
 // ?FindNotify@CPlayerLoginInfo@@QAEHK_N@Z
 int CPlayerLoginInfo::FindNotify(DWORD dwId, bool bAdd) {
   int iIndex = -1;
-  for (int i = 0; i < (int)m_cNotifies.m_uCount; i++) {
+  for (int i = 0; i < (int)m_cNotifies.GetCount(); i++) {
     if (m_cNotifies.m_pacList[i].m_dwId == dwId) {
       iIndex = i;
       break;
@@ -3372,6 +3606,15 @@ int CAOAStationDlg::GetPlayerId() {
   return g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwId;
 }
 
+#if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_9_2 0x45E3A0
+// ?GetPlayerName@CAOAStationDlg@@QAEPBDXZ
+// FUNCTION: AOA_2_8_2 0x45E790
+const char* CAOAStationDlg::GetPlayerName() {
+  return g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x45FB70
 // ?GetSquadMgr@CAOAStationDlg@@QAEPAVCSquadMgr@@XZ
 CSquadMgr* CAOAStationDlg::GetSquadMgr() { return g_pcWorld->GetSquadMgr(); }
@@ -3398,3 +3641,7 @@ DWORD* CAOAStationDlg::GetEligibleSquadList(unsigned int* puEntries) {
 // ??0SSquadRequestEntry@@QAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x4035C0
 // ??_ESSquadListEntry@@QAEPAXI@Z
+
+// only in 2.9.2 at a place of their own
+// SYNTHETIC: AOA_2_9_2 0x4019D0
+// ??_ESSquadRequestEntry@@QAEPAXI@Z

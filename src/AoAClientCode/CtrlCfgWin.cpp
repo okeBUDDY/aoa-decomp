@@ -1,9 +1,15 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\CtrlCfgWin.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\CtrlCfgWin.cpp"
+#endif
 // AoAClientCode\CtrlCfgWin.cpp: the window that shows and changes what the keys
 // and the joystick do.
-#include "CtrlCfgWin.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "AoAAssert.hpp"
 #include "AoAScene.h"
+#include "CtrlCfgWin.hpp"
 #include "DxSurface.hpp"
 #include "GameWndMgr.hpp"
 #include "KeyActions.hpp"
@@ -771,7 +777,11 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D) {
 #line 1227
   AOA_ASSERT(pcKeyMgr);
   m_pcKeyMgr = pcKeyMgr;
+#if AOA_VERSION >= AOA_2_9_2
+  m_pcKeyMgr->AddView(this);
+#else
   pcKeyMgr->AddView(this);
+#endif
   pcKeyMgr->ShowGroup(KEYGROUP_MOVEMENT);
 
   m_cRowBtns.SetSize(CTRLROW_COUNT);

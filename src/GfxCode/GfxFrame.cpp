@@ -82,6 +82,10 @@ void CModelFrame::Update(DWORD dwNow) {
   if (m_bOrbit) {
     D3DVECTOR* pvPos = &m_vPos;
     *pvPos = m_vCenter;
+#if AOA_VERSION >= AOA_2_9_2
+    *pvPos -= m_fDist * m_vUp;
+#else
     *pvPos -= m_fDist * m_vDir;
+#endif
   }
 }

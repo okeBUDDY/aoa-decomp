@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\KeyMgr.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAIncludeCode\\KeyMgr.cpp"
+#endif
 // Original: AoAIncludeCode\KeyMgr.cpp (input key bindings and DirectInput
 // state).
 
@@ -48,7 +51,11 @@ inline bool IsKeyChar(unsigned char c) {
 
 // FUNCTION: AOA_2_8_0 0x4B9D30
 // ??0CKeyMgr@@QAE@XZ
+#if AOA_VERSION >= AOA_2_9_2
+CKeyMgr::CKeyMgr() : m_cListeners(true), m_cJoyKey(0) {
+#else
 CKeyMgr::CKeyMgr() : m_cJoyKey(0) {
+#endif
   m_byModifiers = 0u;
   m_byUnused = 0u;
   m_pcHelpWin = NULL;
@@ -240,6 +247,17 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
     ShowHeldKeys();
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4B7D90
+// ?AddListener@CKeyMgr@@QAEXPAVIKeyNotify@@@Z
+void CKeyMgr::AddListener(IKeyNotify* pcListener) {
+  if (!pcListener) return;
+  for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
+    if (m_cListeners[i] == pcListener) return;
+  m_cListeners.Add(pcListener);
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4BA990
 // ?PressCharKeys@CKeyMgr@@QAEPAVCKeyInfo@@XZ
 CKeyInfo* CKeyMgr::PressCharKeys() {
@@ -288,6 +306,10 @@ void CKeyMgr::OnKey(unsigned int uTime, CKeyInfo* pcKey, bool bDown) {
   IKeyNotify* pcNotify =
       m_cNotifyArray.m_pacList[(unsigned short)pcKey->m_sData.sAction].pcNotify;
   if (bDown) {
+#if AOA_VERSION >= AOA_2_9_2
+    for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
+      m_cListeners[i]->OnAnyKeyDown(pcKey->GetChar());
+#endif
     pcKey->Press(uTime);
     if (!m_cHeld.FindNode(pcKey)) m_cHeld.Add(pcKey, false);
     if (pcNotify) pcNotify->OnKeyDown(pcKey);
@@ -346,7 +368,7 @@ CKeyInfo* CKeyMgr::AddHatKey(short sAction, const char* pcDesc, int iHat,
 // ?BindKey@CKeyMgr@@QAEPAVCKeyInfo@@HPAV2@@Z
 CKeyInfo* CKeyMgr::BindKey(int iKeyId, CKeyInfo* pcDefault) {
   CKeyInfo* pcMatchKey = FindById(iKeyId);
-#line 620
+#line LINE_IN(620, 620, 643)
   AOA_ASSERT(pcMatchKey);
   unsigned char cOld = pcMatchKey->m_sData.cKey;
   CKeyInfo* pcSame = m_pcKeys->BindKey(iKeyId, *pcDefault);
@@ -907,7 +929,7 @@ void CKeyMgr::SetNotify(DWORD dwGroups, unsigned short usAction,
     g_cLog.Printf("WARNING [KeyMgr]: Action[%d] notify already exisits [0x%x]",
                   uiAction, m_cNotifyArray[uiAction].pcNotify);
     // clang-format off: the text is compiled
-#line 1643
+#line LINE_IN(1643, 1643, 1666)
     AOA_ASSERT(m_cNotifyArray[ uiAction ].pcNotify == NULL);
     // clang-format on
   }
@@ -1049,7 +1071,7 @@ void CKeyMgr::SaveConfig(CKeyList* pcKeys, unsigned int uConfig) {
 // FUNCTION: AOA_2_8_0 0x4BE910
 // ??4CKeyInfo@@QAEAAV0@ABV0@@Z
 CKeyInfo& CKeyInfo::operator=(const CKeyInfo& rcOther) {
-  m_sData = rcOther.m_sData;
+  memcpy(&m_sData, &rcOther.m_sData, sizeof(m_sData));
   m_sData.iHeldTime = 0;
   m_uDownTime = 0u;
   SetMask(rcOther.GetMask());
@@ -1153,7 +1175,7 @@ CKeyInfo* CKeyList::FindKeyById(int iId) {
 // ?UpdateView@CKeyMgr@@UAEXPAV?$CLinkedView@VCKeyMgr@@@@HH@Z
 void CKeyMgr::UpdateView(CLinkedView<CKeyMgr>* pcGenView, int iWhat,
                          int iSubject) {
-#line 2046
+#line LINE_IN(2046, 2046, 2069)
   AOA_ASSERT(pcGenView);
   CKeyView* pcView = (CKeyView*)pcGenView;
   if (iWhat == KEYVIEW_GROUP) {
@@ -1211,7 +1233,7 @@ bool CKeyMgr::IsDown(int iAction) {
 CKeyInfo* CKeyList::AddKey(const CKeyInfo& rcKey) {
   if (FindMatch(rcKey, KEYCMP_ALL)) return NULL;
   CKeyNode* pcNode = AddNode();
-#line 2131
+#line LINE_IN(2131, 2131, 2154)
   AOA_ASSERT(pcNode);
   CKeyInfo* pcKey = pcNode->GetItem();
   *pcKey = rcKey;
@@ -1229,7 +1251,7 @@ CKeyInfo* CKeyList::AddCharKey(short sAction, const char* pcDesc, char cKey,
     return NULL;
   }
   pcNode = AddNode();
-#line 2150
+#line LINE_IN(2150, 2150, 2173)
   AOA_ASSERT(pcNode);
   CKeyInfo* pcKey = pcNode->GetItem();
   pcKey->m_sData.sAction = sAction;
@@ -1251,7 +1273,7 @@ CKeyInfo* CKeyList::AddButtonKey(short sAction, const char* pcDesc,
     return NULL;
   }
   pcNode = AddNode();
-#line 2174
+#line LINE_IN(2174, 2174, 2197)
   AOA_ASSERT(pcNode);
   CKeyInfo* pcKey = pcNode->GetItem();
   pcKey->m_sData.sAction = sAction;
@@ -1275,7 +1297,7 @@ CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat,
     return NULL;
   }
   pcNode = AddNode();
-#line 2201
+#line LINE_IN(2201, 2201, 2224)
   AOA_ASSERT(pcNode);
   CKeyInfo* pcKey = pcNode->GetItem();
   pcKey->m_sData.sAction = sAction;
@@ -1331,7 +1353,7 @@ void CKeyList::CopyTo(CPtrDataList<CKeyInfo>* pcList) {
 // FUNCTION: AOA_2_8_0 0x4BFC70
 // ?Read@CKeyList@@QAEXAAVCDataStream@@@Z
 void CKeyList::Read(CDataStream& rcStream) {
-#line 2421
+#line LINE_IN(2421, 2421, 2444)
   AOA_ASSERT(m_pcKeyMgr);
   uint32 uMagic;
   rcStream.Read(uMagic);
@@ -1423,3 +1445,9 @@ void CKeyList::Read(CDataStream& rcStream) {
 // class CPtrDNode<CKeyInfo>
 // SYNTHETIC: AOA_2_8_0 0x4C0E00
 // ??_ECKeyMgr@@WBI@AEPAXI@Z
+// TEMPLATE: AOA_2_9_2 0x415540
+// ?Remove@?$CVarArray@E@@QAEXJJ@Z
+
+// only in 2.9.2 at a place of their own
+// TEMPLATE: AOA_2_9_2 0x4BE290
+// ?RebuildIndex@?$CClassLinker@VCKeyMgr@@@@QAEXXZ

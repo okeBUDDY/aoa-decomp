@@ -19,6 +19,12 @@ enum EFileMode {
 #define DATAFILE_NOT_OPENED 4
 #define DATAFILE_NOT_WRITTEN 0x10  // not all of it (m_dwError only)
 
+// bytes read at a time for the checksum of a file
+#define CRC_BLOCK_SIZE 256000u
+#if AOA_VERSION >= AOA_2_8_2
+WORD CalcFileCrc16(FILE* pfFile);  // 0x56E9F0, of the whole file
+#endif
+
 class CDataFile {
  public:
   CDataFile();                               // 0x56A280
@@ -42,7 +48,11 @@ class CDataFile {
   bool IsBinary() const { return (m_iMode & FILE_BINARY) != 0; }
   void Write(const char* pcData, int iSize);  // 0x56A890
   const char* GetText() { return m_cData.GetBuffer(); }
+#if AOA_VERSION >= AOA_2_8_2
+  FILE* GetFile() { return m_pfFile; }
+#else
   WORD GetCrc();  // 0x56A900
+#endif
 
   bool m_bLoaded;        // +0x00
   DWORD m_dwError;       // +0x04 DATAFILE_..

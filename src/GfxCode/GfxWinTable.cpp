@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinTable.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\GfxCode\\GfxWinTable.cpp"
+#endif
 // Table window (original: D:\dv\aoa\src\GfxCode\GfxWinTable.cpp).
 // clang-format off: the headers need each other in this order
 #include "Str.hpp"
@@ -241,14 +244,45 @@ void CGfxWinTable::ScrollToEnd() {
 // FUNCTION: AOA_2_8_0 0x4F34E0
 // ?AddColumn@CGfxWinTable@@QAEPAUSGfxTableCol@@ABVCStr@@H@Z
 SGfxTableCol* CGfxWinTable::AddColumn(const CStr& rcText, int iWidth) {
+#if AOA_VERSION >= AOA_2_8_2
+  // behind the columns that there are
+  int iX = m_rcClient.left;
+  for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode;
+       pcNode = pcNode->m_pcNext) {
+    SGfxTableCol* psBefore = pcNode->GetItem();
+    if (!psBefore->m_bHidden) iX += psBefore->m_iWidth + m_iColGap;
+  }
+#endif
   int iColumn = m_cCols.m_uNodeCount;
   SGfxTableCol* psColumn = m_cCols.AddItem();
   psColumn->lColumn = iColumn;
   psColumn->m_cText = rcText;
+#if AOA_VERSION >= AOA_2_8_2
+  if (iWidth >= 0) {
+    psColumn->m_iWidth = iWidth;
+    int iTop = m_iRowGap + m_iHeaderHeight + m_rcClient.top;
+    int iHeight = m_rcClient.bottom - iTop + 1;
+    if (!psColumn->m_bHidden) {
+      SRect& rrcPlace = psColumn->m_rcScreen;
+      rrcPlace.left = iX;
+      rrcPlace.top = iTop;
+      rrcPlace.right = iX + iWidth - 1;
+      rrcPlace.bottom = iTop + iHeight - 1;
+    } else {
+      psColumn->m_rcScreen.left = 0;
+      psColumn->m_rcScreen.top = 0;
+      psColumn->m_rcScreen.right = 0;
+      psColumn->m_rcScreen.bottom = 0;
+    }
+  }
+#else
   if (iWidth >= 0) psColumn->m_iWidth = iWidth;
+#endif
   if (m_pcSurface) {
+#if AOA_VERSION < AOA_2_9_2
     psColumn->m_cHeaderFont.SetSurface(GetSurface());
     psColumn->m_cFont.SetSurface(GetSurface());
+#endif
   }
   psColumn->m_cHeaderFont.SetColor(HEADER_COLOR);
   psColumn->m_cHeaderFont.SetBold(true);
@@ -273,7 +307,7 @@ CGfxTableRowNode* CGfxWinTable::GetRowNode(unsigned int uRow, bool bCreate) {
     if (pcNext->GetNodeID() > uRow) {
       if (bCreate) {
         pcRowNode = m_cRows.AddNode(uRow);
-#line 293
+#line LINE_IN(293, 322, 322)
         AOA_ASSERT(pcRowNode->GetItem()->lRow == (int32)uRow);
         pcRowNode->MoveBefore(pcNext);
       }
@@ -303,7 +337,7 @@ CGfxTableCellNode* CGfxWinTable::GetCellNode(SGfxTableRow* psRowInfo,
                                              unsigned int uColumn,
                                              bool bCreate) {
   SGfxTableCol* psColumn = GetColumn((int32)uColumn);
-#line 320
+#line LINE_IN(320, 349, 349)
   AOA_ASSERT(psColumn);
   // often it is the same one as the last time
   SGfxTableCell* psItem = m_pcLastCell ? m_pcLastCell->GetItem() : NULL;
@@ -340,7 +374,7 @@ CGfxTableCellNode* CGfxWinTable::GetCellNode(SGfxTableRow* psRowInfo,
     psItem->lRow = psRowInfo->lRow;
     psItem->m_bEditable = psColumn->m_bEditable;
   } else if (pcItemNode) {
-#line 367
+#line LINE_IN(367, 396, 396)
     AOA_ASSERT(psItem->lColumn == (int32)uColumn);
     AOA_ASSERT(psItem->lRow == psRowInfo->lRow);
   }
@@ -364,11 +398,11 @@ SGfxTableCell* CGfxWinTable::SetCell(int iColumn, unsigned int uRow,
                                      const char* pcText, unsigned long dwData) {
   CGfxTableRowNode* pcRowNode = GetRowNode(uRow, true);
   if (m_pcTopRow == NULL) m_pcTopRow = pcRowNode;
-#line 439
+#line LINE_IN(439, 468, 468)
   AOA_ASSERT(pcRowNode);
   CGfxTableCellNode* pcItemNode =
       GetCellNode(pcRowNode->GetItem(), iColumn, true);
-#line 441
+#line LINE_IN(441, 470, 470)
   AOA_ASSERT(pcItemNode);
   SGfxTableCell* psItem = pcItemNode->GetItem();
   if (!(psItem->m_cText == pcText)) {
@@ -390,12 +424,12 @@ SGfxTableCell* CGfxWinTable::AddRow(int iColumn, const char* pcText,
   if (m_cRows.m_pcLastNode != NULL)
     iRow = m_cRows.m_pcLastNode->GetItem()->lRow + 1;
   CGfxTableRowNode* pcNewNode = m_cRows.AddNode(iRow);
-#line 468
+#line LINE_IN(468, 497, 497)
   AOA_ASSERT(pcNewNode);
   if (!m_pcTopRow) m_pcTopRow = pcNewNode;
   CGfxTableCellNode* pcItemNode =
       GetCellNode(pcNewNode->GetItem(), iColumn, true);
-#line 474
+#line LINE_IN(474, 503, 503)
   AOA_ASSERT(pcItemNode);
   SGfxTableCell* psItem = pcItemNode->GetItem();
   if (!(psItem->m_cText == pcText)) {
@@ -923,8 +957,10 @@ void CGfxWinTable::SetSurface(unsigned long dwSurface) {
   pcSurface->PackColor(&m_sDisabledColor);
   for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
+#if AOA_VERSION < AOA_2_9_2
     pcNode->GetItem()->m_cHeaderFont.SetSurface((CDxSurface*)dwSurface);
     pcNode->GetItem()->m_cFont.SetSurface((CDxSurface*)dwSurface);
+#endif
   }
   MeasureHeader();
   m_iRowsHeight = 0;
@@ -1044,7 +1080,7 @@ inline bool CGfxWinTable::PickCell(SGfxTableRow* psRow, int iColX, int iX,
   for (CGfxTableColNode* pcColNode = m_cCols.m_pcFirstNode;
        pcColNode && iColX <= iX; pcColNode = pcColNode->m_pcNext) {
     SGfxTableCol* psColumn = pcColNode->m_pcItem;
-#line 1402
+#line LINE_IN(1402, 1431, 1431)
     AOA_ASSERT(psColumn);
     if (!psColumn->m_bHidden) {
       if (iX < iColX + psColumn->m_iWidth) {
@@ -1090,7 +1126,7 @@ CGfxWinBase* CGfxWinTable::MouseHit(CGameWndMgr* pcMouse) {
       for (CGfxTableRowNode* pcNode = m_pcTopRow; pcNode;
            pcNode = pcNode->m_pcNext) {
         SGfxTableRow* psRow = pcNode->GetItem();
-#line 1390
+#line LINE_IN(1390, 1419, 1419)
         AOA_ASSERT(psRow);
         if (iY <= iRowY + psRow->m_iHeight) {
           if (!PickCell(psRow, rc.left, iX, psHitColumn, psCell)) break;
@@ -1129,7 +1165,7 @@ CGfxWinBase* CGfxWinTable::MouseHit(CGameWndMgr* pcMouse) {
 // ?SetNotify@CGfxWinTable@@QAEXPAVIGfxTableNotify@@@Z
 void CGfxWinTable::SetNotify(IGfxTableNotify* pcNotify) {
   if (m_pcNotify != pcNotify) {
-#line 1475
+#line LINE_IN(1475, 1504, 1504)
     AOA_ASSERT(pcNotify);
     AOA_ASSERT(m_pcNotify == NULL);
     m_pcNotify = pcNotify;
@@ -1152,7 +1188,7 @@ void CGfxWinTable::OnLine(unsigned long dwTag, CStr* pcText) {
 // FUNCTION: AOA_2_8_0 0x4F6640
 // ?SetKeyMgr@CGfxWinTable@@UAE_NPAVCKeyMgr@@@Z
 bool CGfxWinTable::SetKeyMgr(CKeyMgr* pcKeyMgr) {
-#line 1513
+#line LINE_IN(1513, 1542, 1542)
   AOA_ASSERT(pcKeyMgr);
   unsigned char c = pcKeyMgr->m_byLastChar;
   if (c && pcKeyMgr->m_bKeyDown && c == '\r' && m_pcEdit && m_psEditCell) {

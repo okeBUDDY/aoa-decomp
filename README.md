@@ -1,17 +1,33 @@
 # AoAClient decomp
 
-This is a byte-matching decompilation of `AoAClient.exe`, the client of the space combat game Ace of Angels 2.8.0, linked 2002-01-03 (SHA-1 `c76236f5a60b63410fedb551e244b8ecec8a1f75`).
+This is a byte-matching decompilation of `AoAClient.exe`, the client of the space combat game Ace of Angels.
 The goal is C++ source that gives the same machine code as the shipped exe when the original compiler builds it.
+
+## Builds
+
+One source text makes several builds of the game. Where they differ it says `#if AOA_VERSION >= AOA_2_9_2`.
+
+| Build | Linked | Folder | State |
+|---|---|---|---|
+| 2.8.0 | 2002-01-03 | `build/v2.8.0` | the whole exe is identical |
+| 2.8.2 | 2002-02-26 | `build/v2.8.2` | the whole exe is identical |
+| 2.9.2 | 2003-09-26 | `build/v2.9.2` | in work |
+| 2.11.1 | 2003-12-27 | | comes after 2.9.2 |
+
+`tools/newversion.sh 2.9.2` makes the folder of a build: the original exe in `orig/`, everything that is built in `build/`, links to `src/`
+and `tools/`, and as `docs/` the build's lists from `docs/versions/2.9.2`. Go into that folder and run the scripts there; paths like `build/check_full.log` in
+these pages are meant from there. `tools/version.py` describes how it works. Run from the repo itself, a script works on 2.8.0. A build is written with dots everywhere but in C++ and in reccmp's names, which allow
+none: there it is `AOA_2_9_2`. The rest of this page is about 2.8.0, whose addresses the marks with `AOA_2_8_0` in `src/` have.
 
 ## Status
 
-As of 2026-12-27: all 4,474 functions of the game match, 1,461,631 bytes, with their texts, numbers, jump tables, call targets and globals.
+As of 2026-12-28: all 4,474 functions of 2.8.0 match, 1,461,631 bytes, with their texts, numbers, jump tables, call targets and globals.
 `tools/checkall.sh` gives the current numbers, `tools/reccmp_build.py` those of reccmp.
 The linked exe is the original byte for byte (`tools/samebytes.py`, sha256 809ecfc42c9b...). What does not come from our source:
 - The resources, which `tools/link.py` takes out of the original exe, and the build time that it writes into the header.
 - The order of the functions, which the linker gets as a list, as a linker script would give it: which of several equal functions
   it keeps depends on functions that the original dropped without a trace (`tools/linkorder.py`).
-- Code and files that the game never uses are guesses where only traces of them are left (`docs/guesses.md`), among them 15 empty
+- Code and files that the game never uses are guesses where only traces of them are left (`docs/guesses.md`), among them 16 empty
   files in `src/Unrecovered/`, of which the exe holds nothing but their number.
 
 Two functions keep `#pragma auto_inline(off)`, 0x4c7b00 and 0x4af420, with the reason beside them. The linked exe has been
@@ -25,18 +41,22 @@ The scripts look for them in the folder `library` beside the clone, or in the on
 
 | Path in `library` | What |
 |---|---|
-| `games/ace-of-angels-2.8.0/` | `AoAClient.exe` and `ActiveSkin.ocx` of the build |
+| `games/ace-of-angels-2.8.0/` | `AoAClient.exe` and `ActiveSkin.ocx` of the build; a folder of the same kind for each other build |
 | `toolchain/vc6sp4-ready/vc6sp4.tar.gz` | Visual C++ 6.0 with Service Pack 4 and the headers and libraries of DirectX 7a, with scripts that run `cl`, `link` and `rc` under Wine |
+| `toolchain/vc6sp5-ready/vc6sp5.tar.gz` | The same with Service Pack 5, for 2.9.2 and later |
 | `toolchain/xaudio/` | `xasdk328.zip` and `xasdk328c.zip`, the Xaudio SDKs 3.2.8 and 3.2.8c |
 
 In a new Linux container:
 
 ```sh
 git clone URL decomp && cd decomp
-tools/setup.sh                       # Wine, the toolchain, reccmp, clang-format; copies the exe to orig/
+tools/setup.sh                       # Wine, the toolchain, reccmp, clang-format; makes build/v2.8.0
 export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 unset TMPDIR                         # Wine 9 crashes at the start with it
+cd build/v2.8.0
 tools/checkall.sh                    # compiles everything and compares it, about a minute
+tools/link.py --strict               # links build/link/AoAClient.exe
+tools/samebytes.py                   # compares it with the original: "IDENTICAL"
 ```
 
 The toolchain goes to `~/vc6`, reccmp and clang-format to the folder `ext` beside the clone. `VC6_DIR`, `RECCMP_VENV` and `CLANG_FORMAT_VENV` name other places;
@@ -57,7 +77,8 @@ The flags are `/nologo /c /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AF
 | `src/Xaudio` | A small file that compiles the player class of the MP3 library; the third-party SDK's own files are not in the repo ([docs/XAUDIO.md](docs/XAUDIO.md)) |
 | `tools/` | Scripts, listed in [docs/tools.md](docs/tools.md) |
 | `docs/` | See the end of this page |
-| `orig/`, `build/` | The original exe and everything that is built; not in git |
+| `docs/versions/` | For each build its functions and their addresses, for 2.8.0 also source files, library functions and calls |
+| `build/v2.8.0` and so on | A folder for each build, with the original exe and everything that is built; not in git |
 
 The folders are the original's own; asserts and log texts in the exe hold the paths.
 

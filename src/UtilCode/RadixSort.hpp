@@ -21,6 +21,15 @@ class CRadixSort : public CVarArray<SSortItem> {
   CRadixSort();   // 0x56D8A0
   ~CRadixSort();  // 0x56D990
   void Sort();    // 0x56DB50
+#if AOA_VERSION >= AOA_2_9_2
+  // gives an item its key, and adds it if there is none for dwData
+  void SetKey(DWORD dwKey, DWORD dwData);
+  void RemoveItem(DWORD dwData);  // all of them for 0
+  // the item in place uPlace of the order, the lowest key first
+  SSortItem& GetSorted(unsigned int uPlace) {
+    return m_pacList[m_pdwOrder[uPlace]];
+  }
+#endif
 
   DWORD* m_pdwCounts;   // +0x14 four tables of 256
   DWORD* m_pdwOffsets;  // +0x18

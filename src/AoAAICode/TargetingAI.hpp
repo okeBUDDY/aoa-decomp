@@ -113,8 +113,10 @@ class CTargetingAI : public CLifeLinker  // 0x174 bytes, 0x59E798
   }
   void SetPos(const CVector& rvPos) { m_vPos = rvPos; }
 
-  CSceneEntityList m_cObstacleList;      // +0x020
-  CSceneEntityList m_cTargetList;        // +0x060
+#if AOA_VERSION < AOA_2_9_2
+  CSceneEntityList m_cObstacleList;  // +0x020
+  CSceneEntityList m_cTargetList;    // +0x060
+#endif
   CVarArray<STargetShip> m_cObstacles;   // +0x0A0 big things near the ship
   CVarArray<STargetShip> m_cTargets;     // +0x0B4
   CVarArray<CTargetSeeker*> m_cSeekers;  // +0x0C8
@@ -132,10 +134,17 @@ class CTargetingAI : public CLifeLinker  // 0x174 bytes, 0x59E798
   DWORD m_dwMaxGap;
   DWORD m_dwUnusedA;           // +0x14C
   unsigned int m_uMaxSeekers;  // +0x150 on one target
-  DWORD m_dwUnusedB;           // +0x154
-  CUpdateUser m_cUpdate;       // +0x158
-  CVector m_vPos;              // +0x164 the ship's
-  int m_iRadius;               // +0x170
+#if AOA_VERSION >= AOA_2_9_2
+  CUpdateUser m_cUpdate;
+  CSceneEntityList m_cTargetList;
+  CSceneEntityList m_cObstacleList;
+  DWORD m_dwUnusedB;
+#else
+  DWORD m_dwUnusedB;      // +0x154
+  CUpdateUser m_cUpdate;  // +0x158
+#endif
+  CVector m_vPos;  // +0x164 the ship's
+  int m_iRadius;   // +0x170
 
   static CUpdateCounter s_cCounter;  // 0x5E42A0
 };

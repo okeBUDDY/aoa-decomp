@@ -94,6 +94,8 @@ class CGfxTgtBracket {
   CGdiFont m_acFont[2];            // +0xD0 the name's font, the other texts'
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CGfxTgtBracketSizeCheck[sizeof(CGfxTgtBracket) == 0x948u ? 1 : -1];
+#endif
 
 #endif

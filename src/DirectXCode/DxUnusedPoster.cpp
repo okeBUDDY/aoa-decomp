@@ -9,4 +9,6 @@
 // SYNTHETIC: AOA_2_8_0 0x53F200
 // $E
 // GLOBAL: AOA_2_8_0 0x607858
+#if AOA_VERSION < AOA_2_9_2
 CDxPoster g_cUnusedPoster;  // nothing uses it
+#endif

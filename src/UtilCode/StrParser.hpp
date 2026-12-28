@@ -52,7 +52,11 @@ class CStrParser  // 0x48 bytes
     m_cClose = cClose;
   }
   void ReplaceTabs() {
-    for (char* pc = m_cText.GetBuffer(); *pc; pc++) {
+    char* pc = m_cText.GetBuffer();
+#if AOA_VERSION >= AOA_2_8_2
+    if (IsSeparator('\t')) return;
+#endif
+    for (; *pc; pc++) {
       if (*pc == '\t') *pc = ' ';
     }
   }

@@ -32,11 +32,21 @@ class CGunSystemData : public CShipSystem {
  public:
   virtual void CopyFrom(CShipSystem* pcSrc, bool bAll);  // slot 17 0x4DCF80
   virtual void Drain(float fTime, float* pfUsed,
-                     float* pfWanted);         // slot 18 0x4DC0C0
-  virtual void Tick(float fTime);              // slot 20 0x4DC1E0
-  bool CheckCharged();                         // 0x4DD370
-  bool IsReloaded();                           // 0x4DD2F0
-  void ResetReload();                          // 0x4DD440
+                     float* pfWanted);  // slot 18 0x4DC0C0
+  virtual void Tick(float fTime);       // slot 20 0x4DC1E0
+  bool CheckCharged();                  // 0x4DD370
+  bool IsReloaded();                    // 0x4DD2F0
+#if AOA_VERSION >= AOA_2_9_2
+  // How long a gun takes from one shot to the next.
+  enum EReload {
+    ceReloadNormal = 0,
+    ceReloadLargeShip = 1,
+    ceReloadStation = 2,
+  };
+  void ResetReload(int iReload);
+#else
+  void ResetReload();  // 0x4DD440
+#endif
   void RandomizeReload();                      // 0x4DD100
   void Cool(float fCool);                      // 0x4DD490 Drain's cooling step
   void AddGradeName(CStr& rcName);             // 0x4DD540 append "G250".."C850"
@@ -71,12 +81,18 @@ class CGunSystemData : public CShipSystem {
 
   int GetGrade() { return m_iGrade; }
   bool IsInGroup(int lGroup) {
-    // AoA_ShipSystem.cpp, which the original compiled from Z:\Src and finds
-    // this header beside itself
-#ifdef AOA_BUILT_FROM_Z
+    // AoA_ShipSystem.cpp finds this header beside itself, so its folder is that
+    // of the file: Z:\Src for 2.8.0, with the other files in later builds
+#ifdef INCLUDED_BY_SHIP_SYSTEM
+#if AOA_VERSION >= AOA_2_9_2
+#line 165 "C:\\dv\\aoa\\Src\\AoADBaseCode\\GunSystemData.hpp"
+#elif AOA_VERSION >= AOA_2_8_2
+#line 165 "D:\\dv\\aoa\\Src\\AoADBaseCode\\GunSystemData.hpp"
+#else
 #line 165 "Z:\\Src\\AoADBaseCode\\GunSystemData.hpp"
 #endif
-#line 165
+#endif
+#line LINE_IN(165, 165, 176)
     AOA_ASSERT(lGroup < 32);
     return (m_uGroups & (1u << lGroup)) ? true : false;
   }
@@ -125,6 +141,9 @@ class CGunSystemData : public CShipSystem {
     m_usMuzzleSpeed = pcSrc->m_usMuzzleSpeed;
     m_usShotLife = pcSrc->m_usShotLife;
     m_bTurretFire = pcSrc->m_bTurretFire;
+#if AOA_VERSION >= AOA_2_9_2
+    m_bSlow = pcSrc->m_bSlow;
+#endif
     m_cFireSound = pcSrc->m_cFireSound;
     m_cUnusedSound = pcSrc->m_cUnusedSound;
     m_fSentRate = pcSrc->m_fSentRate;
@@ -157,18 +176,27 @@ class CGunSystemData : public CShipSystem {
   DWORD m_dwUnusedA;  // +0x10C
   DWORD m_dwUnusedB;  // +0x110
   DWORD m_dwUnusedC;  // +0x114
-  unsigned short m_usUnused;       // +0x118
-  unsigned short m_usCracking;     // +0x11A damage per hit
-  float m_fDeharm;                 // +0x11C
+  unsigned short m_usUnused;    // +0x118
+  unsigned short m_usCracking;  // +0x11A damage per hit
+  float m_fDeharm;              // +0x11C
+#if AOA_VERSION >= AOA_2_9_2
+  unsigned short GetMuzzleSpeed() const { return m_usMuzzleSpeed; }
+  unsigned short GetShotLife() const { return m_usShotLife; }
+#endif
   unsigned short m_usMuzzleSpeed;  // +0x120 speed of a shot
   unsigned short m_usShotLife;     // +0x122 ms a shot flies
   bool m_bTurretFire;              // +0x124 set by the turret AI
-  BYTE m_abPaddingB[0x3];          // +0x125
-  CStr m_cFireSound;               // +0x128
-  CStr m_cUnusedSound;             // +0x134
-  float m_fSentRate;               // +0x140 the rate the server was last told
-  CXYZ_f m_vUnusedNear;            // +0x144
-  CXYZ_f m_vUnusedFar;             // +0x150
+#if AOA_VERSION >= AOA_2_9_2
+  bool m_bSlow;  // three times as long from shot to shot
+  BYTE m_abPaddingB[0x2];
+#else
+  BYTE m_abPaddingB[0x3];  // +0x125
+#endif
+  CStr m_cFireSound;     // +0x128
+  CStr m_cUnusedSound;   // +0x134
+  float m_fSentRate;     // +0x140 the rate the server was last told
+  CXYZ_f m_vUnusedNear;  // +0x144
+  CXYZ_f m_vUnusedFar;   // +0x150
   int m_iGrade;  // +0x15C the gun's weight in UpdateMuzzleSpeed is (signed
                  // char)m_iGrade / 4 + 1
   // +0x160 ceSystemGun, ceSystemCannon or ceSystemTurret (the

@@ -96,6 +96,14 @@ bool CStr::CompareWild(const char* pcStr, bool bCaseSensitive) {
   return bMatch;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5271E0
+bool CStr::Contains(const char* pcStr) const {
+  if (m_pcStr != NULL && pcStr != NULL)
+    return strstr(m_pcStr, pcStr) ? true : false;
+  return false;
+}
+#else
 // FUNCTION: AOA_2_8_0 0x568AE0
 int CStr::Find(const char* pcStr) {
   if (m_pcStr != NULL && pcStr != NULL) {
@@ -104,6 +112,7 @@ int CStr::Find(const char* pcStr) {
   }
   return -1;
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x568B10
 const char* CStr::Format(const char* pcFormat, ...) {

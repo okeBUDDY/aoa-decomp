@@ -26,6 +26,9 @@ inline CIndexList<SDxFVFBlock>::CIndexList() : m_cPtrList(true) {
   m_cPtrList.SetGrowBy(GROUPS_STEP);
   m_cFree.SetGrowBy(GROUPS_STEP);
   m_uCurrent = (unsigned int)-1;
+#if AOA_VERSION >= AOA_2_8_2
+  SkipFirst(false);
+#endif
 }
 
 // SYNTHETIC: AOA_2_8_0 0x52E210
@@ -34,6 +37,16 @@ inline CIndexList<SDxFVFBlock>::CIndexList() : m_cPtrList(true) {
 // $E
 // GLOBAL: AOA_2_8_0 0x607828
 CVarArray<SDxDrawStats> SDxDrawStats::s_cStats(true);
+
+#if AOA_VERSION >= AOA_2_9_2
+// SYNTHETIC: AOA_2_9_2 0x56EFD0
+// ??_GIDxFVFSource@@UAEPAXI@Z
+// FUNCTION: AOA_2_9_2 0x56EF50
+// ??1IDxFVFSource@@UAE@XZ
+IDxFVFSource::~IDxFVFSource() {
+  if (m_cOwner.Get()) m_cOwner->Remove(m_uBlock, this);
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x52E290
 // ??0CDxFVFGroupMgr@@QAE@XZ
@@ -86,8 +99,16 @@ unsigned int CDxFVFGroupMgr::Add(const SDxFVFLook& rsLook, int iUnused,
   psBlock->m_uLook = psLook->m_uNumber;
   psBlock->m_iUnused = iUnused;
   psBlock->m_pcSource = pcSource;
+#if AOA_VERSION >= AOA_2_9_2
+  if (pcSource) pcSource->m_cOwner = this;
+#endif
   return uBlock;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5706B0
+// ??1SDxFVFItem@@QAE@XZ
+#endif
 
 // FUNCTION: AOA_2_8_0 0x52E710
 // ??4SDxFVFLook@@QAEAAU0@ABU0@@Z
@@ -178,8 +199,8 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice) {
     unsigned int uBlocks = psFVFItem->m_cSort.GetCount();
     DWORD* pdwOrder = psFVFItem->m_cSort.m_pdwOrder;
     unsigned int uBlock = 0u;
-    WORD wVertex = 0u;
     WORD wIndex = 0u;
+    WORD wVertex = 0u;
     uVCount = 0u;
     WORD uICount = 0u;
     WORD wFirstVertex = 0u;
@@ -278,6 +299,8 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem,
   rcRenderStates.Reset();
 }
 
+// TEMPLATE: AOA_2_8_2 0x530BF0
+// ?SkipFirst@?$CIndexList@USDxFVFLook@@@@QAEX_N@Z
 // TEMPLATE: AOA_2_8_0 0x52F0E0
 // ??1?$CIndexList@USDxFVFItem@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x52F230
@@ -300,3 +323,25 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem,
 // Compiled from headers in this file:
 // TEMPLATE: AOA_2_8_0 0x551A00
 // ??0?$CSimpleVarArray@USMeshState@@@@QAE@XZ
+
+// only in 2.9.2 at a place of their own
+// SYNTHETIC: AOA_2_9_2 0x56F130
+// ??_GCDxFVFGroupMgr@@UAEPAXI@Z
+// TEMPLATE: AOA_2_9_2 0x5704B0
+// ?SkipFirst@?$CIndexList@USDxFVFBlock@@@@QAEX_N@Z
+// SYNTHETIC: AOA_2_9_2 0x570690
+// ??_GSDxFVFLook@@QAEPAXI@Z
+// FUNCTION: AOA_2_9_2 0x5707D0
+// ??1SDxFVFLook@@QAE@XZ
+// TEMPLATE: AOA_2_9_2 0x570880
+// ?Add@?$CVarArray@PAUSDxFVFBlock@@@@QAEIIPBQAUSDxFVFBlock@@@Z
+// TEMPLATE: AOA_2_9_2 0x570AF0
+// ?DeleteFree@?$CIndexList@USDxFVFBlock@@@@QAEXXZ
+// TEMPLATE: AOA_2_9_2 0x570B30
+// ?Add@?$CVarArray@USFree@?$CIndexList@USDxFVFBlock@@@@@@QAEIIPBUSFree@?$CIndexList@USDxFVFBlock@@@@@Z
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x56F150
+// ??1CDxFVFGroupMgr@@UAE@XZ
+// TEMPLATE: AOA_2_9_2 0x570840
+// ?DeleteFree@?$CIndexList@USDxFVFItem@@@@QAEXXZ

@@ -92,12 +92,24 @@ void GetNextLogName(CStr& rcOut, const char* pcName, const char* pcDir) {
 CLogFile::CLogFile() {
   m_pfFile = NULL;
   m_pcName = new CStr("Default.log");
+#if AOA_VERSION >= AOA_2_9_2
+  m_bOverwrite = true;
+  m_bUnusedOption = false;
+  m_bEnabled = true;
+  m_bMillisec = true;
+  m_bTimestamp = true;
+  m_bNewHeader = true;
+#else
   SetFlags(0);
+#endif
   m_pcUnusedText = new CStr;
   m_iUnusedA = 0;
   m_bUnused = false;
   m_iUnusedB = 0;
   m_pfnCallback = NULL;
+#if AOA_VERSION >= AOA_2_9_2
+  m_bReady = true;
+#endif
 }
 
 // GUESS: not in the exe, the linker dropped it. Known from: the header line of
@@ -120,7 +132,7 @@ CLogFile::~CLogFile() {
 // ?OpenLog@CLogFile@@QAEXPBD@Z
 void CLogFile::OpenLog(const char* pcName) {
   if (m_bEnabled) {
-    m_pcName->Set(pcName);
+    *m_pcName = pcName;
     if (m_bNewHeader) {
       m_pfFile = fopen(m_pcName->Str(), m_bOverwrite ? "w" : "a");
       if (m_pfFile != NULL) {
@@ -176,15 +188,29 @@ void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep) {
   if (pcDir != NULL) _mkdir("Logs");
 
   cDst.Format("%s%s1.log", cDir.Str(), pcBase);
+#if AOA_VERSION < AOA_2_8_2
   m_cMutex.Lock();
+#endif
   OpenLog(cDst);
+#if AOA_VERSION < AOA_2_8_2
   m_cMutex.Unlock();
+#endif
 
   delete[] pcNames;
 }
 
 // FUNCTION: AOA_2_8_0 0x5697C0
 void CLogFile::SetFlags(int iFlags) {
+#if AOA_VERSION >= AOA_2_9_2
+  SLogFlags sFlags = *(SLogFlags*)&iFlags;
+  m_bOverwrite = sFlags.m_uOverwrite;
+  m_bUnusedOption = sFlags.m_uUnusedOption;
+  m_bEnabled = !sFlags.m_uDisabled;
+  m_bMillisec = sFlags.m_uMillisec;
+  m_bTimestamp = !sFlags.m_uNoTime;
+  m_bNewHeader = sFlags.m_uNewHeader;
+  m_bUnusedOptionB = sFlags.m_uUnusedOptionB;
+#else
   m_bEnabled = true;
   m_bTimestamp = true;
   m_bOverwrite = false;
@@ -209,6 +235,7 @@ void CLogFile::SetFlags(int iFlags) {
   if ((iFlags & LOG_NEWHEADER) == LOG_NEWHEADER) {
     m_bNewHeader = true;
   }
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x569830
@@ -232,6 +259,9 @@ static inline void OpenFile(CLogFile* pcLog) {
 // mutex is unlocked at the end even if the log is off and it was never locked.
 // FUNCTION: AOA_2_8_0 0x569860
 void CLogFile::Printf(const char* pcFormat, ...) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (!m_bReady) return;
+#endif
   if (pcFormat == NULL || pcFormat[0] == '\0') return;
 
   CStr cLine(LINE_START_LEN);
@@ -256,15 +286,21 @@ void CLogFile::Printf(const char* pcFormat, ...) {
   cLine.Format("%s %s\n", cLine.Str(), cMsg.Str());
 
   if (m_bEnabled) {
+#if AOA_VERSION < AOA_2_8_2
     m_cMutex.Lock();
+#endif
     OpenFile(this);
     if (m_pfFile == NULL) {
+#if AOA_VERSION < AOA_2_8_2
       m_cMutex.Unlock();
+#endif
       return;
     }
     fwrite(cLine.Str(), 1u, cLine.GetLength(), m_pfFile);
     CloseFile();
   }
   if (m_pfnCallback != NULL) m_pfnCallback(cLine.Str());
+#if AOA_VERSION < AOA_2_8_2
   m_cMutex.Unlock();
+#endif
 }

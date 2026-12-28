@@ -536,14 +536,23 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
         }
       }
       *pdwFlags |= PACK_GUNS;
-      if (pcShip->m_bSequentialFire) *pbCount |= GUNS_SEQUENTIAL;
+#if AOA_VERSION >= AOA_2_8_2
+      if (pcShip->m_bSequentialFire || pcShip->m_bSimpleDamage)
+#else
+      if (pcShip->m_bSequentialFire)
+#endif
+        *pbCount |= GUNS_SEQUENTIAL;
     }
   }
   // the point that the ship aims at
   if (IsDue(UPDATE_GUESS)) {
+#if AOA_VERSION >= AOA_2_8_2
+    float fGuess = psSU->m_fGuessX + (psSU->m_fGuessY + psSU->m_fGuessZ);
+#else
     float fGuess = psSU->m_fGuessX;
     fGuess += psSU->m_fGuessY;
     fGuess += psSU->m_fGuessZ;
+#endif
     if (g_psSent->m_fGuess != fGuess) {
       g_psSent->m_fGuess = fGuess;
       *pdwFlags |= PACK_GUESS;

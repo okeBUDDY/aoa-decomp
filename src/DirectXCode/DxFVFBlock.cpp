@@ -11,20 +11,40 @@
 CDxFVFBlock::CDxFVFBlock(int iUnused) {
   m_cBlocks.SkipFirst();
   m_cVertices.Setup(true, true, false, 0u);
+#if AOA_VERSION >= AOA_2_8_2
+  m_usIndices = 0u;
+  m_usVertices = 0u;
+#else
   ResetCounts();
+#endif
   m_dwImage = 0u;
   m_iUnused = iUnused;
   m_bPacked = true;
 }
 
-// FUNCTION: AOA_2_8_0 0x52C8B0
-// ?Setup@CDxFVFBlock@@QAEX_N00I@Z
-void CDxFVFBlock::Setup(bool bRHW, bool bDiffuse, bool bNormal,
-                        unsigned int uTexCount) {
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x55F280
+// ?Clear@CDxFVFBlock@@QAEXXZ
+void CDxFVFBlock::Clear() {
   m_cBlocks.DeleteAll();
   m_cVertices.Clear(true);
   m_usIndices = 0u;
   m_usVertices = 0u;
+}
+#endif
+
+// FUNCTION: AOA_2_8_0 0x52C8B0
+// ?Setup@CDxFVFBlock@@QAEX_N00I@Z
+void CDxFVFBlock::Setup(bool bRHW, bool bDiffuse, bool bNormal,
+                        unsigned int uTexCount) {
+#if AOA_VERSION >= AOA_2_9_2
+  Clear();
+#else
+  m_cBlocks.DeleteAll();
+  m_cVertices.Clear(true);
+  m_usIndices = 0u;
+  m_usVertices = 0u;
+#endif
   m_cVertices.Setup(bRHW, bDiffuse, bNormal, uTexCount);
 }
 
@@ -37,6 +57,20 @@ static inline void WriteRectIndices(WORD* pwIndex, WORD wFirst, WORD wIndices) {
   }
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x55ECD0
+// ?AddBlocks@CDxFVFBlock@@QAEPAUSBlock@1@H@Z
+CDxFVFBlock::SBlock* CDxFVFBlock::AddBlocks(int iCount) {
+  unsigned int uSlot = 0;
+  bool bSeveral = iCount > 1;
+  for (int i = 0; i < iCount; i++) {
+    SBlock* psNew = m_cBlocks.AddNew(&uSlot, bSeveral);
+    psNew->m_uNumber = uSlot;
+  }
+  return m_cBlocks.m_cPtrList[uSlot - iCount + 1u];
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x52C980
 // ?AddRects@CDxFVFBlock@@QAEHHH@Z
 int CDxFVFBlock::AddRects(int iRects, int iId) {
@@ -47,6 +81,9 @@ int CDxFVFBlock::AddRects(int iRects, int iId) {
   WORD* pwIndex = m_cVertices.AddIndices(wIndices, true);
   WriteRectIndices(pwIndex, wFirst, wIndices);
 
+#if AOA_VERSION >= AOA_2_9_2
+  SBlock* psFirst = AddBlocks(iRects);
+#else
   unsigned int uSlot = 0;
   bool bSeveral = iRects > 1;
   for (int j = 0; j < iRects; j++) {
@@ -54,6 +91,7 @@ int CDxFVFBlock::AddRects(int iRects, int iId) {
     psNew->m_uNumber = uSlot;
   }
   SBlock* psFirst = m_cBlocks.m_cPtrList[uSlot - iRects + 1u];
+#endif
   for (WORD w = 0u; w < iRects; w++) {
     SBlock* psBlock = m_cBlocks.m_cPtrList[psFirst->m_uNumber + w];
     psBlock->eType = ceRHWRectangle;
@@ -80,9 +118,13 @@ int CDxFVFBlock::AddFrame(int iRects, int iId) {
   WORD* pwIndex = m_cVertices.AddIndices(wIndices, true);
   WriteRectIndices(pwIndex, wFirst, wIndices);
 
+#if AOA_VERSION >= AOA_2_9_2
+  SBlock* psBlock = AddBlocks(1);
+#else
   unsigned int uSlot = 0;
   m_cBlocks.AddNew(&uSlot)->m_uNumber = uSlot;
   SBlock* psBlock = m_cBlocks.m_cPtrList[uSlot];
+#endif
   psBlock->eType = ceRHWFrame;
   psBlock->m_usFirstVertex = wFirst;
   psBlock->m_usFirstIndex = wFirstIndex;
@@ -107,6 +149,9 @@ int CDxFVFBlock::Add3DRects(int iRects) {
   WORD* pwIndex = m_cVertices.AddIndices(wIndices, true);
   WriteRectIndices(pwIndex, wFirst, wIndices);
 
+#if AOA_VERSION >= AOA_2_9_2
+  SBlock* psFirst = AddBlocks(iRects);
+#else
   unsigned int uSlot = 0;
   bool bSeveral = iRects > 1;
   for (int j = 0; j < iRects; j++) {
@@ -114,6 +159,7 @@ int CDxFVFBlock::Add3DRects(int iRects) {
     psNew->m_uNumber = uSlot;
   }
   SBlock* psFirst = m_cBlocks.m_cPtrList[uSlot - iRects + 1u];
+#endif
   for (WORD w = 0u; w < iRects; w++) {
     SBlock* psBlock = m_cBlocks.m_cPtrList[psFirst->m_uNumber + w];
     psBlock->eType = ce3DRectangle;

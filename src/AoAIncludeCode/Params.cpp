@@ -182,12 +182,14 @@ void CParams::Init(const char* pcFile) {
 
 // GUESS: not in the exe, the linker dropped it. Known from: the place of
 // strchr among the exe's imports, and by the order of its import table one more
-// of MSVCRT.dll that was dropped with it. Made up: which one, that it stood
-// here, and the rest.
+// of MSVCRT.dll that was dropped with it. In 2.8.2 that one comes behind strchr
+// in the linker's list, so it is called in front of it. Made up: which one,
+// that it stood here, and the rest.
 char* GetFirstWord(char* pcText) {
-  char* pcEnd = strchr(pcText, PARAMS_END);
+  char* pcWord = strtok(pcText, " ");
+  char* pcEnd = strchr(pcWord, PARAMS_END);
   if (pcEnd) *pcEnd = '\0';
-  return strtok(pcText, " ");
+  return pcWord;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2100

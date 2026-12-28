@@ -1,9 +1,12 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_RadarDisp.cpp"
 // AoAClientCode\AoA_RadarDisp.cpp: the radar and the range bar beside it.
-#include "AoA_RadarDisp.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "AoAScene.h"
 #include "AoA_DispMgr.hpp"
 #include "AoA_Notify.hpp"
+#include "AoA_RadarDisp.hpp"
 #include "Dx7Api.hpp"
 #include "GameWndMgr.hpp"
 #include "GfxObj.hpp"
@@ -249,9 +252,15 @@ void CRadarDisplay::DrawShips() {
   int iTarget = -1;
   for (WORD i = 0u; i < (WORD)dwCount; i++) {
     CGameShip* pcObject = pasSlots[i].m_pcShip;
+#if AOA_VERSION >= AOA_2_9_2
+    if (!pcObject) continue;
+    int iDisposition = pcObject->m_iDisposition;
+    if (!iDisposition) iDisposition = DISP_NEUTRAL;
+#else
 #line 232
     AOA_ASSERT(pcObject);
     int iDisposition = pcObject->m_iDisposition;
+#endif
     DWORD dwNetId = pcObject->m_dwNetId;
     if (m_pcTargets->m_pdwWindowTarget[(BYTE)m_pcTargets->m_cWindow] ==
         dwNetId) {

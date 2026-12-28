@@ -70,7 +70,9 @@ class CDxBillboard : public CLifeLinker, public CDxTexView {
   float m_fTurnDir;    // +0x204
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CDxBillboardSizeCheck[sizeof(CDxBillboard) == 0x208u ? 1 : -1];
+#endif
 
 typedef CLinkIDNode<CDxBillboard, unsigned int> CDxBillboardNode;
 
@@ -85,6 +87,7 @@ class CDxBillboardMgr {
   CDxBillboard* GetFirst(DWORD dwFlags, DWORD dwUnused);  // 0x51CBA0
   CDxBillboard* GetNext();                                // 0x51CC10
   CDxBillboard* Add(CGfxItemBase* pcItem);                // 0x51CC70
+  void Remove(unsigned int uId);          // not in this exe, only in 2.7.1
   void Sort();                            // 0x51CDB0 the farthest first
   void Update(CGfxItemBase* pcCamera);    // 0x51D0C0
   void Init(CDx7Api* pcGfx);              // 0x51D630

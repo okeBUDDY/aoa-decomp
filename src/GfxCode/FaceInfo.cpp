@@ -1,6 +1,9 @@
 // Finds the edges that two faces of a mesh share (the exe has no name for this
 // file).
 #include "FaceInfo.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete can't throw
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include "AoAAssert.hpp"
@@ -37,8 +40,13 @@ static inline void ReplaceVertex(CVarArray<SMeshFace>& rcFaces, uint32 uOld,
   }
 }
 
+// 2.9.2 expands it here, and calls the one in ExplosionHdlr.cpp from there
+#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x503230
 // ?FindCorner@SMeshFace@@QBEHH@Z
+#else
+inline
+#endif
 int SMeshFace::FindCorner(int iVertex) const {
   if (GetIndex(*this, 0) == iVertex) return 0;
   if (GetIndex(*this, 1) == iVertex) return 1;
@@ -163,7 +171,12 @@ void AddPieceFace(CVarArray<SMeshFace>& rcFaces, const CVector& rvMiddle) {
       rvMiddle.y < -OLD_PIECE_HEIGHT)
     return;
   SMeshFace* pcNewFace = &rcFaces[rcFaces.Add(1u, NULL)];
+#line 166
   AOA_ASSERT(pcNewFace);
   for (unsigned int i = 0u; i < MESH_FACE_CORNERS; i++)
     pcNewFace->SetVertex(i, (WORD)i);
 }
+
+// In 2.9.2 the exe has the copy of this file:
+// FUNCTION: AOA_2_9_2 0x54FEE0
+// ?GetDistance@CVector@@QBEMABV1@@Z

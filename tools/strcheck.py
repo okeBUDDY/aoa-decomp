@@ -3,7 +3,7 @@
 check.py masks these addresses, so a wrong letter in a string still counts as a match. Near misses are compared by the texts that only one side has."""
 import sys,os,re,struct
 from collections import defaultdict
-R=os.getcwd(); sys.path.insert(0,R+'/tools')
+from version import ROOT as R; os.chdir(R)
 import objdiff,check; from coff import Obj
 IMG,IB=objdiff.exe_image(R+'/orig/AoAClient.exe'); IMG=bytes(IMG); L=defaultdict(list)
 for l in open(R+'/build/check_full.log',errors='replace'):

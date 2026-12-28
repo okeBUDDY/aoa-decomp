@@ -17,11 +17,27 @@
 class CSquadsDlg : public CDialog, public ISquadListener, public IChatListener {
  public:
   CSquadsDlg(CWnd* pcParent);  // 0x404C10
+#if AOA_VERSION >= AOA_2_9_2
+  virtual ~CSquadsDlg();
+#endif
   // Destructor is compiler-generated (0x404D50).
 
   virtual BOOL OnInitDialog();                      // 0x404DF0
   virtual void DoDataExchange(CDataExchange* pDX);  // 0x4010F0 (folded)
+#if AOA_VERSION >= AOA_2_8_2
+  virtual void OnSquadListArrived(unsigned int uCount,
+                                  SSquadListRecord* psSquads);
+  virtual void OnRosterArrived(SSquadRosterHeader* psSquad,
+                               SSquadRosterRecord* psMembers,
+                               unsigned int uCount);
+  virtual void OnSquadDlgDone();
+  virtual void OnSquadLeft();
+  virtual void OnSquadDisbanded();
+  virtual void OnInviteAccepted();
+  virtual void OnSolicitationAccepted();
+#else
   virtual void OnActiveSquad(int iSquadId);  // 0x4054A0 select squad iSquadId
+#endif
   virtual void OnSquadChanged(
       struct SSquadData* psSquad);  // 0x4010F0 (empty, folded)
 
@@ -35,6 +51,11 @@ class CSquadsDlg : public CDialog, public ISquadListener, public IChatListener {
   void OnRetireSquad();    // 0x405F00
   afx_msg void OnClose();  // 0x405880
 
+#if AOA_VERSION >= AOA_2_8_2
+  bool m_bShowRoster;  // +0x68 with the next roster; nothing sets it
+  bool m_bSquadGone;   // +0x69 tell the station which squad is shown now
+#endif
+  // From here on 2.8.2 has the members 4 bytes further up.
   std::auto_ptr<CSquadTreatyDlg> m_pcTreaty;      // +0x68
   std::auto_ptr<CSquadRosterDlg> m_pcRoster;      // +0x70
   std::auto_ptr<CSquadMessagesDlg> m_pcMessages;  // +0x78

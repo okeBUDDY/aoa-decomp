@@ -255,6 +255,15 @@ class CShipSystem : public CShipSysName,
     else
       m_fLevel = 0;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  void LoseLevel(int iLoss) {
+    float fLoss = (float)iLoss;
+    if (fLoss <= m_fLevel)
+      m_fLevel -= fLoss;
+    else
+      m_fLevel = 0;
+  }
+#endif
   void LinkItem(class CGfxItemBase* pcItem);  // inline in LinkGfxItems
   CShipSystem();
   virtual ~CShipSystem();                                              // slot 0
@@ -732,7 +741,12 @@ class CMountSystemData : public CShipSystem {
   // key for the previous missile has no effect.
   CMountSlot* CycleMissileSlot(bool bNext);  // 0x4DFD50
   void SetChanged() { m_bChanged = true; }
+#if AOA_VERSION >= AOA_2_8_2
+  bool IsArmed() const { return m_bArmed; }
+  void SetArmed(bool b);
+#else
   void SetArmed(bool b) { m_bArmed = b; }
+#endif
   bool IsChanged();     // 0x4DFA70 the mount or any slot
   void ClearChanged();  // 0x4DFAA0
 
@@ -865,8 +879,15 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
     if (m_cGroups.IsUsed(uGroup)) return m_cGroups[uGroup]->GetItemAt(uIndex);
     return NULL;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  // over the systems that aren't type 4; the sums too if they are asked for
+  signed char GetLevelPercent(float* pfLevel = NULL, float* pfMax = NULL);
+  // spreads the damage of a large ship over at most iMost of its systems
+  void DamageSystems(float fDamage, int iMost, float fPercent);
+#else
   signed char
   GetLevelPercent();  // 0x4D8530 over the systems that aren't type 4
+#endif
   void UpdateView(CView* pcGenView, int iWhat, int iSubject);
   unsigned int UpdateMuzzleSpeed();  // 0x4D8600 the average muzzle speed of the
                                      // ready guns, 0 without guns

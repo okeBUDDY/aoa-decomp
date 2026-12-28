@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinTable.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\GfxCode\\WinTable.cpp"
+#endif
 // 2D table window (original: D:\dv\aoa\src\GfxCode\WinTable.cpp).
 
 // the headers below need these first

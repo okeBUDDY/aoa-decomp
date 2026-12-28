@@ -1,6 +1,9 @@
 // Original: Z:\Src\AoAIncludeCode\AoA_Gunshot.cpp
 // CGunshot (g_pcGunShotsMgr): shots in flight and the shot tunables.
 // clang-format off: functions change places otherwise (docs/pch.md)
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 // clang-format on
@@ -11,7 +14,14 @@
 #include "GfxObj.hpp"
 #include "GunSystemData.hpp"
 #include "Params.hpp"
+#include "Random.hpp"
 #line 41 "Z:\\Src\\AoAIncludeCode\\AoA_Gunshot.cpp"
+#if AOA_VERSION >= AOA_2_8_2
+#line 44 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_Gunshot.cpp"
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+#line 40 "C:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_Gunshot.cpp"
+#endif
 
 // Nothing in the exe reads these.
 static char* s_apcShotNames[] =  // 0x5CEC40
@@ -79,6 +89,7 @@ void CGunshot::LoadParams() {
 // ?SetNotify@CGunshot@@QAEXPAVCGunshotNotify@@@Z
 void CGunshot::SetNotify(CGunshotNotify* pcNotify) {
   if (m_pcNotify == pcNotify) return;
+#line LINE_IN(108, 111, 112)
   AOA_ASSERT(pcNotify);
   AOA_ASSERT(m_pcNotify == NULL);
   m_pcNotify = pcNotify;
@@ -88,7 +99,7 @@ void CGunshot::SetNotify(CGunshotNotify* pcNotify) {
 // ?ClearNotify@CGunshot@@QAEXPAVCGunshotNotify@@@Z
 void CGunshot::ClearNotify(CGunshotNotify* pcNotify) {
   if (pcNotify && m_pcNotify) {
-#line 119
+#line LINE_IN(119, 122, 123)
     AOA_ASSERT(m_pcNotify == pcNotify);
     m_pcNotify = NULL;
   }
@@ -232,7 +243,7 @@ inline void CGunshot::AddTarget(CGunshotItem*& pcShot, CGameShip* pcShip) {
 
 // GLOBAL: AOA_2_8_0 0x5E393C
 static DWORD s_dwLastAdvance;
-DWORD g_adwUnused3[4];  // 0x5E3940 nothing in the exe refers to it
+DWORD g_adwUnused3[3];  // 0x5E3940 nothing in the exe refers to it
 
 // FUNCTION: AOA_2_8_0 0x4913F0
 // ?Advance@CGunshot@@QAEXK@Z
@@ -252,7 +263,11 @@ void CGunshot::Advance(DWORD dwTime) {
     }
     if (pcShot->m_bProcess) pcShot->m_vLastPos = pcShot->m_vPos;
     pcShot->m_vPos += pcShot->m_vDir * (fSecs * pcShot->m_fSpeed);
+#if AOA_VERSION >= AOA_2_8_2
+    {
+#else
     if (pcShot->m_dwLastProcess + m_lMinDeltaTime < dwTime) {
+#endif
       float fX = pcShot->m_vPos.x - pcShot->m_vLastPos.x;
       float fY = pcShot->m_vPos.y - pcShot->m_vLastPos.y;
       float fZ = pcShot->m_vPos.z - pcShot->m_vLastPos.z;
@@ -260,8 +275,10 @@ void CGunshot::Advance(DWORD dwTime) {
       pcShot->m_bProcess = true;
       // this grouping is what reproduces the original's FPU order
       pcShot->m_fTravel = (float)sqrt(fY * fY + (fZ * fZ + fX * fX));
-    } else
-      pcShot->m_bProcess = false;
+    }
+#if AOA_VERSION < AOA_2_8_2
+    else pcShot->m_bProcess = false;
+#endif
     pcNode = pcNode->m_pcNext;
   }
 }
@@ -391,7 +408,7 @@ void CGunshot::Update() {
     for (unsigned int i = 0u; i < pcShot->m_cTargets.m_uCount; i++) {
       SGunshotTarget& rsTarget = pcShot->m_cTargets[i];
       CGameShip* pcObj = rsTarget.m_pcShip;
-#line 602
+#line LINE_IN(602, 609, 610)
       AOA_ASSERT(pcObj);
       CGfxObj* pcGfxObj = pcObj->GetGfxObj();
       if (pcGfxObj == NULL) continue;
@@ -405,6 +422,9 @@ void CGunshot::Update() {
         sHit.m_bSpheresOnly = false;
         sHit.m_fRadius = rsTarget.m_fHitRadius;
       }
+#if AOA_VERSION >= AOA_2_9_2
+      if (!pcObj->m_bSolid) continue;
+#endif
       if (pcObj->m_iTerrainType >= TERRAIN_FLAG &&
           pcObj->m_iTerrainType <= TERRAIN_TEAM_FLAG)
         continue;
@@ -502,7 +522,7 @@ bool CGunshot::HitTest(CGunshotItem* pcShot, CGameShip* pcShip,
       for (unsigned int i = 0u; i < cHit.m_cHitItemList.GetCount(); i++) {
         SGfxHit* psHit = &cHit.m_cHitItemList[i];
         CGfxItemBase* pcGfxItem = cHit.m_cHitItemList[i].pcGfxItem;
-#line 865
+#line LINE_IN(865, 871, 879)
         AOA_ASSERT(pcGfxItem);
         pcShot->m_cSkipIds.Add((DWORD&)pcGfxItem);
         CShipSystem* pcSystem = NULL;

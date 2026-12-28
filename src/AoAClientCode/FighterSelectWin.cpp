@@ -1,5 +1,8 @@
 // AoAClientCode\FighterSelectWin.cpp: the window that shows the fighters and
 // their configurations and changes the player's.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "FighterSelectWin.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -18,6 +21,9 @@
 
 #define NAME_TEXT_SIZE_UNUSED 0x15u
 #line 50 "D:\\dv\\aoa\\src\\AoAClientCode\\FighterSelectWin.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 50 "C:\\dv\\aoa\\src\\AoAClientCode\\FighterSelectWin.cpp"
+#endif
 
 extern CResMgr g_cResMgr;  // 0x5E4200
 
@@ -702,6 +708,12 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
 }
 
+#if AOA_VERSION >= AOA_2_8_2
+static inline void SetUseMatrix(CDxObj* pcObj, bool bOn) {
+  pcObj->m_bUseMatrix = bOn;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x468C50
 // ?SelectFighter@CFighterSelectWin@@QAEXPBDH@Z
 void CFighterSelectWin::SelectFighter(const char* pcName, int iUnused) {
@@ -737,7 +749,12 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iUnused) {
 #line 962
   AOA_ASSERT(m_pcShowGfxObj);
   m_pcDxObj = pcObjMgr->AddRef(m_pcShowGfxObj, true);
+#if AOA_VERSION >= AOA_2_8_2
+  m_pcDxObj->m_bHideMeshes = false;
+  SetUseMatrix(m_pcDxObj, false);
+#else
   m_pcDxObj->m_bUseMatrix = false;
+#endif
   m_pcDxObj->Show(false);
   m_pcDxObj->SetCheckDrawn(false);
   m_pcDxObj->SetHideBoxes(true);
@@ -885,7 +902,7 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iUnused) {
 
   // the values stand in a column right of the widest tag
   SIZE* pcNameSize = pcText->GetTextSize(m_cTexts[FIGHTERTEXT_NAME]);
-#line 1081
+#line LINE_IN(1081, 1082, 1082)
   AOA_ASSERT(pcNameSize);
   SIZE* pcTagNationSize = pcText->GetTextSize(m_cTexts[FIGHTERTEXT_TAGNATION]);
   AOA_ASSERT(pcTagNationSize);
@@ -973,7 +990,7 @@ void CFighterSelectWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
   if (bDown) return;
   DWORD dwTag = pcBtn->GetTag();
   COptionsDisplay* pcOD = (COptionsDisplay*)m_pcParent;
-#line 1225
+#line LINE_IN(1225, 1226, 1226)
   AOA_ASSERT(pcOD);
   switch (dwTag & FIGHTERBTN_NUMBER) {
     case FIGHTERBTN_CLOSE:
@@ -1022,4 +1039,8 @@ void CFighterSelectWin::OnSlide(int iId, int iPos, SRect* psThumb) {
 // SYNTHETIC: AOA_2_8_0 0x46A270
 // ??_ECDxMesh@@UAEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x466570
+// ??_GCFighterSelectWin@@UAEPAXI@Z
+
+// only in 2.9.2 at a place of their own
+// SYNTHETIC: AOA_2_9_2 0x4635C0
 // ??_GCFighterSelectWin@@UAEPAXI@Z

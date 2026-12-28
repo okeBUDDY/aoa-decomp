@@ -1,8 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\OCNameSearch.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\OCNameSearch.cpp"
+#endif
 // D:\dv\aoa\src\AoAClientCode\OCNameSearch.cpp: the name search dialog the
 // Outerchange bank page opens.
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
@@ -78,8 +84,8 @@ void COCNameSearch::ShowResults(CVarArray<SSquadListEntry> cList) {
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = i;
     sItem.iSubItem = 0;
-    sItem.lParam = cList.m_pacList[i].m_dwId;
-    sItem.pszText = (char*)(const char*)cList.m_pacList[i].m_cName;
+    sItem.lParam = cList[i].m_dwId;
+    sItem.pszText = (char*)(const char*)cList[i].m_cName;
     ListView_InsertItem(m_hResultsListWnd, &sItem);
     ListView_SetItem(m_hResultsListWnd, &sItem);
   }
@@ -93,7 +99,9 @@ void COCNameSearch::ShowResults(CVarArray<SSquadListEntry> cList) {
     ListView_InsertItem(m_hResultsListWnd, &sItem);
     ListView_SetItem(m_hResultsListWnd, &sItem);
   }
+#if AOA_VERSION < AOA_2_8_2
   return;  // the explicit return is what gives the original its EH frame
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x475670

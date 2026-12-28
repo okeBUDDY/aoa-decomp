@@ -4,8 +4,9 @@ This explains how AoAClient can log in without the user typing anything: what tu
 first, the `params.aoa` table that supplies the port, and the `.lgn` player login file, exact enough to write one. `tools/make_lgn.py`
 writes a valid `.lgn` and the file that picks the server.
 
-All addresses are in `AoAClient.exe`, and all integers in the files are little-endian. Both ways to turn it on were run with the
-original exe under Wine, up to the request to the station's server.
+It holds for 2.8.0 and 2.8.2: both work the same way and read and write the same files. Addresses in the text are those
+of 2.8.0; [section 7](#7-addresses-in-each-build) has the others. All integers in the files are little-endian. Both ways to turn it on were run with
+the original exe of each build under Wine, up to the request to the station's server.
 
 ## 1. Triggers
 
@@ -16,13 +17,13 @@ Autologin turns on in either of two ways. Only the first lets you choose the ser
 
 | # | Type | Member of CClientComm | Meaning |
 |---|---|---|---|
-| 1 | int | `m_cNotifyAddr` (+0x1208) | Station server's IPv4 address as a raw `in_addr` (network byte order read as a little-endian int). 127.0.0.1 = `16777343` |
+| 1 | int | `m_cNotifyAddr` | Station server's IPv4 address as a raw `in_addr` (network byte order read as a little-endian int). 127.0.0.1 = `16777343` |
 | 2 | int | | When the file was written, a `GetTickCount()` value |
-| 3–5 | float | `m_afNotifyPos` (+0x11FC) | The ship's position; 0 works |
-| 6 | int | `m_iNotifyNumber` (+0x11F4) | A number that the client only reads back and writes again; 0 works |
+| 3–5 | float | `m_afNotifyPos` | The ship's position; 0 works |
+| 6 | int | `m_iNotifyNumber` | A number that the client only reads back and writes again; 0 works |
 
 If `GetTickCount() < tick + 20000` (an unsigned compare), it logs `CClientComm::Init BF enable`, deletes `execchk.bin`, and sets
-`g_bAutoLogin` and `m_bNotifyAutoLogin` (+0x11F8). To make the check pass whenever the file is read, use tick `-20001`: then `tick + 20000` wraps
+`g_bAutoLogin` and `m_bNotifyAutoLogin`. To make the check pass whenever the file is read, use tick `-20001`: then `tick + 20000` wraps
 to 0xFFFFFFFF.
 
 Example: `16777343 -20001 0 0 0 0`
@@ -49,7 +50,7 @@ chosen this way: see step 4 below.
    3. otherwise `66.154.81.18`.
 
    For an empty text, `inet_addr` gives INADDR_NONE on Windows Server 2003 and later, so the second case holds and the client tries
-   255.255.255.255 (it did under Wine). On Windows XP and earlier it gives 0
+   255.255.255.255 (both builds did under Wine). On Windows XP and earlier it gives 0
    ([Microsoft's page](https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-inet_addr)), so the third case holds there.
 
    It writes the address back to `m_cServerAddr`, logs `autologin [%s]` and calls `SetServerHost`.
@@ -61,7 +62,7 @@ If the server doesn't know the player, the client asks whether to make a new han
 ## 3. Settings record (`settings.aoa`)
 
 The settings are a record of 0x26C bytes (`CPrefs`, AoAGame.h) named `aoa_settings` inside the data file `settings.aoa`. `g_pcWorld` holds
-the file's handler, `m_pcSettings`, and the record, `m_pcPrefs` (+0xDDB64). The data file (`CDataHandler`: ctor 0x56A980, FindEntry 0x56AB20,
+the file's handler, `m_pcSettings`, and the record, `m_pcPrefs`. The data file (`CDataHandler`: ctor 0x56A980, FindEntry 0x56AB20,
 GetEntrySize 0x56B940, GetEntry 0x56B590, ReadIn 0x56B320, PutData 0x56AC00) has a directory of 0x118-byte entries: name, crc16 at +0xFE,
 file position at +0x100, size at +0x108, and compress/encrypt flags at +0x10C/+0x110. The record is **compressed and then encrypted**
 (`CCipher::Encrypt`, 0x56D400 and 0x56D5D0), so it is not practical to write by hand. Let the client make it, and steer autologin with
@@ -104,7 +105,7 @@ with `~`. It has 115 names. Lookups (`GetIndexedLookup`, 0x4C2240) are case-inse
 - **The last line is dropped if it has no trailing newline.**
 - If the file is missing, the built-in defaults stay.
 
-Port defaults:
+Port defaults, the same in both builds:
 
 | Name | Default |
 |---|---|
@@ -130,6 +131,9 @@ STATION_RUNONPORT 6033
 - Writer: `SaveLoginInfo` (0x455950) makes the folder, with `WARNING: Unable to create player login info file.` in the log if that fails, and calls
   `CPlayerLoginInfo::Write` (0x47B380).
 - The file is plain: **no compression and no encryption**.
+
+Both builds write the same file but for the game's version in row 3. `make_lgn.py` writes the same bytes as 2.8.0, and
+with `--build 2` as 2.8.2.
 
 ### CStr encoding
 
@@ -214,7 +218,7 @@ CStr ""
 00 00 00 00                  u32
 ```
 
-`python3 tools/make_lgn.py NAME PASSWORD EMAIL [--out DIR | --path FILE] [--build N] [--notify IP]` writes exactly this, which is what the client writes, to
+`python3 tools/make_lgn.py NAME PASSWORD EMAIL [--out DIR | --path FILE] [--build N] [--notify IP]` writes exactly this, to
 `DIR/NAME/NAME_.lgn` by default. `--build` is the last number of the game version, 0 for 2.8.0. `--notify IP` also writes `DIR/notify_state.dat` (section 1).
 
 ## 6. Recipe: start straight into the station login
@@ -226,4 +230,40 @@ CStr ""
 4. To pick the port: add `STATION_RUNONPORT <port>` to `params.aoa`, ending with a newline.
 
 On a machine with sound, let a new installation unpack its sounds once before you use this: start "Play Offline", or log in without `notify_state.dat` and let the
-update dialog finish. Without that the client crashes when it enters the arena, and `notify_state.dat` skips the step.
+update dialog finish. Without that the client crashes when it enters the arena (seen in 2.8.0), and `notify_state.dat` skips the step.
+
+## 7. Addresses in each build
+
+| What | 2.8.0 | 2.8.2 |
+|---|---|---|
+| `CAoAClientApp::InitInstance` | 0x407AA0 | 0x406DB0 |
+| `CClientComm::Init` | 0x432F30 | 0x431D70 |
+| `CAOALoginDlg::SetLoginWnd` | 0x445AD0 | 0x4448B0 |
+| `CAOALoginDlg::FillFields` | 0x445D50 | 0x444B30 |
+| `CAOALoginDlg::LoginToStation` | 0x445E00 | 0x444BE0 |
+| `LoginDlgProc` | 0x446A20 | 0x445800 |
+| `CAOAScene::CheckLoginName` | 0x455500 | 0x454260 |
+| `CAOAScene::SaveLoginInfo` | 0x455950 | 0x4546B0 |
+| `CAOAScene::LoadLoginInfo` | 0x455C10 | 0x454970 |
+| `CPlayerLoginInfo::Reset` | 0x47AFE0 | 0x47BCC0 |
+| `CPlayerLoginInfo::Write` | 0x47B380 | 0x47C060 |
+| `CPlayerLoginInfo::Read` | 0x47B7B0 | 0x47C490 |
+| `CAOAWorld::FreeResources` | 0x4A7C60 | 0x4A8790 |
+| `CParams::Init` | 0x4C1F70 | 0x4C2560 |
+| `CParams::GetIndexedLookup` | 0x4C2240 | 0x4C2830 |
+| `CDataFile::Load` | 0x56A7E0 | 0x56BC70 |
+| `CDataHandler::CDataHandler` | 0x56A980 | 0x56BD90 |
+| the table of `CParams` | 0x5D75F8 | 0x5D7D70 |
+| `g_pcWorld` | 0x5E34F4 | 0x5E45C8 |
+| `g_bAutoLogin` | 0x5E3516 | 0x5E3CD2 |
+| `g_cLoginInfo` | 0x5E3848 | 0x5E4088 |
+
+| Offset of | 2.8.0 | 2.8.2 |
+|---|---|---|
+| `CClientComm::m_iNotifyNumber` | +0x11F4 | +0x11F4 |
+| `CClientComm::m_bNotifyAutoLogin` | +0x11F8 | +0x11F8 |
+| `CClientComm::m_afNotifyPos` | +0x11FC | +0x11FC |
+| `CClientComm::m_cNotifyAddr` | +0x1208 | +0x1208 |
+| `CAOAWorld::m_pcPrefs` | +0xDDB64 | +0xDEC34 |
+
+The offsets in the settings record, in `g_cLoginInfo` and in the files are the same in both.

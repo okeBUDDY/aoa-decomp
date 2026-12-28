@@ -94,6 +94,7 @@ struct SAimPoint {
 #define AI_ROBOT 1
 #define AI_MISSILE 2
 #define AI_TURRET 3
+#define AI_WINGMAN 5
 #define AI_SCRIPTED 6
 #define AI_TORPEDO 7
 
@@ -133,7 +134,12 @@ class CObjectAI  // 0x2B8 bytes, 0x59E714
   virtual void TickWait();          // slot 13, 0x4E6220
   virtual bool UpdateTeam();        // slot 14, 0x4E59F0
 
+#if AOA_VERSION >= AOA_2_9_2
+  // flies to fRange from pcTarget
+  void InitInterceptAI(CGameShip* pcTarget, float fRange);
+#else
   void InitInterceptAI(CGameShip* pcTarget);  // 0x4E57B0
+#endif
   void InitInterceptAI(float fSpeed, DWORD dwDelay, float fInterceptUnused,
                        const SAIWaypoint* psWaypoint);  // 0x4E5830
   CTargetingAI* Start();                                // 0x4E5950
@@ -173,11 +179,12 @@ class CObjectAI  // 0x2B8 bytes, 0x59E714
   DWORD m_dwUnusedB;        // +0x070
   DWORD m_dwUnusedC;        // +0x074
   CTargetingAI* m_pcTargeting;  // +0x078
-  CAutoPilot* m_pcPilot;        // +0x07C
-  CGameShip* m_pcTarget;        // +0x080
-  float m_fECMRatio;            // +0x084
-  float m_fAccuracy;            // +0x088 0 to m_fMaxAccuracy
-  float m_fECMEffect;           // +0x08C
+  // +0x07C (never set from 2.9.2 on, where the ship has the autopilot)
+  CAutoPilot* m_pcPilot;
+  CGameShip* m_pcTarget;   // +0x080
+  float m_fECMRatio;       // +0x084
+  float m_fAccuracy;       // +0x088 0 to m_fMaxAccuracy
+  float m_fECMEffect;      // +0x08C
   float m_fMaxAccuracy;    // +0x090 for a missile: from the server's message
   DWORD m_dwUnusedD;       // +0x094
   float m_fBreakEvenDist;  // +0x098
@@ -331,6 +338,9 @@ class CTurretAI : public CObjectAI,
   CTurnMath m_cTurn;            // +0x2D0
   CShotPredictor m_cPredictor;  // +0x2D4
   bool m_bShipGun;              // +0x2E4 a gun of a ship
+#if AOA_VERSION >= AOA_2_9_2
+  bool m_bTeamChosen;  // it has the enemies of the base that is nearer
+#endif
 };
 
 typedef char CheckTurretAI[sizeof(CTurretAI) == 0x2E8u ? 1 : -1];

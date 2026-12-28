@@ -1,5 +1,8 @@
 // AoAClientCode\AoA_DamageDisp.cpp: the window that lists what is left of the
 // systems of a ship.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: the headers need each other in this order
 #include <math.h>
 #include "LifeLinker.hpp"
@@ -10,11 +13,16 @@
 // clang-format on
 #include "AoA_DamageDisp.hpp"
 #include "ClientComm.h"
+#include "player.h"
+
 #include "Dx7Api.hpp"
 #include "DxImageMgr.hpp"
 #include "GameWndMgr.hpp"
 #pragma hdrstop
 #line 73 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_DamageDisp.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 73 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_DamageDisp.cpp"
+#endif
 
 // Below these parts of its strength a system is shown in red or yellow
 #define LEVEL_BAD 0.3
@@ -124,7 +132,12 @@ CDamageDisp::CDamageDisp() {
   m_cTable.SetPadding(TABLE_PADDING);
   m_cTable.m_bWordWrap = false;
   m_cTable.SetNotify(this);
+#if AOA_VERSION >= AOA_2_9_2
+  CGfxWinTable& rcShown = m_cTable;
+  rcShown.Show();
+#else
   m_cTable.Show();
+#endif
   CGfxSlider& rcSlider = m_cTable.m_cSlider;
   AddChild(&rcSlider, false);
   rcSlider.SetUpSize(SCROLL_BTN_HEIGHT);
@@ -144,7 +157,11 @@ CDamageDisp::CDamageDisp() {
     m_cSliders.m_pacList[i].SetVisibleParts(false, true, false);
     m_cSliders.m_pacList[i].Hide();
   }
+#if AOA_VERSION >= AOA_2_9_2
+  m_cSliders[ceAutoPoint].SetHasHover(false, true, false);
+#else
   m_cSliders.m_pacList[ceAutoPoint].SetHasHover(false, true, false);
+#endif
   m_cSliders.m_pacList[ceCurrentPoint].SetCanFocus(false);
 
   m_cBtns.SetSize(ceNumBtns);
@@ -271,7 +288,9 @@ void CDamageDisp::SetSurface(unsigned long dwSurface) {
   CDxSurface* pcSurface = (CDxSurface*)dwSurface;
   CGfxWinBase::SetSurface(dwSurface);
   pcSurface->PackColor(&m_sGroundColor);
+#if AOA_VERSION < AOA_2_9_2
   m_cSmallFont.SetSurface(pcSurface);
+#endif
   for (unsigned int i = 0u; i < m_cColors.GetCount(); i++)
     pcSurface->PackColor(&m_cColors[i]);
 }
@@ -352,6 +371,7 @@ void CDamageDisp::UpdateSystem(CShipSystem* pcSystem) {
   }
 
   SDamageState* psPrevState = m_cStates.GetItem(pcSystem);
+#line 410
   AOA_ASSERT(psPrevState);
   if (iState != psPrevState->m_iState) {
     switch (iState) {
@@ -908,6 +928,8 @@ void CDamageDisp::OnDrawBtnUp(unsigned long dwTag, CGfxWinSurface* pcSurface,
 // ??4CGfxWinBtn@@QAEAAV0@ABV0@@Z
 // SYNTHETIC: AOA_2_8_0 0x410340
 // ??_ECGfxWinBtn@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4103A0
+// ??1CGfxWinBtn@@UAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x410460
 // ??_ECGfxSlider@@UAEPAXI@Z
 // TEMPLATE: AOA_2_8_0 0x4108D0
@@ -926,3 +948,7 @@ void CDamageDisp::OnDrawBtnUp(unsigned long dwTag, CGfxWinSurface* pcSurface,
 // ??4SGfxWinState@@QAEAAU0@ABU0@@Z
 // FUNCTION: AOA_2_8_0 0x410A90
 // ?FindSurface@CDxImageMgr@@QAEPAV?$CLinkIDNode@VCDxSurface@@I@@KPBD@Z
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x4125F0
+// ?Copy@CStr@@QAEXABV1@@Z

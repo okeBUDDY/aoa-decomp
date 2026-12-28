@@ -186,7 +186,11 @@ class CDamageDisp : public CGfxWinBase,
   CSceneObj* m_pcObject;     // +0xF74
 };
 
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CDamageDispSizeCheck[sizeof(CDamageDisp) == 0xF74u ? 1 : -1];
+#else
 typedef char CDamageDispSizeCheck[sizeof(CDamageDisp) == 0xF78u ? 1 : -1];
+#endif
 typedef char SDamageStateSizeCheck[sizeof(SDamageState) == 0x14u ? 1 : -1];
 
 #endif

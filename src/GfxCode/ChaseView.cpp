@@ -85,10 +85,24 @@ void CChaseView::SetEye(float fX, float fY, float fZ) {
 // FUNCTION: AOA_2_8_0 0x50DA90
 // ?SetDist@CChaseView@@QAEXM_N@Z
 void CChaseView::SetDist(float fDist, bool bFollow) {
+#if AOA_VERSION >= AOA_2_9_2
+  SetDistInRange(fDist);
+#else
   m_fDist = fDist;
+#endif
   m_bFollow = bFollow;
   if (m_bFollow) Follow();
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x545E00
+// ?SetDistInRange@CChaseView@@QAEXM@Z
+void CChaseView::SetDistInRange(float fDist) {
+  m_fDist = fDist;
+  if (fDist < m_sRange.m_fMin) m_fDist = m_sRange.m_fMin;
+  if (m_fDist > m_sRange.m_fMax) m_fDist = m_sRange.m_fMax;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x50DB10
 // ?SetView@CChaseView@@QAEXPBU_D3DVECTOR@@00@Z

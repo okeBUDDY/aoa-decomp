@@ -51,11 +51,10 @@ const char* DxDriverString(CStr* pcText, const DDDEVICEIDENTIFIER2* psId) {
   return pcText->Str();
 }
 
-// GUESS: the two for DDSURFACEDESC and DDSCAPS are not in the exe, the linker
-// dropped them. Known from: "ZBuffer(%d)" lies between the texts of
-// DxSurfaceString, where only DDSURFACEDESC has a depth, and the words of
-// dwCaps lie in front of those of dwCaps2. Made up: the rest, after the two for
-// the newer structures.
+// The two for DDSURFACEDESC and DDSCAPS are not in the exe, as nothing calls
+// them. The build of September 2001 (2.7.1) still has both, just as they stand
+// here (docs/guesses.md). Here they show by "ZBuffer(%d)" between the texts of
+// DxSurfaceString and by the words of dwCaps in front of those of dwCaps2.
 const char* DxCapsString(CStr* pcText, const DDSCAPS* psCaps);
 
 const char* DxSurfaceString(CStr* pcText, const DDSURFACEDESC* psDesc) {
@@ -243,10 +242,211 @@ const char* DxCapsString(CStr* pcText, const DDSCAPS2* psCaps) {
   return pcText->Str();
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: "%s %s\n" stands
-// between the texts of DxCapsString and DxErrorString. Made up: the rest.
-void AddDxLine(CStr* pcText, const char* pcLine) {
-  pcText->Format("%s %s\n", pcText->Str(), pcLine);
+// Not in the exe, as nothing calls it. Written after the build of September
+// 2001 (2.7.1), which still has it (docs/guesses.md); the name is ours. Here it
+// shows by "%s %s\n" between the texts of DxCapsString and DxErrorString. Five
+// names lack their last letter there too.
+#define ADD_WORD_LINE(word) pcText->Format("%s %s\n", pcText->Str(), word)
+#define ADD_FLAG_LINE(flags, flag) \
+  if ((flags) & flag) ADD_WORD_LINE(#flag)
+#define ADD_NUMBER(name, number) \
+  pcText->Format("%s %s : (%d)\n", pcText->Str(), name, number)
+#define ADD_NUMBER_LINE(number, name) \
+  if (number) ADD_NUMBER(name, number)
+const char* DxCardString(CStr* pcText, const DDCAPS* psCaps) {
+  if (pcText->IsEmpty()) pcText->Reserve(TEXT_ROOM);
+  pcText->Empty();
+  *pcText = "";
+  if (psCaps->dwCaps) {
+    pcText->Format("%s:\n", "dwCaps");
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_3D);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_ALIGNBOUNDARYDEST);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_ALIGNBOUNDARYSRC);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_ALIGNSIZEDEST);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_ALIGNSIZESRC);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_ALIGNSTRIDE);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_ALPHA);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_BANKSWITCHED);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_BLT);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_BLTCOLORFILL);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_BLTDEPTHFILL);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_BLTFOURCC);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_BLTQUEUE);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_BLTSTRETCH);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_CANBLTSYSMEM);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_CANCLIP);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_CANCLIPSTRETCHED);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_COLORKEY);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_COLORKEYHWASSIST);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_GDI);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_NOHARDWARE);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_OVERLAY);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_OVERLAYCANTCLIP);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_OVERLAYFOURCC);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_OVERLAYSTRETCH);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_PALETTE);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_PALETTEVSYNC);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_READSCANLINE);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_VBI);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_ZBLTS);
+    ADD_FLAG_LINE(psCaps->dwCaps, DDCAPS_ZOVERLAYS);
+  }
+  if (psCaps->dwCaps2) {
+    pcText->Format("%s\n%s:\n", pcText->Str(), "dwCaps2");
+    ADD_FLAG_LINE(psCaps->dwCaps2, DDCAPS2_AUTOFLIPOVERLAY);
+    ADD_FLAG_LINE(psCaps->dwCaps2, DDCAPS2_CANBOBINTERLEAVED);
+    ADD_FLAG_LINE(psCaps->dwCaps2, DDCAPS2_CANBOBNONINTERLEAVED);
+    ADD_FLAG_LINE(psCaps->dwCaps2, DDCAPS2_CANDROPZ16BIT);
+    if (psCaps->dwCaps2 & DDCAPS2_CANFLIPODDEVEN)
+      ADD_WORD_LINE("DDCAPS2_CANFLIPODDEVE");
+    ADD_FLAG_LINE(psCaps->dwCaps2, DDCAPS2_CERTIFIED);
+    ADD_FLAG_LINE(psCaps->dwCaps2, DDCAPS2_COLORCONTROLPRIMARY);
+    ADD_FLAG_LINE(psCaps->dwCaps2, DDCAPS2_COLORCONTROLOVERLAY);
+    ADD_FLAG_LINE(psCaps->dwCaps2, DDCAPS2_NO2DDURING3DSCENE);
+    if (psCaps->dwCaps2 & DDCAPS2_NONLOCALVIDMEM)
+      ADD_WORD_LINE("DDCAPS2_NONLOCALVIDME");
+    if (psCaps->dwCaps2 & DDCAPS2_NONLOCALVIDMEMCAPS)
+      ADD_WORD_LINE("DDCAPS2_NONLOCALVIDMEMCAP");
+    if (psCaps->dwCaps2 & DDCAPS2_NOPAGELOCKREQUIRED)
+      ADD_WORD_LINE("DDCAPS2_NOPAGELOCKREQUIRE");
+    ADD_FLAG_LINE(psCaps->dwCaps2, DDCAPS2_VIDEOPORT);
+    if (psCaps->dwCaps2 & DDCAPS2_WIDESURFACES)
+      ADD_WORD_LINE("DDCAPS2_WIDESURFACE");
+  }
+  if (psCaps->dwCKeyCaps) {
+    pcText->Format("%s\n%s:\n", pcText->Str(), "dwCKeyCaps");
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_DESTBLT);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_DESTBLTCLRSPACE);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_DESTBLTCLRSPACEYUV);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_DESTBLTYUV);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_DESTOVERLAY);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_DESTOVERLAYCLRSPACE);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_DESTOVERLAYCLRSPACEYUV);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_DESTOVERLAYONEACTIVE);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_DESTOVERLAYYUV);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_NOCOSTOVERLAY);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_SRCBLT);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_SRCBLTCLRSPACE);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_SRCBLTCLRSPACEYUV);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_SRCBLTYUV);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_SRCOVERLAY);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_SRCOVERLAYCLRSPACE);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_SRCOVERLAYCLRSPACEYUV);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_SRCOVERLAYONEACTIVE);
+    ADD_FLAG_LINE(psCaps->dwCKeyCaps, DDCKEYCAPS_SRCOVERLAYYUV);
+  }
+  if (psCaps->dwFXCaps) {
+    pcText->Format("%s\n%s:\n", pcText->Str(), "dwFXCaps");
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTARITHSTRETCHY);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTARITHSTRETCHYN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTMIRRORLEFTRIGHT);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTMIRRORUPDOWN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTROTATION);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTROTATION90);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTSHRINKX);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTSHRINKXN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTSHRINKY);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTSHRINKYN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTSTRETCHX);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTSTRETCHXN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTSTRETCHY);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_BLTSTRETCHYN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYARITHSTRETCHY);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYARITHSTRETCHYN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYMIRRORLEFTRIGHT);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYMIRRORUPDOWN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYSHRINKX);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYSHRINKXN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYSHRINKY);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYSHRINKYN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYSTRETCHX);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYSTRETCHXN);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYSTRETCHY);
+    ADD_FLAG_LINE(psCaps->dwFXCaps, DDFXCAPS_OVERLAYSTRETCHYN);
+  }
+  if (psCaps->dwFXAlphaCaps) {
+    pcText->Format("%s\n%s:\n", pcText->Str(), "dwFXAlphaCaps");
+    ADD_FLAG_LINE(psCaps->dwFXAlphaCaps, DDFXALPHACAPS_BLTALPHAEDGEBLEND);
+    ADD_FLAG_LINE(psCaps->dwFXAlphaCaps, DDFXALPHACAPS_BLTALPHAPIXELS);
+    ADD_FLAG_LINE(psCaps->dwFXAlphaCaps, DDFXALPHACAPS_BLTALPHAPIXELSNEG);
+    ADD_FLAG_LINE(psCaps->dwFXAlphaCaps, DDFXALPHACAPS_BLTALPHASURFACES);
+    ADD_FLAG_LINE(psCaps->dwFXAlphaCaps, DDFXALPHACAPS_BLTALPHASURFACESNEG);
+    ADD_FLAG_LINE(psCaps->dwFXAlphaCaps, DDFXALPHACAPS_OVERLAYALPHAEDGEBLEND);
+    ADD_FLAG_LINE(psCaps->dwFXAlphaCaps, DDFXALPHACAPS_OVERLAYALPHAPIXELS);
+    ADD_FLAG_LINE(psCaps->dwFXAlphaCaps, DDFXALPHACAPS_OVERLAYALPHAPIXELSNEG);
+    ADD_FLAG_LINE(psCaps->dwFXAlphaCaps, DDFXALPHACAPS_OVERLAYALPHASURFACES);
+    ADD_FLAG_LINE(psCaps->dwFXAlphaCaps, DDFXALPHACAPS_OVERLAYALPHASURFACESNEG);
+  }
+  pcText->Format("%s\n", pcText->Str());
+  ADD_NUMBER_LINE(psCaps->dwAlphaBltConstBitDepths, "dwAlphaBltConstBitDepths");
+  ADD_NUMBER_LINE(psCaps->dwAlphaBltPixelBitDepths, "dwAlphaBltPixelBitDepths");
+  ADD_NUMBER_LINE(psCaps->dwAlphaBltSurfaceBitDepths,
+                  "dwAlphaBltSurfaceBitDepths");
+  ADD_NUMBER_LINE(psCaps->dwAlphaOverlayConstBitDepths,
+                  "dwAlphaOverlayConstBitDepths");
+  ADD_NUMBER_LINE(psCaps->dwAlphaOverlayPixelBitDepths,
+                  "dwAlphaOverlayPixelBitDepths");
+  ADD_NUMBER_LINE(psCaps->dwAlphaOverlaySurfaceBitDepths,
+                  "dwAlphaOverlaySurfaceBitDepths");
+  if (psCaps->dwZBufferBitDepths) {
+    if (psCaps->dwZBufferBitDepths == DDBD_8)
+      pcText->Format("%s %s : (0x%X) (DDBD_8)\n", pcText->Str(),
+                     "dwZBufferBitDepths", psCaps->dwZBufferBitDepths);
+    else if (psCaps->dwZBufferBitDepths == DDBD_16)
+      pcText->Format("%s %s : (0x%X) (DDBD_16)\n", pcText->Str(),
+                     "dwZBufferBitDepths", psCaps->dwZBufferBitDepths);
+    else if (psCaps->dwZBufferBitDepths == DDBD_24)
+      pcText->Format("%s %s : (0x%X) (DDBD_24)\n", pcText->Str(),
+                     "dwZBufferBitDepths", psCaps->dwZBufferBitDepths);
+    else if (psCaps->dwZBufferBitDepths == DDBD_32)
+      pcText->Format("%s %s : (0x%X) (DDBD_32)\n", pcText->Str(),
+                     "dwZBufferBitDepths", psCaps->dwZBufferBitDepths);
+    else
+      pcText->Format("%s %s : (0x%X) (UNKNOWN)\n", pcText->Str(),
+                     "dwZBufferBitDepths", psCaps->dwZBufferBitDepths);
+  }
+  ADD_NUMBER_LINE(psCaps->dwVidMemTotal, "dwVidMemTotal");
+  ADD_NUMBER_LINE(psCaps->dwVidMemFree, "dwVidMemFree");
+  ADD_NUMBER_LINE(psCaps->dwMaxVisibleOverlays, "dwMaxVisibleOverlays");
+  ADD_NUMBER_LINE(psCaps->dwCurrVisibleOverlays, "dwCurrVisibleOverlays");
+  ADD_NUMBER_LINE(psCaps->dwNumFourCCCodes, "dwNumFourCCCodes");
+  if (psCaps->dwCaps & DDCAPS_ALIGNBOUNDARYSRC)
+    ADD_NUMBER("dwAlignBoundarySrc", psCaps->dwAlignBoundarySrc);
+  if (psCaps->dwCaps & DDCAPS_ALIGNSIZESRC)
+    ADD_NUMBER("dwAlignSizeSrc", psCaps->dwAlignSizeSrc);
+  if (psCaps->dwCaps & DDCAPS_ALIGNBOUNDARYDEST)
+    ADD_NUMBER("dwAlignBoundaryDest", psCaps->dwAlignBoundaryDest);
+  if (psCaps->dwCaps & DDCAPS_ALIGNSIZEDEST)
+    ADD_NUMBER("dwAlignSizeDest", psCaps->dwAlignSizeDest);
+  if (psCaps->dwCaps & DDCAPS_ALIGNSTRIDE)
+    ADD_NUMBER("dwAlignStrideAlign", psCaps->dwAlignStrideAlign);
+  // the original tests one place behind each list of Rops
+  if (psCaps->dwRops[DD_ROP_SPACE]) ADD_NUMBER("dwRops", psCaps->dwRops);
+  if (psCaps->dwCaps & DDCAPS_OVERLAYSTRETCH)
+    ADD_NUMBER("dwMinOverlayStretch ", psCaps->dwMinOverlayStretch);
+  if (psCaps->dwCaps & DDCAPS_OVERLAYSTRETCH)
+    ADD_NUMBER("dwMaxOverlayStretch", psCaps->dwMaxOverlayStretch);
+  if (psCaps->dwSVBCaps) ADD_WORD_LINE("dwSVBCaps");
+  if (psCaps->dwSVBCKeyCaps) ADD_WORD_LINE("dwSVBCKeyCaps");
+  if (psCaps->dwSVBFXCaps) ADD_WORD_LINE("dwSVBFXCaps");
+  if (psCaps->dwSVBRops[DD_ROP_SPACE]) ADD_WORD_LINE("dwSVBRops");
+  if (psCaps->dwVSBCaps) ADD_WORD_LINE("dwVSBCaps");
+  if (psCaps->dwVSBCKeyCaps) ADD_WORD_LINE("dwVSBCKeyCaps");
+  if (psCaps->dwVSBFXCaps) ADD_WORD_LINE("dwVSBFXCaps");
+  if (psCaps->dwVSBRops[DD_ROP_SPACE]) ADD_WORD_LINE("dwVSBRops");
+  if (psCaps->dwSSBCaps) ADD_WORD_LINE("dwSSBCaps");
+  if (psCaps->dwSSBCKeyCaps) ADD_WORD_LINE("dwSSBCKeyCaps");
+  if (psCaps->dwSSBRops[DD_ROP_SPACE]) ADD_WORD_LINE("dwSSBRops");
+  ADD_NUMBER_LINE(psCaps->dwMaxVideoPorts, "dwMaxVideoPorts");
+  ADD_NUMBER_LINE(psCaps->dwCurrVideoPorts, "dwCurrVideoPorts");
+  if (psCaps->dwSVBCaps2) ADD_WORD_LINE("dwSVBCaps2");
+  if (psCaps->dwNLVBCaps) ADD_WORD_LINE("dwNLVBCaps");
+  if (psCaps->dwNLVBCaps2) ADD_WORD_LINE("dwNLVBCaps2");
+  if (psCaps->dwNLVBCKeyCaps) ADD_WORD_LINE("dwNLVBCKeyCaps");
+  if (psCaps->dwNLVBFXCaps) ADD_WORD_LINE("dwNLVBFXCaps");
+  if (psCaps->dwNLVBRops[DD_ROP_SPACE]) ADD_WORD_LINE("dwNLVBRops");
+  ADD_WORD_LINE("DDCAPS_END");
+  return pcText->Str();
 }
 
 // FUNCTION: AOA_2_8_0 0x564800

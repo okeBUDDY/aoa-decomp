@@ -40,6 +40,10 @@ CTeamHdlr::~CTeamHdlr() {
 
 // FUNCTION: AOA_2_8_0 0x4C9A30
 CTeam* CTeamHdlr::Create(const char* pcName, DWORD dwTag) {
+#if AOA_VERSION >= AOA_2_8_2
+  // without a number by its name
+  CTeam* pcTeam = dwTag ? FindByTag(dwTag) : Find(pcName);
+#else
   CTeam* pcTeam = NULL;
   for (CTeam* pc = m_pcFirst; pc; pc = pc->m_pcNext) {
     if (pc->m_dwTag == dwTag) {
@@ -47,6 +51,7 @@ CTeam* CTeamHdlr::Create(const char* pcName, DWORD dwTag) {
       break;
     }
   }
+#endif
   if (!pcTeam) {
     pcTeam = new CTeam;
     pcTeam->m_pcNext = m_pcFirst;
@@ -57,7 +62,11 @@ CTeam* CTeamHdlr::Create(const char* pcName, DWORD dwTag) {
     pcTeam->m_szName[sizeof(pcTeam->m_szName) - 1u] = 0;
   } else
     strcpy(pcTeam->m_szName, pcName);
+#if AOA_VERSION >= AOA_2_8_2
+  for (CTeam* pc = m_pcFirst; pc; pc = pc->m_pcNext)
+#else
   for (pc = m_pcFirst; pc; pc = pc->m_pcNext)
+#endif
     if (pc->m_dwTag > m_dwLastTag) m_dwLastTag = pc->m_dwTag + 1u;
   if (dwTag)
     pcTeam->m_dwTag = dwTag;
@@ -113,9 +122,9 @@ CTeam* CTeamHdlr::ObjectToTeam(CGameShip* pcShip, const char* pcName,
 
 // FUNCTION: AOA_2_8_0 0x4C9D20
 CTeam* CTeamHdlr::Find(const char* pcName) {
-  if (pcName)
-    for (CTeam* pc = m_pcFirst; pc; pc = pc->m_pcNext)
-      if (!strcmp(pc->m_szName, pcName)) return pc;
+  if (!pcName) return NULL;
+  for (CTeam* pc = m_pcFirst; pc; pc = pc->m_pcNext)
+    if (!strcmp(pc->m_szName, pcName)) return pc;
   return NULL;
 }
 

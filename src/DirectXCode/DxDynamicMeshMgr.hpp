@@ -31,6 +31,9 @@ class CDxDynamicMesh : public IDxFVFSource {
   enum EScale {
     ceScaleNone = 0,
     ceScaleUniform = 1,  // by the smaller of x and y
+#if AOA_VERSION >= AOA_2_9_2
+    ceScaleByDepth = 3,  // by z
+#endif
     ceScaleFull = 2
   };
 
@@ -54,14 +57,24 @@ class CDxDynamicMesh : public IDxFVFSource {
   void Update(CDx7Api::SView* psView, CFrame* pcFrame);  // 0x525470
 
   bool IsDrawn() const { return m_bOn && m_bVisible; }
+#if AOA_VERSION >= AOA_2_9_2
+  void SetSorted(bool bSorted) { m_bSorted = bSorted; }
+  DWORD GetTexture() const { return m_dwTexture; }
+#endif
   void SetScaling(EScale eScale) {
     m_iScale = eScale;
     m_bMoved = true;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  void ShowLOD(unsigned int uLOD, bool bShown);  // 0x576DD0
+  void SetLODSizes(unsigned int uLOD, float fMinSize,
+                   float fMaxSize);  // 0x576E10
+#else
   void SetLODSizes(unsigned int uLOD, float fMinSize, float fMaxSize) {
     m_cLODList[uLOD].m_fMinSize = fMinSize;
     m_cLODList[uLOD].m_fMaxSize = fMaxSize;
   }
+#endif
   void ShowLOD(unsigned int uLOD) {
     SLOD* psLOD = &m_cLODList[uLOD];
     if (psLOD->m_bShown != true) {
@@ -85,8 +98,10 @@ class CDxDynamicMesh : public IDxFVFSource {
   CVarArray<SLOD> m_cLODList;          // +0x1C
   CGfxBox m_cBox;                      // +0x30
   float m_fRadius;                     // +0x5C
-  unsigned int m_uBlock;               // +0x60 its part of the shared lists
-  DWORD m_dwTexture;                   // +0x64
+#if AOA_VERSION < AOA_2_9_2
+  unsigned int m_uBlock;  // +0x60 its part of the shared lists
+#endif
+  DWORD m_dwTexture;     // +0x64
   bool m_bSorted;        // +0x68 the triangles are sorted by their distance
   bool m_bNearFirst;     // +0x69
   CRadixSort m_cSort;    // +0x6C
@@ -113,17 +128,30 @@ class CDxDynamicMesh : public IDxFVFSource {
  private:
   void UpdateVertices();  // 0x524EE0
   void Rebuild();         // 0x5251F0
+#if AOA_VERSION >= AOA_2_9_2
+  void EmptyLists() {
+    m_cVertices.Empty();
+    m_cIndices.Empty();
+    m_cCenters.Empty();
+  }
+#endif
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char
     CDxDynamicMeshSizeCheck[sizeof(CDxDynamicMesh) == 0x1ECu &&
                                     sizeof(CDxDynamicMesh::SLOD) == 0x74u
                                 ? 1
                                 : -1];
+#endif
 
 class CDxDynamicMeshMgr {
  public:
-  CDxDynamicMeshMgr();   // 0x525BF0
+#if AOA_VERSION >= AOA_2_9_2
+  CDxDynamicMeshMgr(const CDxFVFGroupMgrPtr& rcBlocks);  // 0x577E40
+#else
+  CDxDynamicMeshMgr();  // 0x525BF0
+#endif
   ~CDxDynamicMeshMgr();  // 0x525CB0
 
   // pcDummy, if given, has the picture, the states and the scale
@@ -141,6 +169,9 @@ class CDxDynamicMeshMgr {
   void SetGroup(unsigned int uGroup) { m_uGroup = uGroup; }
   unsigned int GetGroup() const { return m_uGroup; }
 
+#if AOA_VERSION >= AOA_2_9_2
+  CDxFVFGroupMgrPtr m_cBlocks;  // +0x00 the shared lists
+#endif
   DWORD m_dwTime;  // +0x00 of the last Update
   DWORD m_adwUnused[6];
   unsigned int m_uGroup;                 // +0x1C of its blocks

@@ -17,6 +17,8 @@
 
 #define DISPID_SKIN_CLICK 5  // _ISkinFormEvents::Click
 
+#define VERSION_TEXT_LEN 0x20
+
 #define LOGIN_WIDTH 290
 #define LOGIN_HEIGHT 260
 
@@ -38,6 +40,8 @@ void CLoginDlg::DoDataExchange(CDataExchange* pDX) {
   CMyDialog::DoDataExchange(pDX);
 }
 
+// FUNCTION: AOA_2_9_2 0x404450
+// ?_GetBaseMessageMap@CLoginDlg@@KGPBUAFX_MSGMAP@@XZ
 // FUNCTION: AOA_2_8_0 0x4039F0
 // ?GetMessageMap@CLoginDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CLoginDlg, CMyDialog)
@@ -55,11 +59,27 @@ LRESULT CLoginDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
 }
 
 // FUNCTION: AOA_2_8_0 0x403A50
+// ?OnInitDialog@CLoginDlg@@UAEHXZ
 BOOL CLoginDlg::OnInitDialog() {
   CMyDialog::OnInitDialog();
   SetWindowPos(NULL, 0, 0, LOGIN_WIDTH, LOGIN_HEIGHT,
                SWP_NOMOVE | SWP_NOZORDER);
   CLoginUI::Create(LOGIN_WIDTH, this);
+#if AOA_VERSION >= AOA_2_8_2
+  ISkinFormPtr pForm = GetDlgItem(IDC_LOGIN_SKIN)->GetControlUnknown();
+  ISkinObjectDisp* pReleaseInfo;
+  pForm->get_SkinObject(&pReleaseInfo);
+  pReleaseInfo->raw_FindObject(L"ReleaseInfo", &pReleaseInfo);
+
+  CStr cVersion;
+  cVersion.Format("v%d.%d.%d Beta", g_iVersionMajor, g_iVersionMinor,
+                  g_iVersionBuild);
+  WCHAR awcText[VERSION_TEXT_LEN];
+  memset(awcText, 0, sizeof(awcText));
+  for (unsigned int i = 0u; i < cVersion.GetLength() + 1u; i++)
+    awcText[i] = cVersion[i];
+  pReleaseInfo->put_Text(awcText);
+#endif
   return TRUE;
 }
 
@@ -115,5 +135,7 @@ void CLoginDlg::OnClose() {
 
 // TEMPLATE: AOA_2_8_0 0x403280
 // ?_Release@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEXXZ
+// FUNCTION: AOA_2_9_2 0x404110
+// ??1CStr@@QAE@XZ
 // comip.h's _com_ptr_t::_Release, emitted here for ISkinFormPtr. The linker
 // folds it with every other _com_ptr_t _Release/destructor (98 references).

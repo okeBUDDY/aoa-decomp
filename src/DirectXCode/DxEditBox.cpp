@@ -1,5 +1,8 @@
 // The Direct3D edit box (DirectXCode, 0x526F80-0x52733A; no assert names the
 // file).
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete can't throw
+#endif
 #include "AoAAssert.hpp"
 #include "Dx7Api.hpp"
 #include "DxWin.hpp"

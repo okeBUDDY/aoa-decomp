@@ -1,6 +1,14 @@
 #line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "Z:\\src\\Dx7Api\\DxSurface.cpp"
+#endif
 // DirectXCode\DxSurface.cpp: the DirectDraw surface wrapper.
 
+#if AOA_VERSION == AOA_2_8_2
+#include <conio.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#elif AOA_VERSION >= AOA_2_9_2
+#include <time.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 // the headers below need these first
 #include <ddraw.h>
 #include "DxErrorString.hpp"
@@ -26,7 +34,7 @@
 #define ARGB4444_GREEN 0xF0u
 #define ARGB4444_BLUE 0xFu
 
-extern CLogFile g_cReportLog;  // 0x5E41C8
+#include "GfxReportLog.hpp"
 
 // running count of surfaces made; each takes the next value as its ID
 // at 0x5DE490
@@ -96,7 +104,7 @@ HRESULT CALLBACK EnumZBufferCallback(DDPIXELFORMAT* psFormat,
 // reports the cause in the report log before the assert ends the program
 #define DX_ASSERT_LOG(exp, args)                                        \
   if (!(exp)) {                                                         \
-    g_cReportLog.Printf args;                                           \
+    GFX_REPORT_LOG.Printf args;                                         \
     g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", #exp, \
                   __FILE__, __LINE__);                                  \
     _exit(2);                                                           \
@@ -203,15 +211,15 @@ int CDxSurface::SetPlain(int iWidth, int iHeight, int iBits, bool b3DDevice) {
     DDSURFACEDESC2 sDesc = m_ddsd;
     sDesc.ddsCaps.dwCaps |= DDSCAPS_SYSTEMMEMORY;
     sDesc.dwFlags |= DDSD_PIXELFORMAT;
-    sDesc.ddpfPixelFormat.dwFlags = DDPF_RGB;
     sDesc.ddpfPixelFormat.dwSize = sizeof(DDPIXELFORMAT);
+    sDesc.ddpfPixelFormat.dwFlags = DDPF_RGB;
     SDxFormatSearch sSearch;
     memset(&sSearch, 0, sizeof(sSearch));
     sSearch.uBits = iBits;
     HRESULT hr = g_pcGfx->GetDD()->EnumSurfaces(
         DDENUMSURFACES_CANBECREATED | DDENUMSURFACES_MATCH, &sDesc, &sSearch,
         EnumSurfaceCallback);
-#line 226
+#line LINE_IN(226, 226, 225)
     if (hr) DxReportError(hr, "(Error) PlainSurface Enum", __FILE__, __LINE__);
     if (sSearch.sDesc.ddpfPixelFormat.dwRGBBitCount == iBits) {
       m_ddsd = sSearch.sDesc;
@@ -251,9 +259,9 @@ void CDxSurface::SetZBuffer(int iWidth, int iHeight, int iBits) {
       DxLog(g_pcGfx, "[EnumZBufferFormats]: Using MMX Emulation Z-buffer.");
   }
   if (hr) {
-#line 272
+#line LINE_IN(272, 272, 271)
     DxReportError(hr, "(Error) EnumZBufferFormats", __FILE__, __LINE__);
-#line 272
+#line LINE_IN(272, 272, 271)
     AOA_ASSERT(false);
   }
   if (m_ddsd.ddpfPixelFormat.dwSize) {
@@ -324,25 +332,25 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
         AOA_ASSERT(false);
       }
     } else if (hr == DDERR_TOOBIGWIDTH) {
-      g_cReportLog.Printf(
+      GFX_REPORT_LOG.Printf(
           "(Warning) Surface(%d,%d,%d) too big for hardware caps.",
           m_ddsd.dwWidth, m_ddsd.dwHeight, m_ddsd.dwWidth,
           m_ddsd.ddpfPixelFormat.dwRGBBitCount);
       m_cSurfaceList.Remove(-1, -1);
       return false;
     } else if (hr == DDERR_NOZBUFFERHW) {
-      g_cReportLog.Printf(
+      GFX_REPORT_LOG.Printf(
           "(Warning) Unable to create Z-Buffer[%d] in video memory.",
           m_ddsd.ddpfPixelFormat.dwZBufferBitDepth);
       if (m_ddsd.ddsCaps.dwCaps & DDSCAPS_SYSTEMMEMORY) {
-        g_cReportLog.Printf(
+        GFX_REPORT_LOG.Printf(
             "(Error) Unable to create Z-Buffer[%d] in system memory.",
             m_ddsd.ddpfPixelFormat.dwZBufferBitDepth);
         return false;
       }
       SetSystemMemory();
     } else if (hr == DDERR_NOTEXTUREHW) {
-      g_cReportLog.Printf(
+      GFX_REPORT_LOG.Printf(
           "(WARNING) Unable to create texture (%d,%d,%d) in video memory, "
           "attempting system memory",
           m_ddsd.dwWidth, m_ddsd.dwHeight,
@@ -351,10 +359,10 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
           ~(DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM | DDSCAPS_ALLOCONLOAD);
       m_ddsd.ddsCaps.dwCaps |= DDSCAPS_SYSTEMMEMORY | DDSCAPS_TEXTURE;
     } else if (hr) {
-      g_cReportLog.Printf("(Error) CreateSurface(%s) failed (%d,%d,%d) : (%s)",
-                          m_cName.Str(), m_ddsd.dwWidth, m_ddsd.dwHeight,
-                          m_ddsd.ddpfPixelFormat.dwRGBBitCount,
-                          DxErrorString(hr));
+      GFX_REPORT_LOG.Printf(
+          "(Error) CreateSurface(%s) failed (%d,%d,%d) : (%s)", m_cName.Str(),
+          m_ddsd.dwWidth, m_ddsd.dwHeight, m_ddsd.ddpfPixelFormat.dwRGBBitCount,
+          DxErrorString(hr));
       return false;
     }
   } while (hr);
@@ -394,10 +402,19 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
         psInfo->piDxSurfaceBkp = NULL;
         HRESULT ret =
             piDD->CreateSurface(&sDesc, &psInfo->piDxSurfaceBkp, NULL);
+#if AOA_VERSION >= AOA_2_9_2
+        if (ret) {
+          GFX_REPORT_LOG.Printf(
+              "(Error) CreateSurface Backup failed : (%s) (%s)",
+              DxErrorString(ret), DxSurfaceString(&cDesc, &sDesc));
+          return false;
+        }
+#else
 #line 502
         DX_ASSERT_LOG(ret == DD_OK,
                       ("(Error) CreateSurface Backup failed : (%s) (%s)",
                        DxErrorString(ret), DxSurfaceString(&cDesc, &sDesc)));
+#endif
         DxLog(g_pcGfx, "Bkp Surface Created[%d]: [%s]", i,
               DxSurfaceString(&cDesc, &sDesc));
       }
@@ -529,6 +546,10 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
 // file), emitted out of line because the pixel-op table takes its address.
 void CDxSurface::Unsupported() {
 #line 432 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 432 "..\\..\\Src\\DirectXCode\\DxSurface.hpp"
+#endif
+#line 432
   AOA_ASSERT(false);
 }
 
@@ -647,10 +668,14 @@ DWORD CDxSurface::GetPixel32(int x, int y) {
 }
 
 #line 681 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 681 "Z:\\src\\Dx7Api\\DxSurface.cpp"
+#endif
 // FUNCTION: AOA_2_8_0 0x54A0D0
 // ?CreateLike@CDxSurface@@QAE_NPAUIDirectDrawSurface7@@HH_N1@Z
 bool CDxSurface::CreateLike(IDirectDrawSurface7* piDDSurface, int cx, int cy,
                             bool bTexture, bool bSystem) {
+#line 685
   AOA_ASSERT(piDDSurface);
   Free();
   DDSURFACEDESC2 sDesc;
@@ -844,7 +869,7 @@ bool CDxSurface::Reset(bool bRestore, HRESULT* phr) {
         hr = psInfo->piDxSurface->Blt(NULL, psInfo->piDxSurfaceBkp, NULL, 0u,
                                       &sFx);
         if (hr != DD_OK)
-#line 986
+#line LINE_IN(986, 986, 985)
           DxReportError(hr, "(Warning) Restore surface blt failed", __FILE__,
                         __LINE__);
       }
@@ -894,7 +919,7 @@ HRESULT CDxSurface::Flip(bool bWait) {
   if (m_cSurfaceList.m_pacList[0].sDDSD.ddsCaps.dwCaps & DDSCAPS_FLIP) {
     IDirectDrawSurface7* piSurface = m_cSurfaceList.m_pacList[0].piDxSurface;
     hr = piSurface->Flip(NULL, bWait ? DDFLIP_WAIT : DDFLIP_NOVSYNC);
-#line 1049
+#line LINE_IN(1049, 1049, 1048)
     if (hr != DD_OK) DxReportError(hr, "(Warning) Flip", __FILE__, __LINE__);
     m_dwBackBuffer = ~m_dwBackBuffer & 1u;
   }
@@ -904,7 +929,7 @@ HRESULT CDxSurface::Flip(bool bWait) {
 // FUNCTION: AOA_2_8_0 0x54AA60
 // ?SetCurrent@CDxSurface@@QAEXI@Z
 void CDxSurface::SetCurrent(unsigned int uIndex) {
-#line 1060
+#line LINE_IN(1060, 1060, 1059)
   AOA_ASSERT(uIndex < m_cSurfaceList.GetCount());
   m_uActiveSurfaceIndex = uIndex;
   m_pcCurrent = &m_cSurfaceList[m_uActiveSurfaceIndex];
@@ -953,7 +978,7 @@ void* CDxSurface::Lock(bool bWait, int iIndex, SRect* prc) {
     m_pbBits = (BYTE*)m_cSurfaceList[m_dwBackBuffer].sDDSD.lpSurface;
     return pvBack;
   }
-#line 1126
+#line LINE_IN(1126, 1126, 1125)
   if (hr) DxReportError(hr, "(Warning) Lock", __FILE__, __LINE__);
   rcBuf.m_bLocked = true;
   rcBuf.sDDSD.lpSurface = ddsd.lpSurface;
@@ -978,7 +1003,7 @@ void CDxSurface::Unlock(int iIndex, SRect* prc) {
   }
   HRESULT hr = piSurface->Unlock((RECT*)prc);
   if (hr != DD_OK) {
-#line 1213
+#line LINE_IN(1213, 1213, 1212)
     DxReportError(hr, "(Warning) Unlock", __FILE__, __LINE__);
   }
 }
@@ -1016,7 +1041,7 @@ HRESULT CDxSurface::FillRGBA(SRect* prc, DWORD dwColor) {
     sFx.dwFillColor = PackColor(dwColor);
     hr = piSurface->Blt(&rc, NULL, NULL, DDBLT_COLORFILL, &sFx);
     if (hr != DD_OK && hr != DDERR_WASSTILLDRAWING) {
-#line 1270
+#line LINE_IN(1270, 1270, 1269)
       DxLog(g_pcGfx, "(Error:%s) File(%s) Line(%d) HRESULT(%s) ", m_cName.Str(),
             __FILE__, __LINE__, DxErrorString(hr));
       DxReportError(hr, "(Warning) FillRect", __FILE__, __LINE__);
@@ -1048,7 +1073,7 @@ HRESULT CDxSurface::Fill(SRect* prc, int iColor) {
     sFx.dwFillColor = dwFill;
     hr = piSurface->Blt((RECT*)&rc, NULL, NULL, DDBLT_COLORFILL, &sFx);
     if (hr != DD_OK && hr != DDERR_WASSTILLDRAWING) {
-#line 1323
+#line LINE_IN(1323, 1323, 1322)
       DxLog(g_pcGfx, "(Error:%s) File(%s) Line(%d) HRESULT(%s) ", m_cName.Str(),
             __FILE__, __LINE__, DxErrorString(hr));
       DxReportError(hr, "(Warning) FillRect", __FILE__, __LINE__);
@@ -1069,7 +1094,7 @@ HRESULT DxBltFast(IDirectDrawSurface7* piDest, POINT* psPos,
       piDest->BltFast(psPos->x, psPos->y, piSrc, psRect, DDBLTFAST_NOCOLORKEY);
   if (hr != DD_OK && hr != DDERR_WASSTILLDRAWING) {
     if (hr == DDERR_INVALIDRECT) {
-#line 1347
+#line LINE_IN(1347, 1347, 1346)
       DxLog(g_pcGfx,
             "(Error) File(%s) Line(%d) INVALID RECT TgtPos(%d %d) SrcRect(%d "
             "%d %d %d)",
@@ -1077,7 +1102,7 @@ HRESULT DxBltFast(IDirectDrawSurface7* piDest, POINT* psPos,
             psRect->right, psRect->bottom);
       return hr;
     }
-#line 1353
+#line LINE_IN(1353, 1353, 1352)
     DxLog(g_pcGfx, "(Error) File(%s) Line(%d) HRESULT(%s) ", __FILE__, __LINE__,
           DxErrorString(hr));
   }
@@ -1110,7 +1135,7 @@ HRESULT CDxSurface::Blit(CDxSurface* pcDest, POINT* ppt, SRect* prc) {
           .piDxSurface->BltFast(ppt->x, ppt->y, rcBuf.piDxSurface, &rc, dwKey);
   if (hr != DD_OK && hr != DDERR_WASSTILLDRAWING) {
     if (hr == DDERR_INVALIDRECT) {
-#line 1450
+#line LINE_IN(1450, 1450, 1449)
       DxLog(g_pcGfx,
             "(Error) File(%s) Line(%d) INVALID RECT(%s) TgtPos(%d %d) "
             "sTagRect(%d %d %d %d)",
@@ -1150,7 +1175,7 @@ HRESULT CDxSurface::BltTo(IDirectDrawSurface7* piDest, SRect* prcDest,
   rc.right++;
   rc.bottom++;
   HRESULT hr = piDest->Blt((RECT*)prcDest, rcBuf.piDxSurface, &rc, 0u, &sFx);
-#line 1579
+#line LINE_IN(1579, 1579, 1578)
   if (hr) DxReportError(hr, "(Warning) Blt( N )", __FILE__, __LINE__);
   return hr;
 }
@@ -1185,9 +1210,9 @@ void CDxSurface::InitPixelMaskInfo(int iIndex) {
   psFormat->dwSize = sizeof(*psFormat);
   HRESULT hr = rcBuf.piDxSurface->GetPixelFormat(psFormat);
   if (hr) {
-#line 1634
+#line LINE_IN(1634, 1634, 1633)
     DxReportError(hr, "(Error) InitPixelMaskInfo", __FILE__, __LINE__);
-#line 1634
+#line LINE_IN(1634, 1634, 1633)
     AOA_ASSERT(false);
   }
   rcBuf.m_sRed.m_dwMask = psFormat->dwRBitMask;
@@ -2006,9 +2031,9 @@ void CDxSurface::Gradient16(SRect* prc, DWORD dwLeft, DWORD dwRight,
   int iPos = iX - prcAll->left + iWidth - 1;
   unsigned int i = iWidth;
   int iHalf = iAll >> 1;
-  int iRedStep = -iRed;
   int iBlueStep = -iBlue;
   int iGreenStep = -iGreen;
+  int iRedStep = -iRed;
   int iBlueSum = iPos * iBlue + iHalf;
   int iGreenSum = iPos * iGreen + iHalf;
   int iRedSum = iPos * iRed + iHalf;
@@ -2047,13 +2072,13 @@ void CDxSurface::CopyImage16(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch,
   Lock(true, iIndex, NULL);
 #line 3145
   AOA_ASSERT(psInfo->sDDSD.lpSurface);
-  WORD* pwSurface = (WORD*)psInfo->sDDSD.lpSurface;
   LONG lPitch = GetSurface(iIndex).sDDSD.lPitch;
   int iDestSkip = (lPitch - (prcSrc->right - prcSrc->left + 1) * sizeof(WORD)) /
                   sizeof(WORD);
   const WORD* pwSrc =
       (const WORD*)pSrcBuf + prcSrc->top * iSrcPitch + prcSrc->left;
-  WORD* pwDest = pwSurface + m_dwSurfWidth * pptDest->y + pptDest->x;
+  WORD* pwDest =
+      (WORD*)psInfo->sDDSD.lpSurface + m_dwSurfWidth * pptDest->y + pptDest->x;
   int iSrcSkip = iSrcPitch - (prcSrc->right - prcSrc->left + 1);
   for (int y = 0; y < prcSrc->bottom - prcSrc->top + 1; y++) {
     for (int x = 0; x < prcSrc->right - prcSrc->left + 1; x++)
@@ -2088,14 +2113,14 @@ void CDxSurface::SetImage_16From24(const void* pSrcBuf, SRect* prcSrc,
   Lock(true, iIndex, NULL);
 #line 3194
   AOA_ASSERT(psInfo->sDDSD.lpSurface);
-  BYTE* pbSurface = (BYTE*)psInfo->sDDSD.lpSurface;
   DWORD dwPitch = GetSurface(iIndex).sDDSD.lPitch;
   int iWidth = prcSrc->GetWidth();
   int iDestSkip = dwPitch - dwPitch / m_dwSurfWidth * iWidth;
   const BYTE* pbSrc = (const BYTE*)pSrcBuf +
                       (prcSrc->top * iSrcPitch + prcSrc->left) * RGB_BYTES;
-  WORD* pwDest = (WORD*)(pbSurface + (m_dwSurfWidth * pptDest->y + pptDest->x) *
-                                         m_uBytesPerPixel);
+  WORD* pwDest =
+      (WORD*)((BYTE*)psInfo->sDDSD.lpSurface +
+              (m_dwSurfWidth * pptDest->y + pptDest->x) * m_uBytesPerPixel);
   unsigned int uSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * sizeof(RGBTRIPLE);
   for (int y = 0; y < prcSrc->GetHeight(); y++) {
     for (int x = 0; x < prcSrc->GetWidth(); x++) {
@@ -2240,14 +2265,14 @@ void CDxSurface::SetImage32To16(const void* pSrcBuf, SRect* prcSrc,
   Lock(true, iIndex, NULL);
 #line 3470
   AOA_ASSERT(psInfo->sDDSD.lpSurface);
-  BYTE* pbSurface = (BYTE*)psInfo->sDDSD.lpSurface;
   DWORD dwPitch = GetSurface(iIndex).sDDSD.lPitch;
   int iWidth = prcSrc->GetWidth();
   int iDestSkip = dwPitch - dwPitch / m_dwSurfWidth * iWidth;
   const DWORD* pdwSrc =
       (const DWORD*)pSrcBuf + prcSrc->top * iSrcPitch + prcSrc->left;
-  WORD* pwDest = (WORD*)(pbSurface + (m_dwSurfWidth * pptDest->y + pptDest->x) *
-                                         m_uBytesPerPixel);
+  WORD* pwDest =
+      (WORD*)((BYTE*)psInfo->sDDSD.lpSurface +
+              (m_dwSurfWidth * pptDest->y + pptDest->x) * m_uBytesPerPixel);
   unsigned int uSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * sizeof(DWORD);
   for (int y = 0; y < prcSrc->GetHeight(); y++) {
     for (int x = 0; x < prcSrc->GetWidth(); x++) {
@@ -2274,11 +2299,16 @@ void CDxSurface::FillBumpMap(const char* pcPixels, int iWidth, int iHeight,
                              int iIndex) {
   SDxSurfaceBuffer* psInfo = &m_cSurfaceList[iIndex];
   Lock(true, iIndex, NULL);
+#if AOA_VERSION >= AOA_2_9_2
+  int iRow = iWidth * RGB_BYTES;
+#endif
   BYTE* pbDest = (BYTE*)psInfo->sDDSD.lpSurface;
 #line 3519
   AOA_ASSERT(psInfo->sDDSD.lpSurface);
   const BYTE* pbSrc = (const BYTE*)pcPixels;
+#if AOA_VERSION < AOA_2_9_2
   int iRow = iWidth * RGB_BYTES;
+#endif
   int iPitch = GetSurface(iIndex).sDDSD.lPitch;
   int iBytes = iPitch / m_dwSurfWidth;
   int iSkip = iPitch - iBytes * iWidth;

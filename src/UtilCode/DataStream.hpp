@@ -29,17 +29,17 @@ class CDataStream {
  public:
   // take back the last lByteCount bytes written
   void RewindWrite(long lByteCount) {
-#line 80
+#line LINE_IN(80, 80, 83)
     AOA_ASSERT((m_szWritePtr - lByteCount) >= m_szDataBuf);
     m_szWritePtr -= lByteCount;
   }
   void Rewind(long lByteCount) {
-#line 90
+#line LINE_IN(90, 90, 93)
     AOA_ASSERT((m_szReadPtr - lByteCount) >= m_szDataBuf);
     m_szReadPtr -= lByteCount;
   }
   void Skip(long lByteCount) {
-#line 98
+#line LINE_IN(98, 98, 101)
     AOA_ASSERT((m_szReadPtr + lByteCount) < (m_szDataBuf + m_uBufSize));
     m_szReadPtr += lByteCount;
   }
@@ -50,7 +50,7 @@ class CDataStream {
     Skip(uSkip);
   }
   char* GetBuffer(long lStartIndex = 0) {
-#line 136
+#line LINE_IN(136, 136, 139)
     AOA_ASSERT((uint32)lStartIndex < m_uBufSize);
     return m_szDataBuf + lStartIndex;
   }
@@ -58,7 +58,7 @@ class CDataStream {
   // (an out-of-line copy of the first is at 0x449800)
   char* GetReadPtr(long lOffset) {
     // clang-format off: the text is compiled
-#line 144
+#line LINE_IN(144, 144, 147)
     AOA_ASSERT((uint32)(m_szReadPtr + lOffset) < (uint32)( m_szDataBuf + m_uBufSize));
     // clang-format on
     return m_szReadPtr + lOffset;
@@ -70,10 +70,10 @@ class CDataStream {
     return (uint32)(m_szDataBuf + m_uBufSize - m_szReadPtr);
   }
   void WriteData(const void* pData, uint32 uDataSize) {
-#line 174
+#line LINE_IN(174, 174, 177)
     AOA_ASSERT(m_szWritePtr);
     // clang-format off: the text is compiled
-#line 175
+#line LINE_IN(175, 175, 178)
     AOA_ASSERT((uint32)(m_szWritePtr + uDataSize - m_szDataBuf ) <= m_uBufSize);
     // clang-format on
     memcpy(m_szWritePtr, pData, uDataSize);
@@ -82,20 +82,20 @@ class CDataStream {
   // the characters of a string and its terminator, without its length
   void WriteString(const char* pcStr) {
     uint32 uLen = strlen(pcStr) + 1u;
-#line 184
+#line LINE_IN(184, 184, 187)
     AOA_ASSERT(m_szWritePtr);
     // clang-format off: the text is compiled
-#line 185
+#line LINE_IN(185, 185, 188)
     AOA_ASSERT((uint32)(m_szWritePtr + uLen - m_szDataBuf ) <= m_uBufSize);
     // clang-format on
     memcpy(m_szWritePtr, pcStr, uLen);
     m_szWritePtr += uLen;
   }
   void ReadData(void* pData, uint32 uDataSize) {
-#line 195
+#line LINE_IN(195, 195, 198)
     AOA_ASSERT(m_szReadPtr);
     // clang-format off: the text is compiled
-#line 196
+#line LINE_IN(196, 196, 199)
     AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= uDataSize);
     // clang-format on
     memcpy(pData, m_szReadPtr, uDataSize);
@@ -103,7 +103,7 @@ class CDataStream {
   }
   // the string at the read position, in place
   const char* ReadString() {
-#line 204
+#line LINE_IN(204, 204, 207)
     AOA_ASSERT(m_szReadPtr);
     const char* pcStr = m_szReadPtr;
     uint32 uLen = strlen(pcStr) + 1u;
@@ -111,29 +111,34 @@ class CDataStream {
     return pcStr;
   }
   void Write(uint32 uInt) {
-#line 215
+#line LINE_IN(215, 215, 218)
     AOA_ASSERT(m_szWritePtr);
     // clang-format off: the text is compiled
-#line 216
+#line LINE_IN(216, 216, 219)
     AOA_ASSERT((uint32)(m_szWritePtr + sizeof( uInt ) - m_szDataBuf ) < m_uBufSize);
     // clang-format on
     memcpy(m_szWritePtr, &uInt, sizeof(uInt));
     m_szWritePtr += sizeof(uInt);
   }
   void Read(uint32& ruInt) {
-#line 225
+#line LINE_IN(225, 225, 228)
     AOA_ASSERT(m_szReadPtr);
     // clang-format off: the text is compiled
-#line 226
+#line LINE_IN(226, 226, 229)
     AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( ruInt ));
     // clang-format on
+#ifdef AOA_GFX_LIBRARY
+    ruInt = *(uint32*)m_szReadPtr;
+#else
     memcpy(&ruInt, m_szReadPtr, sizeof(ruInt));
+#endif
     m_szReadPtr += sizeof(ruInt);
   }
   // Probably overloads of Write and Read for unsigned long and short; they have
   // names of their own here so that DWORD arguments elsewhere keep going to the
   // uint32 ones.
   void WriteULong(unsigned long uInt) {
+#line 235
     AOA_ASSERT(m_szWritePtr);
     // clang-format off: the text is compiled
 #line 236
@@ -143,10 +148,10 @@ class CDataStream {
     m_szWritePtr += sizeof(uInt);
   }
   void ReadULong(unsigned long& ruInt) {
-#line 245
+#line LINE_IN(245, 245, 248)
     AOA_ASSERT(m_szReadPtr);
     // clang-format off: the text is compiled
-#line 246
+#line LINE_IN(246, 246, 249)
     AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( ruInt ));
     // clang-format on
     memcpy(&ruInt, m_szReadPtr, sizeof(ruInt));
@@ -163,10 +168,10 @@ class CDataStream {
     m_szWritePtr += sizeof(iInt);
   }
   void ReadShort(short& iInt) {
-#line 265
+#line LINE_IN(265, 265, 268)
     AOA_ASSERT(m_szReadPtr);
     // clang-format off: the text is compiled
-#line 266
+#line LINE_IN(266, 266, 269)
     AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( iInt ));
     // clang-format on
     memcpy(&iInt, m_szReadPtr, sizeof(iInt));
@@ -174,60 +179,60 @@ class CDataStream {
   }
   // the same for a byte
   void WriteByte(unsigned char ubVal) {
-#line 295
+#line LINE_IN(295, 295, 298)
     AOA_ASSERT(m_szWritePtr);
     // clang-format off: the text is compiled
-#line 296
+#line LINE_IN(296, 296, 299)
     AOA_ASSERT((uint32)(m_szWritePtr + sizeof( ubVal ) - m_szDataBuf ) < m_uBufSize);
     // clang-format on
     *m_szWritePtr = ubVal;
     m_szWritePtr += sizeof(ubVal);
   }
   void ReadByte(unsigned char& ubVal) {
-#line 305
+#line LINE_IN(305, 305, 308)
     AOA_ASSERT(m_szReadPtr);
     // clang-format off: the text is compiled
-#line 306
+#line LINE_IN(306, 306, 309)
     AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( ubVal ));
     // clang-format on
     ubVal = *m_szReadPtr;
     m_szReadPtr += sizeof(ubVal);
   }
   void Write(float fNum) {
-#line 315
+#line LINE_IN(315, 315, 318)
     AOA_ASSERT(m_szWritePtr);
     // clang-format off: the text is compiled
-#line 316
+#line LINE_IN(316, 316, 319)
     AOA_ASSERT((uint32)(m_szWritePtr + sizeof( fNum ) - m_szDataBuf ) < m_uBufSize);
     // clang-format on
     *(float*)m_szWritePtr = fNum;
     m_szWritePtr += sizeof(fNum);
   }
   void Read(float& rfNum) {
-#line 325
+#line LINE_IN(325, 325, 328)
     AOA_ASSERT(m_szReadPtr);
     // clang-format off: the text is compiled
-#line 326
+#line LINE_IN(326, 326, 329)
     AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( rfNum ));
     // clang-format on
     rfNum = *(float*)m_szReadPtr;
     m_szReadPtr += sizeof(rfNum);
   }
   void Write(const CXYZ_f& rcXYZ) {
-#line 335
+#line LINE_IN(335, 335, 338)
     AOA_ASSERT(m_szWritePtr);
     // clang-format off: the text is compiled
-#line 336
+#line LINE_IN(336, 336, 339)
     AOA_ASSERT((uint32)(m_szWritePtr + sizeof( CXYZ_f ) - m_szDataBuf ) < m_uBufSize);
     // clang-format on
     *(CXYZ_f*)m_szWritePtr = rcXYZ;
     m_szWritePtr += sizeof(CXYZ_f);
   }
   void Read(CXYZ_f& rcXYZ) {
-#line 345
+#line LINE_IN(345, 345, 348)
     AOA_ASSERT(m_szReadPtr);
     // clang-format off: the text is compiled
-#line 346
+#line LINE_IN(346, 346, 349)
     AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( CXYZ_f ));
     // clang-format on
     rcXYZ = *(CXYZ_f*)m_szReadPtr;
@@ -256,20 +261,20 @@ class CDataStream {
     m_szReadPtr += sizeof(rcObj);
   }
   void Write(const SRect& rsRect) {
-#line 393
+#line LINE_IN(393, 393, 396)
     AOA_ASSERT(m_szWritePtr);
     // clang-format off: the text is compiled
-#line 394
+#line LINE_IN(394, 394, 397)
     AOA_ASSERT((uint32)(m_szWritePtr + sizeof( SRect ) - m_szDataBuf ) < m_uBufSize);
     // clang-format on
     *(SRect*)m_szWritePtr = rsRect;
     m_szWritePtr += sizeof(SRect);
   }
   void Read(SRect& rsRect) {
-#line 404
+#line LINE_IN(404, 404, 407)
     AOA_ASSERT(m_szReadPtr);
     // clang-format off: the text is compiled
-#line 405
+#line LINE_IN(405, 405, 408)
     AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( SRect ));
     // clang-format on
     rsRect = *(SRect*)m_szReadPtr;
@@ -339,12 +344,12 @@ class CDataStream {
     m_szReadPtr += sizeof(rcObj);
   }
   void Write(CStr& rcStr) {
-#line 474
+#line LINE_IN(474, 474, 477)
     AOA_ASSERT(m_szWritePtr);
     rcStr.Write(*this);
   }
   void Read(CStr& rcStr) {
-#line 482
+#line LINE_IN(482, 482, 485)
     AOA_ASSERT(m_szReadPtr);
     rcStr.Read(*this);
   }
@@ -382,7 +387,7 @@ class CDataStream {
   }
   // the same as Attach with a check of the buffer
   void SetBuffer(char* szBuffer, uint32 uSize) {
-#line 565
+#line LINE_IN(565, 565, 575)
     AOA_ASSERT(szBuffer);
     Free();
     m_szDataBuf = szBuffer;
@@ -402,7 +407,7 @@ class CDataStream {
   void Alloc(uint32 uSize) {
     Free();
     m_szDataBuf = new char[uSize];
-#line 581
+#line LINE_IN(581, 581, 591)
     AOA_ASSERT(m_szDataBuf);
     m_uBufSize = uSize;
     m_szWritePtr = m_szDataBuf;
@@ -436,22 +441,22 @@ class CDataStream {
   // keeps BeginBlock itself out of line in the systems' Write functions.
   uint32 BeginBlock() { return BeginBlock(sizeof(uint32)); }
   void RemoveCell(uint32 uCellID) {
-#line 618
+#line LINE_IN(618, 618, 628)
     AOA_ASSERT(uCellID < m_cResCellArray.GetCount());
     m_cResCellArray.Remove(uCellID, uCellID);
   }
   void WriteCell(uint32 uCellID, const void* pData, uint32 uSize) {
-#line 626
+#line LINE_IN(626, 626, 636)
     AOA_ASSERT(uCellID < m_cResCellArray.GetCount());
     SDataMark* psCell = &m_cResCellArray[uCellID];
-#line 629
+#line LINE_IN(629, 629, 639)
     AOA_ASSERT((psCell->uOff + uSize) <= m_uBufSize);
     memcpy(m_szDataBuf + psCell->uOff, pData, uSize);
   }
   // Fill in the size field BeginBlock reserved with the bytes written since,
   // and drop the cell (a copy is at 0x4D2280).
   uint32 EndBlock(uint32 uCellID) {
-#line 671
+#line LINE_IN(671, 671, 681)
     AOA_ASSERT(uCellID < m_cResCellArray.GetCount());
     SDataMark* psCell = &m_cResCellArray[uCellID];
     uint32 uSize = m_szWritePtr - psCell->uOff - psCell->uSize - m_szDataBuf;

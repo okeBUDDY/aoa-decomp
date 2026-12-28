@@ -1,12 +1,18 @@
 // AoAClientCode\ShipSysMgrWin.cpp: the window with a row for every ship
 // system.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: functions change places otherwise (docs/pch.md)
 #include "StdAfx.h"
 // clang-format on
-#include "ShipSysMgrWin.hpp"
 #include "GunSystemData.hpp"
+#include "ShipSysMgrWin.hpp"
 #pragma hdrstop
 #line 11 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysMgrWin.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 11 "C:\\dv\\aoa\\src\\AoAClientCode\\ShipSysMgrWin.cpp"
+#endif
 
 #define ORDER_BTN_WIDTH 14  // under the title, turns the order of the bars
 #define ORDER_BTN_HEIGHT 9
@@ -257,8 +263,11 @@ CShipSysMgrWin::~CShipSysMgrWin() {
 // ?SetSurface@CShipSysMgrWin@@UAEXK@Z
 void CShipSysMgrWin::SetSurface(unsigned long dwSurface) {
   CDxSurface* pcSurface = (CDxSurface*)dwSurface;
+#line 261
   AOA_ASSERT(pcSurface);
+#if AOA_VERSION < AOA_2_9_2
   m_pcTitleFont->SetSurface(pcSurface);
+#endif
   m_pcTitleFont->SetBold(true);
   m_pcTitleFont->Create(TITLE_FONT);
 #line 266
@@ -439,7 +448,11 @@ bool CShipSysMgrWin::DrawBackground() {
   m_pcSurface->DrawVLineRGBA(iX - 3, 4, 2, m_cColors[SYSWIN_LIGHT].GetARGB());
   m_pcSurface->DrawVLineRGBA(iX, 2, 5, m_cColors[SYSWIN_FRAME].GetARGB());
   m_pcSurface->DrawVLineRGBA(iX - 1, 2, 5, m_cColors[SYSWIN_FRAME].GetARGB());
+#if AOA_VERSION >= AOA_2_9_2
+  iWidth = m_rcFrame.right - m_rcFrame.left - iX + 1;
+#else
   iWidth = m_rcFrame.GetRange() - iX + 1;
+#endif
   m_pcSurface->DrawHLineRGBA(iX - 1, FRAME_TOP_OUTER, iWidth - 1,
                              m_cColors[SYSWIN_FRAME].GetARGB());
   m_pcSurface->DrawHLineRGBA(iX, FRAME_TOP_INNER, iWidth,

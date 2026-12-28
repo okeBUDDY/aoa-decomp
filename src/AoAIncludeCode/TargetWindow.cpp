@@ -1,6 +1,9 @@
 // What a target window shows of its ship (0x4C8780-0x4C9937).
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 #include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"

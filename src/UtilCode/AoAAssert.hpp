@@ -19,6 +19,16 @@ extern CLogFile g_cLog;  // 0x608D38
 
 // Original line numbers matter: __LINE__ is pushed as an immediate. #line in
 // the headers and sources gives each assert its own.
+// Where a build of the game has the assert on another line, LINE_IN holds the
+// lines of 2.8.0, 2.8.2 and 2.9.2.
+#if AOA_VERSION >= AOA_2_9_2
+#define LINE_IN(line280, line282, line292) line292
+#elif AOA_VERSION >= AOA_2_8_2
+#define LINE_IN(line280, line282, line292) line282
+#else
+#define LINE_IN(line280, line282, line292) line280
+#endif
+
 // UtilCode objs are built with asserts compiled out (DataStream accesses there
 // are unchecked).
 #ifdef AOA_NO_ASSERT
@@ -49,11 +59,9 @@ extern CLogFile g_cLog;  // 0x608D38
 #define KM_PER_UNIT 0.0001f
 #define DECIMAL_RADIX 10  // for itoa
 #define SAFE_DELETE(p) \
-  {                    \
-    if (p) {           \
-      delete (p);      \
-      (p) = NULL;      \
-    }                  \
+  if (p) {             \
+    delete (p);        \
+    (p) = NULL;        \
   }
 #define SAFE_DELETE_ARRAY(p) \
   {                          \

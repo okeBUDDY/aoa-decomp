@@ -6,9 +6,14 @@
 
 #include "DxBox.hpp"
 #include "DxMesh.hpp"
+#if AOA_VERSION < AOA_2_9_2
 #include "GfxObj.hpp"
+#endif
 #include "PtrDList.hpp"
 
+#if AOA_VERSION >= AOA_2_9_2
+class CGfxObj;
+#endif
 class CDxObjMgr;
 
 // what CDxObj::GetKind returns
@@ -52,11 +57,20 @@ class CDxObj : public CLifeLinkItem, public CGfxNamed {
   // is their vertex format, 0 for one that fits each
   void Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF);  // 0x53BC50
 
+#if AOA_VERSION >= AOA_2_9_2
+  void SetSurface(CDx3DSurface* pcSurface);  // 2.9.2: 0x568650
+#else
   void SetSurface(CDx3DSurface* pcSurface) {
     if (m_pc3DSurface != pcSurface) m_pc3DSurface = pcSurface;
   }
+#endif
   CStr& GetName() { return m_cName; }
   void SetName(const CStr& rcName) { m_cName = rcName; }
+#if AOA_VERSION >= AOA_2_9_2
+  CDxMesh* AddMesh(const CStr& rcName);  // 2.9.2: 0x568830
+  CDxBox* AddBox(const CStr& rcName);    // 2.9.2: 0x568900
+  void Clear();                          // 2.9.2: 0x568670
+#else
   CDxMesh* AddMesh(CGfxMesh* pcMesh) {
     CDxMesh* pcDxMesh;
     if (pcMesh->m_cName.IsEmpty())
@@ -73,13 +87,18 @@ class CDxObj : public CLifeLinkItem, public CGfxNamed {
     RemoveMeshes();
     m_bContentCreated = false;
   }
+#endif
   int GetMeshCount() { return m_cMeshes.GetCount(); }
   CDxMesh* GetMesh(int iMesh) { return m_cMeshes[iMesh]; }
+#if AOA_VERSION >= AOA_2_9_2
+  void RemoveMats();  // 2.9.2: 0x5689F0
+#else
   void RemoveMats() {
     for (int i = 0, iCount = m_cMats.GetCount(); i < iCount; i++)
       m_pcMatMgr->Remove(m_cMats[i]);
     m_cMats.RemoveAll();
   }
+#endif
   void SetCamMgr(class CDxCamMgr* pcMgr) { m_pcCamMgr = pcMgr; }
   void SetLightMgr(class CDxLightMgr* pcMgr) { m_pcLightMgr = pcMgr; }
   void SetMatMgr(CDxMatMgr* pcMgr) { m_pcMatMgr = pcMgr; }
@@ -128,6 +147,9 @@ class CDxObjMgr : public CPtrDataList<CDxObj> {
   CDxObj* AddRef(CGfxObj* pcObj, bool bNew);  // 0x53C750
   void Add(CDxObj* pcDxObj);                  // 0x53C8B0
 
+#if AOA_VERSION >= AOA_2_9_2
+  CDxObjNode* FindName(const CStr& rcName);  // 2.9.2: 0x569210
+#else
   CDxObjNode* FindName(const CStr& rcName) {
     if (m_pcCurrent && m_pcCurrent->m_pcItem->GetName() == rcName)
       return m_pcCurrent;
@@ -140,6 +162,7 @@ class CDxObjMgr : public CPtrDataList<CDxObj> {
     }
     return pcNode;
   }
+#endif
   void RemoveNode(CDxObjNode* pcNode) {
     if (pcNode) {
       if (m_pcCurrent == pcNode) m_pcCurrent = NULL;
@@ -156,8 +179,10 @@ class CDxObjMgr : public CPtrDataList<CDxObj> {
   CDxImageMgr* m_pcImageMgr;        // +0x28
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char
     CDxObjSizeCheck[sizeof(CDxObj) == 0xC0u && sizeof(CDxObjMgr) == 0x2Cu ? 1
                                                                           : -1];
+#endif
 
 #endif

@@ -10,7 +10,10 @@
 #include "WinTypes.hpp"
 #pragma hdrstop
 #include "AoA_Notify.hpp"
-#line 25 "D:\\dv\\aoa\\src\\AoAIncludeCode\\AoA_Notify.cpp"
+#line 20 "D:\\dv\\aoa\\src\\AoAIncludeCode\\AoA_Notify.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 20 "C:\\dv\\aoa\\src\\AoAIncludeCode\\AoA_Notify.cpp"
+#endif
 
 enum {
   NOTIFY_DATAID = 0x806761D1u,
@@ -21,16 +24,26 @@ enum {
 #define NOTIFY_FILE_ROOM 0x800u  // the streams grow when it is not enough
 #define NOTIFY_KEY_ROOM 0x400u
 #define NOTIFY_FILE_LEN 16  // of a file's name
+#if AOA_VERSION >= AOA_2_9_2
+#define NOTIFY_FILE_NAME "%010d"  // from the id
+#else
+#define NOTIFY_FILE_NAME "%010ld"
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4A0560
 // ??0SNotifyRecord@@QAE@XZ
 SNotifyRecord::SNotifyRecord() {
   m_iArena = ARENA_OFFLINE;
+#if AOA_VERSION < AOA_2_8_2
   m_iSquad = 0;
+#endif
   m_bFlagged = 0u;
   m_usMinutesOnline = 0u;
   m_psNext = NULL;
   m_dwRank = 0u;
+#if AOA_VERSION >= AOA_2_8_2
+  m_acSquad[0] = '\0';
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4A0590
@@ -108,6 +121,7 @@ CAOANotify::~CAOANotify() {
 // FUNCTION: AOA_2_8_0 0x4A0B20
 // ?SetNotify@CAOANotify@@QAEXPAVINotifyListener@@@Z
 void CAOANotify::SetNotify(INotifyListener* pcNotify) {
+#line 122
   AOA_ASSERT(m_pcNotify == NULL);
   m_pcNotify = pcNotify;
 }
@@ -161,7 +175,7 @@ bool CAOANotify::GetFileRecord(SNotifyKey* pcFillInfo, int iId) {
   }
   char acName[NOTIFY_FILE_LEN];
   unsigned int uSize;
-  sprintf(acName, "%010ld", iId);
+  sprintf(acName, NOTIFY_FILE_NAME, iId);
   char* szBuf = m_pcDataHdlr->GetEntry(acName, &uSize);
   if (!szBuf) return false;
   CDataStream* pcStream = new CDataStream(NOTIFY_FILE_ROOM);
@@ -213,6 +227,9 @@ bool CAOANotify::GetRecord(SNotifyRecord* pcFillInfo, int iId) {
   }
   if (!GetFileRecord(pcFillInfo, iId)) return false;
   pcFillInfo->ClearState();
+#if AOA_VERSION >= AOA_2_8_2
+  pcFillInfo->m_acSquad[0] = '\0';
+#endif
   return true;
 }
 
@@ -360,7 +377,7 @@ void CAOANotify::AddFileRecord(SNotifyKey* pcRecord, int iUnused) {
     return;
   }
   char acName[NOTIFY_FILE_LEN];
-  sprintf(acName, "%010ld", pcRecord->GetId());
+  sprintf(acName, NOTIFY_FILE_NAME, pcRecord->GetId());
   CDataStream* pcStream = new CDataStream(NOTIFY_KEY_ROOM);
   pcRecord->Write(*pcStream);
 #line 612
@@ -391,7 +408,14 @@ void CAOANotify::UpdatePlayer(const char* pcName, DWORD dwId, int iRank,
 
 // FUNCTION: AOA_2_8_0 0x4A1A30
 // ?SetPlayerState@CAOANotify@@QAEXKHGHK@Z
+// FUNCTION: AOA_2_8_2 0x4A22D0
+// FUNCTION: AOA_2_9_2 0x49F6E0
+// ?SetPlayerState@CAOANotify@@QAEXKPBDGHK@Z
+#if AOA_VERSION >= AOA_2_8_2
+void CAOANotify::SetPlayerState(DWORD dwId, const char* pcSquad,
+#else
 void CAOANotify::SetPlayerState(DWORD dwId, int iSquad,
+#endif
                                 unsigned short usMinutes, int iArena,
                                 DWORD dwRank) {
   SNotifyRecord* psRecord = Find(dwId);
@@ -406,10 +430,17 @@ void CAOANotify::SetPlayerState(DWORD dwId, int iSquad,
       iChanged |= PLAYERCHANGE_MINUTES;
       psRecord->m_usMinutesOnline = usMinutes;
     }
+#if AOA_VERSION >= AOA_2_8_2
+    if (strcmp(psRecord->m_acSquad, pcSquad) != 0) {
+      strcpy(psRecord->m_acSquad, pcSquad);
+      iChanged |= PLAYERCHANGE_SQUAD;
+    }
+#else
     if (psRecord->m_iSquad != iSquad) {
       iChanged |= PLAYERCHANGE_SQUAD;
       psRecord->m_iSquad = iSquad;
     }
+#endif
     if (m_pcNotify && iChanged) m_pcNotify->AddPlayer(psRecord, iChanged);
   }
 }

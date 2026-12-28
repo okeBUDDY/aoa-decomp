@@ -7,7 +7,7 @@ that file's FLAGS and include paths, then SYMBOL's bytes are normalised
 (tools/perm_norm.py) and written to OUT.o.
 """
 import sys, os, shutil, subprocess, tempfile
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import perm_norm
 from check import run_cl

@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTextBlockMgr.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxTextBlockMgr.cpp"
+#endif
 // The texts of a window, each word a picture (original:
 // D:\dv\aoa\src\DirectXCode\DxTextBlockMgr.cpp, 0x551A20-0x5529D7).
 #include "AoAAssert.hpp"

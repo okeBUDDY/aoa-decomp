@@ -13,6 +13,9 @@
 #pragma hdrstop
 #include "ShipSysBar.hpp"
 #line 162 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 162 "C:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
+#endif
 
 #define SYSBAR_START_RANGE 100.0f
 #define SYSBAR_SIDE_BORDER 4
@@ -156,6 +159,7 @@ void CShipSysBar::InitDividers() {
 // FUNCTION: AOA_2_8_0 0x429260
 // ?OnUpdate@CShipSysBar@@UAEXH@Z
 void CShipSysBar::OnUpdate(int iWhat) {
+#line 305
   AOA_ASSERT(GetLinkToBase());
   switch (iWhat) {
     case SYSVIEW_ALL:

@@ -11,9 +11,19 @@
 #define SCAN_TIME 500u          // ms
 #define MAX_TARGET_TIME 10000u  // ms on one target
 #define NEAR_DIST 15000.0f
-#define NEAR_ANGLE 0.174532f   // 10 degrees
-#define FAR_ANGLE 0.034906f    // 2 degrees
+#define NEAR_ANGLE 0.174532f  // 10 degrees
+#define FAR_ANGLE 0.034906f   // 2 degrees
+#if AOA_VERSION >= AOA_2_9_2
+#define TURN_RATE 60.0f  // degrees a second
+#define RADIANS_PER_DEGREE 0.017453292f
+// Where the red team's base is; the blue one's has the same z below 0.
+#define BASE_X 9961.0f
+#define BASE_Y -1543.0f
+#define BASE_Z 202509.0f
+#define LEAD_FACTOR 0.7f  // of the way that the target flies until the hit
+#else
 #define TURN_RATE 0.78539816f  // 45 degrees a second
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4E9410
 // ??0CTurretAI@@QAE@XZ
@@ -25,7 +35,12 @@
 // ??_ECTurretAI@@WCLI@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4E94A0
 // ??_GCTurretAI@@UAEPAXI@Z
-CTurretAI::CTurretAI() { m_bShipGun = false; }
+CTurretAI::CTurretAI() {
+  m_bShipGun = false;
+#if AOA_VERSION >= AOA_2_9_2
+  m_bTeamChosen = false;
+#endif
+}
 
 // FUNCTION: AOA_2_8_0 0x4E9520
 // ?SetTarget@CTurretAI@@UAEXPAVCGameShip@@@Z
@@ -76,16 +91,14 @@ CGfxItemBase* CTurretAI::GetGfx() {
 }
 
 // turns a vector into the frame's own axes
-inline void ToLocal(const CFrame* pcFrame, D3DVECTOR* pvVec) {
-  float fZ = (pcFrame->m_vDir.y * pvVec->y + pcFrame->m_vDir.z * pvVec->z) +
-             pcFrame->m_vDir.x * pvVec->x;
-  float fY = (pcFrame->m_vUp.y * pvVec->y + pcFrame->m_vUp.z * pvVec->z) +
-             pcFrame->m_vUp.x * pvVec->x;
-  float fX = (pcFrame->m_vRight.y * pvVec->y + pcFrame->m_vRight.z * pvVec->z) +
-             pcFrame->m_vRight.x * pvVec->x;
-  pvVec->x = fX;
-  pvVec->y = fY;
-  pvVec->z = fZ;
+inline void ToLocal(const CFrame* pcFrame, CVector* pvVec) {
+  pvVec->Set((*pvVec).x * pcFrame->m_vRight.x +
+                 (*pvVec).y * pcFrame->m_vRight.y +
+                 (*pvVec).z * pcFrame->m_vRight.z,
+             (*pvVec).x * pcFrame->m_vUp.x + (*pvVec).y * pcFrame->m_vUp.y +
+                 (*pvVec).z * pcFrame->m_vUp.z,
+             (*pvVec).x * pcFrame->m_vDir.x + (*pvVec).y * pcFrame->m_vDir.y +
+                 (*pvVec).z * pcFrame->m_vDir.z);
 }
 
 // Sets whether the gun points well enough at a target so far away: the nearer
@@ -129,14 +142,33 @@ void CTurretAI::DoTick() {
   // Now and then: let go of a target that the gun cannot hit any more or has
   // had for long enough
   CTargetingAI* pcTargeting = CTargetSeeker::m_pcTargeting;
+#if AOA_VERSION >= AOA_2_9_2
+  DWORD dwNow = g_cFrameStats.m_dwTime;
+  if (!m_bTeamChosen) {
+    if (pcShip->GetState()->DistanceTo(BASE_X, BASE_Y, BASE_Z) <
+        pcShip->GetState()->DistanceTo(BASE_X, BASE_Y, -BASE_Z)) {
+      CTeam* pcTeam = g_pcWorld->m_pcteamHdlr->Find("red");
+      if (pcTeam && pcTargeting) pcTargeting->AddTeam(pcTeam->m_dwTag);
+    } else {
+      CTeam* pcTeam = g_pcWorld->m_pcteamHdlr->Find("blue");
+      if (pcTeam && pcTargeting) pcTargeting->AddTeam(pcTeam->m_dwTag);
+    }
+    m_bTeamChosen = true;
+  }
+  if (m_dwScanTime < dwNow && pcTargeting) {
+#else
   if (m_dwScanTime < g_cFrameStats.m_dwTime && pcTargeting) {
     DWORD dwNow = g_cFrameStats.m_dwTime;
+#endif
     m_dwScanTime = dwNow + SCAN_TIME;
     CGameShip* pcOld = GetTarget();
     if (!pcGun) pcShip->GetDamageLevel();
     if (pcOld) {
       if (!pcTargeting->CanHit(pcGfx, pcOld, false)) {
         ChangeTarget(NULL);
+#if AOA_VERSION >= AOA_2_9_2
+        if (GetTarget() == pcOld) return;
+#endif
         return;
       }
       if (dwNow - m_dwTargetTime > MAX_TARGET_TIME) {
@@ -172,11 +204,32 @@ void CTurretAI::DoTick() {
           sShot.m_iResult == SShotPrediction::SHOT_INRANGE) {
         CVector vDir;
         vDir.SetDiff(sShot.m_vPos, *(CVector*)pcGfx->GetWorldPos());
+#if AOA_VERSION >= AOA_2_9_2
+        float fDist = vDir.GetLenRoot();
+#else
         float fDist = vDir.NormalizeSafe();
+#endif
         if (fDist >= MIN_VECTOR_LEN) {
+#if AOA_VERSION >= AOA_2_9_2
+          CVector vLead(pcTarget->GetState()->m_vAccel.x,
+                        pcTarget->GetState()->m_vAccel.y,
+                        pcTarget->GetState()->m_vAccel.z);
+          float fLead = sShot.m_fTime * LEAD_FACTOR;
+          vLead *= fLead;
+          vDir += vLead;
+          vDir.NormalizeNonZero();
+#endif
           ToLocal(pcShipNode->GetMatrix(), &vDir);
+#if AOA_VERSION >= AOA_2_9_2
+          float fDegrees = g_pcWorld->m_fTurretOcv * TURN_RATE;
+          float fRate = fDegrees * RADIANS_PER_DEGREE;
+#endif
           m_cTurn.TurnFrame((CGfxObj*)pcGfx,
+#if AOA_VERSION >= AOA_2_9_2
+                            CVector(fRate, fRate, fRate), &vDir,
+#else
                             CVector(TURN_RATE, TURN_RATE, TURN_RATE), &vDir,
+#endif
                             rvTargetSpeed);
           CheckAim(fDist);
         } else

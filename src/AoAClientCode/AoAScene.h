@@ -148,11 +148,17 @@ class CAOAScene : public IKeyNotify, public CGameView {
   void RecallKeymap(
       int iConfig);         // inline in AoA_Scene.cpp (name from its log text)
   bool LoadShipSettings();  // 0x4532F0 (name from its log text)
-  void HandleMouse();       // 0x44F730 m_pfnMouse while flying
-  void StationGameLoop();   // 0x44DDE0 (name from its log text)
+#if AOA_VERSION >= AOA_2_9_2
+  void UpdatePlayerInfo();  // 0x44CFA0
+#endif
+  void HandleMouse();      // 0x44F730 m_pfnMouse while flying
+  void StationGameLoop();  // 0x44DDE0 (name from its log text)
 
   virtual void OnKeyDown(CKeyInfo* pcKey);  // 0x453BE0
   virtual void OnKeyUp(CKeyInfo* pcKey);    // 0x452B00
+#if AOA_VERSION >= AOA_2_9_2
+  virtual void OnAnyKeyDown(int iKey);  // picks from the warp menu
+#endif
   // the game's ships; "leaving scene", "initializing player vessel" and so on
   // in the log
   virtual void OnObjectAllocated(CGameShip* pcShip);                // 0x44E370
@@ -165,8 +171,13 @@ class CAOAScene : public IKeyNotify, public CGameView {
                                      bool bSelf);                  // 0x44E640
   virtual void OnObjectGfxChanged(CGameShip* pcShip, bool bSelf);  // 0x44E800
   virtual void OnKtxParamChange(CGameShip* pcShip, bool bSelf);    // 0x44E990
-  virtual void OnObjectDied(CGameShip* pcShip, bool bSelf);        // 0x44E840
-  virtual void OnSelfSpectates(CGameShip* pcShip, bool bSelf);     // 0x44E9D0
+#if AOA_VERSION >= AOA_2_9_2
+  // told by CAOAWorld::RemoveObject itself (the name is from its log text)
+  virtual void OnObjectDestroyed(CGameShip* pcShip, bool bSelf, bool bExplode);
+#else
+  virtual void OnObjectDied(CGameShip* pcShip, bool bSelf);  // 0x44E840
+#endif
+  virtual void OnSelfSpectates(CGameShip* pcShip, bool bSelf);  // 0x44E9D0
 
   // Loads the saved account details for pcLogin into pcInfo.
   bool LoadLoginInfo(CPlayerLoginInfo* pcInfo,
@@ -184,10 +195,14 @@ class CAOAScene : public IKeyNotify, public CGameView {
 
   // the windows and displays that the scene owns
   CGfxTxtWin& GetEntry(int iEntry);  // inline in AoA_Scene.cpp
+#if AOA_VERSION < AOA_2_9_2
   CAoATgtWinMgr* GetTgtWinMgr() { return m_pcTgtWinMgr; }
+#endif
   CShipSysMgrWin* GetShipSysWin() { return m_pcShipSysWin; }
   CUserListDx* GetUserListDx() { return m_pcUserListDx; }
+#if AOA_VERSION < AOA_2_9_2
   CTimeWin* GetTimeWin() { return m_pcTimeWin; }
+#endif
   CGameWndMgr* GetWndMgr() { return m_pcWndMgr; }
   CSpeedDisplay* GetSpeedDisplay() { return m_pcSpeedDisplay; }
   CDxMslDisplay* GetMslDisplay() { return m_pcMslDisplay; }
@@ -198,37 +213,53 @@ class CAOAScene : public IKeyNotify, public CGameView {
   void (
       CAOAScene::*m_pfnMouse)();   // +0x018 (pointer to member, like m_pfnDraw)
   void (CAOAScene::*m_pfnDraw)();  // +0x020 draws the 3D view each frame
-  DWORD m_dwUnusedB;               // +0x028
-  DWORD m_dwLastTick;              // +0x02C g_pcTime time of the last frame
-  DWORD m_dwFrameTime;             // +0x030 ms since the last frame
-  DWORD m_dwFrameCount;            // +0x034 frames drawn
-  DWORD m_dwFps;                   // +0x038 frames per second
-  DWORD m_dwFpsTime;               // +0x03C when m_dwFps was last worked out
-  DWORD m_dwFpsFrames;             // +0x040 m_dwFrameCount at that time
-  DWORD m_dwRefreshTime;           // +0x044 last m_pcDamageDisp poll
-  CStr m_cVersion;                 // +0x048 "Ace of Angels v2.8.0"
-  SRect m_rcVersion;               // +0x054 its place at the bottom right
-  char m_szUpdateExe[32];          // +0x064 program to run on exit (updater)
-  char m_szUpdatePackedExe[32];    // +0x084
-  char m_szUpdateTarget[32];       // +0x0A4
+#if AOA_VERSION >= AOA_2_9_2
+  int m_iWarpMenu;    // +0x028 1 while the menu of a warp gate is open
+  DWORD m_dwUnusedB;  // +0x02C
+#else
+  DWORD m_dwUnusedB;  // +0x028
+#endif
+  DWORD m_dwLastTick;     // +0x02C g_pcTime time of the last frame
+  DWORD m_dwFrameTime;    // +0x030 ms since the last frame
+  DWORD m_dwFrameCount;   // +0x034 frames drawn
+  DWORD m_dwFps;          // +0x038 frames per second
+  DWORD m_dwFpsTime;      // +0x03C when m_dwFps was last worked out
+  DWORD m_dwFpsFrames;    // +0x040 m_dwFrameCount at that time
+  DWORD m_dwRefreshTime;  // +0x044 last m_pcDamageDisp poll
+  CStr m_cVersion;        // +0x048 "Ace of Angels v2.8.0"
+  SRect m_rcVersion;      // +0x054 its place at the bottom right
+#if AOA_VERSION >= AOA_2_9_2
+  struct SWarpTarget* m_psWarpTargets;  // +0x068 of the menu
+  int m_iWarpTargetCount;               // +0x06C
+#endif
+  char m_szUpdateExe[32];        // +0x064 program to run on exit (updater)
+  char m_szUpdatePackedExe[32];  // +0x084
+  char m_szUpdateTarget[32];     // +0x0A4
   int m_iChaseFixed;    // +0x0C4 1: the spectator's view does not turn with the
                         // ship
   CInputProc m_cInput;  // +0x0C8
-  SSceneSlot* m_pacSlots;                 // +0x0E4 400 slots
-  DWORD m_dwSlotCount;                    // +0x0E8
-  CChaseView* m_pcChaseView;              // +0x0EC
-  int m_iWakeupTime;                      // +0x0F0 milliseconds
-  UINT m_uWakeupTimer;                    // +0x0F4 the main window's timer
-  int m_iWakeups;                         // +0x0F8 how many want it
-  int m_iLastThrottle;                    // +0x0FC
-  CVarArray<CGfxTxtWin> m_cEntries;       // +0x100
+  SSceneSlot* m_pacSlots;            // +0x0E4 400 slots
+  DWORD m_dwSlotCount;               // +0x0E8
+  CChaseView* m_pcChaseView;         // +0x0EC
+  int m_iWakeupTime;                 // +0x0F0 milliseconds
+  UINT m_uWakeupTimer;               // +0x0F4 the main window's timer
+  int m_iWakeups;                    // +0x0F8 how many want it
+  int m_iLastThrottle;               // +0x0FC
+  CVarArray<CGfxTxtWin> m_cEntries;  // +0x100
+#if AOA_VERSION >= AOA_2_9_2
+  CGfxTxtWin* m_pcWarpWin;  // +0x120
+#endif
   CVarArray<unsigned int> m_cSceneTexts;  // +0x114 SCENETEXT_..
   CAOAGfx* m_pcGfx;                       // +0x128
   CGfxWinMgr* m_pcGfxWinMgr;              // +0x12C
-  CAoATgtWinMgr* m_pcTgtWinMgr;           // +0x130
-  CWinMgr* m_pcWinMgr;                    // +0x134
-  CDxTgtWinSet* m_pcTgtWins;              // +0x138
-  CUserListWin* m_pcUserList;             // +0x13C
+#if AOA_VERSION < AOA_2_9_2
+  CAoATgtWinMgr* m_pcTgtWinMgr;  // +0x130
+#endif
+  CWinMgr* m_pcWinMgr;        // +0x134
+  CDxTgtWinSet* m_pcTgtWins;  // +0x138
+#if AOA_VERSION < AOA_2_9_2
+  CUserListWin* m_pcUserList;  // +0x13C
+#endif
   CGfxChatWin* GetChatWin() { return m_pcChatWin; }
   CGfxChatWin* m_pcChatWin;            // +0x140
   CShipSysMgrWin* m_pcShipSysWin;      // +0x144
@@ -242,29 +273,47 @@ class CAOAScene : public IKeyNotify, public CGameView {
   CExplosionHdlr* m_pcExplosions;      // +0x164
   CGfxWinBase* m_pcPlayerShipWin;      // +0x168
   CUserListDx* m_pcUserListDx;         // +0x16C
-  CTimeWin* m_pcTimeWin;               // +0x170
-  class CAutoPilot* m_pcPilot;         // +0x174
-  CMentorDisplay* m_pcMentor;          // +0x178
-  CKeyMgr* m_pcKeyMgr;                 // +0x17C
-  CGameWndMgr* m_pcWndMgr;             // +0x180
-  bool m_bQuitting;                    // +0x184
-  CMusicEngine* m_pcMusic;             // +0x188
-  DWORD m_dwNextMood;                  // +0x18C
-  COptionsDisplay* m_pcOptions;        // +0x190
-  CJoyCfgWin* m_pcJoyWin;              // +0x194
-  CSpeedDisplay* m_pcSpeedDisplay;     // +0x198
-  DWORD m_dwUnusedC;                   // +0x19C
-  CDxMslDisplay* m_pcMslDisplay;       // +0x1A0
-  CPrefChange m_cPrefs;                // +0x1A4 the display settings
-  bool m_bFlightModeActive;            // +0x1B4
-  bool m_bMouseFlight;                 // +0x1B5
-  bool m_bCursorMode;                  // +0x1B6
-  bool m_bWasInSafeZone;               // +0x1B7
-  bool m_bWasInHeatZone;               // +0x1B8
-  bool m_bWasInRadiationZone;          // +0x1B9
-  bool m_bUseTgtWinMgr;                // +0x1BA
-  DWORD m_dwUnusedD;                   // +0x1BC
+#if AOA_VERSION < AOA_2_9_2
+  CTimeWin* m_pcTimeWin;  // +0x170
+#endif
+#if AOA_VERSION < AOA_2_8_2
+  class CAutoPilot* m_pcPilot;  // +0x174
+#endif
+  CMentorDisplay* m_pcMentor;       // +0x178
+  CKeyMgr* m_pcKeyMgr;              // +0x17C
+  CGameWndMgr* m_pcWndMgr;          // +0x180
+  bool m_bQuitting;                 // +0x184
+  CMusicEngine* m_pcMusic;          // +0x188
+  DWORD m_dwNextMood;               // +0x18C
+  COptionsDisplay* m_pcOptions;     // +0x190
+  CJoyCfgWin* m_pcJoyWin;           // +0x194
+  CSpeedDisplay* m_pcSpeedDisplay;  // +0x198
+#if AOA_VERSION >= AOA_2_9_2
+  class CHealthDisplay* m_pcHealthDisplay;  // +0x19C
+  class CHudDropList* m_pcHudList;          // +0x1A0
+  CDxMslDisplay* m_pcMslDisplay;            // +0x1A4
+  class CNavDisplay* m_pcNavDisplay;        // +0x1A8
+  DWORD m_dwUnusedC;                        // +0x1AC
+#else
+  DWORD m_dwUnusedC;              // +0x19C
+  CDxMslDisplay* m_pcMslDisplay;  // +0x1A0
+#endif
+  CPrefChange m_cPrefs;        // +0x1A4 the display settings
+  bool m_bFlightModeActive;    // +0x1B4
+  bool m_bMouseFlight;         // +0x1B5
+  bool m_bCursorMode;          // +0x1B6
+  bool m_bWasInSafeZone;       // +0x1B7
+  bool m_bWasInHeatZone;       // +0x1B8
+  bool m_bWasInRadiationZone;  // +0x1B9
+  bool m_bUseTgtWinMgr;        // +0x1BA
+#if AOA_VERSION < AOA_2_8_2
+  DWORD m_dwUnusedD;  // +0x1BC
+#endif
 
+#if AOA_VERSION >= AOA_2_9_2
+  void PresentWarpMenu(struct SWarpTarget* psTargets, int iCount);
+  void StopForWarp();
+#endif
   void SetDefaultKeys();    // 0x451910
   void CreateViews();       // 0x452380 asks for the keys
   void CreateHud();         // 0x44F950

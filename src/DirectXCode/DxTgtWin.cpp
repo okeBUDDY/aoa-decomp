@@ -1,8 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtWin.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxTgtWin.cpp"
+#endif
 // See DxTgtWin.hpp.
 
 // the headers below need these first
 #include <math.h>
+#if AOA_VERSION >= AOA_2_8_2
+#include <memory>
+#endif
 #include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -13,6 +19,9 @@
 #include "AoA_SceneObj.hpp"
 #include "AoA_ShipSystem.hpp"
 #include "DataFile.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+#include "DataHandler.hpp"
+#endif
 #include "DataStream.hpp"
 #include "Dx3DSurface.hpp"
 #include "DxErrorString.hpp"
@@ -40,6 +49,9 @@
 #define SPEED_RECT 145, 66, 30, 11
 #define DISTANCE_RECT 130, 85, 52, 9
 #define LOCK_RECT 48, 35, 24, 10
+#define HUD_ARCHIVE "hud.aoa"
+#define TARGET_LOCK_TEXT_COLOR 255u, 0u, 0u  // until the skin is loaded
+#define SKIN_LOCK_TEXT_COLOR 0x5Cu, 0xA2u, 0xD7u
 #define DAMAGE_RECT 9, 58, 27, 11
 #define BOUNTY_RECT 6, 84, 36, 11
 #define KEY_RECT 163, 5, 8, 11
@@ -99,7 +111,7 @@ CDxTgtWinSet::~CDxTgtWinSet() {
 // FUNCTION: AOA_2_8_0 0x5592C0
 // ?Setup@CDxTgtWinSet@@UAEXXZ
 void CDxTgtWinSet::Setup() {
-#line 64
+#line LINE_IN(64, 68, 68)
   AOA_ASSERT(g_pcGfx && g_pcGfx->IsActive());
   CStr cName;
   for (unsigned int i = 0u; i < WIN_COUNT; i++) {
@@ -158,6 +170,21 @@ void CDxTgtWinSet::UpdateShip(CGameShip* pcShip) {
   for (int i = 0; i < WIN_COUNT; i++)
     if (m_acWins[i].m_pcTarget == pcShip) m_acWins[i].Update();
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5016D0
+// ?GetIndexedWin@CDxTgtWinSet@@QAEPAVCDxTgtWin@@I@Z
+CDxTgtWin* CDxTgtWinSet::GetIndexedWin(unsigned int uIndex) {
+  if (uIndex >= WIN_COUNT) {
+    g_cLog.Printf(
+        "(Error Check) CAoATgtWinMgr::GetIndexedWin: lIndex(%d) is out of "
+        "range",
+        uIndex);
+    return NULL;
+  }
+  return &m_acWins[uIndex];
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x559570
 // ??0CDxTgtWin@@QAE@XZ
@@ -336,7 +363,7 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx) {
   CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
   CDxSurface* pcFontSurface = pcImageMgr->GetSurface(
       g_pcGfx->m_pcTextMgr->m_cFonts[TARGET_FONT_SURFACE].m_dwSurface, NULL);
-#line 359
+#line LINE_IN(359, 363, 401)
   AOA_ASSERT(pcFontSurface);
   IDirectDrawSurface7* piLike = pcFontSurface->m_cSurfaceList[0u].piDxSurface;
   // one texture for all three windows
@@ -377,6 +404,9 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx) {
         break;
       case ceTextLock:
         rsText.m_sRect.SetPosSize(LOCK_RECT);
+#if AOA_VERSION >= AOA_2_8_2
+        m_cBlock.SetColor(rsText.m_iBlock, &SWinColor(TARGET_LOCK_TEXT_COLOR));
+#endif
         break;
       case ceTextDamage:
         rsText.m_sRect.SetPosSize(DAMAGE_RECT);
@@ -402,8 +432,13 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx) {
     ms_pcTexture->m_pcSurface->FillRGBA(&ms_psBlankBlock->rcArea, COLOR_WHITE);
   }
   m_rcBlank = ms_psBlankBlock->rcArea;
+#if AOA_VERSION >= AOA_2_9_2
+  m_cShapeList.Setup(ms_pcTexture->m_dwHandle, &m_rcBlank,
+                     &SWinPoint(TARGET_TEXTURE_SIZE, TARGET_TEXTURE_SIZE));
+#else
   m_cShapeList.Setup(g_pcGfx, ms_pcTexture->m_dwHandle, &m_rcBlank,
                      &SWinPoint(TARGET_TEXTURE_SIZE, TARGET_TEXTURE_SIZE));
+#endif
   // places and colors from the file of the skin
   LoadConfig("tgtwin2.cfg");
   // the signs, and the mark of the selected one
@@ -411,7 +446,7 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx) {
     ms_psIconBlock = ms_pcTexture->Alloc(ICON_COUNT * ICON_SIZE, ICON_SIZE, 0);
     g_pcGfx->m_pcImageMgr->LoadPlainImage(ICON_TEXTURE, false, piLike);
     CDxSurface* pcIconSrc = g_pcGfx->m_pcImageMgr->GetSurface(0u, ICON_TEXTURE);
-#line 450
+#line LINE_IN(450, 455, 493)
     AOA_ASSERT(pcIconSrc);
     SRect rcSrc(0, 0, ICON_COUNT * ICON_SIZE - 1, ICON_SIZE - 1);
     POINT pt;
@@ -491,11 +526,27 @@ static inline void ReadColor(CStrParser& rcParser, unsigned int uWord,
 // FUNCTION: AOA_2_8_0 0x55A800
 // ?LoadConfig@CDxTgtWin@@QAEXPBD@Z
 void CDxTgtWin::LoadConfig(const char* pcFile) {
+#if AOA_VERSION >= AOA_2_8_2
+  CStrParser cParser;
+  cParser.SetSeparators(" :,\t\n\r");
+  CDataFile cFile(pcFile, FILE_READ | FILE_LOAD);
+  if (cFile.m_bLoaded == false) {
+    // no file of its own: the one in the archive
+    CDataHandler cArchive(HUD_ARCHIVE, false);
+    std::auto_ptr<char> pcText(cArchive.GetEntry(pcFile, NULL));
+    char* pcEntry = pcText.get();
+    if (!pcEntry) return;
+    cParser.SetText(pcEntry);
+  } else {
+    cParser.SetText(cFile.GetText());
+  }
+#else
   CDataFile cFile(pcFile, FILE_READ | FILE_LOAD);
   if (cFile.m_bLoaded == false) return;
   CStrParser cParser;
   cParser.SetSeparators(" :,\t\n");
   cParser.SetText(cFile.GetText());
+#endif
   unsigned int uCount = cParser.GetWordCount();
   CStr cWord((unsigned int)SKIN_WORD_LEN);
   SRect rcTex;
@@ -566,7 +617,7 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
   CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
   CDxSurface* pcFontSurface = pcImageMgr->GetSurface(
       g_pcGfx->GetTextMgr()->m_cFonts[TARGET_FONT_SURFACE].m_dwSurface, NULL);
-#line 611
+#line LINE_IN(611, 627, 665)
   AOA_ASSERT(pcFontSurface);
   IDirectDrawSurface7* piLike;
   piLike = pcFontSurface->m_cSurfaceList[0u].piDxSurface;
@@ -578,7 +629,7 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
                       false, true);
   m_pcGraphBlock =
       ms_pcTexture->Alloc(m_rcGraph.GetWidth(), m_rcGraph.GetHeight(), 0);
-#line 621
+#line LINE_IN(621, 637, 675)
   AOA_ASSERT(m_pcGraphBlock);
   ms_pcTexture->m_pcSurface->FillRGBA(&m_pcGraphBlock->rcArea,
                                       TGTPANEL_GRAPH_COLOR);
@@ -592,11 +643,17 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
   // a place and a color for each text
   for (i = 0u; i < m_cTexts.GetCount(); i++) {
     STgtText* psUpdateInfo = &m_cTexts[i];
-    m_cBlock.SetColor(psUpdateInfo->m_iBlock,
-                      (SWinColor*)&m_sTextColor.m_sColor);
+#if AOA_VERSION >= AOA_2_8_2
+    if (i == ceTextLock)
+      m_cBlock.SetColor(psUpdateInfo->m_iBlock,
+                        &SWinColor(SKIN_LOCK_TEXT_COLOR));
+    else
+#endif
+      m_cBlock.SetColor(psUpdateInfo->m_iBlock,
+                        (SWinColor*)&m_sTextColor.m_sColor);
     psUpdateInfo->psTexBlock = ms_pcTexture->Alloc(
         psUpdateInfo->m_sRect.GetWidth(), psUpdateInfo->m_sRect.GetHeight(), 0);
-#line 639
+#line LINE_IN(639, 659, 697)
     AOA_ASSERT(psUpdateInfo->psTexBlock);
     rcTex.SetPosSize(psUpdateInfo->psTexBlock->rcArea.left,
                      psUpdateInfo->psTexBlock->rcArea.top,
@@ -622,20 +679,20 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
 // ?LoadSkin@CDxTgtWin@@QAEXPBD@Z
 void CDxTgtWin::LoadSkin(const char* pcFile) {
   CDxSurface* pcTgtSurface = ms_pcTexture->m_pcSurface;
-#line 654
+#line LINE_IN(654, 674, 712)
   AOA_ASSERT(pcTgtSurface);
   CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
   IDirectDrawSurface7* piLike = pcTgtSurface->m_cSurfaceList[0u].piDxSurface;
   DWORD uSkinImageID = pcImageMgr->LoadPlainImage(pcFile, false, piLike);
   AOA_ASSERT(uSkinImageID);
   CDxSurface* pcSkinSurface = pcImageMgr->GetSurface(uSkinImageID, NULL);
-#line 661
+#line LINE_IN(661, 681, 719)
   AOA_ASSERT(pcSkinSurface);
   int iWidth = pcSkinSurface->GetSurfWidth();
   int iHeight = pcSkinSurface->GetSurfHeight();
   if (!ms_psSkinTextureBlock) {
     ms_psSkinTextureBlock = ms_pcTexture->Alloc(iWidth, iHeight, 0);
-#line 669
+#line LINE_IN(669, 689, 727)
     AOA_ASSERT(ms_psSkinTextureBlock);
   }
   SRect rcTex;
@@ -893,7 +950,11 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   float f = pcGfxObj->m_fTimeToMeet;
   psText->m_dwInset = TIME_INSET;
   if (f < TGTWIN_MAX_SHOWN && f >= 0) {
+#if AOA_VERSION >= AOA_2_8_2
+    if (pcGfxObj->GetDist() < pcGfxObj->GetRadius()) {
+#else
     if (pcGfxObj->m_fRadius > pcGfxObj->m_fDist) {
+#endif
       cText = "ins";
       psText->m_dwInset -= TIME_INSIDE_INSET;
     } else {
@@ -960,9 +1021,17 @@ SRect* CDxTgtWin::GetViewRect() { return &m_rcView; }
 
 // TEMPLATE: AOA_2_8_0 0x55D990
 // ??1?$CVarArray@USTgtText@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_2 0x55F0C0
+// ??1?$auto_ptr@D@std@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x55D9D0
 // ?Remove@?$CVarArray@USTgtText@@@@QAEXJJ@Z
 // TEMPLATE: AOA_2_8_0 0x55DB60
 // ?Add@?$CVarArray@USTgtText@@@@QAEIIPBUSTgtText@@@Z
 // FUNCTION: AOA_2_8_0 0x55DDF0
 // ??0STgtText@@QAE@XZ
+
+// only in 2.9.2 at a place of their own
+// TEMPLATE: AOA_2_9_2 0x505F70
+// ??1?$auto_ptr@D@std@@QAE@XZ
+// SYNTHETIC: AOA_2_9_2 0x506110
+// ??_ESTgtText@@QAEPAXI@Z

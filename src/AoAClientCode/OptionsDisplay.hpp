@@ -239,9 +239,11 @@ class COptionsDisplay : public CGfxWin,
   CFighterView m_cSideView;            // +0x3E08
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char COptionsDisplaySizeCheck[sizeof(COptionsDisplay) == 0x3F00u &&
                                               sizeof(COptionsMsgWin) == 0x188u
                                           ? 1
                                           : -1];
+#endif
 
 #endif

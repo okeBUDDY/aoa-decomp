@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxShotHit.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxShotHit.cpp"
+#endif
 // The flashes where shots hit ships (original: D:\dv\aoa\src\DirectXCode\
 // DxShotHit.cpp, 0x53F210-0x540CD9).
 #define VARARRAY_DEFINE_COPY_AS
@@ -11,11 +14,18 @@
 #include "AoAGame.h"
 #include "DxCapShipMesh.hpp"
 #include "DxShotHit.hpp"
+#include "DxSmokeEmitter.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "GfxObj.hpp"
+#endif
 #include "LinkList.hpp"
 
 #define HIT_VERTEX (D3DFVF_XYZ | D3DFVF_DIFFUSE)
 #define HIT_TEXTURE "HitFx2.tga"
 #define MAX_HIT_DIST 30000.0f
+#define LARGE_ASTEROID_RADIUS 3000.0f
+#define ASTEROID_NAME "Astr"
+#define ASTEROID_HIT_EFFECT "asteroid-hit.sfx"
 #define HIT_LIFETIME 600u    // ms
 #define HIT_FRAMES 25u       // pictures in the texture, 5 by 5
 #define HIT_FRAME_TIME 630u  // ms for all of them
@@ -79,6 +89,13 @@ inline CVector& CrossWith(CVector& rvA, const CVector& rvVec) {
   return rvA;
 }
 
+#if AOA_VERSION >= AOA_2_8_2
+// how long a vector with these parts is
+inline float GetLengthOf(float fX, float fY, float fZ) {
+  return sqrtf(fX * fX + (fY * fY) + fZ * fZ);
+}
+#endif
+
 // makes a vector one long
 inline void Unit(CVector& rvVec) { rvVec.Normalize(); }
 
@@ -118,19 +135,19 @@ void CItemHits::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
 unsigned int CItemHits::Add() {
   unsigned int uIndex = m_cPos.AddNew(1u);
   unsigned int uTest = m_cNormals.AddNew(1u);
-#line 109
+#line LINE_IN(109, 110, 110)
   AOA_ASSERT(uTest == uIndex);
   uTest = m_cRights.AddNew(1u);
-#line 112
+#line LINE_IN(112, 113, 113)
   AOA_ASSERT(uTest == uIndex);
   uTest = m_cUps.AddNew(1u);
-#line 115
+#line LINE_IN(115, 116, 116)
   AOA_ASSERT(uTest == uIndex);
   uTest = m_cStarts.AddNew(1u);
-#line 118
+#line LINE_IN(118, 119, 119)
   AOA_ASSERT(uTest == uIndex);
   uTest = m_cEnds.AddNew(1u);
-#line 121
+#line LINE_IN(121, 122, 122)
   AOA_ASSERT(uTest == uIndex);
   return uIndex;
 }
@@ -168,7 +185,7 @@ CDxShotHit::~CDxShotHit() {}
 // FUNCTION: AOA_2_8_0 0x53FA50
 // ?SetTarget@CDxShotHit@@QAEXPAVCDx3DSurface@@@Z
 void CDxShotHit::SetTarget(CDx3DSurface* pcTarget) {
-#line 177
+#line LINE_IN(177, 178, 178)
   AOA_ASSERT(pcTarget);
   m_pcTarget = pcTarget;
   SetTexture(HIT_TEXTURE, true);
@@ -188,6 +205,22 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshotItem* pcShot,
       pcMesh->OnHit(dwTime, (DWORD)pcShot, psHit);
       return;
     }
+#if AOA_VERSION >= AOA_2_8_2
+    // a large asteroid has an effect of its own
+    float fRadius = pcItem->GetRadius();
+    if (fRadius > LARGE_ASTEROID_RADIUS &&
+        pcItem->m_cName.CompareWild(ASTEROID_NAME, false)) {
+      CGfxSfxMgr* pcSfxMgr = g_pcGfx->m_pcSfxMgr;
+      const CVector& rvLocalNormal = psHit->m_vLocalNormal;
+      CVector vNormal = rvLocalNormal;
+      CVector vDir(vNormal.x, -vNormal.z, vNormal.y);
+      int iItemId = pcItem->m_iItemId;
+      CGfxSfx* pcSfx = pcSfxMgr->Add(ASTEROID_HIT_EFFECT, &psHit->m_vPos,
+                                     iItemId, &vDir, &vNormal);
+      if (pcSfx) pcSfx->Attach(pcItem);
+      return;
+    }
+#endif
   }
   pcItem->GetWorldMatrix();
   pcItem->GetWorldPos();
@@ -215,11 +248,19 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshotItem* pcShot,
   CFrame* pcFrame = pcShot->m_pcShooter->m_pcGfxObj->m_cNode.GetMatrix();
   GetAxis(&rvRight, pcFrame->m_vRight);
   CrossWith(rvRight, pcHits->m_cNormals[uIndex]);
+#if AOA_VERSION >= AOA_2_8_2
+  rvRight.DivideBy(GetLengthOf(rvRight.x, rvRight.y, rvRight.z));
+#else
   rvRight.NormalizeLen();
+#endif
   CVector& rvUp = pcHits->m_cUps[uIndex];
   rvUp = pcHits->m_cNormals[uIndex];
   CrossWith(rvUp, rvRight);
+#if AOA_VERSION >= AOA_2_8_2
+  rvUp.DivideBy(GetLengthOf(rvUp.x, rvUp.y, rvUp.z));
+#else
   Unit(rvUp);
+#endif
   AddHit();
 }
 
@@ -336,7 +377,7 @@ void CDxShotHit::RemoveOld(DWORD dwTime) {
     for (unsigned int i = 0u; i < uCount; i++) {
       if (pcHits->m_cEnds[uAt] < dwTime) {
         pcHits->Remove(uAt);
-#line 398
+#line LINE_IN(398, 409, 409)
         AOA_ASSERT(m_uActiveHitCount > 0);
         m_uActiveHitCount--;
       } else

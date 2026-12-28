@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxGunshot.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxGunshot.cpp"
+#endif
 // The shots in flight (original: D:\dv\aoa\src\DirectXCode\DxGunshot.cpp,
 // 0x531700-0x53307A).
 #include "DxGunshot.hpp"

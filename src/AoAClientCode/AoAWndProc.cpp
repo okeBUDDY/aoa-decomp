@@ -14,6 +14,10 @@
 #include "AoAClient.h"
 #include "AoAGame.h"
 #include "AoAMainWnd.h"
+#if AOA_VERSION >= AOA_2_9_2
+#include "Localization.hpp"
+#include "MissionProcessHdlr.hpp"
+#endif
 #include "AoAScene.h"
 #include "AoA_Gunshot.hpp"
 #include "ClientComm.h"
@@ -41,10 +45,18 @@ DWORD g_dwUnused11;  // 0x5E34E4 nothing in the exe refers to it
 DWORD g_dwUnused10;  // 0x5E34E8 nothing in the exe refers to it
 // GLOBAL: AOA_2_8_0 0x5E34EC
 CRandom* g_pcRandom;
+#if AOA_VERSION >= AOA_2_9_2
+// GLOBAL: AOA_2_9_2 0x5E6DE4
+CLocalization* g_pcLocalization;
+// GLOBAL: AOA_2_9_2 0x5E6DF4
+CMissionProcessHdlr* g_pcMissionHdlr;
+#endif
 // GLOBAL: AOA_2_8_0 0x5E34F0
 CAOASound* g_pcSound;
+#if AOA_VERSION < AOA_2_8_2
 // GLOBAL: AOA_2_8_0 0x5E34F4
 CAOAWorld* g_pcWorld;
+#endif
 // a block of random size that shifts the heap
 // GLOBAL: AOA_2_8_0 0x5E34F8
 BYTE* g_pabShiftHeap;
@@ -66,8 +78,18 @@ bool g_bAutoLogin = false;
 
 void InitAppResources();  // 0x4483A0
 
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CheckScene[sizeof(CAOAScene) == 0x1C8u ? 1 : -1];
+#elif AOA_VERSION >= AOA_2_8_2
+typedef char CheckScene[sizeof(CAOAScene) == 0x1B8u ? 1 : -1];
+#else
 typedef char CheckScene[sizeof(CAOAScene) == 0x1C0u ? 1 : -1];
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CheckClientComm[sizeof(CClientComm) == 0x1468u ? 1 : -1];
+#else
 typedef char CheckClientComm[sizeof(CClientComm) == 0x12C0u ? 1 : -1];
+#endif
 
 // What the new Win32 program of Visual C++ 6.0 has in its resources
 #define MAIN_NAME_LEN 100
@@ -216,9 +238,19 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
 
 extern CInputDx g_cJoystick;  // 0x607C50
 
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CheckGame[sizeof(CAOAWorld) == 0xDF1F0u ? 1 : -1];
+#elif AOA_VERSION >= AOA_2_8_2
+typedef char CheckGame[sizeof(CAOAWorld) == 0xDEEE4u ? 1 : -1];
+#else
 typedef char CheckGame[sizeof(CAOAWorld) == 0xDDE14u ? 1 : -1];
+#endif
 typedef char CheckGunshotMgr[sizeof(CGunshot) == 0x3Cu ? 1 : -1];
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CheckSound[sizeof(CAOASound) == 0x2A4u ? 1 : -1];
+#else
 typedef char CheckSound[sizeof(CAOASound) == 0x29Cu ? 1 : -1];
+#endif
 typedef char CheckRandom[sizeof(CRandom) == 0x228u ? 1 : -1];
 
 // FUNCTION: AOA_2_8_0 0x4483A0
@@ -226,12 +258,20 @@ typedef char CheckRandom[sizeof(CRandom) == 0x228u ? 1 : -1];
 void InitAppResources() {
   g_cLog.Printf("(LoginTrace) InitAppResources()... Enter");
   g_pcTime = new CTimer;
+#if AOA_VERSION < AOA_2_9_2
   g_pcScene = new CAOAScene;
+#endif
   g_pcRandom = new CRandom;
+#if AOA_VERSION >= AOA_2_9_2
+  g_pcLocalization = new CLocalization(0u);
+#endif
   g_pabShiftHeap =
       new BYTE[g_pcRandom->RandRange(HEAP_SHIFT_MIN, HEAP_SHIFT_MAX)];
   g_pcWorld = new CAOAWorld;
   g_pcWorld->Init();
+#if AOA_VERSION >= AOA_2_9_2
+  g_pcScene = new CAOAScene;
+#endif
 
   g_pcFlightEngine = new CFlightEngine;
   CFlightEngine::SCorrection sCorrection;
@@ -254,6 +294,9 @@ void InitAppResources() {
   g_pcSound = new CAOASound(g_hInstance);
   g_pcGunShotsMgr = new CGunshot;
   g_pcGunShotsMgr->LoadParams();
+#if AOA_VERSION >= AOA_2_9_2
+  g_pcMissionHdlr = new CMissionProcessHdlr;
+#endif
 
   g_cJoystick.SetWindow(g_hMain, g_hInstance);
   bool bResult = g_cJoystick.Init(JOYSTICK_RANGE, JOYSTICK_DEAD_ZONE);
@@ -278,6 +321,9 @@ void FreeAppResources() {
     g_cLog.Printf("EXIT WARNING: World is already destroyed!");
     exit(0);
   }
+#if AOA_VERSION >= AOA_2_9_2
+  SAFE_DELETE(g_pcMissionHdlr);
+#endif
   g_cLog.Printf("[FreeAppResources] Test 0");
   SAFE_DELETE(g_pcWorld);
   g_cLog.Printf("[FreeAppResources] Test 1");
@@ -295,6 +341,9 @@ void FreeAppResources() {
   SAFE_DELETE(g_pcScene);
   g_cLog.Printf("[FreeAppResources] Test 8");
   SAFE_DELETE(g_pcRandom);
+#if AOA_VERSION >= AOA_2_9_2
+  SAFE_DELETE(g_pcLocalization);
+#endif
   SAFE_DELETE(g_pabShiftHeap);
   g_cLog.Printf("EXIT [FreeAppResources]");
 }

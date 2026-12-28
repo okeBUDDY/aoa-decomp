@@ -16,7 +16,12 @@
 #define DEFAULT_BEND 5.0f  // degrees after which there is a new point
 #define DEFAULT_SPAN 500u  // ms
 #define DEFAULT_AGE 8000u  // ms that a point is kept
+#if AOA_VERSION >= AOA_2_8_2
+#define MIN_STEP_LEN 0.1f
+#define MIN_BEND_LEN 0.02f  // a shorter step says nothing about a bend
+#else
 #define MIN_STEP_LEN 0.01f
+#endif
 #define PATH_VER_POINTS 1u  // files from this version on hold the points
 
 // FUNCTION: AOA_2_8_0 0x510230
@@ -26,8 +31,8 @@ CGfxLinePath::CGfxLinePath() {
   m_cPoints.SetGrowBy(POINTS_STEP);
   m_iLast = 0;
   m_fMinCos = (float)cos(DEFAULT_BEND * DEGREE);
-  m_fUnusedA = 1.0f;
-  m_fUnusedB = 10.0f;
+  m_fMinLineLen = 1.0f;
+  m_fMaxLineLen = 10.0f;
   m_dwMaxSpan = DEFAULT_SPAN;
   m_dwMaxAge = DEFAULT_AGE;
   m_dwLastTrim = 0u;
@@ -138,23 +143,42 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
   SLinePathPoint* psLast = &m_cPoints[uCount - 1u];
   CVector vDir(rvPos.x - psLast->m_vPos.x, rvPos.y - psLast->m_vPos.y,
                rvPos.z - psLast->m_vPos.z);
+#if AOA_VERSION >= AOA_2_8_2
+  float fMagnitude = vDir.GetLenRoot();
+#else
   float fMagnitude = vDir.GetLenDot();
+#endif
   if (fMagnitude < MIN_STEP_LEN) {
     psLast->m_dwSpan += dwTime - psLast->m_dwTime;
     psLast->m_dwTime = dwTime;
     return psLast;
   }
 
+#if AOA_VERSION >= AOA_2_8_2
+  bool bSameLine = false;
+  if (m_iLast > 1) {
+    float fLineLen = (m_cPoints[m_iLast - 1].m_vPos - rvPos).GetLenDot();
+    bSameLine = fLineLen < m_fMinLineLen || fLineLen > m_fMaxLineLen;
+  }
+#endif
+
   SLinePathPoint* psNew;
   DWORD dwBefore;
   float fCos;
   float& rfY = vDir.y;
   if (m_iLast != 0) {
-#line 300
+#line LINE_IN(300, 306, 306)
     AOA_ASSERT(fMagnitude);
     vDir /= fMagnitude;
     fCos = vDir.Dot(psLast->m_vDir);
+#if AOA_VERSION >= AOA_2_8_2
+    DWORD dwSpan = dwTime - psLast->m_dwTime;
+    bool bNew =
+        !bSameLine && ((fCos < m_fMinCos && fMagnitude > MIN_BEND_LEN) ||
+                       dwSpan > m_dwMaxSpan);
+#else
     bool bNew = fCos < m_fMinCos || dwTime - psLast->m_dwTime > m_dwMaxSpan;
+#endif
     if (bNew) {
       dwBefore = psLast->m_dwTime;
       m_iLast = m_cPoints.Add(1u, NULL);
@@ -162,9 +186,13 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
       psNew->m_dwTime = dwTime;
     } else {
       // still the same line: move its end
-      SLinePathPoint* psStart = &m_cPoints[m_iLast - 1];
       psNew = psLast;
+      SLinePathPoint* psStart = &m_cPoints[m_iLast - 1];
       dwBefore = psStart->m_dwTime;
+#if AOA_VERSION >= AOA_2_8_2
+      vDir.SetDiff(rvPos, psStart->m_vPos);
+      fMagnitude = vDir.NormalizeNonZero();
+#else
       float fX = rvPos.x - psStart->m_vPos.x;
       vDir.x = fX;
       rfY = rvPos.y - psStart->m_vPos.y;
@@ -173,6 +201,7 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
 #line 339
       AOA_ASSERT(fMagnitude);
       vDir /= fMagnitude;
+#endif
       fCos = vDir.Dot(psStart->m_vDir);
     }
   } else {
@@ -180,6 +209,10 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
     m_iLast = m_cPoints.Add(1u, NULL);
     psNew = &m_cPoints[m_iLast];
     psNew->m_dwTime = dwTime;
+#if AOA_VERSION >= AOA_2_8_2
+    vDir.SetDiff(rvPos, psLast->m_vPos);
+    fMagnitude = vDir.NormalizeNonZero();
+#else
     float fX = rvPos.x - psLast->m_vPos.x;
     vDir.x = fX;
     rfY = rvPos.y - psLast->m_vPos.y;
@@ -188,13 +221,21 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
 #line 356
     AOA_ASSERT(fMagnitude);
     vDir /= fMagnitude;
+#endif
     fCos = 1.0f;
   }
   psNew->m_vPos = rvPos;
+#if AOA_VERSION >= AOA_2_8_2
+  psNew->m_fLength = fMagnitude;
+  psNew->m_vDir = vDir;
+  psNew->m_fCos = fCos;
+  psNew->m_dwSpan = dwTime - dwBefore;
+#else
   psNew->m_fCos = fCos;
   psNew->m_vDir = vDir;
   psNew->m_dwSpan = dwTime - dwBefore;
   psNew->m_fLength = fMagnitude;
+#endif
   return psNew;
 }
 

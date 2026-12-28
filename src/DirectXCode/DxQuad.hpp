@@ -13,11 +13,20 @@
 // VTABLE: AOA_2_8_0 0x59F20C
 class IDxFVFSource {
  public:
+#if AOA_VERSION >= AOA_2_9_2
+  IDxFVFSource() {}
+#endif
   // wBase is the value that the indices count from; the numbers of
   // vertices and indices written go to the last two. False when the list has
   // no room for them.
   virtual bool Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
                     WORD wBase, WORD* pwVertices, WORD* pwIndices) = 0;
+#if AOA_VERSION >= AOA_2_9_2
+  virtual ~IDxFVFSource();  // 0x56EF50
+
+  unsigned int m_uBlock;       // +0x04 its part of the shared lists
+  CDxFVFGroupMgrPtr m_cOwner;  // +0x08 who has them
+#endif
 };
 
 // VTABLE: AOA_2_8_0 0x59F514
@@ -66,35 +75,39 @@ class CDxQuad : public IDxFVFSource {
 
   unsigned int m_uId;  // +0x04
   DWORD m_dwUnused;
-  CStr m_cName;           // +0x0C
-  float m_fSpin;          // +0x18 radians a second
-  float m_fAngle;         // +0x1C
-  float m_fMinSize;       // +0x20 on the screen
-  float m_fMaxSize;       // +0x24
-  EShape m_eShape;        // +0x28
+  CStr m_cName;      // +0x0C
+  float m_fSpin;     // +0x18 radians a second
+  float m_fAngle;    // +0x1C
+  float m_fMinSize;  // +0x20 on the screen
+  float m_fMaxSize;  // +0x24
+  EShape m_eShape;   // +0x28
+#if AOA_VERSION < AOA_2_9_2
   unsigned int m_uBlock;  // +0x2C its part of the shared lists
-  DWORD m_dwTexture;      // +0x30
-  bool m_bStands;         // +0x34 the position is the lower edge's
-  bool m_bTurns;          // +0x35 towards the camera
-  bool m_bUpright;        // +0x36 as the camera is
-  SSize m_sSize;          // +0x38
-  CVector m_vPos;         // +0x40
-  CVector m_vRight;       // +0x4C
-  CVector m_vUp;          // +0x58
-  CVector m_vDir;         // +0x64
-  SFVFUV m_sMinUV;        // +0x70
-  SFVFUV m_sMaxUV;        // +0x78
-  bool m_bPart;           // +0x80 shows a part of the picture
-  bool m_bVisible;        // +0x81
-  bool m_bShown;          // +0x82
-  float m_fDist;          // +0x84 to the camera
-  CVector m_vToQuad;      // +0x88 from the camera
-  SGfxColor m_sColor;     // +0x94
-  float m_fDrawnWidth;    // +0x98
-  float m_fDrawnHeight;   // +0x9C
-  CMatrix m_cPlace;       // +0xA0
+#endif
+  DWORD m_dwTexture;     // +0x30
+  bool m_bStands;        // +0x34 the position is the lower edge's
+  bool m_bTurns;         // +0x35 towards the camera
+  bool m_bUpright;       // +0x36 as the camera is
+  SSize m_sSize;         // +0x38
+  CVector m_vPos;        // +0x40
+  CVector m_vRight;      // +0x4C
+  CVector m_vUp;         // +0x58
+  CVector m_vDir;        // +0x64
+  SFVFUV m_sMinUV;       // +0x70
+  SFVFUV m_sMaxUV;       // +0x78
+  bool m_bPart;          // +0x80 shows a part of the picture
+  bool m_bVisible;       // +0x81
+  bool m_bShown;         // +0x82
+  float m_fDist;         // +0x84 to the camera
+  CVector m_vToQuad;     // +0x88 from the camera
+  SGfxColor m_sColor;    // +0x94
+  float m_fDrawnWidth;   // +0x98
+  float m_fDrawnHeight;  // +0x9C
+  CMatrix m_cPlace;      // +0xA0
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CDxQuadSizeCheck[sizeof(CDxQuad) == 0xE0u ? 1 : -1];
+#endif
 
 #endif

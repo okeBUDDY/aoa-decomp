@@ -260,6 +260,9 @@ class CAOAGfx : public CAoAGfxBase {
   CVector m_vCamRight;                       // +0x26B8
   BYTE m_abPadding[0x10];                    // +0x26C4
   CVarArray<CGfxUnusedElem> m_cUnusedElems;  // +0x26D4
+#if AOA_VERSION >= AOA_2_9_2
+  void SwitchToNewNebulae(const char* pcName);  // 2.9.2: 0x43C820
+#endif
   void SetNebulae(bool bOn) { m_bNebulae = bOn; }
   bool m_bNebulae;  // +0x26E8
   bool m_bShowGrid;
@@ -327,7 +330,7 @@ class CAOAGfx : public CAoAGfxBase {
   CVarArray<DWORD> m_cMarkColors;  // +0x4610 by brightness
   CStarMap* m_pcStarMap;           // +0x4624
   CGfxList m_cCrossHair;           // +0x4628
-  DWORD m_dwReticle;               // +0x4690
+  DWORD m_dwReticle;               // +0x4690 RETICLE_*
 };
 
 #endif

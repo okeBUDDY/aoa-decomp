@@ -5,6 +5,11 @@
 
 #include "GfxColor.hpp"
 #include "GfxItemBase.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "NamedValues.hpp"
+
+#define DUMMY_CATEGORY "Category"  // of its values: what stands there
+#endif
 
 // A render or texture stage state, as SMeshState (a type of its own: the exe
 // has the functions of its lists twice).
@@ -18,7 +23,12 @@ struct SDummyState {
 typedef CVarArray<SDummyState> CDummyStates;
 
 // VTABLE: AOA_2_8_0 0x59EE1C
-class CGfxDummy : public CGfxItemBase {
+class CGfxDummy : public CGfxItemBase
+#if AOA_VERSION >= AOA_2_9_2
+    ,
+                  public CNamedValues
+#endif
+{
  public:
   enum EShape {
     ceShapeBox = 0,
@@ -56,6 +66,12 @@ class CGfxDummy : public CGfxItemBase {
   virtual bool HitTest(const CVector& rvStart, const CVector& rvDir,
                        float fMaxDist, CGfxHitTest* pcTest);  // 0x50FAF0
   virtual void OnBoxChanged(CGfxBox& rcBox);                  // 0x4010F0
+#if AOA_VERSION >= AOA_2_9_2
+  // what stands there: a model, in a terrain a buoy, a gate..
+  DWORD GetCategory() { return GetValue(DUMMY_CATEGORY); }
+#else
+  DWORD GetCategory() { return m_dwKind; }
+#endif
   void SetImage(const CStr& rcName) { m_cImage = rcName; }
   void SetTurns(bool b) { m_sFlags.m_bTurns = b; }
   void SetUpright(bool b) { m_sFlags.m_bUpright = b; }
@@ -77,10 +93,14 @@ class CGfxDummy : public CGfxItemBase {
   }
 
   DWORD m_dwShape;  // +0x204 EShape
-  DWORD m_dwKind;   // what stands there: a model, in a terrain a turret, buoy..
+#if AOA_VERSION >= AOA_2_9_2
+  DWORD m_adwUnused[2];
+#else
+  DWORD m_dwKind;  // what stands there: a model, in a terrain a turret, buoy..
   DWORD m_dwVariant;  // of the turret in a terrain
-  SFlags m_sFlags;    // +0x210
-  DWORD m_dwScale;    // +0x214 CDxDynamicMesh::EScale
+#endif
+  SFlags m_sFlags;  // +0x210
+  DWORD m_dwScale;  // +0x214 CDxDynamicMesh::EScale
   CStr m_cObjName;
   CStr m_cImage;
   SRect m_sSrc;             // +0x230
@@ -93,6 +113,8 @@ class CGfxDummy : public CGfxItemBase {
   SUnusedPhysics m_sUnusedPhysics;
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CGfxDummySizeCheck[sizeof(CGfxDummy) == 0x2B4u ? 1 : -1];
+#endif
 
 #endif

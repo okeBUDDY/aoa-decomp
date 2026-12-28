@@ -14,7 +14,11 @@ class CDataStream;
 
 // A key frame (0xB4 bytes).
 struct SGfxKey {
+#if AOA_VERSION >= AOA_2_9_2
+  SGfxKey();  // 2.9.2: 0x548DD0
+#else
   SGfxKey() { memset(this, 0, sizeof(SGfxKey)); }
+#endif
 
   DWORD m_dwTime;  // +0x00
   DWORD m_dwUnused;
@@ -97,6 +101,8 @@ class CGfxKtx {
   CVector m_vVelocity;   // +0xD0
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CGfxKtxSizeCheck[sizeof(CGfxKtx) == 0xDCu ? 1 : -1];
+#endif
 
 #endif

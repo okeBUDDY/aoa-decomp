@@ -3,6 +3,10 @@
 // "@command", "\\text" to all, "\p name: text" or "\p: text" to a player, "\s
 // ..." to a squad, and "\letters text" to the players of those dispositions.
 
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
+
 // the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"

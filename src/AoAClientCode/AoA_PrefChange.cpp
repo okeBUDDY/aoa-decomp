@@ -4,6 +4,9 @@
 #include "WinTypes.hpp"
 #pragma hdrstop
 #line 7 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_PrefChange.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 7 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_PrefChange.cpp"
+#endif
 
 // Out-of-line copies of header code:
 // TEMPLATE: AOA_2_8_0 0x449390

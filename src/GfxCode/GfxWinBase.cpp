@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinBase.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\GfxCode\\GfxWinBase.cpp"
+#endif
 // GfxCode window base class (original: D:\dv\aoa\src\GfxCode\GfxWinBase.cpp).
 #include "GfxWinBase.hpp"
 #include "AoAAssert.hpp"
@@ -104,7 +107,9 @@ CGfxWinBase::~CGfxWinBase() {
 // FUNCTION: AOA_2_8_0 0x4EE500
 // ?SetSurface@CGfxWinBase@@UAEXK@Z
 void CGfxWinBase::SetSurface(unsigned long dwSurface) {
+#if AOA_VERSION < AOA_2_9_2
   if (m_pcFont) m_pcFont->SetSurface((CDxSurface*)dwSurface);
+#endif
   m_pcChildMgr->SetSurface(dwSurface);
 }
 
@@ -314,7 +319,9 @@ void CGfxWinBase::SetFont(const CStr& rcName, int iSize, int iWidth) {
   SAFE_DELETE(m_pcFont);
   if (!rcName.IsEmpty()) {
     m_pcFont = new CGdiFont(rcName.Str(), iSize, iWidth);
+#if AOA_VERSION < AOA_2_9_2
     if (m_pcSurface) m_pcFont->SetSurface(m_pcSurface);
+#endif
     m_bDirty = true;
   }
 }
@@ -331,7 +338,9 @@ CGdiFont* CGfxWinBase::GetFont() {
       m_pcFont = new CGdiFont(DEFAULT_FONT);
   }
   if (!m_pcFont->IsValid() && m_pcSurface) {
+#if AOA_VERSION < AOA_2_9_2
     m_pcFont->SetSurface(m_pcSurface);
+#endif
     m_pcFont->GetHandle();
   }
   return m_pcFont;
@@ -504,6 +513,8 @@ void CGfxWinBase::SetAlign(int iHorz, int iVert) {
 }
 
 // Folded with 0x53B940.
+// FUNCTION: AOA_2_8_2 0x4F09A0
+// ?OnChildMoved@CGfxWinBase@@UAEXPAV1@HH@Z
 void CGfxWinBase::OnChildMoved(CGfxWinBase* pcChild, int, int) {}
 
 // FUNCTION: AOA_2_8_0 0x4EF740
@@ -656,7 +667,7 @@ void CGfxWinBase::SendToBack() {
 // FUNCTION: AOA_2_8_0 0x4EFA90
 // ?SetGfxEngine@CGfxWinBase@@UAEXPAX@Z
 void CGfxWinBase::SetGfxEngine(void* pcGfxEngine) {
-#line 977
+#line LINE_IN(977, 977, 977)
   AOA_ASSERT(pcGfxEngine);
   m_pcGfxEngine = pcGfxEngine;
   CDx7Api* pcApi = (CDx7Api*)pcGfxEngine;

@@ -1,8 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxGunHeatDisplay.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxGunHeatDisplay.cpp"
+#endif
 // The round heat gauges of the guns (original:
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52FD60-0x5316FB).
 #include "DxGunHeatDisplay.hpp"
 #include <math.h>
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete can't throw
+#endif
 #include "AoAAssert.hpp"
 #include "AoA_ShipSystem.hpp"
 #include "Dx7Api.hpp"
@@ -322,9 +328,15 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
   else if (g_pcGfx && g_pcGfx->m_bActive) {
     m_dwText = g_pcGfx->GetTextMgr()->CreateText(
         cGrade.m_pcStr, GAUGE_TEXT_FONT, true, TEXT_LENGTH);
+#if AOA_VERSION >= AOA_2_8_2
+    POINT ptText;
+    ptText.x = (int)(GetRadius() + m_vPos.x + 2.0f);
+    ptText.y = (int)m_vPos.y - GAUGE_TEXT_RISE;
+#else
     int iTextX = (int)(GetRadius() + m_vPos.x + 2.0f);
     int iTextY = (int)m_vPos.y - GAUGE_TEXT_RISE;
     POINT ptText = {iTextX, iTextY};
+#endif
     g_pcGfx->GetTextMgr()->PlaceText(0, m_dwText, NULL, GAUGE_TEXT_COLOR,
                                      TEXT_SIZE_UNUSED, &ptText, false,
                                      DXTEXT_LEFT);
@@ -382,11 +394,18 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
       sDisc.peRed = iPart * HALF_HEAT_RED / iHalf;
     } else {
       iPart -= iHalf;
+#if AOA_VERSION >= AOA_2_8_2
+      int iRest = iHigh - iHalf;
+      sDisc.peBlue = HALF_HEAT_BLUE - iPart * HALF_HEAT_BLUE / iRest;
+      sDisc.peGreen = HALF_HEAT_GREEN - iPart * HALF_HEAT_GREEN / iRest;
+      sDisc.peRed = HALF_HEAT_RED + iPart * (COLOR_MAX - HALF_HEAT_RED) / iRest;
+#else
       sDisc.peBlue = HALF_HEAT_BLUE - iPart * HALF_HEAT_BLUE / (iHigh - iHalf);
       sDisc.peGreen =
           HALF_HEAT_GREEN - iPart * HALF_HEAT_GREEN / (iHigh - iHalf);
       sDisc.peRed =
           HALF_HEAT_RED + iPart * (COLOR_MAX - HALF_HEAT_RED) / (iHigh - iHalf);
+#endif
     }
 
     BYTE ucAlpha = iHeat * COLOR_MAX / iHigh;

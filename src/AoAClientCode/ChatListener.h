@@ -11,10 +11,11 @@
 #define PLAYER_HANDLE_LEN 0x14
 #define PLAYER_PASSWORD_LEN 0x13
 #define EMAIL_LEN 0x3C
+#define PLAYER_SQUAD_LEN 0x3C
 
-// A player's record (0x19E bytes, packed). The login dialog fills in the name,
-// the passwords and the account for the station, which sends it back complete;
-// a game server gets it as well.
+// A player's record (0x19E bytes, packed; 0x15E in 2.9.2). The login dialog
+// fills in the name, the passwords and the account for the station, which sends
+// it back complete; a game server gets it as well.
 #pragma pack(push, 1)
 class CGamePlayer {
  public:
@@ -34,9 +35,11 @@ class CGamePlayer {
   DWORD m_dwServerStatC;  // +0x4A
   long m_lScore;          // +0x4E kill score (gunshot trivia adds to it)
   BYTE m_abUnusedB[4];
-  float m_fX;                               // +0x56 where the player starts
-  float m_fY;                               // +0x5A
-  float m_fZ;                               // +0x5E
+#if AOA_VERSION < AOA_2_9_2  // later at the end
+  float m_fX;          // +0x56 where the player starts
+  float m_fY;          // +0x5A
+  float m_fZ;          // +0x5E
+#endif
   char m_acPassword2[PLAYER_PASSWORD_LEN];  // +0x62 password of a newly created
                                             // account
   BYTE m_abPaddingB[3];                     // +0x75
@@ -62,7 +65,20 @@ class CGamePlayer {
   DWORD GetAccess() { return m_dwAccess; }
   DWORD GetSquad() { return m_dwSquad; }
   int GetDeaths() { return m_iDeaths; }
+#if AOA_VERSION >= AOA_2_9_2               // 0x15E bytes
+  BYTE m_abUnusedD[6];               // +0x10C
+  char m_acSquad[PLAYER_SQUAD_LEN];  // +0x112 name of the own squad
+  float m_fX;                        // +0x14E where the player starts
+  float m_fY;                        // +0x152
+  float m_fZ;                        // +0x156
+  BYTE m_abUnusedE[4];               // +0x15A
+#elif AOA_VERSION >= AOA_2_8_2
+  BYTE m_abUnusedD[6];              // +0x118
+  char m_acSquad[OBJECT_NAME_LEN];  // +0x11E name of the own squad
+  BYTE m_abUnusedE[0x40];           // +0x15E
+#else
   BYTE m_abUnusedD[0x86];  // +0x118
+#endif
 };
 
 // What a station request of type 3 carries: a command for the outerchange
@@ -102,23 +118,63 @@ struct SOCRequest {
 #define JOB_ONLINE 11u
 #define JOB_SQUAD 12u
 #define JOB_DOWNLOADS 14u
+#if AOA_VERSION >= AOA_2_8_2
+#define JOB_OWN_SQUADS 15u      // SSquadListRecord
+#define JOB_SQUAD_MESSAGES 16u  // SSquadMessageRecord
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+#define JOB_CHARACTERS 17u        // SCharacterEntry
+#define JOB_CHARACTER 18u         // SCharacter, the own one
+#define JOB_NATIONS 19u           // those of a race, or all
+#define JOB_RACES 20u             // those of a nation, or all
+#define JOB_TRAITS_UNUSED_A 21u   // nothing asks for it
+#define JOB_NATION_TEXT 22u       // what the new character's dialog tells
+#define JOB_RACE_TEXT 23u         // the same
+#define JOB_TEXT_UNUSED 24u       // nothing shows it
+#define JOB_TRAITS_UNUSED_B 25u   // asked for a race, nothing shows it
+#define JOB_SKILLS 26u            // what a race and a nation can learn
+#define JOB_PERKS 27u             // the same
+#define JOB_BACKGROUNDS 28u       // the same
+#define JOB_ATTRIBUTES 29u        // all
+#define JOB_PLAYER_CHARACTER 30u  // SCharacter
+#define JOB_DELETE_CHARACTER 31u  // no answer
+#define JOB_ATTRIBUTE_TEXT 32u
+#define JOB_SKILL_TEXT 33u
+#define JOB_BACKGROUND_TEXT 34u
+#define JOB_PERK_TEXT 35u
+#define JOB_WARP_TARGETS 36u   // SWarpTarget
+#define JOB_NEW_CHARACTER 65u  // SCharacter, sent along with the request
+#endif
 
 // A request to the station server, sent over its own TCP socket.
 struct SStationRequest {
-  SOCKET m_hSocket;            // +0x00
-  unsigned int m_uReceived;    // +0x04 bytes of the reply so far
-  unsigned int m_uSize;        // +0x08 size of the reply (its first four bytes)
-  DWORD m_dwState;             // +0x0C REQUEST_..
-  bool m_bDone;                // +0x10 the whole reply is here
-  char* m_pcData;              // +0x14 the reply
-  char m_acName[OC_NAME_MAX];  // +0x18
-  DWORD m_dwPlayerId;          // +0x54
+  SOCKET m_hSocket;  // +0x00
+#if AOA_VERSION >= AOA_2_9_2
+  DWORD m_dwUnused;
+#endif
+  unsigned int m_uReceived;  // +0x04 bytes of the reply so far
+  unsigned int m_uSize;      // +0x08 size of the reply (its first four bytes)
+  DWORD m_dwState;           // +0x0C REQUEST_..
+  bool m_bDone;              // +0x10 the whole reply is here
+  char* m_pcData;            // +0x14 the reply
+#if AOA_VERSION >= AOA_2_9_2
+  char* m_pcSendData;        // +0x1C packed data that goes with the request
+  unsigned int m_uSendSize;  // +0x20 0 without such data
+#endif
+  char m_acName[OC_NAME_MAX];          // +0x18
+  DWORD m_dwPlayerId;                  // +0x54
   char m_acPassword[OBJECT_NAME_LEN];  // +0x58
   BYTE m_byType;                       // +0x98 JOB_..
   BYTE m_byPlayerAccess;               // +0x99
   BYTE m_abUnused[0xC];                // +0x9A
   SOCRequest m_cData;                  // +0xA6
 };
+
+#if AOA_VERSION >= AOA_2_9_2
+struct SCharacter;  // (Character.hpp)
+struct SCharacterEntry;
+struct STraitEntry;
+#endif
 
 // VTABLE: AOA_2_8_0 0x592A90
 class IChatListener {
@@ -137,6 +193,27 @@ class IChatListener {
   }  // slot 6: a station request got no full answer
   virtual void OnUnusedEvent(DWORD dwUnused) {
   }  // slot 7: empty everywhere, nothing calls it
+#if AOA_VERSION >= AOA_2_9_2
+  // slot 8: the name is in a log text
+  virtual void OnCharacterListReturned(SCharacterEntry* psEntries,
+                                       unsigned int uCount) {}
+  virtual void OnUnusedEventB(DWORD dwUnused) {}  // slot 9: nothing calls it
+  virtual void OnNations(STraitEntry* psNations, int iCount) {}
+  virtual void OnRaces(STraitEntry* psRaces, int iCount) {}
+  virtual void OnUnusedTraitsA(STraitEntry* psTraits, int iCount) {}
+  virtual void OnNationText(const char* pcText) {}
+  virtual void OnAttributeText(const char* pcText) {}
+  virtual void OnSkillText(const char* pcText) {}
+  virtual void OnBackgroundText(const char* pcText) {}
+  virtual void OnPerkText(const char* pcText) {}
+  virtual void OnRaceText(const char* pcText) {}
+  virtual void OnUnusedText(const char* pcText) {}
+  virtual void OnUnusedTraitsB(STraitEntry* psTraits, int iCount) {}
+  virtual void OnSkills(STraitEntry* psSkills, int iCount) {}
+  virtual void OnPerks(STraitEntry* psPerks, int iCount) {}
+  virtual void OnBackgrounds(STraitEntry* psBackgrounds, int iCount) {}
+  virtual void OnAttributes(STraitEntry* psAttributes, int iCount) {}
+#endif
 };
 
 #endif

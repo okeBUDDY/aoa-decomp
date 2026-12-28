@@ -1,6 +1,9 @@
 // Pictures that turn towards the camera (0x53CE70-0x53DCB1; the original's
 // file name is unknown).
 #include "DxQuad.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete can't throw
+#endif
 #include <d3d.h>
 #include <math.h>
 #include "Str.hpp"
@@ -24,19 +27,19 @@ CDxQuad::CDxQuad() : m_cPlace(true) {
   m_uId = 0u;
   m_dwUnused = 0u;
   m_bShown = true;
+#if AOA_VERSION < AOA_2_9_2
   m_uBlock = 0u;
-  m_fSpin = 0.0f;
+#endif
+  SetSpin(0.0f);
   m_fAngle = 0.0f;
-  m_fMinSize = -1.0f;
-  m_fMaxSize = NO_MAX_SIZE;
+  SetSizeRange(-1.0f, NO_MAX_SIZE);
   m_eShape = ceRectangle;
   m_bStands = false;
   m_bTurns = true;
   m_bUpright = false;
   m_bVisible = false;
-  m_sSize.m_fWidth = DEFAULT_QUAD_SIZE;
-  m_sSize.m_fHeight = DEFAULT_QUAD_SIZE;
-  m_vPos.Set(0.0f, 0.0f, 0.0f);
+  SetSize(DEFAULT_QUAD_SIZE, DEFAULT_QUAD_SIZE);
+  SetPos(0.0f, 0.0f, 0.0f);
   m_vRight.Set(-1.0f, 0.0f, 0.0f);
   m_vUp.Set(0.0f, 0.0f, 1.0f);
   m_sMinUV.u = 0.0f;
@@ -53,7 +56,14 @@ CDxQuad::CDxQuad() : m_cPlace(true) {
 // FUNCTION: AOA_2_8_0 0x53CF90
 // ??1CDxQuad@@UAE@XZ
 CDxQuad::~CDxQuad() {
-  if (m_uBlock && g_pcGfx) g_pcGfx->m_cQuadBlocks.Remove(m_uBlock, this);
+#if AOA_VERSION < AOA_2_9_2
+#if AOA_VERSION >= AOA_2_8_2
+  if (g_pcGfx)
+#else
+  if (m_uBlock && g_pcGfx)
+#endif
+    g_pcGfx->m_cQuadBlocks.Remove(m_uBlock, this);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x53D010
@@ -121,7 +131,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   m_cPlace.PutPos(vPos);
 
   // not when it is right at the camera
-  m_vToQuad.SetDiff(vPos, (const CVector&)psView->m_vPos);
+  m_vToQuad.SetDiff(vPos, psView->GetPos());
   m_fDist = m_vToQuad.GetLenRoot();
   float fDist = m_fDist;
   if (fDist < MIN_VIEW_DIST) {
@@ -129,7 +139,12 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
     return false;
   }
   m_vToQuad.DivideBy(m_fDist);
+#if AOA_VERSION >= AOA_2_9_2
+  const CVector& rvDir = psView->GetDirAxis();
+  const CVector& rvRight = psView->GetRightAxis();
+#else
   const D3DVECTOR& rvRight = psView->m_cFrame.m_vRight;
+#endif
 
   // it stays within its smallest and largest size on the screen
   m_fDrawnWidth = m_sSize.m_fWidth;
@@ -153,9 +168,13 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
 
   // is it in sight?
   if (!(fSize > MAX_POINT_SIZE && m_bPart)) {
+#if AOA_VERSION >= AOA_2_9_2
+    float fCos = rvDir.Dot(m_vToQuad);
+#else
     float fCos =
         m_vToQuad.Dot(psView->m_cFrame.m_vDir.x, psView->m_cFrame.m_vDir.y,
                       psView->m_cFrame.m_vDir.z);
+#endif
     if (fCos <= LEAST_VIEW_COS) {
       m_bVisible = false;
       return false;
@@ -182,7 +201,11 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   m_cPlace.m_vRight = m_vRight;
   SetUp(m_cPlace, m_vUp);
   SetDir(m_cPlace, m_vDir);
+#if AOA_VERSION >= AOA_2_9_2
+  if (!m_bTurns && pcFrame) {
+#else
   if (!m_bTurns) {
+#endif
     m_cPlace.SetFrame(pcFrame);
   }
   // it turns around its middle
@@ -284,9 +307,8 @@ bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
     float fMinV = rsMin.v;
     float fMaxU = m_sMaxUV.u;
     float fMaxV = m_sMaxUV.v;
-    SFVFUV sMiddle;
-    sMiddle.u = (m_sMinUV.u + m_sMaxUV.u) * 0.5f;
-    sMiddle.v = (m_sMinUV.v + m_sMaxUV.v) * 0.5f;
+    SFVFUV sMiddle((m_sMinUV.u + m_sMaxUV.u) * 0.5f,
+                   (m_sMinUV.v + m_sMaxUV.v) * 0.5f);
     float* pfUV = pcList->GetUV(wFirstVertex);
     unsigned int uSkip = uStride - 1u;
     *pfUV++ = fMinU;

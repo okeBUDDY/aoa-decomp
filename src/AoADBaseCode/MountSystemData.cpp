@@ -272,6 +272,17 @@ void CMountSystemData::CopyFrom(CShipSystem* pcSrc, bool bAll) {
   m_bChanged = true;
 }
 
+#if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_9_2 0x4DE290
+// ?SetArmed@CMountSystemData@@QAEX_N@Z
+// FUNCTION: AOA_2_8_2 0x4DF7A0
+// ?SetArmed@CMountSystemData@@QAEX_N@Z
+void CMountSystemData::SetArmed(bool b) {
+  m_bChanged = true;
+  m_bArmed = b;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4DF640
 // ?AddSlot@CMountSystemData@@QAEPAVCMountSlot@@PAVCSceneObj@@@Z
 CMountSlot* CMountSystemData::AddSlot(CSceneObj* pcType) {

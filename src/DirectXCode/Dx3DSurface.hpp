@@ -46,8 +46,12 @@ class CDxRenderStates {
   // every state of a list; with bReset, states set before that are not in it
   // go back to their defaults. Returns the number of changes.
   int SetAll(CVarArray<struct SMeshState>* pcStates, bool bReset);  // 0x53ED70
-  void Set(D3DRENDERSTATETYPE eState, DWORD dwValue);               // 0x53EFF0
-  void ReadDefaults();                                              // 0x53F110
+#if AOA_VERSION >= AOA_2_9_2
+  BOOL Set(D3DRENDERSTATETYPE eState, DWORD dwValue);
+#else
+  void Set(D3DRENDERSTATETYPE eState, DWORD dwValue);  // 0x53EFF0
+#endif
+  void ReadDefaults();  // 0x53F110
 
   IDirect3DDevice7* m_piDevice;
   CVarArray<struct SMeshState> m_cDefaults;  // +0x04 by state
@@ -77,7 +81,11 @@ class CDxStageStates {
                             bool bAlpha);  // 0x55F620
   // an ordinary texture, at once
   void SetModulate(DWORD dwStage);  // 0x55F7A0
-  void ReadDefaults();              // 0x55F900
+#if AOA_VERSION >= AOA_2_9_2
+  // no texture, only the diffuse color
+  void SetPlain(DWORD dwStage);  // 2.9.2: 0x567C70
+#endif
+  void ReadDefaults();  // 0x55F900
 
   int FindChanged(DWORD dwStage, DWORD dwType);
   // the state as it is now, or its default (needs GfxMesh.hpp)
@@ -125,11 +133,16 @@ class CDx3DSurface {
       m_pcTarget = NULL;
     }
   }
+#if AOA_VERSION >= AOA_2_9_2
+  void FreeSurfaces();  // 0x553BE0
+  void FreeAll() { Destroy(); }
+#else
   void FreeAll() {
     FreeZBuffer();
     FreeTarget();
     SAFE_RELEASE(m_piD3D);
   }
+#endif
   static HRESULT CALLBACK EnumDevice(LPSTR pcDesc, LPSTR pcName,
                                      LPD3DDEVICEDESC7 psDesc,
                                      LPVOID pArg);      // 0x5191E0

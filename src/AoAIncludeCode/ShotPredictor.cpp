@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\ShotPredictor.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAIncludeCode\\ShotPredictor.cpp"
+#endif
 // Where to aim to hit a moving ship: the original's
 // D:\dv\aoa\src\AoAIncludeCode\ShotPredictor.cpp (0x4C4390-0x4C4910).
 
@@ -42,6 +45,7 @@ void CShotPredictor::SetView(float fWidth, float fHeight, float fScale) {
 // stands in front of the texts of Predict, so an assert came first. Made up:
 // the rest.
 float GetShotDistance(const CVector* pvFrom, const CVector* pvTo) {
+#line 45
   AOA_ASSERT(pvFrom && pvTo);
   CVector vWay = *pvTo - *pvFrom;
   return vWay.GetLength();

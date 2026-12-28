@@ -115,6 +115,7 @@ enum {
   cePacketShipKilled = 0x74,          // to
   cePacketToggleInvulnerable = 0x81,  // from
   cePacketHeldInZone = 0x83,          // from
+  cePacketWingCommand = 0xA5,         // to a peer
   cePacketWingTarget = 0xA7,          // from
 
   // flags and powerups
@@ -158,16 +159,49 @@ enum {
       0x85,  // both; to a client: that player has special rights now
   cePacketRemoteLogout = 0x86,   // both; the opposite
   cePacketDirectMessage = 0x87,  // both: a text that an object says
-  cePacketLoadTune = 0xAC        // from: without effect
+  cePacketLoadTune = 0xAC,       // from: without effect
+#if AOA_VERSION >= AOA_2_8_2
+  // The station: what these three do is known from their senders' callers only.
+  cePacketStationReady = 0xAD,            // to: the station window is up
+  cePacketDeleteAllSquadMessages = 0xAE,  // to
+  cePacketActOnSquadMessage = 0xAF,       // to: accept or turn down a message
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+  // missions that the server runs, and what became of flags and arenas
+  cePacketLoadMission = 0x64,        // from
+  cePacketEnterMissionGroup = 0x6B,  // from
+  cePacketUnloadMission = 0xB0,      // from
+  cePacketFireTorpedo = 0xB2,        // to
+  cePacketFlagStatus = 0xB3,         // from
+  cePacketChangeMyArena = 0xB4,      // to a peer
+  cePacketPlayerArena = 0xB5         // from
+#endif
 };
 
 #pragma pack(push, 1)
+#if AOA_VERSION >= AOA_2_9_2
+#define MISSION_NAME_LEN 0x40
+struct SLoadMission  // cePacketLoadMission
+{
+  char m_acName[MISSION_NAME_LEN];  // +0x00
+  char m_cEnd;                      // +0x40 cleared by the receiver
+};
+#endif
+
 struct SMentorMode  // cePacketSetMentorMode
 {
   DWORD m_dwNetId;  // +0x00
   bool m_bOn;       // +0x04
   BYTE m_abPadding[3];
 };
+
+#if AOA_VERSION >= AOA_2_8_2
+struct SActOnSquadMessage  // cePacketActOnSquadMessage
+{
+  DWORD m_dwId;    // +0x00 of the message
+  bool m_bAccept;  // +0x04
+};
+#endif
 
 // cePacketChangePassword: the station sends it back with m_bOk set or not.
 struct SChangePasswordMsg {

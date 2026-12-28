@@ -71,7 +71,11 @@ class CClassLinker {
   // refill m_cIndex with the view nodes in list order (0x4DAE80)
   void RebuildIndex() {
     unsigned int uCount = m_cViews.GetCount();
+#if AOA_VERSION >= AOA_2_9_2
+    m_cIndex.Empty();
+#else
     m_cIndex.RemoveAll();
+#endif
     m_cIndex.AddNew(uCount);
     int i = 0;
     for (CNode* pcNode = m_cViews.GetFirstNode(); pcNode;

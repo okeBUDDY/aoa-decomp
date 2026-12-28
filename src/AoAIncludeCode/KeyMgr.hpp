@@ -148,6 +148,10 @@ class CKeyList : public CLinkIDList<CKeyInfo, BYTE> {
     CKeyNode* pcNode = FindMatch(rcKey, KEYCMP_BINDING);
     CKeyInfo* pcKey = FindKeyById(iId);
 #line 2221 "D:\\dv\\aoa\\src\\AoAIncludeCode\\KeyMgr.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2244 "C:\\dv\\aoa\\src\\AoAIncludeCode\\KeyMgr.cpp"
+#endif
+#line LINE_IN(2221, 2221, 2244)
     AOA_ASSERT(pcKey);
     pcKey->CopyBinding(rcKey);
     return pcNode ? pcNode->GetItem() : NULL;
@@ -236,6 +240,10 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   CKeyInfo* FindById(int iId);  // 0x4BDDD0
   void SetNotify(DWORD dwGroups, unsigned short usAction,
                  IKeyNotify* pcNotify);  // 0x4BDC70
+#if AOA_VERSION >= AOA_2_9_2
+  // tell pcListener about every key too
+  void AddListener(IKeyNotify* pcListener);  // 2.9.2: 0x4B7D90
+#endif
   // names the action whose bit is set in dwMask
   void SetActionName(DWORD dwMask, const char* pcName);  // 0x4BDD40
   void SetJoyState(const SJoyState* psState);            // 0x4BA380
@@ -335,6 +343,9 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   void ShowGroup(int iGroup);  // 0x4BF0A0 tells the views the keys of a group
 
   // +0x00 CMultiConfig, +0x18 CClassLinker
+#if AOA_VERSION >= AOA_2_9_2
+  CVarArray<IKeyNotify*> m_cListeners;  // +0x58 told about every key
+#endif
   CKeyList m_cDefaultKeys;  // +0x58 built-in bindings (merged in by 0x4BEA70)
   CKeyList* m_pcKeys;       // +0x70
   CVarArray<SKeyNotify> m_cNotifyArray;   // +0x74

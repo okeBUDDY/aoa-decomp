@@ -103,6 +103,11 @@ struct SSquadQuery {
 #define SELF_NO_ONE 0xFFu  // the sender is unknown
 #define SELF_ALL 0xFFu     // the packet goes to every player
 
+// CAOAComm::SendKeepAlive. CClientComm::SendPings always sends NOT_FLYING.
+#define ALIVE_FLYING 0
+#define ALIVE_NOT_FLYING 1
+#define ALIVE_KINDS 2
+
 // VTABLE: AOA_2_8_0 0x59D180
 class CAOAComm : public CComm {
  public:
@@ -118,6 +123,10 @@ class CAOAComm : public CComm {
   virtual void SetSquad(DWORD dwSquad) {}                   // slot 6
   virtual bool IsPlayerKnown(const char* pcName,
                              DWORD* pdwId);  // slot 7, 0x4886F0
+#if AOA_VERSION >= AOA_2_9_2
+  // slot 8; empty here and in the client, so the server launches it
+  virtual void FireMissile(struct SObjectMissile* psMissile) {}
+#endif
   virtual void OnRetriedPacket() {}    // after a packet that came with an id
   virtual void OnPacketConfirmed() {}  // a retried packet was confirmed
   virtual int UnusedQuery(int, int) {
@@ -183,8 +192,11 @@ class CAOAComm : public CComm {
   // Connecting.
   void SetTimeout(DWORD dwMs);  // 0x4899A0
   int SendConnectRequest(CGamePlayer* pLogin, CSockAddr* pAddr,
-                         char cWithAccount);      // 0x4899D0
-  void SetServerHost(const char* pcHost);         // 0x4889D0
+                         char cWithAccount);  // 0x4899D0
+  void SetServerHost(const char* pcHost);     // 0x4889D0
+#if AOA_VERSION >= AOA_2_9_2
+  void LoadAIFlags();  // only logs
+#endif
   void RunOffline();                              // 0x488A10
   void BeginConnect();                            // 0x488C70
   void EndConnect();                              // 0x488CB0
@@ -202,6 +214,10 @@ class CAOAComm : public CComm {
   void ChangePassword(DWORD dwId, const char* pcOld,
                       const char* pcNew);  // 0x48CE00
   char* GetChatText();                     // 0x48D0F0
+#if AOA_VERSION >= AOA_2_9_2
+  void SendWingCommand(BYTE byCommand, DWORD dwUnused, DWORD dwTarget);
+  void SendChangeMyArena(DWORD dwArena);
+#endif
   void SendChatTextToStation(DWORD dwFrom, const char* pcText,
                              BYTE bStationOnly);  // 0x48CFA0
   // how far loading an arena is, LOADSTEP_* (empty)
@@ -236,11 +252,24 @@ class CAOAComm : public CComm {
   void SendDisableObject(BYTE ucSelf, unsigned short usId,
                          long lMillis);  // 0x48A080
   void SendChatLine(SChatLineMsg* psMsg,
-                    BYTE ucSelf);                                // 0x48B540
-  void SystemMessage(const char* szMsg, BYTE ubTo);              // 0x48B650
-  void AttentionMessage(const char* szMsg, BYTE ubTo);           // 0x48B800
-  void SendRemoveObject(BYTE ucSelf, unsigned short usShip);     // 0x48B980
+                    BYTE ucSelf);                       // 0x48B540
+  void SystemMessage(const char* szMsg, BYTE ubTo);     // 0x48B650
+  void AttentionMessage(const char* szMsg, BYTE ubTo);  // 0x48B800
+#if AOA_VERSION >= AOA_2_9_2
+  void SendRemoveObject(BYTE ucSelf, unsigned short usShip, BYTE bDestroyed);
+#else
+  void SendRemoveObject(BYTE ucSelf, unsigned short usShip);  // 0x48B980
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+  // Has a client load or unload a mission.
+  void SendLoadMission(BYTE ucSelf, const char* pcName);    // AOA_2_9_2 0x489970
+  void SendUnloadMission(BYTE ucSelf, const char* pcName);  // AOA_2_9_2 0x489A10
+#endif
   void SendFireMissile(SObjectMissile* psMissile, BYTE ucSelf);  // 0x48BAB0
+#if AOA_VERSION >= AOA_2_9_2
+  void SendFireTorpedo(BYTE ucSelf, CGameShip* pcFrom, CGameShip* pcTo,
+                       int iUnused);  // AOA_2_9_2 0x4890B0
+#endif
   // Tells it which turrets work now, and for whom.
   void SendTurretStatus(BYTE ucSelf, DWORD* pdwTurrets, DWORD dwAwake,
                         CTeam* pcTeam);  // 0x48BB40
@@ -305,11 +334,20 @@ class CAOAComm : public CComm {
   void SendUndenyAllSolicitations(const char* pcName);     // 0x48ABF0
   void SendRequestSquadList(const char* pcName);           // 0x48AC90
   void SendRequestSearchOfPlayerName(const char* pcName);  // 0x48AD30
+#if AOA_VERSION >= AOA_2_8_2
+  void SendChangeMySquad(const char* pcSquad);
+#else
   void SendChangeMySquad(const char* pcHandle,
-                         const char* pcSquad);            // 0x48ADD0
+                         const char* pcSquad);  // 0x48ADD0
+#endif
   void SendRequestSearchOfSquadName(const char* pcName);  // 0x48AE90
   void SendDeleteSquadMessage(DWORD dwId);                // 0x48AF30
-  void SendRequestSquadListByPlayer();                    // 0x48AF90
+#if AOA_VERSION >= AOA_2_8_2
+  void SendDeleteAllSquadMessages();
+  void SendActOnSquadMOTD(DWORD dwId, bool bAccept);
+  void SendStationReady();
+#endif
+  void SendRequestSquadListByPlayer();  // 0x48AF90
   // All three have the first one's name in their log text.
   void SendProposeSquadTreaty(const char* pcSquad, char* pcOther,
                               int iKind);  // 0x48B000
@@ -382,10 +420,17 @@ class CAOAComm : public CComm {
   bool m_bHostSet;                            // +0xF28 by SetServerHost
   CVarArray<CRemoteXmitHdlr*> m_cListeners;   // +0xF2C (AddListener)
   class CRemoteXmitHdlr* m_pcRemoteXmitHdlr;  // +0xF40
-  CMutex m_cSendMutex;                        // +0xF44 while sending
-  CMutex m_cRetryMutex;                       // +0xF48 for m_psRetries
+#if AOA_VERSION >= AOA_2_9_2
+  // +0xF44 tick of the last packet (CClientComm::PingThread)
+  DWORD m_dwLastSend;
+  int m_iMaxLoadRange;  // +0xF48 (MaxLoadRange)
+#endif
+  CMutex m_cSendMutex;   // +0xF44 while sending
+  CMutex m_cRetryMutex;  // +0xF48 for m_psRetries
+#if AOA_VERSION < AOA_2_9_2
   // +0xF4C tick of the last packet (CClientComm::PingThread)
   DWORD m_dwLastSend;
+#endif
   DWORD m_dwUnusedE;  // +0xF50
 };
 

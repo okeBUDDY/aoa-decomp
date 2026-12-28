@@ -1,8 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoAChatDlg.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\AoAChatDlg.cpp"
+#endif
 // The NOGFX_DIALOG chat window: D:\dv\aoa\src\AoAClientCode\AoAChatDlg.cpp.
 // It stands in for the game's own chat window when there are no graphics.
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -40,8 +46,6 @@ CAOAChatDlg::~CAOAChatDlg() { Close(); }
 // $E
 // GLOBAL: AOA_2_8_0 0x5E3808
 CAOAChatDlg g_cAOAChatDlg;
-// 0x5E3814 nothing in the exe refers to it
-DWORD g_dwUnused13;
 
 // FUNCTION: AOA_2_8_0 0x461640
 // ?Close@CAOAChatDlg@@QAEXXZ

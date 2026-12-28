@@ -10,12 +10,21 @@ void __cdecl operator delete(void* pvMem) throw();
 #include "PlayerLoginInfo.hpp"
 #include "SquadsDlg.h"
 #include "StationDlg.h"
+#if AOA_VERSION >= AOA_2_9_2
+#include "CharacterDlg.h"
+#endif
 
 // FUNCTION: AOA_2_8_0 0x408780
 CStationDlg::CStationDlg()
     : CMyDialog(0u),
       m_pcChatDlg(new CStationChatDlg(NULL)),
-      m_pcSquadsDlg(new CSquadsDlg(NULL)) {}
+      m_pcSquadsDlg(new CSquadsDlg(NULL))
+#if AOA_VERSION >= AOA_2_9_2
+      ,
+      m_pcCharacterDlg(new CAoA_Character_mfc(NULL))
+#endif
+{
+}
 
 // SYNTHETIC: AOA_2_8_0 0x408850
 // ??_GCStationDlg@@UAEPAXI@Z
@@ -40,6 +49,10 @@ END_MESSAGE_MAP()
 // ?DefWindowProcA@CStationDlg@@UAEJIIJ@Z
 LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
   LRESULT lResult = StationDlgProc(m_hWnd, message, wParam, lParam);
+#if AOA_VERSION >= AOA_2_8_2
+  if (message == WM_SHOWWINDOW)
+    m_pcChatDlg->ShowWindow(wParam ? SW_SHOW : SW_HIDE);
+#endif
   if (lResult == STATION_DEFAULT)
     lResult = CMyDialog::DefWindowProc(message, wParam, lParam);
   return lResult;
@@ -62,6 +75,7 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
 #define IDC_SKIN_ADD_HANDLE 0x530
 #define IDC_SKIN_COMMIT 0x531
 #define IDC_SKIN_OUTERCHANGE 0x538
+#define IDC_SKIN_CHARACTER 0x53A  // 2.9.2
 
 // Controls on the three lobby pages, from the dialog template. The skin
 // controls have no caption, so most names only say what kind of control
@@ -124,6 +138,10 @@ ON_EVENT(CStationDlg, IDC_SKIN_COMMIT, DISPID_BUTTON_CLICK, OnClickCommit,
          VTS_NONE)
 ON_EVENT(CStationDlg, IDC_SKIN_OUTERCHANGE, DISPID_BUTTON_CLICK,
          OnClickOuterchange, VTS_NONE)
+#if AOA_VERSION >= AOA_2_9_2
+ON_EVENT(CStationDlg, IDC_SKIN_CHARACTER, DISPID_BUTTON_CLICK, OnClickCharacter,
+         VTS_NONE)
+#endif
 ON_EVENT(CStationDlg, IDC_SKIN_PLAY, DISPID_BUTTON_CLICK, OnClickPlay, VTS_NONE)
 ON_EVENT(CStationDlg, IDC_SKIN_QUIT, DISPID_BUTTON_CLICK, OnClickQuit, VTS_NONE)
 ON_EVENT(CStationDlg, IDC_SKIN_RESET_HUD, DISPID_BUTTON_CLICK, OnClickResetHud,
@@ -310,6 +328,11 @@ BOOL CStationDlg::OnInitDialog() {
   ISkinButtonPtr pOuterchange =
       GetDlgItem(IDC_SKIN_OUTERCHANGE)->GetControlUnknown();
   pOuterchange->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+#if AOA_VERSION >= AOA_2_9_2
+  ISkinButtonPtr pCharacter =
+      GetDlgItem(IDC_SKIN_CHARACTER)->GetControlUnknown();
+  pCharacter->raw_ApplySkin(pForm, NULL);
+#endif
   ISkinButtonPtr pCommit = GetDlgItem(IDC_SKIN_COMMIT)->GetControlUnknown();
   pCommit->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
 
@@ -525,6 +548,10 @@ void CStationDlg::ShowProfilePage(int nCmdShow) {
   pWnd->ShowWindow(nCmdShow);
   pWnd = GetDlgItem(IDC_SKIN_COMMIT);
   pWnd->ShowWindow(nCmdShow);
+#if AOA_VERSION >= AOA_2_9_2
+  pWnd = GetDlgItem(IDC_SKIN_CHARACTER);
+  pWnd->ShowWindow(nCmdShow);
+#endif
   pWnd = GetDlgItem(IDC_PRF_HANDLE);
   pWnd->ShowWindow(nCmdShow);
   pWnd = GetDlgItem(IDC_PRF_SQUAD);
@@ -562,6 +589,20 @@ void CStationDlg::OnClickOuterchange() {
   if (!g_cLoginInfo.IsOffline())
     SendDlgItemMessage(IDC_ST_OUTERCHANGE, BM_CLICK, 0, 0);
 }
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x40B0C0
+// ?OnClickCharacter@CStationDlg@@QAEXXZ
+void CStationDlg::OnClickCharacter() {
+  if (!g_pcComm->GetCharacter()) {
+    CNewCharacterDlg cDlg(NULL);
+    cDlg.DoModal();
+  }
+  if (g_pcComm->GetCharacter()) {
+    m_pcCharacterDlg->Create(IDD_CHARACTER, this);
+    m_pcCharacterDlg->ShowWindow(SW_SHOW);
+  }
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x40AE20
 void CStationDlg::OnClickPlay() {

@@ -1,11 +1,14 @@
 // AoAClientCode\AoA_UsrLstWin.cpp: the in-game list of the players.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: the headers need each other in this order
 #include "LogFile.hpp"
 #include "AoAGame.h"
 // clang-format on
-#include "AoA_UsrLstWin.hpp"
 #include "AoAGfxChatWin.hpp"
 #include "AoA_DispMgr.hpp"
+#include "AoA_UsrLstWin.hpp"
 #include "Str.hpp"
 #pragma hdrstop
 #include "Dx7Api.hpp"

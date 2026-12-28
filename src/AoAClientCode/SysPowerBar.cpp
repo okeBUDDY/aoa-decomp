@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\SysPowerBar.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\SysPowerBar.cpp"
+#endif
 // AoAClientCode\SysPowerBar.cpp: the power bar of the systems window.
 #include "SysPowerBar.hpp"
 #include "ShipSysMgrWin.hpp"

@@ -1,19 +1,29 @@
 // The user list of the flight view (original: D:\dv\aoa\src\AoAClientCode\
 // UserListDx.cpp, 0x47D6E0-0x483414).
-// clang-format off: the headers need each other in this order
+// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+#if AOA_VERSION == AOA_2_8_2
+#include "Timer.hpp"  // not used here, it only sets the number of declarations
+#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
 #include "WinMgr.hpp"
-#include "DataStream.hpp"
 #include "AoA_DispMgr.hpp"
-// clang-format on
+#include "DataStream.hpp"
 #include "UserListDx.hpp"
 #include "AoAGame.h"
 #include "AoAGfxChatWin.hpp"
 #include "GameWndMgr.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "Localization.hpp"
+#endif
 #include "PlayerLoginInfo.hpp"
 #include "aoa_sound.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+// Not used here: decides the order of two register reloads.
+#include "DxShotHit.hpp"
+#endif
+// clang-format on
 
 #define BODY_TEX_SIZE 128, 16  // of the columns before the first is made
 #define COLUMNS_INDENT 3
@@ -78,8 +88,18 @@
 #define CLOSE_BTN_OUTSIDE 10  // so far beyond the frame
 #define PLAYERLIST_CLOSE_BTN_TOP -8
 #line 73 "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 73 "C:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
+#endif
 
 void ShowSceneMessage(const char* pcText);  // 0x449CD0 (AoA_Scene.cpp)
+#if AOA_VERSION >= AOA_2_9_2
+#define TOO_LARGE_TEXT g_pcLocalization->GetText(LTEXT_USERLIST_TOO_LARGE)
+#define AT_EDGE_TEXT g_pcLocalization->GetText(LTEXT_USERLIST_AT_EDGE)
+#else
+#define TOO_LARGE_TEXT "Unable to reduce User List size (size restriction)."
+#define AT_EDGE_TEXT "Unable to increase User List size (too close to edge)."
+#endif
 
 // the colors that the parts of the picture are drawn with
 #define USERCOLOR_HOVER 0xFFFF00FFu
@@ -561,6 +581,7 @@ bool CUserListDx::Read(CDataStream* pcStream, bool bSize) {
   uint32 uVersion;
   pcStream->Read(uVersion);
   if (VERSION_MAJOR(uVersion) != VERSION_MAJOR(USERLIST_VERSION)) {
+#line LINE_IN(556, 556, 559)
     AOA_ASSERT(false);
   }
   uint32 uCount;
@@ -748,7 +769,7 @@ void CUserListDx::RemovePlayer(CGameShip* pShip) {
           if (lSeg < m_cBody.GetCount()) {
             CDxSurface* pcTextTexture =
                 pcImageMgr->GetTextureSurface(m_cBody[lSeg].m_dwTexture, NULL);
-#line 830
+#line LINE_IN(830, 830, 833)
             AOA_ASSERT(pcTextTexture);
             SRect sLine;
             sLine.SetPosSize(0, m_iLineHeight * iLast, USERLIST_TEX_SIZE,
@@ -886,17 +907,17 @@ int CUserListDx::AddTableBodySeg() {
   CDxTextMgr* pcTextMgr = g_pcGfx->m_pcTextMgr;
   DWORD dwSurface = pcTextMgr->m_cFonts[DXFONT_SMALL].m_dwSurface;
   CDxSurface* pcCompatibleSurface = pcImageMgr->GetSurface(dwSurface, NULL);
-#line 1043
+#line LINE_IN(1043, 1043, 1046)
   AOA_ASSERT(pcCompatibleSurface);
   LPDIRECTDRAWSURFACE7 piSurface =
       pcCompatibleSurface->GetSurface(ACTIVE_SURFACE).piDxSurface;
   CDxTex* pcTex =
       pcImageMgr->AllocCompatibleTexture(iTexWidth, iTexHeight, piSurface);
-#line 1046
+#line LINE_IN(1046, 1046, 1049)
   AOA_ASSERT(pcTex);
   pcTex->Alloc(iTexWidth, iTexHeight, 0);
   CDxSurface* pcTextTexture = pcTex->m_pcSurface;
-#line 1050
+#line LINE_IN(1050, 1050, 1053)
   AOA_ASSERT(pcTextTexture);
   g_pcGfx->m_pcTextMgr->ClearTextSurface(pcTextTexture,
                                          &pcTextTexture->m_rcArea);
@@ -915,7 +936,7 @@ int CUserListDx::AddTableBodySeg() {
   for (pcNode = m_cColumns.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext) {
     SUserColumn* psColumn = pcNode->m_pcItem;
     long lListIndex = psColumn->m_cVertices.Add(1u, NULL);
-#line 1067
+#line LINE_IN(1067, 1067, 1070)
     AOA_ASSERT(lListIndex == lIndex);
     psSeg->m_cList.AddRect(true);
     int iCount = psColumn->lFVFSegCount;
@@ -955,12 +976,12 @@ void CUserListDx::ShowColumn(int iColumn, bool bOn) {
     if (m_sWindow.GetWidth() - pcPanel->m_sWindow.GetWidth() <
         m_iColumnsLeft + m_sColumns.m_iWidth + m_iMarginRight + m_iBorder +
             BODY_RIGHT_SPACE) {
-      ShowSceneMessage("Unable to reduce User List size (size restriction).");
+      ShowSceneMessage(TOO_LARGE_TEXT);
       return;
     }
     if (!SetSize(m_sWindow.GetWidth() - pcPanel->m_sWindow.GetWidth(),
                  m_sWindow.GetHeight())) {
-      ShowSceneMessage("Unable to reduce User List size (size restriction).");
+      ShowSceneMessage(TOO_LARGE_TEXT);
       return;
     }
     pcPanel->Show(false);
@@ -1006,8 +1027,7 @@ void CUserListDx::ShowColumn(int iColumn, bool bOn) {
       return;
     if (!SetSize(m_sWindow.GetWidth() + pcPanel->m_sWindow.GetWidth(),
                  m_sWindow.GetHeight())) {
-      ShowSceneMessage(
-          "Unable to increase User List size (too close to edge).");
+      ShowSceneMessage(AT_EDGE_TEXT);
       return;
     }
     // it and the columns behind it move to the right
@@ -1061,7 +1081,7 @@ void CUserListDx::SetSurface(CDx3DSurface* pc3D) {
   m_cTexture.SetFormat(TEXTURE_BITS, TEXTURE_ALPHA_BITS);
   SDxFrameUse* psBlock = pcImageMgr->AddTex(
       &m_cTexture, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE, TEXTURE_BITS, true);
-#line 1271
+#line LINE_IN(1271, 1271, 1274)
   AOA_ASSERT(psBlock);
   CDxSurface* pcTexture = m_cTexture.GetFrame(0u)->m_pcSurface;
   AOA_ASSERT(pcTexture);
@@ -1070,7 +1090,7 @@ void CUserListDx::SetSurface(CDx3DSurface* pc3D) {
       pcTexture->GetSurface(ACTIVE_SURFACE).piDxSurface;
   m_uSourceSurfaceID =
       pcImageMgr->LoadPlainImage("newuserlist.tga", false, piSurface);
-#line 1276
+#line LINE_IN(1276, 1276, 1279)
   AOA_ASSERT(m_uSourceSurfaceID);
 
   float fTexWidth = m_cTexture.GetTextureRect(0u)->GetWidth();
@@ -1101,7 +1121,7 @@ void CUserListDx::SetSurface(CDx3DSurface* pc3D) {
   // places for the columns, all lines of one column below each other
   DWORD dwTexture = m_cBody[0u].m_dwTexture;
   CDxSurface* pcTextTexture = pcImageMgr->GetTextureSurface(dwTexture, NULL);
-#line 1307
+#line LINE_IN(1307, 1307, 1310)
   AOA_ASSERT(pcTextTexture);
   float fWidth = (int)pcTextTexture->m_dwSurfWidth;
   float fHeight = (int)pcTextTexture->m_dwSurfHeight;
@@ -1126,17 +1146,17 @@ void CUserListDx::SetSurface(CDx3DSurface* pc3D) {
 void CUserListDx::Restore() {
   CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
   CDxSurface* pcTexture = m_cTexture.GetFrame(0u)->m_pcSurface;
-#line 1341
+#line LINE_IN(1341, 1341, 1344)
   AOA_ASSERT(pcTexture);
   CDxSurface* pcSource = pcImageMgr->GetSurface(m_uSourceSurfaceID, NULL);
-#line 1344
+#line LINE_IN(1344, 1344, 1347)
   AOA_ASSERT(pcSource);
   POINT ptDest = {0, 0};
   pcSource->Blit(pcTexture, &ptDest, NULL);
   for (unsigned int i = 0u; i < m_cBody.GetCount(); i++) {
     CDxSurface* pcTextTexture =
         pcImageMgr->GetTextureSurface(m_cBody[i].m_dwTexture, NULL);
-#line 1351
+#line LINE_IN(1351, 1351, 1354)
     AOA_ASSERT(pcTextTexture);
     g_pcGfx->m_pcTextMgr->ClearTextSurface(pcTextTexture,
                                            &pcTextTexture->m_rcArea);
@@ -1170,7 +1190,7 @@ void CUserListDx::Layout() {
          pcNode; pcNode = pcNode->m_pcNext) {
       SUserColumn* psColumn = pcNode->m_pcItem;
       if (!psColumn->m_bShown) continue;
-#line 1397
+#line LINE_IN(1397, 1397, 1400)
       AOA_ASSERT(psColumn->lFVFSegCount);
       iHeight = iLeft;
       if (iHeight > iSegHeight) iHeight = iSegHeight;
@@ -1261,7 +1281,7 @@ void CUserListDx::DrawTexts() {
     if (!rsSeg.m_bShown) continue;
     CDxSurface* pcTextTexture =
         pcImageMgr->GetTextureSurface(rsSeg.m_dwTexture, NULL);
-#line 1525
+#line LINE_IN(1525, 1525, 1528)
     AOA_ASSERT(pcTextTexture);
     int iLines = iLeft;
     if (iLines > iSegLines) iLines = iSegLines;
@@ -1291,7 +1311,7 @@ void CUserListDx::ClearHidden() {
     }
   }
   SUserColumn* psColumn = m_cColumns.GetItem(USERCOL_DISPOSITION);
-#line 1564
+#line LINE_IN(1564, 1564, 1567)
   AOA_ASSERT(psColumn);
   int iSegLines = USERLIST_SEG_SIZE / m_iLineHeight;
   unsigned int uSegment = iVisible / iSegLines;
@@ -1409,7 +1429,7 @@ void CUserListDx::LayoutFrame(SRect* psScreen) {
   m_cBackFrame.SetFramePosition(m_iBackFrame, psScreen, FRAME_BEVEL, 0, 1.0f);
   int iWidth = psScreen->GetWidth() - m_iMarginRight;
   int iHeight = psScreen->GetHeight() - m_iMarginBottom;
-#line 1726
+#line LINE_IN(1726, 1726, 1729)
   AOA_ASSERT(m_lBodyHeight);
   SRect sCorner;
   sCorner.SetPosSize(psScreen->left, psScreen->top, m_sCorner.m_iWidth,
@@ -1715,12 +1735,21 @@ void CUserListDx::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen) {
   } else if (dwKind == USERTAG_HOVER) {
   } else if (dwKind == USERTAG_SLIDER)
     LayoutSlider(psScreen);
+#if AOA_VERSION >= AOA_2_9_2
+  else if (dwKind == USERTAG_COLUMN)
+    m_cPanelList.SetPosition(m_cPanels[uIndex].m_sQuad.m_iVertex, psScreen, 0,
+                             1.0f);
+  else if (dwKind == USERTAG_HEADER || dwKind == USERTAG_CLOSE)
+    m_cPanelList.SetPosition(m_cPanels[uIndex].m_sQuad.m_iVertex, psScreen, 0,
+                             1.0f);
+#else
   else if (dwKind == USERTAG_COLUMN || dwKind == USERTAG_HEADER)
     m_cPanelList.SetPosition(m_cPanels[uIndex].m_sQuad.m_iVertex, psScreen, 0,
                              1.0f);
   else if (dwKind == USERTAG_CLOSE)
     m_cPanelList.SetPosition(m_cPanels[uIndex].m_sQuad.m_iVertex, psScreen, 0,
                              1.0f);
+#endif
   else if (dwKind == USERTAG_SIZEBAR) {
     CUserPanel* pcPanel = &m_cPanels[uIndex];
     m_cPanelList.SetPosition(pcPanel->m_sQuad.m_iVertex, psScreen, 0, 1.0f);
@@ -1899,7 +1928,7 @@ void CUserListDx::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
           if (iSegment < (int)m_cBody.GetCount()) {
             CDxSurface* pcTextTexture = pcImageMgr->GetTextureSurface(
                 m_cBody[iSegment].m_dwTexture, NULL);
-#line 2341
+#line LINE_IN(2341, 2341, 2344)
             AOA_ASSERT(pcTextTexture);
             SRect sRect;
             sRect.SetPosSize(0, m_iLineHeight * iUsed, USERLIST_TEX_SIZE,
@@ -1911,7 +1940,7 @@ void CUserListDx::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
           for (unsigned int i = iSegment + 1; i < m_cBody.GetCount(); i++) {
             CDxSurface* pcTextTexture =
                 pcImageMgr->GetTextureSurface(m_cBody[i].m_dwTexture, NULL);
-#line 2353
+#line LINE_IN(2353, 2353, 2356)
             AOA_ASSERT(pcTextTexture);
             g_pcGfx->m_pcTextMgr->ClearTextSurface(pcTextTexture,
                                                    &pcTextTexture->m_rcArea);
@@ -2031,3 +2060,5 @@ void CUserListDx::Draw(IDirect3DDevice7* piDevice) {
 // ??1CUserPanel@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x4857C0
 // ??_FCGfxWin@@QAEXXZ
+// FUNCTION: AOA_2_9_2 0x46E020
+// ??4CGfxWin@@QAEAAV0@ABV0@@Z

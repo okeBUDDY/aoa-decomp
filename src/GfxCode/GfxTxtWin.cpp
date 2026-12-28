@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxTxtWin.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\GfxCode\\GfxTxtWin.cpp"
+#endif
 // Scrolling text window (original: D:\dv\aoa\src\GfxCode\GfxTxtWin.cpp).
 // clang-format off: the headers need each other in this order
 #include "Str.hpp"

@@ -20,7 +20,7 @@ CGfxSpline::CGfxSpline() : m_cPoints(true) { m_iSteps = 0; }
 // ?Build@CGfxSpline@@QAEPAV?$CVarArray@VCVector@@@@XZ
 CVarArray<CVector>* CGfxSpline::Build() {
   int iPoints = m_iSteps + 2;
-  m_cPoints.SetSize(iPoints);
+  m_cPoints.Assign(iPoints, NULL);
   m_cPoints[0u] = m_vStart;
   m_cPoints[iPoints - 1] = m_vEnd;
 

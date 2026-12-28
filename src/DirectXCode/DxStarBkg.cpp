@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxStarBkg.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxStarBkg.cpp"
+#endif
 // The stars behind everything (original:
 // D:\dv\aoa\src\DirectXCode\DxStarBkg.cpp, 0x548380-0x54865D).
 #include "DxStarBkg.hpp"

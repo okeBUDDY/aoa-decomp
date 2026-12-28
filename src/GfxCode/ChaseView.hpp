@@ -35,6 +35,10 @@ class CChaseView : public CMatrix {
               float fZ);  // 0x50DA60 stops following the target
   void SetTarget(const D3DVECTOR& rvTarget) { m_vTarget = rvTarget; }
   void SetDist(float fDist, bool bFollow);  // 0x50DA90
+#if AOA_VERSION >= AOA_2_9_2
+  // keeps fDist within m_sRange
+  void SetDistInRange(float fDist);  // 0x545E00
+#endif
   void SetView(const D3DVECTOR* pvDir, const D3DVECTOR* pvUp,
                const D3DVECTOR* pvRight);  // 0x50DB10
   void AddMove(int iAxis, float fSpeed, float fLimit,

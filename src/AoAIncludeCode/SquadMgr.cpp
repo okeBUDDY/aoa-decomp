@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\SquadMgr.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAIncludeCode\\SquadMgr.cpp"
+#endif
 // The squad manager (CSquadMgr), SquadMgr.cpp per its __FILE__
 // references. The squad requests are
 // one-line forwarders to the comm object.
@@ -11,6 +14,9 @@
 #include "AOAStationDlg.h"
 #include "ClientComm.h"
 #include "DataStream.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 // Not used here: operator= of the squad link (0x4C78E0) depends on the number
 // of declarations.
 
@@ -20,6 +26,11 @@
 
 #define SQUAD_FILE_ROOM 0x400u  // the stream grows when it is not enough
 #define SQUAD_FILE_LEN 16       // of a file's name
+#if AOA_VERSION >= AOA_2_9_2
+#define SQUAD_FILE_NAME "%010d"  // from the id
+#else
+#define SQUAD_FILE_NAME "%010ld"
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4C4C90
 // ?Read@SSquadData@@QAE_NPAVCDataStream@@@Z
@@ -38,7 +49,7 @@ bool SSquadData::Read(CDataStream* pcStream) {
   pcStream->Read((uint32&)m_dwId);
   pcStream->Read(uCount);
   if (uCount) {
-    m_cMembers.SetSize(uCount);
+    m_cMembers.Assign(uCount, NULL);
     pcStream->ReadData(m_cMembers.GetList(),
                        m_cMembers.GetCount() * sizeof(DWORD));
   } else
@@ -113,7 +124,7 @@ bool SSquadData::HasMember(DWORD dwId) {
 void SSquadData::UpdateView(CLinkedView<SSquadData>* pcGenView, int iWhat,
                             int iSubject) {
   CSquadDataView* pcView = (CSquadDataView*)pcGenView;
-#line 267
+#line LINE_IN(267, 269, 269)
   AOA_ASSERT(pcGenView);
   switch (iWhat) {
     case SQUADVIEW_DATA:
@@ -209,7 +220,7 @@ SSquadData* CSquadMgr::AddSquad(SSquadData* psNew) {
     }
   }
   SSquadData* pcSquad = m_cSquadData.AddItem();
-#line 482
+#line LINE_IN(482, 484, 484)
   AOA_ASSERT(pcSquad);
   *pcSquad = *psNew;
   for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
@@ -334,7 +345,11 @@ void CSquadMgr::ExpelMember(char* pcHandle, const char* pcSquad) {
 // FUNCTION: AOA_2_8_0 0x4C6310
 // ?ChangeMySquad@CSquadMgr@@QAEXPBD0@Z
 void CSquadMgr::ChangeMySquad(const char* pcHandle, const char* pcSquad) {
+#if AOA_VERSION >= AOA_2_8_2
+  g_pcComm->SendChangeMySquad(pcSquad);
+#else
   g_pcComm->SendChangeMySquad(pcHandle, pcSquad);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4C6330
@@ -358,13 +373,20 @@ void CSquadMgr::RequestSquadList(const char* pcName) {
 // What the station answered to one of the squad commands; the listeners are the
 // dialogs that show squads.
 inline void CSquadMgr::DoAcceptInvitationReturn(SSquadReturn* psReturn) {
-  if (psReturn->m_cResult && psReturn->m_cResult != SQUADRESULT_ANSWERED &&
-      psReturn->m_cResult != SQUADRESULT_ACCEPT) {
-    g_cLog.Printf(
-        "WARNING CSquadMgr::DoAcceptInvitationReturn unhandled command code "
-        "[%d]",
-        psReturn->m_cResult);
-    sprintf(m_acError, "AoA Internal Error #1061%d", psReturn->m_cResult);
+  if (psReturn->m_cResult) {
+    if (psReturn->m_cResult != SQUADRESULT_ANSWERED &&
+        psReturn->m_cResult != SQUADRESULT_ACCEPT) {
+      g_cLog.Printf(
+          "WARNING CSquadMgr::DoAcceptInvitationReturn unhandled command code "
+          "[%d]",
+          psReturn->m_cResult);
+      sprintf(m_acError, "AoA Internal Error #1061%d", psReturn->m_cResult);
+    }
+#if AOA_VERSION >= AOA_2_8_2
+  } else {
+    for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
+      m_cListeners[i]->OnInviteAccepted();
+#endif
   }
 }
 
@@ -506,6 +528,15 @@ void CSquadMgr::ProcessReturnCommand(SSquadReturn* psSquadCommand) {
                                        psSquadCommand->m_dwKind);
       break;
     }
+#if AOA_VERSION >= AOA_2_8_2
+    case SQUAD_ACCEPT_SOLICIT: {
+      for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
+        m_cListeners[i]->OnSolicitationAccepted();
+      break;
+    }
+    case SQUAD_CHANGE_MINE:
+      break;
+#endif
     default:
       g_cLog.Printf(
           "WARNING CSquadMgr::ProcessReturnCommand unhandled command code [%d]",
@@ -542,8 +573,8 @@ void CSquadMgr::RemoveListener(ISquadListener* pListener) {
 // ?ReadSquad@CSquadMgr@@QAE_NPAUSSquadData@@K@Z
 bool CSquadMgr::ReadSquad(SSquadData* psSquad, DWORD dwId) {
   char acName[SQUAD_FILE_LEN];
-  sprintf(acName, "%010ld", dwId);
-#line 795
+  sprintf(acName, SQUAD_FILE_NAME, dwId);
+#line LINE_IN(795, 789, 789)
   AOA_ASSERT(m_pcData);
   unsigned int uSize;
   char* pcEntry = m_pcData->GetEntry(acName, &uSize);
@@ -563,10 +594,10 @@ void CSquadMgr::SetFileRecord(SSquadData* psSquad) {
     return;
   }
   char acName[SQUAD_FILE_LEN];
-  sprintf(acName, "%010ld", psSquad->GetId());
+  sprintf(acName, SQUAD_FILE_NAME, psSquad->GetId());
   CDataStream* pcStream = new CDataStream(SQUAD_FILE_ROOM);
   psSquad->Write(pcStream);
-#line 837
+#line LINE_IN(837, 831, 831)
   AOA_ASSERT(m_pcData);
   if (!m_pcData->PutData(acName, pcStream->GetBuffer(), 1,
                          pcStream->GetWritten(), DATA_CIPHER_FILE_KEY,
@@ -702,7 +733,9 @@ void CSquadMgr::DoGetSquadReturn(SSquadReturn* psReturn) {
   sprintf(m_acError, "Squad [%s] updated", sRecord.m_acName);
   if (g_pcWorld->GetSelf()->GetPlayer()->GetSquad() == sRecord.m_dwId)
     g_pcComm->SendRequestSquadList(sRecord.m_acName);
+#if AOA_VERSION < AOA_2_8_2
   g_pcComm->SetSquad(sRecord.m_dwId);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4C7A60
@@ -837,6 +870,7 @@ void CSquadMgr::DoTreatyProposedReturn(SSquadReturn* psReturn) {
                                       psReturn->m_cResult == SQUADRESULT_OK);
 }
 
+#if AOA_VERSION < AOA_2_8_2
 // FUNCTION: AOA_2_8_0 0x4C8130
 // ?OnOwnSquadList@CSquadMgr@@QAEXXZ
 void CSquadMgr::OnOwnSquadList() {
@@ -859,6 +893,41 @@ void CSquadMgr::OnOwnSquadList() {
   for (i = 0u; i < m_cListeners.GetCount(); i++)
     m_cListeners[i]->OnActiveSquad(dwSquad);
 }
+#endif
+
+#if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_9_2 0x4C6C60
+// ?DoSquadListArrival@CSquadMgr@@QAEXIPAUSSquadListRecord@@@Z
+// FUNCTION: AOA_2_8_2 0x4C8290
+// ?DoSquadListArrival@CSquadMgr@@QAEXIPAUSSquadListRecord@@@Z
+void CSquadMgr::DoSquadListArrival(unsigned int uCount,
+                                   SSquadListRecord* psSquads) {
+  for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
+    m_cListeners[i]->OnSquadListArrived(uCount, psSquads);
+}
+
+// FUNCTION: AOA_2_9_2 0x4C6CA0
+// ?DoSquadMessagesArrival@CSquadMgr@@QAEXIPAUSSquadMessageRecord@@@Z
+// FUNCTION: AOA_2_8_2 0x4C82D0
+// ?DoSquadMessagesArrival@CSquadMgr@@QAEXIPAUSSquadMessageRecord@@@Z
+void CSquadMgr::DoSquadMessagesArrival(unsigned int uCount,
+                                       SSquadMessageRecord* psMessages) {
+  g_cLog.Printf("CSquadMgr::DoSquadMessagesArrival");
+  for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
+    m_cListeners[i]->OnMessagesArrived(uCount, psMessages);
+}
+
+// FUNCTION: AOA_2_9_2 0x4C6CF0
+// ?DoSquadRosterArrival@CSquadMgr@@QAEXPAUSSquadRosterHeader@@PAUSSquadRosterRecord@@I@Z
+// FUNCTION: AOA_2_8_2 0x4C8320
+// ?DoSquadRosterArrival@CSquadMgr@@QAEXPAUSSquadRosterHeader@@PAUSSquadRosterRecord@@I@Z
+void CSquadMgr::DoSquadRosterArrival(SSquadRosterHeader* psSquad,
+                                     SSquadRosterRecord* psMembers,
+                                     unsigned int uCount) {
+  for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
+    m_cListeners[i]->OnRosterArrived(psSquad, psMembers, uCount);
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4C81E0
 // ?NotifyLeaderChanged@CSquadMgr@@QAEXXZ
@@ -916,3 +985,13 @@ void CSquadMgr::SetTreatiesWith(CVarArray<STreaty>* pcList) {
 // ??4SSquadRequestEntry@@QAEAAU0@ABU0@@Z
 // FUNCTION: AOA_2_8_0 0x4C86F0
 // ??0SSquadRequestEntry@@QAE@ABU0@@Z
+// TEMPLATE: AOA_2_8_2 0x45E7D0
+// ??1?$CVarArray@USSquadRequestEntry@@@@QAE@XZ
+// TEMPLATE: AOA_2_9_2 0x45E3E0
+// ??1?$CVarArray@USSquadRequestEntry@@@@QAE@XZ
+
+// only in 2.9.2 at a place of their own
+// TEMPLATE: AOA_2_9_2 0x4C71F0
+// ?Set@?$CVarArray@K@@QAEXIPBK@Z
+// TEMPLATE: AOA_2_9_2 0x4C7310
+// ?Remove@?$CVarArray@USInviteEntry@@@@QAEXJJ@Z

@@ -32,4 +32,8 @@ class CInputProc : public IKeyNotify {
   short m_sSideY;       // +0x18
 };
 
+#if AOA_VERSION >= AOA_2_9_2
+void SetTargetDisposition(int iDisposition);
+#endif
+
 #endif

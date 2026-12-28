@@ -19,6 +19,8 @@ Except those that the comment at the head of the file, or at a class, calls the 
 - AoAAICode/AutoPilot.hpp
 - AoAAICode/SolveQuadratic.cpp
 - AoAAICode/TargetingAI.hpp
+- AoAAICode/WingmanAI.cpp
+- AoAAICode/WingmanAI.hpp
 - AoAClientCode/AoAGame.h
 - AoAClientCode/AoAGfxChatWin.cpp
 - AoAClientCode/AoAGfxChatWin.hpp
@@ -92,13 +94,21 @@ Except those that the comment at the head of the file, or at a class, calls the 
 - AoAIncludeCode/AoA_DispMgr.hpp
 - AoAIncludeCode/Collisions.hpp
 - AoAIncludeCode/FlagPlace.hpp
+- AoAIncludeCode/Formation.hpp
 - AoAIncludeCode/GameView.hpp
+- AoAIncludeCode/MissionProcessHdlr.cpp
+- AoAIncludeCode/MissionProcessHdlr.hpp
 - AoAIncludeCode/MusicEngine.hpp
+- AoAIncludeCode/PlayerCharacter.cpp
+- AoAIncludeCode/PlayerCharacter.hpp
 - AoAIncludeCode/ResMgr.hpp
 - AoAIncludeCode/SceneEntityList.hpp
 - AoAIncludeCode/ShipTurnFactor.cpp
 - AoAIncludeCode/SoundNames.hpp
 - AoAIncludeCode/TargetWindow.hpp
+- AoAIncludeCode/WingmanHdlr.cpp
+- AoAIncludeCode/WingmanHdlr.hpp
+- AoAIncludeCode/formation.cpp
 - DirectXCode/Dx7Api.hpp
 - DirectXCode/DxBillboard.hpp
 - DirectXCode/DxBox.hpp
@@ -172,9 +182,11 @@ Except those that the comment at the head of the file, or at a class, calls the 
 - UtilCode/LogFile.hpp
 - UtilCode/MultiConfig.hpp
 - UtilCode/Mutex.hpp
+- UtilCode/NamedValues.hpp
 - UtilCode/RadixSort.hpp
 - UtilCode/Random.hpp
 - UtilCode/Rect.hpp
+- UtilCode/RefPtr.hpp
 - UtilCode/SockAddr.hpp
 - UtilCode/Str.hpp
 - UtilCode/StrUtil.cpp
@@ -217,6 +229,7 @@ AoAAICode/ObjectAI.hpp
 - CMissileAI::Launch() 0x4E5110
 - CRobotAI 0x59E75C
 - CRobotAI::Jink() 0x4E6B10
+- CObjectAI::m_bTeamChosen (2.9.2)
 
 AoAAICode/RobotAI.cpp
 
@@ -232,7 +245,6 @@ AoAClientCode/AOALoginDlg.h
 
 AoAClientCode/AoAChatDlg.cpp
 
-- g_dwUnused13 0x5E3814
 
 AoAClientCode/AoAGame.h
 
@@ -508,6 +520,9 @@ AoADBaseCode/AoA_MissionData.hpp
 - SMissionWaypoint::m_fSwitchDist
 - SMissionGroup::m_pcLeader
 - CMission::AddShip() 0x4CBC50
+- SMissionWaypoint::m_cTargetGroup
+- CMission::FindGroup() 2.9.2: 0x4C91E0
+- CMission::RemoveShip() 2.9.2: 0x4CA300
 
 AoADBaseCode/AoA_SceneObj.hpp
 
@@ -561,6 +576,7 @@ AoADBaseCode/AoA_ShipSystem.hpp
 - CShipSystemManager::TickSystems() 0x4D5910
 - CShipSystemManager::TickPower() 0x4D5AA0
 - CShipSystemManager::RepairSystems() 0x4D8A20
+- CShipSystemManager::DamageSystems() 2.9.2
 
 AoADBaseCode/GunSystemData.cpp
 
@@ -613,6 +629,9 @@ AoAIncludeCode/AoAComm.h
 - CAOAComm::SendPlayerInfo() 0x48C660
 - CAOAComm::SendTransferFlag() 0x48CEA0
 - CAOAComm::SendDeleteSquadMessage() 0x48AF30
+- CAOAComm::FireMissile()
+- CAOAComm::SendLoadMission() 2.9.2: 0x489970
+- CAOAComm::SendUnloadMission() 2.9.2: 0x489A10
 
 AoAIncludeCode/AoA_Gunshot.cpp
 
@@ -643,6 +662,7 @@ AoAIncludeCode/Collisions.hpp
 - CCollisions::DeflectShip() 0x4B6DE0
 - CCollisions::DoShieldReflection() 0x4B79A0
 - CCollisions::OnObjectGone() 0x4B6030
+- CCollisions::CollideObjects(), CollideWithStopWarp() (2.9.2)
 
 AoAIncludeCode/FlightEngine.cpp
 
@@ -699,10 +719,10 @@ AoAIncludeCode/ResMgr.hpp
 - CResMgr::AddRecord() 0x4CE660
 - CResMgr::GetType() 0x4CE8E0
 - CResMgr::FindRecord()
+- CResMgr::LoadDataFile() (2.9.2)
 
 AoAIncludeCode/SceneEntityList.cpp
 
-- g_adwUnused4 0x5E41F0
 
 AoAIncludeCode/ShotPredictor.hpp
 
@@ -800,6 +820,8 @@ DirectXCode/DxDynamicMeshMgr.cpp
 DirectXCode/DxEffectMgr.cpp
 
 - SetAxesOf()
+- EndsInSlash(), IsSubDir(), LoadFxFile() (2.9.2)
+- CGfxSfxMgr (2.9.2): AddEmitter(), RemoveEmitter(), AddGroup(), LoadDir(), FindFile()
 
 DirectXCode/DxMesh.cpp
 
@@ -821,6 +843,7 @@ DirectXCode/DxRoundBox.hpp
 DirectXCode/DxSmokeEmitter.hpp
 
 - CFxMatrix
+- RemoveOldParticles(), ReadOther(), SetId(), GetMostWidth() (2.9.2)
 
 DirectXCode/DxSmokeShape.cpp
 
@@ -849,6 +872,9 @@ DirectXCode/DxTgtWin.cpp
 
 - GetText()
 - ReadRect()
+- HUD_ARCHIVE
+- LOCK_TEXT_COLOR
+- SKIN_LOCK_TEXT_COLOR
 
 DirectXCode/DxTrails.hpp
 
@@ -879,6 +905,10 @@ GfxCode/GdiFont.hpp
 
 - CGdiText 0x50A7F0
 
+GfxCode/GfxColor.hpp
+
+- CColor::ScaleRGB() (2.8.2, 2.9.2)
+
 GfxCode/GfxDummy.cpp
 
 - GFXDUMMY_DATAID
@@ -887,6 +917,7 @@ GfxCode/GfxItemBase.hpp
 
 - CGfxItemBase::GetTopParent() 0x4B8F90
 - CGfxBoxItem 0x4F8A70
+- CGfxItemBase::CheckSize() (2.9.2)
 
 GfxCode/GfxKtx.hpp
 
@@ -895,16 +926,18 @@ GfxCode/GfxKtx.hpp
 GfxCode/GfxLinePath.cpp
 
 - GFXLINEPATH_VERSION
+- MIN_BEND_LEN
 
 GfxCode/GfxMatrix.hpp
 
 - CFrame
 - CFrame::TurnAxis() 0x53D690
 - CMatrix
+- CMatrix::RotateAbout(), CMatrix::SetZero() (2.9.2)
 
 GfxCode/GfxMesh.cpp
 
-- g_dwUnused2 0x5E42E8
+- g_dwUnused2 0x5E41F0
 - GFXMESH_DATAID
 
 GfxCode/GfxMesh.hpp

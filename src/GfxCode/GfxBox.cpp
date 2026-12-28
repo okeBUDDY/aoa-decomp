@@ -146,6 +146,18 @@ void CGfxBox::AddPoint(const D3DVECTOR* pvPoint) {
   AddZ(pvPoint->z);
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x544380
+// ?UpdateCenter@CGfxBox@@QAEMXZ
+float CGfxBox::UpdateCenter() {
+  m_vCenter = m_vMax - m_vMin;
+  m_vCenter *= 0.5f;
+  m_vCenter += m_vMin;
+  m_fRadius = m_vMin.GetDistance(m_vCenter);
+  return m_fRadius;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4F7B70
 // ?Inflate@CGfxBox@@QAEXMMM@Z
 void CGfxBox::Inflate(float fX, float fY, float fZ) {
@@ -175,6 +187,17 @@ void CGfxBox::Scale(float fX, float fY, float fZ) {
   m_vMax.z = fNewZ;
   UpdateCenter();
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5444D0
+// ?IsInside@CGfxBox@@QBE_NABVCVector@@@Z
+bool CGfxBox::IsInside(const CVector& rvPoint) const {
+  if (rvPoint.x >= m_vMin.x && rvPoint.x <= m_vMax.x && rvPoint.y >= m_vMin.y &&
+      rvPoint.y <= m_vMax.y && rvPoint.z >= m_vMin.z && rvPoint.z <= m_vMax.z)
+    return true;
+  return false;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4F7D50
 // ?Contains@CGfxBox@@QAE_NMMM@Z
@@ -294,18 +317,21 @@ inline void ScaleVec(CVector& rvOut, const CVector& rvVec, float fX, float fY,
                      float fZ) {
   rvOut.Set((rvVec.x * fX), rvVec.y * fY, rvVec.z * fZ);
 }
-// a dot product, summed up in the order x, y, z
+// a dot product
 inline float DotXYZ(const CVector& rvA, const CVector& rvB) {
+#if AOA_VERSION >= AOA_2_9_2
+  return (rvA.x * rvB.x + (rvA.z * rvB.z)) + rvA.y * rvB.y;
+#else
   return (rvA.x * rvB.x + (rvA.y * rvB.y)) + rvA.z * rvB.z;
+#endif
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: this file's name
-// stands in front of the texts of HitEllipsoid, so an assert came first. Made
-// up: the rest.
-void GetBoxCenter(CVector* pvCenter, const CGfxBox* pcBox) {
-  AOA_ASSERT(pvCenter);
-  *pvCenter = pcBox->GetCenter();
-}
+// Not in the exe, as nothing calls it. The build of September 2001 (2.7.1) has
+// a function here that holds only this assert (docs/guesses.md); its name and
+// its arguments can't be told. Here it shows by this file's name, which stands
+// in front of the texts of HitEllipsoid.
+#line 376
+void HitBoxUnfinished() { AOA_ASSERT(false); }
 
 // FUNCTION: AOA_2_8_0 0x4F82C0
 // ?HitEllipsoid@CGfxBox@@QAEMPAVCVector@@ABV2@1M_N@Z
@@ -415,3 +441,9 @@ void CGfxBox::Read(CDataStream& rcStream) {
 }
 // TEMPLATE: AOA_2_8_0 0x441DE0
 // ?Add@?$CVarArray@VCVector@@@@QAEIIPBVCVector@@@Z
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x544430
+// ?Inflate@CGfxBox@@QAEXMMM@Z
+// FUNCTION: AOA_2_9_2 0x544480
+// ?Scale@CGfxBox@@QAEXMMM@Z

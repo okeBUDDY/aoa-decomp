@@ -1,8 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_WeaponGroup.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_WeaponGroup.cpp"
+#endif
 // AoAClientCode\AoA_WeaponGroup.cpp: the window that says which guns fire
 // together.
-#include "AoA_WeaponGroup.hpp"
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "AoAGame.h"
+#include "AoA_WeaponGroup.hpp"
 #include "Dx7Api.hpp"
 #include "GameWndMgr.hpp"
 #include "GdiFont.hpp"
@@ -100,7 +106,11 @@ CWeaponGroupDisp::CWeaponGroupDisp() {
   rcTable.SetPadding(NAME_INDENT, 0);
   rcTable.SetRowGap(WEAPONS_ROW_GAP);
   rcTable.SetNotify(this);
+#if AOA_VERSION >= AOA_2_9_2
+  m_cTable.Show();
+#else
   rcTable.Show();
+#endif
   m_bReady = false;
 
   m_cBtns.SetSize(MAX_GUN_BTNS);

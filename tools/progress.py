@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Overall decomp progress: matched functions and bytes against all game code.
 
-Game code is every function in docs/versions/2.8.0/functions.txt inside 0x401000-0x56dcc0
-(the game objs; the Xaudio SDK starts at 0x56dcc0, the CRT follows it, and MFC
+Game code is every function in docs/functions.txt inside the ranges of
+tools/version.py (0x401000-0x56dcc0 in 2.8.0: the game objs; the Xaudio SDK starts at 0x56dcc0, the CRT follows it, and MFC
 is a DLL). A function's size runs to the next function's start, without the
-padding and without an import's thunk, so its jump tables count too. The sizes in docs/versions/2.8.0/functions.txt are
+padding and without an import's thunk, so its jump tables count too. The sizes in docs/functions.txt are
 Ghidra's; they leave out tables and stop early in some functions. The matched set is read from a check.py log (lines starting "OK").
 
 usage: tools/progress.py [check.log]     (default: build/check_full.log)
@@ -12,25 +12,26 @@ usage: tools/progress.py [check.log]     (default: build/check_full.log)
 """
 import sys, os, re
 
-import check, objdiff
+from version import ROOT
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import check, objdiff, version
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GAME_LO, GAME_HI = 0x401000, 0x56dcc0
-IMPORT_THUNK = 0x568890
+IMPORT_THUNK = version.BUILD.thunk
 
 
 def main():
     log = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'check_full.log')
     game = {}
-    for l in open(os.path.join(ROOT, 'docs', 'versions', '2.8.0', 'functions.txt')):
+    for l in open(os.path.join(ROOT, 'docs', 'functions.txt')):
         p = l.split()
         if len(p) >= 2:
             a = int(p[0], 16)
-            if GAME_LO <= a < GAME_HI:
+            if version.BUILD.holds(a):
                 game[a] = int(p[1], 16)
     img, base = objdiff.exe_image(check.EXE)
-    starts = sorted(game) + [GAME_HI]
-    for a, end in zip(starts, starts[1:]):
+    starts = sorted(game)
+    for a, end in zip(starts, starts[1:] + [0]):
+        end = min(e for e in [end, *(last for _, last in version.BUILD.ranges)] if e > a)
         code = img[a - base:end - base].rstrip(b'\x90\xcc')
         # the linker put the thunk of one import between two game functions (0x568890)
         if a < IMPORT_THUNK < end and code[IMPORT_THUNK - a:][:2] == b'\xff\x25':

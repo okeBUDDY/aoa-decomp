@@ -1,6 +1,9 @@
 // The object database (D:\dv\aoa\Src\AoADBaseCode\AoA_ObjDBase.cpp): named
 // objects, ship types, ship systems and missions, loaded from data files when
 // they are first asked for.
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete throws nothing
+#endif
 #include "AoAGame.h"
 #include "AoA_MissionData.hpp"
 #include "AoA_Notify.hpp"
@@ -11,6 +14,7 @@
 #include "WinTypes.hpp"
 
 #define INDEX_ENTRY_NAME "DataBaseIndex"
+#define HEADER_ENTRY_NAME "DataBaseHeader"  // only in build 2.7.1's code
 
 // SYNTHETIC: AOA_2_8_0 0x4CDE40
 // $E
@@ -43,6 +47,10 @@ void SOdbRecord::Clear() {
       SAFE_DELETE(m_pcMission);
     default:
 #line 82 "D:\\dv\\aoa\\Src\\AoADBaseCode\\AoA_ObjDBase.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 82 "C:\\dv\\aoa\\Src\\AoADBaseCode\\AoA_ObjDBase.cpp"
+#endif
+#line LINE_IN(82, 83, 83)
       AOA_ASSERT(pcVoidUnionPtr == NULL);
   }
   m_iType = 0;
@@ -119,10 +127,45 @@ void SOdbRecord::Read(CDataStream& rcStream) {
     g_cLog.Printf("WARNING [SOdbRecord::Read]: Reading unkown record type.");
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4CDF90
+// ?GetFirstObjType@CResMgr@@QAEPAVCSceneObj@@XZ
+CSceneObj* CResMgr::GetFirstObjType() {
+  for (CLinkIDNode<SOdbRecord, unsigned int>* pcNode = m_cRecords.m_pcFirstNode;
+       pcNode; pcNode = pcNode->m_pcNext) {
+    SOdbRecord* psRecord = pcNode->m_pcItem;
+    if (psRecord->m_iType == ODBTYPE_SCENEOBJ) {
+      m_pcObjTypeNode = pcNode;
+      return psRecord->m_pcSceneObj;
+    }
+  }
+  return NULL;
+}
+
+// FUNCTION: AOA_2_9_2 0x4CDFC0
+// ?GetNextObjType@CResMgr@@QAEPAVCSceneObj@@XZ
+CSceneObj* CResMgr::GetNextObjType() {
+  CLinkIDNode<SOdbRecord, unsigned int>* pcNode = m_pcObjTypeNode;
+  pcNode = pcNode != NULL ? pcNode->GetNext() : NULL;
+  for (; pcNode; pcNode = pcNode->m_pcNext) {
+    SOdbRecord* psRecord = pcNode->m_pcItem;
+    if (psRecord->m_iType == ODBTYPE_SCENEOBJ) {
+      m_pcObjTypeNode = pcNode;
+      return psRecord->m_pcSceneObj;
+    }
+  }
+  return NULL;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4CE340
 // ??0CResMgr@@QAE@XZ
 CResMgr::CResMgr() : m_cListeners(true) {
+#if AOA_VERSION >= AOA_2_9_2
+  m_pcObjTypeNode = NULL;
+#else
   m_dwUnused = 0u;
+#endif
   m_iUnused = -1;
   m_bClosing = false;
   m_psIndex = NULL;
@@ -151,7 +194,7 @@ SOdbRecord* CResMgr::AddRecord(bool bCreate, int iType, unsigned int uSysType,
   if (!psRecord) {
     unsigned int uId = s_uNextId++;
     psRecord = NewRecord(uId);
-#line 357
+#line LINE_IN(357, 358, 358)
     AOA_ASSERT(psRecord);
     psRecord->m_iType = iType;
     if (pcName) psRecord->m_cName = pcName;
@@ -174,7 +217,7 @@ SOdbRecord* CResMgr::AddRecord(bool bCreate, int iType, unsigned int uSysType,
         psRecord->m_pcMission->m_cName.Set(psRecord->m_cName);
         break;
       default:
-#line 387
+#line LINE_IN(387, 388, 388)
         AOA_ASSERT(false);
     }
   }
@@ -212,7 +255,7 @@ int CResMgr::GetType(CStr& rcName) {
 
 // Gives rcName the extension szExt.
 void CResMgr::SetExt(CStr& rcName, const char* szExt) {
-#line 460
+#line LINE_IN(460, 461, 461)
   AOA_ASSERT(szExt);
   GetType(rcName);
   AddExt(rcName, szExt);
@@ -226,7 +269,7 @@ CDataHandler* CResMgr::GetDataHdlr(CStr cFile) {
     if (cFile.Compare(pcNode->GetItem()->m_acFile, false)) break;
   if (pcNode) return pcNode->m_pcItem;
   CDataHandler* pcDataHdlr = new CDataHandler(NULL, false);
-#line 491
+#line LINE_IN(491, 492, 492)
   AOA_ASSERT(pcDataHdlr);
   pcDataHdlr->m_bCaseSensitive = false;
   pcDataHdlr->m_bWild = true;
@@ -235,7 +278,7 @@ CDataHandler* CResMgr::GetDataHdlr(CStr cFile) {
     g_cLog.Printf("[GetDataHdlr] unable to find data file [%s]", cFile.Str());
     return NULL;
   }
-#line 500
+#line LINE_IN(500, 501, 501)
   AOA_ASSERT(pcDataHdlr->IsValid());
   AddDataHdlr(pcDataHdlr, cFile);
   CStr cName((unsigned int)OBJECT_NAME_LEN);
@@ -266,6 +309,41 @@ CDataHandler* CResMgr::GetDataHdlr(const char* pcFile) {
 
 // FUNCTION: AOA_2_8_0 0x4CEE50
 // ??YCStr@@QAEAAV0@D@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// GUESS: not in the exe, the linker dropped it. Known from: GetFighterNames has
+// a clean-up state less than the other functions with a CDataStream, so one in
+// front of it needed ~CDataStream too. Build 2.7.1 kept such functions here,
+// and this is the last of them (0x534320 there). Its name is ours.
+// Loads everything that a data file holds.
+void CResMgr::LoadDataFile(const char* pcFile) {
+  CDataHandler* pcDataHdlr = GetDataHdlr(CStr(pcFile));
+  unsigned int uSize;
+  char* pcHeader = pcDataHdlr->GetEntry(HEADER_ENTRY_NAME, &uSize);
+  SAFE_DELETE(pcHeader);
+  CStr cName((unsigned int)OBJECT_NAME_LEN);
+  SDataEntry sEntry;
+  for (unsigned int i = 0u; pcDataHdlr->GetEntryInfo(i, &sEntry); i++) {
+    if (strcmp(sEntry.m_acName, INDEX_ENTRY_NAME) == 0) {
+      SAFE_DELETE(m_psIndex);
+      m_psIndex = (SOdbIndexEntry*)pcDataHdlr->GetEntry(i, &uSize);
+      m_uIndexCount = uSize / sizeof(SOdbIndexEntry);
+    } else {
+      char* pcData = pcDataHdlr->GetEntry(i, &uSize);
+      AOA_ASSERT(pcData);
+      cName.Set(sEntry.m_acName);
+      int iType = GetType(cName);
+      if (iType) {
+        CDataStream cStream;
+        cStream.SetBuffer(pcData, uSize);
+        AddRecord(false, iType, 0u, cName)->Read(cStream);
+      }
+    }
+  }
+  for (unsigned int j = 0u; j < m_cListeners.m_uCount; j++)
+    m_cListeners[j]->OnClose();
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4CEEC0
 // ?GetFighterNames@CResMgr@@QAEXPAV?$CVarArray@VCStr@@@@PBD@Z
@@ -301,7 +379,7 @@ CSceneObj* CResMgr::FindObjType(const char* pcName) {
   if (psRecord) {
     if (!psRecord->pcVoidUnionPtr && !psRecord->m_cFile.IsEmpty()) {
       CDataHandler* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
-#line 804
+#line LINE_IN(804, 823, 843)
       AOA_ASSERT(pcDataHdlr);
       CStr cName((unsigned int)OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
       cName = psRecord->m_cName;
@@ -337,7 +415,7 @@ void* CResMgr::FindGfxObj(const char* pcName) {
   if (psRecord) {
     if (!psRecord->pcVoidUnionPtr && !psRecord->m_cFile.IsEmpty()) {
       CDataHandler* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
-#line 885
+#line LINE_IN(885, 904, 924)
       AOA_ASSERT(pcDataHdlr);
       CStr cName((unsigned int)OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
       cName = psRecord->m_cName;
@@ -362,7 +440,7 @@ CShipSystem* CResMgr::FindSystem(const char* pcName) {
   if (psRecord) {
     if (!psRecord->pcVoidUnionPtr && !psRecord->m_cFile.IsEmpty()) {
       CDataHandler* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
-#line 1102
+#line LINE_IN(1102, 1121, 1141)
       AOA_ASSERT(pcDataHdlr);
       CStr cName((unsigned int)OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
       cName = psRecord->m_cName;
@@ -405,3 +483,7 @@ CShipSystem* CResMgr::FindSystem(unsigned int uId) {
 // class CPtrIDNode<CDataHandler, class CStr>
 // TEMPLATE: AOA_2_8_0 0x4CFEA0
 // ??1?$CPtrIDNode@VCDataHandler@@VCStr@@@@UAE@XZ
+
+// only in 2.9.2 at a place of their own
+// SYNTHETIC: AOA_2_9_2 0x4CCD30
+// ??_GCResMgr@@UAEPAXI@Z

@@ -1,12 +1,24 @@
 #line 2 "D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_MissionData.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoADBaseCode\\AoA_MissionData.cpp"
+#endif
 // The mission file (0x4C9DA0-0x4CDE31).
 // clang-format off: the headers need each other in this order
+#if AOA_VERSION >= AOA_2_8_2 && AOA_VERSION < AOA_2_9_2
+#include <process.h>  // not used here either
+#endif
 #include <setjmp.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include <memory.h>
 #include "Str.hpp"
 #include "LogFile.hpp"
 #include "DataStream.hpp"
 // clang-format on
+#if AOA_VERSION >= AOA_2_9_2
+#include "AoAGame.h"
+#endif
+#if AOA_VERSION == AOA_2_8_2
+#include "GameView.hpp"  // not used here, it only sets the number of declarations
+#endif
 #include "AoA_MissionData.hpp"
 #include "WinTypes.hpp"
 
@@ -25,6 +37,17 @@ CMission::~CMission() {}
 // ??1SMissionTeam@@QAE@XZ
 SMissionTeam::~SMissionTeam() {}
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4C91E0
+// ?FindGroup@CMission@@QAEPAUSMissionGroup@@PBD@Z
+SMissionGroup* CMission::FindGroup(const char* pcName) {
+  if (pcName && *pcName)
+    for (unsigned int i = 0u; i < m_cGroups.GetCount(); i++)
+      if (m_cGroups[i].m_cName.Compare(pcName, true)) return &m_cGroups[i];
+  return NULL;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4CA090
 // ?Write@CMission@@QAEXAAVCDataStream@@@Z
 void CMission::Write(CDataStream& rcStream) {
@@ -38,6 +61,10 @@ void CMission::Write(CDataStream& rcStream) {
   rcStream.WriteShort(m_sUnusedA);
   rcStream.WriteShort(m_sUnusedB);
   rcStream.Write(m_cUnusedText);
+#if AOA_VERSION >= AOA_2_9_2
+  rcStream.Write(m_cUnusedD);
+  rcStream.Write(m_cUnusedE);
+#endif
   rcStream.Write(m_cTeams.GetCount());
   for (i = 0u; i < m_cTeams.GetCount(); i++) {
     rcStream.Write(m_cTeams[i].m_cName);
@@ -79,7 +106,7 @@ void CMission::Write(CDataStream& rcStream) {
     rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints.GetCount());
     for (k = 0u; k < m_cGroups.GetList()[i].m_cWaypoints.GetCount(); k++) {
       rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints[k].m_cOrder);
-      rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints[k].m_cUnusedText);
+      rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints[k].m_cTargetGroup);
       rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwX);
       rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwY);
       rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwZ);
@@ -97,7 +124,7 @@ void CMission::Read(CDataStream& rcStream) {
   Clear();
   uint32 uID;
   rcStream.Read(uID);
-#line 399
+#line LINE_IN(399, 399, 405)
   AOA_ASSERT(uID == MISSION_DATAID);
   uint32 uVersion;
   rcStream.Read(uVersion);
@@ -107,6 +134,10 @@ void CMission::Read(CDataStream& rcStream) {
     rcStream.ReadShort(m_sUnusedA);
     rcStream.ReadShort(m_sUnusedB);
     rcStream.Read(m_cUnusedText);
+#if AOA_VERSION >= AOA_2_9_2
+    rcStream.Read(m_cUnusedD);
+    rcStream.Read(m_cUnusedE);
+#endif
     uint32 uNum;
     uint32 uItems;
     rcStream.Read(uNum);
@@ -166,7 +197,7 @@ void CMission::Read(CDataStream& rcStream) {
       SMissionWaypoint sWaypoint;
       for (; uItems > 0u; uItems--) {
         rcStream.Read(sWaypoint.m_cOrder);
-        rcStream.Read(sWaypoint.m_cUnusedText);
+        rcStream.Read(sWaypoint.m_cTargetGroup);
         rcStream.ReadULong(sWaypoint.m_dwX);
         rcStream.ReadULong(sWaypoint.m_dwY);
         rcStream.ReadULong(sWaypoint.m_dwZ);
@@ -191,6 +222,39 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup) {
     }
   }
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4CA300
+// ?RemoveShip@CMission@@QAEXPAVCGameShip@@@Z
+void CMission::RemoveShip(CGameShip* pcShip) {
+  for (unsigned int i = 0u; i < m_cShips.GetCount(); i++)
+    if (m_cShips[i] == pcShip) {
+      m_cShips.Remove(i, i);
+      break;
+    }
+  for (unsigned int uGroup = 0u; uGroup < m_cGroups.GetCount(); uGroup++) {
+    for (i = 0u; i < m_cGroups[uGroup].m_cShips.GetCount(); i++) {
+      if (m_cGroups[uGroup].m_cShips[i] == pcShip) {
+        if (m_cGroups[uGroup].m_pcLeader == pcShip) {
+          for (unsigned int j = 0u; j < m_cGroups[uGroup].m_cShips.GetCount();
+               j++) {
+            if (m_cGroups[uGroup].m_cShips[j] != pcShip) {
+              m_cGroups[uGroup].m_pcLeader = m_cGroups[uGroup].m_cShips[j];
+              m_cGroups[uGroup].m_cShips[j]->m_iFormationSlot =
+                  FORMATION_LEADER_PLACE;
+              break;
+            }
+          }
+          if (m_cGroups[uGroup].m_pcLeader == pcShip)
+            m_cGroups[uGroup].m_pcLeader = NULL;
+        }
+        m_cGroups[uGroup].m_cShips.Remove(i, i);
+        break;
+      }
+    }
+  }
+}
+#endif
 
 // Compiled from the headers (inlines, template members and deleting
 // destructors).
@@ -258,3 +322,19 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup) {
 // ?Set@?$CVarArray@USMissionGoal@@@@QAEXIPBUSMissionGoal@@@Z
 // TEMPLATE: AOA_2_8_0 0x4CDDE0
 // ?Set@?$CVarArray@USMissionWaypoint@@@@QAEXIPBUSMissionWaypoint@@@Z
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4C9D60
+// ??0SMissionGroup@@QAE@XZ
+// FUNCTION: AOA_2_9_2 0x4C9FB0
+// ??1CFormation@@QAE@XZ
+// FUNCTION: AOA_2_9_2 0x4CC450
+// ??4CFormation@@QAEAAV0@ABV0@@Z
+// TEMPLATE: AOA_2_9_2 0x4CC4D0
+// ??4?$CIndexList@USPlace@CFormation@@@@QAEXABV0@@Z
+// TEMPLATE: AOA_2_9_2 0x4CC5D0
+// ?Set@?$CVarArray@USMissionMember@@@@QAEXIPBUSMissionMember@@@Z
+#endif
+
+// only in 2.9.2 at a place of their own
+// TEMPLATE: AOA_2_9_2 0x4CC600
+// ?Set@?$CVarArray@USMissionGoal@@@@QAEXIPBUSMissionGoal@@@Z

@@ -2,7 +2,7 @@
 """List the __FILE__ strings in the exe and the code addresses that reference them.
 Gives a rough map of which source file (obj) owns which address range."""
 import os, re, struct, pefile
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT
 pe = pefile.PE(os.path.join(ROOT, 'orig', 'AoAClient.exe')); img = pe.get_memory_mapped_image(); base = 0x400000
 text = img[0x1000:0x1000 + 0x190f52]
 rows = []

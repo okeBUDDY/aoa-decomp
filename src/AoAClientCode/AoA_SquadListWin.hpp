@@ -184,7 +184,15 @@ class CSquadPopupWin : public CGfxWinBase,
   CDxSurface* m_pcImgFrame;        // +0xFAC the list window's picture
 };
 
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CSquadListWinSizeCheck[sizeof(CSquadListWin) == 0xE94u ? 1 : -1];
+#else
 typedef char CSquadListWinSizeCheck[sizeof(CSquadListWin) == 0xE98u ? 1 : -1];
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CSquadPopupWinSizeCheck[sizeof(CSquadPopupWin) == 0xFACu ? 1 : -1];
+#else
 typedef char CSquadPopupWinSizeCheck[sizeof(CSquadPopupWin) == 0xFB0u ? 1 : -1];
+#endif
 
 #endif

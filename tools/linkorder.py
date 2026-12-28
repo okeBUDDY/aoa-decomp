@@ -11,7 +11,8 @@ the source. But the exe shows the order that came out, and the linker takes a li
 - Listed functions stand in front of all others, so the list ends where the import thunk and UtilCode.lib begin.
 The addresses come from build/check_full.log (tools/checkall.sh), the names of the groups from the map of a link without order."""
 import os, re, struct
-LIB_START = 0x568890        # the thunk of HlinkSimpleNavigateToString, UtilCode.lib behind it
+import version
+LIB_START = version.BUILD.thunk        # the thunk of HlinkSimpleNavigateToString, UtilCode.lib behind it
 STATIC, EXTERNAL = 3, 2     # storage classes of COFF symbols
 INITIALISER = re.compile(r'_\$E\d+$')
 

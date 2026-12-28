@@ -1,4 +1,6 @@
 # Source files in the order of their code in AoAClient.exe (tools/link.py links in this order).
+# ">= 2.8.2" behind a name: only builds from 2.8.2 on have the file (tools/version.py).
+AoAClientCode/CharacterDlg.cpp >= 2.9.2
 AoAClientCode/SquadTreatyDlg.cpp
 Unrecovered/UnrecoveredC.c
 AoAClientCode/LoginDlg.cpp
@@ -9,6 +11,12 @@ AoAClientCode/LoginUI.cpp
 AoAClientCode/AoAClient.cpp
 AoAClientCode/StationChatDlg.cpp
 AoAClientCode/StationDlg.cpp
+AoAClientCode/WarningDlg.cpp >= 2.9.2
+AoAClientCode/CharacterHistory.cpp >= 2.9.2
+AoAClientCode/CharacterAttributes.cpp >= 2.9.2
+AoAClientCode/CharacterSkills.cpp >= 2.9.2
+AoAClientCode/CharacterStartPage.cpp >= 2.9.2
+AoAClientCode/NewCharacterDlg.cpp >= 2.9.2
 AoAClientCode/ChildView.cpp
 AoAClientCode/AoAMainWnd.cpp
 AoAClientCode/AoA_DamageDisp.cpp
@@ -40,7 +48,7 @@ AoAClientCode/TgtBracketKinds.cpp
 AoAClientCode/AoAChatDlg.cpp
 AoAClientCode/CtrlCfgWin.cpp
 AoAClientCode/FighterSelectWin.cpp
-AoAClientCode/HumanNames.cpp
+AoAClientCode/HyBattle.cpp
 AoAClientCode/JoyCfgWinDx.cpp
 AoAClientCode/MentorText.cpp
 AoAClientCode/MentorDisplay.cpp
@@ -82,16 +90,20 @@ AoAClientCode/ArenaInfo.cpp
 AoAIncludeCode/AoA_World.cpp
 AoAIncludeCode/Collisions.cpp
 AoAIncludeCode/BeamHdlr.cpp
+AoAIncludeCode/formation.cpp >= 2.9.2
 AoAIncludeCode/GameRuleHdlr.cpp
 AoAIncludeCode/GunGrades.cpp
 AoAIncludeCode/KeyInfo.cpp
 AoAIncludeCode/KeyMgr.cpp
 AoAIncludeCode/ShipState.cpp
 AoAIncludeCode/ShipTurnFactor.cpp
+AoAIncludeCode/Localization.cpp >= 2.9.2
+AoAIncludeCode/MissionProcessHdlr.cpp >= 2.9.2
 AoAIncludeCode/MusicEngine.cpp
 AoAIncludeCode/ObjectNames.cpp
 AoAIncludeCode/Params.cpp
 AoAIncludeCode/GameNet.cpp
+AoAIncludeCode/PlayerCharacter.cpp >= 2.9.2
 AoAIncludeCode/TargetFilter.cpp
 AoAIncludeCode/RemoteMsgQueue.cpp
 AoAIncludeCode/ReportLog.cpp
@@ -105,6 +117,7 @@ AoAIncludeCode/SpawnObjectHdlr.cpp
 AoAIncludeCode/SquadMgr.cpp
 AoAIncludeCode/TargetWindow.cpp
 AoAIncludeCode/TeamHdlr.cpp
+AoAIncludeCode/WingmanHdlr.cpp >= 2.9.2
 AoADBaseCode/AoA_MissionData.cpp
 AoADBaseCode/AoA_ObjDBase.cpp
 AoADBaseCode/AoA_SceneObj.cpp
@@ -119,14 +132,17 @@ AoAAICode/AIScript.cpp
 AoAAICode/AIScriptHdlr.cpp
 AoAAICode/ScriptElement.cpp
 AoAAICode/TimeEvent.cpp
+AoAAICode/FighterAI.cpp >= 2.8.2
 AoAAICode/SolveQuadratic.cpp
 AoAAICode/AutoPilot.cpp
 AoAAICode/Missile_AI.cpp
 AoAAICode/ObjectAI.cpp
 AoAAICode/RobotAI.cpp
 AoAAICode/TargetingAI.cpp
+AoAAICode/Torpedo_AI.cpp >= 2.8.2
 AoAAICode/TurretAI.cpp
 AoAAICode/TargetSeeker.cpp
+AoAAICode/WingmanAI.cpp >= 2.9.2
 GfxCode/GammaWin.cpp
 GfxCode/GfxDropList.cpp
 GfxCode/GfxSlider.cpp
@@ -162,6 +178,8 @@ GfxCode/WinTextBox.cpp
 GfxCode/WinMgr.cpp
 GfxCode/WinSlider.cpp
 GfxCode/WinTable.cpp
+AoAClientCode/HealthDisplay.cpp >= 2.9.2
+AoAClientCode/NavDisplay.cpp >= 2.9.2
 DirectXCode/DxMatrix.cpp
 DirectXCode/Dx3DSurface.cpp
 DirectXCode/Dx7Api.cpp
@@ -190,7 +208,7 @@ DirectXCode/DxObj.cpp
 DirectXCode/DxQuad.cpp
 DirectXCode/DxPoster.cpp
 DirectXCode/DxRenderStates.cpp
-DirectXCode/DxUnusedPoster.cpp
+DirectXCode/DxUnusedPoster.cpp < 2.9.2
 DirectXCode/DxShotHit.cpp
 DirectXCode/DxSmokeEmitter.cpp
 DirectXCode/DxSmokeShape.cpp
@@ -200,7 +218,6 @@ DirectXCode/DxTex.cpp
 DirectXCode/DxTextBlockMgr.cpp
 DirectXCode/DxTextBox.cpp
 DirectXCode/DxTextMgr.cpp
-DirectXCode/GfxListGlobal.cpp
 DirectXCode/DxTgtIcon.cpp
 DirectXCode/DxTgtShipWin.cpp
 DirectXCode/DxTgtWin.cpp
@@ -216,7 +233,7 @@ AoAIncludeCode/Joystick.cpp
 WinUtilCode/RichTextWnd.cpp
 WinUtilCode/MyDialog.cpp
 GfxCode/GfxDummyPhysics.cpp
-AoAAICode/Torpedo_AI.cpp
+AoAAICode/Torpedo_AI.cpp < 2.8.2
 # From here on UtilCode.lib, a library of its own: the stub for urlmon.dll lies in front of it.
 # Without a trace but in the tool stamp, so their place is a guess (docs/guesses.md). The C file above must not come first.
 Unrecovered/Unrecovered01.cpp
@@ -233,6 +250,7 @@ Unrecovered/Unrecovered11.cpp
 Unrecovered/Unrecovered12.cpp
 Unrecovered/Unrecovered13.cpp
 Unrecovered/Unrecovered14.cpp
+Unrecovered/Unrecovered15.cpp
 [UtilCode.lib]
 UtilCode/Str.cpp
 UtilCode/LogFile.cpp

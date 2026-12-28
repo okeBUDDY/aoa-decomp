@@ -98,6 +98,9 @@ class CWinDropList : public CGfxWin,
 
   void SetParts(CWinTable* pcDropTable, CWinTextBox* pcEditBox);  // 0x5131C0
   void SetShowPicture(bool bOn);                                  // 0x5132E0
+#if AOA_VERSION >= AOA_2_9_2
+  void SetShowEdit(bool bOn);
+#endif
   void SetTextMargins(int iLeft, int iTop, int iRight,
                       int iBottom);              // 0x513300
   void Select(int iRow, SWinTableCell* pcCell);  // 0x513350

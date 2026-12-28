@@ -2,6 +2,9 @@
 // The camera-facing pictures of an object (original:
 // D:\dv\aoa\src\DirectXCode\DxPoster.cpp).
 #include "DxPoster.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete can't throw
+#endif
 #include <d3d.h>
 #include <math.h>
 #include "AoAAssert.hpp"
@@ -16,7 +19,14 @@ bool CDxPoster::s_bFrozen = false;
 
 // FUNCTION: AOA_2_8_0 0x53DCC0
 // ??0CDxPoster@@QAE@XZ
+// FUNCTION: AOA_2_9_2 0x579E40
+// ??0CDxPoster@@QAE@ABV?$CRefPtr@VCDxFVFGroupMgr@@@@@Z
+#if AOA_VERSION >= AOA_2_9_2
+CDxPoster::CDxPoster(const CDxFVFGroupMgrPtr& rcBlocks) {
+  m_cBlocks = rcBlocks;
+#else
 CDxPoster::CDxPoster() {
+#endif
   m_dwFrame = 0u;
   m_bChanged = false;
   m_dwUnused = 0u;
@@ -74,7 +84,11 @@ CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture,
   CDxRenderStates::MakeList(&sLook.m_cStates, true, false, NO_ALPHA_TEST);
   sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_LIGHTING, FALSE));
   sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_ZENABLE, FALSE));
+#if AOA_VERSION >= AOA_2_9_2
+  pcQuad->m_uBlock = m_cBlocks->Add(sLook, 0, pcQuad);
+#else
   pcQuad->m_uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
+#endif
   return pcQuad;
 }
 
@@ -96,15 +110,22 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   AOA_ASSERT(psGroup);
   DWORD dwTexture = psGroup->m_dwTexture;
   pcQuad->m_dwTexture = dwTexture;
-  CDxTex* pcFrame = GetFrame(psGroup->m_dwTexture);
+  CDxTex* pcFrame = g_pcGfx->GetImageMgr()->GetTexture(psGroup->m_dwTexture, 0);
   // the part of the texture that it shows
   if (pcFrame != NULL) {
     SIZE sSize = pcFrame->GetSize();
     const SRect& rcSrc = pcDummy->m_sSrc;
+#if AOA_VERSION >= AOA_2_9_2
+    pcQuad->SetUV(SFVFUV(rcSrc.left / (float)(int)sSize.cx,
+                         rcSrc.top / (float)(int)sSize.cy),
+                  SFVFUV((rcSrc.right + 1) / (float)(int)sSize.cx,
+                         (rcSrc.bottom + 1) / (float)(int)sSize.cy));
+#else
     pcQuad->SetPart(SFVFUV(rcSrc.left / (float)(int)sSize.cx,
                            rcSrc.top / (float)(int)sSize.cy),
                     SFVFUV((rcSrc.right + 1) / (float)(int)sSize.cx,
                            (rcSrc.bottom + 1) / (float)(int)sSize.cy));
+#endif
   }
   bool bTurns = pcDummy->m_sFlags.m_bTurns;
   pcQuad->m_bTurns = bTurns;
@@ -117,8 +138,7 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   sLook.m_bUnusedSwitch = true;
   DWORD dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);
   sLook.m_dwFVF = dwFVF;
-  DWORD dwLook = psGroup->m_dwTexture;
-  sLook.m_dwTexture = dwLook;
+  sLook.m_dwTexture = psGroup->m_dwTexture;
   for (unsigned int i = 0u; i < SDxFVFLook::ceTSSCount; i++) {
     const CSimpleVarArray<SMeshState>& rcStates =
         (CSimpleVarArray<SMeshState>&)pcDummy->m_cStageStates[i];
@@ -127,7 +147,11 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   const CSimpleVarArray<SMeshState>& rcMore =
       (CSimpleVarArray<SMeshState>&)pcDummy->m_cStates;
   sLook.m_cStates = rcMore;
+#if AOA_VERSION >= AOA_2_9_2
+  unsigned int uBlock = m_cBlocks->Add(sLook, 0, pcQuad);
+#else
   unsigned int uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
+#endif
   pcQuad->m_uBlock = uBlock;
   return pcQuad;
 }
@@ -173,3 +197,7 @@ void CDxPoster::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
 
 // Empty: the shared lists draw them. Folded with 0x565840 in the exe.
 void CDxPoster::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags) {}
+
+// only in 2.9.2 at a place of their own
+// SYNTHETIC: AOA_2_9_2 0x57ABB0
+// ??_ESDxPosterGroup@@QAEPAXI@Z

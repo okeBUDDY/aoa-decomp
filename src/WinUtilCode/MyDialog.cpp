@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\Src\\WinUtilCode\\MyDialog.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\WinUtilCode\\MyDialog.cpp"
+#endif
 // Common dialog base. Original: D:\dv\aoa\Src\WinUtilCode\MyDialog.cpp.
 
 // the headers below need these first
@@ -76,6 +79,9 @@ void CMyDialog::Create(UINT nIDTemplate, CWnd* pParentWnd) {
 // FUNCTION: AOA_2_8_0 0x567220
 // ?IsDialogMessageA@CMyDialog@@UAEHPAUtagMSG@@@Z
 BOOL CMyDialog::IsDialogMessage(MSG* pMsg) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (!m_hWnd) return FALSE;
+#endif
   if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN &&
       ::IsChild(m_hWnd, pMsg->hwnd)) {
     UINT uId = ::GetWindowLong(pMsg->hwnd, GWL_ID);
@@ -114,7 +120,11 @@ END_MESSAGE_MAP()
 
 // An edit box got or lost the focus.
 inline void CMyDialog::OnEditCommand(UINT uId, UINT uCode) {
+#if AOA_VERSION >= AOA_2_9_2
+  m_cStrings.GetItem((WORD)uId);
+#else
   m_cStrings.Get((WORD)uId);
+#endif
   switch (LOWORD(uCode)) {
     case EN_SETFOCUS:
       OnEditFocus(uId);
@@ -130,6 +140,7 @@ inline void CMyDialog::OnEditCommand(UINT uId, UINT uCode) {
 // up: the rest.
 void SetListText(CListCtrl* pcListCtrl, int iItem, int iColumn,
                  const char* pcText) {
+#line 133
   AOA_ASSERT(pcListCtrl);
   pcListCtrl->SetItemText(iItem, iColumn, pcText);
 }
@@ -146,7 +157,7 @@ bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode) {
   if (cClass == "Button") {
     sEvent.m_wCtrlId = (WORD)uId;
     sEvent.m_uDialogId = GetDialogId();
-    bool bChecked = IsDlgButtonChecked((WORD)uId) == 1u;
+    bool bChecked = IsDlgButtonChecked((WORD)uId) == BST_CHECKED;
     if ((WORD)uCode == BN_CLICKED) {
       for (UINT i = 0u; i < m_cCtrls.GetCount(); i++)
         m_cCtrls[i]->OnButton(&sEvent, bChecked);
@@ -208,13 +219,18 @@ void CMyDialog::EndEdit(WORD wId) {
 BOOL CMyDialog::OnCommand(WPARAM wParam, LPARAM lParam) {
   UINT uId = LOWORD(wParam);
   UINT uCode = HIWORD(wParam);
+#if AOA_VERSION < AOA_2_9_2
   m_cStrings.Get(uId);
+#endif
   HWND hWnd = (HWND)lParam;
+#if AOA_VERSION >= AOA_2_9_2
+  if (!lParam && uId) GetDlgItem(uId, &hWnd);
+#endif
   OnCtrlCommand(hWnd, uId, uCode);
-  if (!hWnd) {
+  if (!lParam) {
     if (wParam == IDOK) {
       EndEdit(m_sEdit.GetId());
-      BeginEdit(m_sEdit.GetId(), (DWORD)hWnd);
+      BeginEdit(m_sEdit.GetId(), (DWORD)lParam);
       return FALSE;
     }
     if (wParam == IDCANCEL) {
@@ -291,7 +307,7 @@ void CMyDialog::OnComboCommand(WORD wId, WORD wCode, HWND hWnd) {
 // ?OnListNotify@CMyDialog@@QAEHPAUtagNMHDR@@@Z
 int CMyDialog::OnListNotify(NMHDR* pHdr) {
   CListCtrl* pcList = (CListCtrl*)CWnd::FromHandle(pHdr->hwndFrom);
-#line 500
+#line LINE_IN(500, 500, 503)
   AOA_ASSERT(pcList);
 
   SCtrlEvent sEvent;

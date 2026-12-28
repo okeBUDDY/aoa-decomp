@@ -32,6 +32,26 @@ struct SFVFUV {
 };
 
 // 0x68 bytes; its destructor (out of line in AoA_Gfx) is 0x43A960.
+#if AOA_VERSION >= AOA_2_9_2
+// How many values a set of texture coordinates has.
+enum ETexCoordKind {
+  eTexCoord1 = 0,  // u
+  eTexCoord2 = 1,  // u and v
+  eTexCoord3 = 2,
+  eTexCoord4 = 3
+};
+
+// One set of texture coordinates in a vertex.
+struct STexCoordSet {
+  STexCoordSet() { SetDefaults(); }
+  void SetDefaults();  // 2.9.2: 0x5603E0
+
+  unsigned int m_uIndex;  // +0x00 its place in the vertex, in dwords
+  unsigned int m_uFloats;
+  ETexCoordKind m_eKind;  // +0x08
+};
+#endif
+
 class CGfxList {
  public:
   CGfxList();                               // 0x52A5F0
@@ -54,6 +74,10 @@ class CGfxList {
   void SetTexCount(unsigned int uCount);    // 0x52AA00
   void ClearTex();                          // 0x52AA60
   void Rebuild();                           // 0x52AA80
+#if AOA_VERSION >= AOA_2_9_2
+  // the bits for uCount sets of texture coordinates
+  DWORD MakeTexFlags(unsigned int uCount);  // 2.9.2: 0x560400
+#endif
 
   // new vertices and indices; without bKeep they replace the old ones
   WORD AddVertices(unsigned int uCount,
@@ -75,6 +99,10 @@ class CGfxList {
   WORD AddGrid(const CVector& rvCenter, const CVector& rvRight,
                const CVector& rvUp, const SFVFUV& rsSize,
                const struct SDxTexSize& cSegments);  // 0x52B740
+#if AOA_VERSION >= AOA_2_9_2
+  // a flat grid of lines fStep apart, with uLines lines inside its border
+  WORD AddLineGrid(float fStep, unsigned int uLines);  // 2.9.2: 0x561470
+#endif
 
   // vertex values
   void SetVertex(int iVertex, float fX, float fY, float fZ);  // 0x52BDF0
@@ -125,7 +153,12 @@ class CGfxList {
     return &m_cDataArray[m_uStride * uVertex + m_uSpecularIndex];
   }
   float* GetUV(unsigned int uVertex) {
+#if AOA_VERSION >= AOA_2_9_2
+    return (
+        float*)&m_cDataArray[m_uStride * uVertex + m_cTexCoordSets[0].m_uIndex];
+#else
     return (float*)&m_cDataArray[m_uStride * uVertex + m_uTex1Index];
+#endif
   }
   // drop the vertices; bFree frees the buffers too
   void Clear(bool bFree)  // 0x543080
@@ -160,6 +193,9 @@ class CGfxList {
   unsigned int m_uVertexUVCount;  // +0x5C
   bool m_bShown;                  // +0x60
   bool m_bUnused;
+#if AOA_VERSION >= AOA_2_9_2
+  CVarArray<STexCoordSet> m_cTexCoordSets;  // 2.9.2: +0x64
+#endif
   D3DPRIMITIVETYPE m_ePrimType;  // +0x64
 };
 

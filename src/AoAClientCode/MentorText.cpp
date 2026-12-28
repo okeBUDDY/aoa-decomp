@@ -1,13 +1,16 @@
 // The tutorial behind the mentor display. The texts have '_' and '-' where one
 // expects '.' and ',': that is how they are in the exe.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: functions change places otherwise (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
 // clang-format on
-#include "MentorText.hpp"
 #include "AoAGfxChatWin.hpp"
 #include "AoAScene.h"
+#include "MentorText.hpp"
 #pragma hdrstop
 #include "AutoPilot.hpp"
 #include "DataStream.hpp"

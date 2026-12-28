@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinMgr.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\GfxCode\\GfxWinMgr.cpp"
+#endif
 // The list of windows a window (or the scene) owns
 // (original: D:\dv\aoa\src\GfxCode\GfxWinMgr.cpp).
 

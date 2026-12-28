@@ -1,4 +1,7 @@
 // AoAClientCode\AoAGfxChatWin.cpp: the in-game chat window.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: the headers need each other in this order
 #include "LogFile.hpp"
 #include "GameWndMgr.hpp"
@@ -20,6 +23,9 @@
 #include "Str.hpp"
 #include "Timer.hpp"
 #line 12 "D:\\dv\\aoa\\src\\AoAClientCode\\AoAGfxChatWin.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 12 "C:\\dv\\aoa\\src\\AoAClientCode\\AoAGfxChatWin.cpp"
+#endif
 
 inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse) {
   if (m_rcWin.left == 0 && m_rcWin.top == 0)
@@ -28,6 +34,13 @@ inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse) {
 
 extern CTimer* g_pcTime;                    // 0x5E350C
 void ShowSceneMessage(const char* pcText);  // 0x449CD0
+#if AOA_VERSION >= AOA_2_9_2
+#include "Localization.hpp"
+#define SYSTEM_MESSAGE_TEXT \
+  g_pcLocalization->GetText(LTEXT_NOTIFY_SYSTEM_MESSAGE)
+#else
+#define SYSTEM_MESSAGE_TEXT "NOTIFY: System Message (Comm Win)"
+#endif
 
 // comm0000.tga, the picture of the window, cut into its corners
 #define PIC_LEFT_PART 170  // right end of the parts on the left
@@ -262,6 +275,7 @@ CPrivateChatWin* CGfxChatWin::OpenPrivate(const char* pcName, bool bShowList,
       m_pcWinMgr->Add(pcWin, true);
       m_cPrivates.Add(pcWin);
       pcWin->SetSending(true);
+#line LINE_IN(254, 254, 256)
       AOA_ASSERT(pcWin);
     }
   }
@@ -360,7 +374,7 @@ void CGfxChatWin::Receive(DWORD dwFrom, SChatMsg* psMsg, const char* pcText) {
 
   CPrivateChatWin* pcWin = FindBest(&psMsg->m_cTarget, true);
   if (psMsg->m_cTarget.IsSystemOn()) {
-    if (!IsVisible()) ShowSceneMessage("NOTIFY: System Message (Comm Win)");
+    if (!IsVisible()) ShowSceneMessage(SYSTEM_MESSAGE_TEXT);
   } else {
     // the sender of a line in no window, or in another than the last, is
     // the one that ReplyToLast answers
@@ -381,7 +395,7 @@ void CGfxChatWin::Receive(DWORD dwFrom, SChatMsg* psMsg, const char* pcText) {
 // ?FillLine@CGfxChatWin@@QAEXPAUSChatLine@@PAUSChatMsg@@PBD_N@Z
 void CGfxChatWin::FillLine(SChatLine* psRet, SChatMsg* psMsg,
                            const char* pcText, bool bSent) {
-#line 470
+#line LINE_IN(470, 470, 472)
   AOA_ASSERT(psRet);
   psRet->m_dwDisposition = 0u;
   CPlayer* pcSender = g_pcWorld->FindSelfByNetId(psRet->m_dwFrom);
@@ -543,7 +557,7 @@ void CGfxChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
     if (iColumn == CPrivateChatWin::ceName) {
       if (dwFlags & CHATROW_NAME) {
         SGfxTableCell* psItem = m_cTable.CellAt(CPrivateChatWin::ceName, iRow);
-#line 712
+#line LINE_IN(712, 712, 714)
         AOA_ASSERT(psItem);
         cTarget.AddPlayerId(psItem->m_dwData);
         cName = psItem->m_cText;
@@ -793,7 +807,7 @@ void CGfxChatWin::AddChar(char c) { m_cEdits[EDIT_COMMANDS]->AddChar(c); }
 // FUNCTION: AOA_2_8_0 0x425540
 // ?SetKeyMgr@CGfxChatWin@@UAE_NPAVCKeyMgr@@@Z
 bool CGfxChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr) {
-#line 1039
+#line LINE_IN(1039, 1039, 1041)
   AOA_ASSERT(pcKeyMgr);
   bool bRet = false;
   if (pcKeyMgr->m_cTypedChar && m_bFocused &&

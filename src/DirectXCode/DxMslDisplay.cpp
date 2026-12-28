@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxMslDisplay.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxMslDisplay.cpp"
+#endif
 // The missile display (original: D:\dv\aoa\src\DirectXCode\DxMslDisplay.cpp,
 // 0x539340-0x53B490).
 #include "DxMslDisplay.hpp"
@@ -89,7 +92,7 @@ void CMslMountNotify::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
   CMountSystemData* pcMount = (CMountSystemData*)pcBtn->GetTag();
 #line 78
   AOA_ASSERT(pcMount);
-  pcMount->m_bArmed = bDown;
+  pcMount->SetArmed(bDown);
   if (bDown) m_pcSystems->SelectMissiles();
 }
 
@@ -371,7 +374,11 @@ void CDxMslDisplay::ToggleMount(unsigned int uMount) {
   CMountSystemData* pcMount = (CMountSystemData*)pcBtn->GetTag();
 #line 431
   AOA_ASSERT(pcMount);
+#if AOA_VERSION >= AOA_2_8_2
+  bool bOn = !pcMount->IsArmed();
+#else
   bool bOn = !pcMount->m_bArmed;
+#endif
   pcMount->SetArmed(bOn);
   pcBtn->Press(bOn, true, false);
   for (pcBtnNode = pcBtnNode->m_pcNext; pcBtnNode;

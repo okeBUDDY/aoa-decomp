@@ -1,21 +1,24 @@
 // AoAClientCode\AoA_TgtWin.cpp: the target windows of the flight view.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: the headers need each other in this order
 #include "WinTypes.hpp"
-#include "TargetWindow.hpp"
-// clang-format on
-#include "AoA_TgtWin.hpp"
-#include "AoAGame.h"
-#include "DataStream.hpp"
-#include "DxFVF.hpp"
-#include "GdiFont.hpp"
-#include "GfxObj.hpp"
-#include "GfxTgtBracket.hpp"
-#include "PlayerLoginInfo.hpp"
-#include "Str.hpp"
 #include "Timer.hpp"
-#pragma hdrstop
 #include "AoA_DispMgr.hpp"
+#include "PlayerLoginInfo.hpp"
+#include "TargetWindow.hpp"
+#include "Str.hpp"
+#include "DxFVF.hpp"
+#include "DataStream.hpp"
+#include "GfxTgtBracket.hpp"
+#include "AoA_TgtWin.hpp"
+#include "GfxObj.hpp"
+#include "AoAGame.h"
+#pragma hdrstop
+#include "GdiFont.hpp"
 #include "Dx7Api.hpp"
+// clang-format on
 #line 131 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWin.cpp"
 
 extern CTimer* g_pcTime;    // 0x5E350C
@@ -763,7 +766,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   float f = pcGfxObj->m_fTimeToMeet;
   m_sTime.m_iX = m_rcTime.left + TIME_TEXT_LEFT;
   if (f < TGTWIN_MAX_SHOWN && f >= 0) {
-    if (pcGfxObj->m_fRadius > pcGfxObj->m_fDist) {
+    if (pcGfxObj->GetDist() < pcGfxObj->GetRadius()) {
       cText = "ins";
       m_sTime.MoveX(-INSIDE_TEXT_BACK);
     } else {

@@ -1,5 +1,8 @@
 // The arena's target windows (CAOATarget). The obj sits between AoA_Notify.cpp
 // and AoA_World.cpp; no __FILE__ survives.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "AoAGame.h"
 #include "AoAScene.h"
 #include "AoA_DispMgr.hpp"
@@ -334,7 +337,19 @@ void CAOATarget::ResetWindows() {
 // FUNCTION: AOA_2_8_0 0x4A3430
 // ?IsTargetable@CAOATarget@@QAE_NPAVCGameShip@@H@Z
 bool CAOATarget::IsTargetable(CGameShip* pcShip, int iDisposition) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (pcShip && g_pcWorld->IsTarget(pcShip) && pcShip->m_bActive &&
+      pcShip->m_bEnabled) {
+    switch (pcShip->m_iTerrainType) {
+      case TERRAIN_FLY_THROUGH:
+      case TERRAIN_SHOWN:
+        if (iDisposition != pcShip->m_iDisposition && iDisposition)
+          return false;
+        return true;
+    }
+#else
   if (pcShip) {
+#endif
     if (pcShip->IsPlayer()) {
       if (pcShip->m_pcGfxObj &&
           pcShip->m_pcGfxObj->m_fDist > TARGET_PLAYER_RANGE)
@@ -342,9 +357,14 @@ bool CAOATarget::IsTargetable(CGameShip* pcShip, int iDisposition) {
     } else if (pcShip->m_pcGfxObj &&
                pcShip->m_pcGfxObj->m_fDist > TARGET_OBJECT_RANGE)
       return false;
+#if AOA_VERSION >= AOA_2_9_2
+    if (pcShip != g_pcWorld->GetSelf() && !pcShip->m_bChaseTarget &&
+        !pcShip->m_bHeldInZone) {
+#else
     if (pcShip != g_pcWorld->GetSelf() && pcShip->m_bActive &&
         pcShip->m_bEnabled && !pcShip->m_bChaseTarget &&
         !pcShip->m_bHeldInZone) {
+#endif
       if (iDisposition != pcShip->m_iDisposition) {
         if (iDisposition) return false;
       } else if (iDisposition && pcShip->m_iTerrainType == TERRAIN_TURRET)
@@ -396,24 +416,41 @@ void CAOATarget::SetWindowShip(BYTE ucWindow, int iDisposition, DWORD dwNetId) {
 DWORD CAOATarget::FindTarget(int iDisposition) {
   unsigned int i;
   if (!m_pdwDispTarget[iDisposition]) {
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = 1u; i <= g_pcWorld->m_ucMaxPlayers; i++)
+#else
     for (i = 1u; i < g_pcWorld->m_ucMaxPlayers; i++)
+#endif
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = 0u; i <= g_pcWorld->m_usMaxObjects; i++)
+#else
     for (i = 0u; i < g_pcWorld->m_usMaxObjects; i++)
+#endif
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
       }
   } else if (m_pdwDispTarget[iDisposition] & NETID_SELF) {
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = (m_pdwDispTarget[iDisposition] & NETID_PLAYER_MASK) + 1u;
+         i <= g_pcWorld->m_ucMaxPlayers; i++)
+#else
     for (i = (m_pdwDispTarget[iDisposition] & NETID_PLAYER_MASK) + 1u;
          i < g_pcWorld->m_ucMaxPlayers; i++)
+#endif
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = 0u; i <= g_pcWorld->m_usMaxObjects; i++)
+#else
     for (i = 0u; i < g_pcWorld->m_usMaxObjects; i++)
+#endif
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
@@ -424,14 +461,26 @@ DWORD CAOATarget::FindTarget(int iDisposition) {
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
     g_cLog.Printf("None found, returning 0 <1>");
+#if AOA_VERSION >= AOA_2_9_2
+    return 0u;
+#endif
   } else {
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = (m_pdwDispTarget[iDisposition] & NETID_INDEX_MASK) + 1u;
+         i <= g_pcWorld->m_usMaxObjects; i++)
+#else
     for (i = (m_pdwDispTarget[iDisposition] & NETID_INDEX_MASK) + 1u;
          i < g_pcWorld->m_usMaxObjects; i++)
+#endif
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
       }
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = 1u; i <= g_pcWorld->m_ucMaxPlayers; i++)
+#else
     for (i = 1u; i < g_pcWorld->m_ucMaxPlayers; i++)
+#endif
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
@@ -441,7 +490,11 @@ DWORD CAOATarget::FindTarget(int iDisposition) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
       }
+#if AOA_VERSION >= AOA_2_9_2
+    return 0u;
+#else
     g_cLog.Printf("None found, returning 0 <2>");
+#endif
   }
   return 0u;
 }
@@ -452,12 +505,20 @@ DWORD CAOATarget::FindPrevTarget(int iDisposition) {
   unsigned int i;
   if (!m_pdwDispTarget[iDisposition]) {
     // no target yet: the last player, else the last ship
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = g_pcWorld->m_ucMaxPlayers; i > 0u; i--)
+#else
     for (i = g_pcWorld->m_ucMaxPlayers - 1u; i > 0u; i--)
+#endif
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = g_pcWorld->m_usMaxObjects; i < g_pcWorld->m_usMaxObjects; i--)
+#else
     for (i = g_pcWorld->m_usMaxObjects - 1u; i < g_pcWorld->m_usMaxObjects; i--)
+#endif
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
@@ -471,13 +532,22 @@ DWORD CAOATarget::FindPrevTarget(int iDisposition) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = g_pcWorld->m_usMaxObjects; i < g_pcWorld->m_usMaxObjects; i--)
+#else
     for (i = g_pcWorld->m_usMaxObjects - 1u; i < g_pcWorld->m_usMaxObjects; i--)
+#endif
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
       }
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = g_pcWorld->m_ucMaxPlayers;
+         i >= (m_pdwDispTarget[iDisposition] & NETID_PLAYER_MASK); i--)
+#else
     for (i = g_pcWorld->m_ucMaxPlayers - 1u;
          i >= (m_pdwDispTarget[iDisposition] & NETID_PLAYER_MASK); i--)
+#endif
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
@@ -493,13 +563,22 @@ DWORD CAOATarget::FindPrevTarget(int iDisposition) {
           return g_pcWorld->GetShip(i)->m_dwNetId;
         }
     }
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = g_pcWorld->m_ucMaxPlayers; i > 0u; i--)
+#else
     for (i = g_pcWorld->m_ucMaxPlayers - 1u; i > 0u; i--)
+#endif
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
+#if AOA_VERSION >= AOA_2_9_2
+    for (i = g_pcWorld->m_usMaxObjects;
+         i >= (m_pdwDispTarget[iDisposition] & NETID_INDEX_MASK); i--)
+#else
     for (i = g_pcWorld->m_usMaxObjects - 1u;
          i >= (m_pdwDispTarget[iDisposition] & NETID_INDEX_MASK); i--)
+#endif
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
@@ -512,7 +591,21 @@ DWORD CAOATarget::FindPrevTarget(int iDisposition) {
 bool CAOATarget::IsVisible(CGameShip* pcShip) {
   if (pcShip && pcShip->m_bActive && pcShip->m_bEnabled &&
       pcShip->m_iDormant == SHIP_AWAKE && !pcShip->m_bChaseTarget &&
+#if AOA_VERSION >= AOA_2_9_2
+      !pcShip->m_bHidden && pcShip != g_pcViewShip) {
+    if (pcShip->m_bTerrain) {
+      switch (pcShip->m_iSentTerrainType) {
+        case TERRAIN_SOLID:
+          return false;
+        case TERRAIN_FLY_THROUGH:
+        case TERRAIN_SHOWN:
+          return true;
+      }
+    }
+    if (!pcShip->m_pcGfxObj) return false;
+#else
       !pcShip->m_bHidden && pcShip->m_pcGfxObj) {
+#endif
     CGfxObj* pcGfxObj = pcShip->m_pcGfxObj;
     DWORD dwDistance = (DWORD)pcGfxObj->m_fDist;
     bool bMarked =

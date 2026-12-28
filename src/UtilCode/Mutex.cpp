@@ -5,10 +5,16 @@
 #include "Mutex.hpp"
 #include <stdio.h>
 #include <windows.h>
+#if AOA_VERSION >= AOA_2_8_2
+#include <process.h>
+#else
 #include "Random.hpp"
+#endif
 
-#define NAME_RANDOM_RANGE 2000000000
 #define MUTEX_NAME_LEN 20  // two numbers of 8 digits
+
+#if AOA_VERSION < AOA_2_8_2
+#define NAME_RANDOM_RANGE 2000000000
 
 // The utility library's own random number source. Its initializer is the
 // inlined constructor and stands just in front of CMutex, the only one that
@@ -17,12 +23,17 @@
 // $E
 // GLOBAL: AOA_2_8_0 0x608D60
 CRandom g_cRandom;
+#endif
 
 // FUNCTION: AOA_2_8_0 0x56C520
 CMutex::CMutex() {
   char acName[MUTEX_NAME_LEN];
+#if AOA_VERSION >= AOA_2_8_2
+  sprintf(acName, "%08X%08X", m_hMutex, _getpid());
+#else
   sprintf(acName, "%08X%08X", m_hMutex,
           g_cRandom.RandSigned(NAME_RANDOM_RANGE));
+#endif
   m_hMutex = CreateMutexA(NULL, FALSE, acName);
 }
 

@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinBase.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\GfxCode\\WinBase.cpp"
+#endif
 // 2D window base (original: D:\dv\aoa\src\GfxCode\WinBase.cpp).
 
 // the headers below need these first

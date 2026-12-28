@@ -1,10 +1,17 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAAICode\\TargetingAI.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAAICode\\TargetingAI.cpp"
+#endif
 // Picks targets for a ship's turrets (0x4E6DB0-0x4E9410, original file
 // D:\dv\aoa\src\AoAAICode\TargetingAI.cpp).
 // clang-format off: a function flips otherwise (docs/pch.md)
+#if AOA_VERSION >= AOA_2_8_2
+// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+#include <new>  // its operator delete throws nothing
+#endif
 #include "Str.hpp"
-#include "WinTypes.hpp"
 #include "GfxItemBase.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include "AoAGame.h"
 #include "AIScript.hpp"
@@ -15,7 +22,11 @@
 #define TARGETING_DEFAULT_RANGE 15000u
 #define DEFAULT_LEAST_RADIUS 100u
 #define LIST_GROW_BY 100u
+#if AOA_VERSION >= AOA_2_9_2
+#define DEFAULT_MAX_SEEKERS 4
+#else
 #define DEFAULT_MAX_SEEKERS 6u
+#endif
 #define MOST_TARGETS 4u
 #define MOST_OBSTACLES 2u
 #define NEVER_HERE 9999999.0f  // s, of a ship that does not come nearer
@@ -40,7 +51,11 @@ CUpdateCounter CTargetingAI::s_cCounter(UPDATE_SPREAD);
 #define TARGET_SOON_TIME 3.0f
 #define OBSTACLE_RADIUS 3000.0f  // larger things can hide a target
 // a ship smaller than this does not hide its own targets
+#if AOA_VERSION >= AOA_2_9_2
+static const float SELF_BLOCK_RADIUS = 200.0f;
+#else
 #define SELF_BLOCK_RADIUS 200.0f
+#endif
 // the line of sight begins this much behind the seeker
 #define SIGHT_START_BACK 10.0f
 #define SIGHT_BOX_RADIUS 500.0f
@@ -77,6 +92,16 @@ void OnTargetRemoved(CGameShip* pcShip, void* uData) {
 // SYNTHETIC: AOA_2_8_0 0x4E7680
 // ??_GCTargetingAI@@UAEPAXI@Z
 CTargetingAI::CTargetingAI()
+#if AOA_VERSION >= AOA_2_9_2
+    : m_cObstacles(true),
+      m_cTargets(true),
+      m_cSeekers(true),
+      m_cRules(true),
+      m_cTeams(true),
+      m_cUpdate(&s_cCounter),
+      m_cTargetList(false),
+      m_cObstacleList(false) {
+#else
     : m_cObstacleList(false),
       m_cTargetList(false),
       m_cObstacles(true),
@@ -85,6 +110,7 @@ CTargetingAI::CTargetingAI()
       m_cRules(true),
       m_cTeams(true),
       m_cUpdate(&s_cCounter) {
+#endif
   m_dwNow = 0u;
   m_dwUnusedB = 0u;
   m_bUnused = true;
@@ -295,8 +321,16 @@ void CTargetingAI::AssignTargets() {
     STargetShip& rsTarget = m_cTargets[*pdwOrder];
     CGameShip* pcShip = rsTarget.m_pcShip;
     CGfxItemBase* pcGfx = (CGfxItemBase*)pcShip->m_pcGfxObj;
+#if AOA_VERSION >= AOA_2_9_2
+    unsigned int uMaxSeekers = m_uMaxSeekers;
+    if (pcShip->m_bMissile) uMaxSeekers /= 2u;
+#endif
     if (pcGfx && (!rsTarget.m_bHidden || rsTarget.m_dwTime <= m_dwNow) &&
+#if AOA_VERSION >= AOA_2_9_2
+        rsTarget.m_uSeekers < uMaxSeekers) {
+#else
         rsTarget.m_uSeekers < m_uMaxSeekers) {
+#endif
       CTargetSeeker* pcSeeker = FindSeeker(pcGfx);
       if (pcSeeker) {
         rsTarget.m_bHidden = false;
@@ -432,3 +466,10 @@ bool CTargetingAI::IsBlocked(CGfxItemBase* pcTarget, const CVector& rvStart,
   }
   return false;
 }
+
+// In 2.9.2 the exe has the copy of this file:
+// TEMPLATE: AOA_2_9_2 0x4E8910
+// ?Add@?$CVarArray@VCVector@@@@QAEIIPBVCVector@@@Z
+// only in 2.9.2 at a place of their own
+// TEMPLATE: AOA_2_9_2 0x4E84B0
+// ?Delete@?$CIndexList@USToken@CUpdateCounter@@@@QAEXK_N@Z

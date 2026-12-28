@@ -42,6 +42,12 @@ class CVector : public D3DVECTOR {
   {
     return CVector(rvA.x - rvB.x, rvA.y - rvB.y, rvA.z - rvB.z);
   }
+#if AOA_VERSION >= AOA_2_9_2
+  bool operator==(const CVector& rvVec) const {
+    if (x == rvVec.x && y == rvVec.y && z == rvVec.z) return true;
+    return false;
+  }
+#endif
   CVector& operator+=(const CVector& rvVec)  // 0x44D3E0
   {
     x = rvVec.x + x;
@@ -143,7 +149,7 @@ class CVector : public D3DVECTOR {
   }
   // the same, but leaves a vector of no length alone
   float NormalizeNonZero() {
-    float fLen = GetLenDot();
+    float fLen = GetLenRoot();
     if (fLen > 0.0f) {
       x /= fLen;
       y /= fLen;

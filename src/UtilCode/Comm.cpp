@@ -14,6 +14,11 @@
 
 #define DUMP_LINE_LEN 100
 #define DUMP_LINE_BYTES 20
+#if AOA_VERSION >= AOA_2_9_2
+#define DUMP_HEAD "from[%s] type[%d] size[%d] body:"  // of a packet
+#else
+#define DUMP_HEAD "from[%s] type[%d] size[%ld] body:"
+#endif
 
 // FUNCTION: AOA_2_8_0 0x56BB70
 CSockAddr::CSockAddr() {
@@ -29,6 +34,49 @@ CSockAddr::CSockAddr() {
   memset(m_abData, 0, sizeof(m_abData));
   m_bNoSend = false;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+
+#define RATE_MS_PER_SECOND 1000.0f
+
+// FUNCTION: AOA_2_9_2 0x529790
+// ?GetRate@CSockAddr@@QAEMH@Z
+float CSockAddr::GetRate(int iKind) {
+  if (iKind >= TRAFFIC_KINDS) return 0.0f;
+  unsigned int* puSamples;
+  switch (iKind) {
+    case TRAFFIC_RECV_PACKETS:
+      puSamples = m_auRecvCount;
+      break;
+    case TRAFFIC_SENT_PACKETS:
+      puSamples = m_auSentCount;
+      break;
+    case TRAFFIC_RECV_BYTES:
+      puSamples = m_auRecvBytes;
+      break;
+    case TRAFFIC_SENT_BYTES:
+      puSamples = m_auSentBytes;
+      break;
+    default:
+      return 0.0f;
+  }
+  float fSum = 0.0f;
+  int iCount = 0;
+  while (m_adwTime[iCount] != 0u) iCount++;
+  iCount--;
+  int iUsed = iCount;
+  for (int i = iCount; i > 1; i--) {
+    float fTime = (float)(m_adwTime[i - 1] - m_adwTime[i]);
+    if (fTime != 0.0f)
+      fSum += (float)puSamples[i] / fTime;
+    else
+      iUsed--;
+  }
+  float fRate = 0.0f;
+  if (iUsed >= 0) fRate = fSum / iUsed * RATE_MS_PER_SECOND;
+  return fRate;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x56BBF0
 void CSockAddr::NewSample(DWORD dwTime) {
@@ -113,7 +161,7 @@ void CComm::DumpPacket(CSockAddr* pcPacket) {
   unsigned int uSize = pcPacket->m_uSize;
   BYTE byType = pcPacket->m_cTrailer.m_byType;
   char* pszFrom = inet_ntoa(pcPacket->m_cAddr.sin_addr);
-  sprintf(szLine, "from[%s] type[%d] size[%ld] body:", pszFrom, byType, uSize);
+  sprintf(szLine, DUMP_HEAD, pszFrom, byType, uSize);
   if (pcPacket->m_uSize == 0u) {
     sprintf(szLine + strlen(szLine), "NULL");
     g_cLog.Printf(szLine);
@@ -253,6 +301,21 @@ SOCKET CComm::OpenUdpSocket(unsigned short usPort, bool bBlocking) {
 
 // FUNCTION: AOA_2_8_0 0x56C2E0
 bool CComm::UnusedQuery(int iUnused) { return false; }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x529FF0
+bool SendAll(SOCKET s, const char* pcData, int iLen) {
+  if (pcData == NULL) return false;
+  if (iLen <= 0) return true;
+  while (iLen != 0) {
+    int iSent = send(s, pcData, iLen, 0);
+    if (iSent < 0) return false;
+    iLen -= iSent;
+    pcData += iSent;
+  }
+  return true;
+}
+#endif
 
 // SYNTHETIC: AOA_2_8_0 0x56BE50
 // ??_GCComm@@UAEPAXI@Z

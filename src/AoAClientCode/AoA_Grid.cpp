@@ -1,8 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Grid.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_Grid.cpp"
+#endif
 // D:\dv\aoa\src\AoAClientCode\AoA_Grid.cpp: the points of space around the own
 // ship that are in view.
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "AoAGame.h"
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -81,9 +87,9 @@ CVector* CGridView::FindPoints() {
   float f31 = m_psView->m_aafAxis[2][0];
   float f32 = m_psView->m_aafAxis[2][1];
   float f33 = m_psView->m_aafAxis[2][2];
-  float fPosX = m_psView->m_vPos.x;
-  float fPosY = m_psView->m_vPos.y;
-  float fPosZ = m_psView->m_vPos.z;
+  float fPosX = m_psView->GetPos().x;
+  float fPosY = m_psView->GetPos().y;
+  float fPosZ = m_psView->GetPos().z;
 
   SGridPos sMid;
   sMid.x = (long)fPosX / m_lInterval * m_lInterval + (m_lInterval >> 1);

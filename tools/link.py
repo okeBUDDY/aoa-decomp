@@ -2,7 +2,7 @@
 """Link all our objects into build/link/AoAClient.exe with the VC6 SP4 linker, as the original was.
 
 usage: tools/link.py [--strict] [--plain]
-Objects are taken from build/obj and compiled where they are missing or old. The order of the objects is tools/link_order.txt.
+Objects are taken from build/obj and compiled where they are missing or old. The order of the objects is tools/link_order.txt (2.9.2: docs/versions/2.9.2/link_order.txt).
 The resources come out of orig/AoAClient.exe and xaudio.lib out of the folder library
 beside the clone (or LIBRARY=...). Nothing of that goes into the repo.
 The functions are put in the original's order (tools/linkorder.py) if build/check_full.log is there, unless --plain is given.
@@ -13,7 +13,7 @@ import array, os, re, shutil, struct, subprocess, sys, zipfile
 from collections import defaultdict
 import pefile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import check, exediff, exeres, linkorder, mslink
+import check, exediff, exeres, linkorder, mslink, version
 
 ROOT = check.ROOT
 OUT = os.path.join(ROOT, 'build', 'link')
@@ -22,7 +22,7 @@ XAUDIO = ('toolchain/xaudio/xasdk328c.zip', 'xasdk-3.2.8c/lib/static/mt/xaudio.l
 OPTIONS = ['/nologo', '/subsystem:windows', '/machine:I386', '/incremental:no', '/release', '/opt:ref', '/opt:icf',
            '/nodefaultlib:libc', '/nodefaultlib:libcmt']
 # further libraries come from the /DEFAULTLIB entries in the objects
-LIBS = ['urlmon.lib', 'build/link/UtilCode.lib', 'winmm.lib', 'build/link/xaudio.lib']
+LIBS = version.libraries()
 
 def tool(name, args):
     """run a tool of the toolchain; the one next to cl, since plain "link" may be the one of coreutils"""
@@ -34,22 +34,30 @@ def tool(name, args):
     return subprocess.run([*exe, '@build/link/%s.rsp' % name], capture_output=True, text=True, errors='replace').stdout
 
 def objects():
-    """the objects in link order, compiled if needed: (those of the exe, those of UtilCode.lib)"""
-    lines = [l.strip() for l in open(os.path.join(ROOT, 'tools', 'link_order.txt'))]
-    lines = [l for l in lines if l and l[0] != '#']
+    """the objects in link order, compiled if needed: (those of the exe, {library: its objects})"""
+    lines, known = version.link_order()
     names = [l for l in lines if l[0] != '[']
     have = {os.path.relpath(os.path.join(d, f), os.path.join(ROOT, 'src'))
             for d, _, fs in os.walk(os.path.join(ROOT, 'src')) for f in fs if re.search(r'\.c(pp)?$', f)}
-    if have != set(names):
-        sys.exit('link_order.txt: missing %s, too many %s' % (sorted(have - set(names)), sorted(set(names) - have)))
+    if have != known:
+        sys.exit('link_order.txt: missing %s, too many %s' % (sorted(have - known), sorted(known - have)))
     compiled = dict(zip(names, check.for_all(lambda n: check.compile_src(os.path.join(ROOT, 'src', n)), names)))
-    parts = ([], []); now = parts[0]
+    exe, libs = [], {}; now = exe
     for n in lines:
-        if n == '[UtilCode.lib]': now = parts[1]; continue
+        if n[0] == '[': now = libs[n[1:-1]] = []; continue
         obj, err = compiled[n]
         if not obj: sys.exit('COMPILE ERROR %s\n%s' % (n, err))
         now.append(os.path.relpath(obj, ROOT))
-    return parts
+    return exe, libs
+
+def libraries(libs, folder):
+    """put the objects of our own libraries together in build/FOLDER; returns what lib.exe says"""
+    log = ''
+    for name, objs in libs.items():
+        path = os.path.join(ROOT, 'build', folder, name)
+        if os.path.exists(path): os.remove(path)
+        log += tool('lib', ['/nologo', '/out:build\\%s\\%s' % (folder, name)] + objs)
+    return log
 
 def stamp(path):
     """give the exe the original's build time (2002-01-03 09:53:12 UTC) and the checksum that goes with it"""
@@ -81,7 +89,7 @@ def in_order(exe, opts, objs):
 def main():
     os.chdir(ROOT); os.makedirs(OUT, exist_ok=True)
     os.environ.pop('TMPDIR', None)      # Wine 9 crashes if it is set
-    objs, util = objects()
+    objs, libs = objects()
     exeres.main(check.EXE, os.path.join(OUT, 'AoAClient.res'))
     xaudio = os.path.join(OUT, 'xaudio.lib')
     if not os.path.exists(xaudio):
@@ -90,8 +98,7 @@ def main():
     if os.path.exists(exe): os.remove(exe)
     opts = OPTIONS + ['/map:build\\link\\AoAClient.map', '/out:build\\link\\AoAClient.exe']
     if '--strict' not in sys.argv: opts.append('/force')
-    if os.path.exists(os.path.join(OUT, 'UtilCode.lib')): os.remove(os.path.join(OUT, 'UtilCode.lib'))
-    log = tool('lib', ['/nologo', '/out:build\\link\\UtilCode.lib'] + util)
+    log = libraries(libs, 'link')
     log += tool('link', opts + objs + LIBS + ['build/link/AoAClient.res'])
     with open(os.path.join(OUT, 'link.log'), 'w') as f: f.write(log)
     missing, double, other = defaultdict(list), defaultdict(list), []

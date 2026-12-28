@@ -10,6 +10,17 @@
 // GLOBAL: AOA_2_8_0 0x59F0B8
 extern const float g_fPi = 3.14159265358979323846f;
 
+#if AOA_VERSION >= AOA_2_9_2
+D3DMATRIX RotateZMatrix(const float fAngle);
+
+// FUNCTION: AOA_2_9_2 0x569770
+// ?MakeZero@@YA?AU_D3DMATRIX@@XZ
+D3DMATRIX MakeZero() {
+  D3DMATRIX sRet;
+  memset(&sRet, 0, sizeof(sRet));
+  return sRet;
+}
+#else
 // a matrix with nothing but zeros
 static inline D3DMATRIX MakeZero() {
   D3DMATRIX sRet;
@@ -17,6 +28,7 @@ static inline D3DMATRIX MakeZero() {
     for (int j = 0; j < MATRIX_SIZE; j++) sRet(i, j) = 0.0f;
   return sRet;
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x518260
 // ?IdentityMatrix@@YA?AU_D3DMATRIX@@XZ
@@ -29,13 +41,21 @@ D3DMATRIX IdentityMatrix() {
   return sRet;
 }
 
-// a dot product, summed up in the order x, z, y
+// a dot product, summed up in the order x, z, y (2.9.2: z, y, x)
 static inline float AxisDot(const D3DVECTOR& rvA, const D3DVECTOR& rvB) {
+#if AOA_VERSION >= AOA_2_9_2
+  float fSum = rvA.z * rvB.z;
+  fSum += rvA.y * rvB.y;
+  fSum += rvA.x * rvB.x;
+  return fSum;
+#else
   float fSum = rvA.x * rvB.x;
   fSum += rvA.z * rvB.z;
   fSum += rvA.y * rvB.y;
   return fSum;
+#endif
 }
+
 // FUNCTION: AOA_2_8_0 0x5182B0
 // ?ProjectionMatrix@@YA?AU_D3DMATRIX@@MMMM@Z
 D3DMATRIX ProjectionMatrix(float fNear, float fFar, float fFovH, float fFovV) {
@@ -52,6 +72,7 @@ D3DMATRIX ProjectionMatrix(float fNear, float fFar, float fFovH, float fFovV) {
   return sRet;
 }
 
+#if AOA_VERSION < AOA_2_9_2
 // a turn about the z axis
 static inline D3DMATRIX RotateZMatrix(const float fAngle) {
   float fCos = (float)cos(fAngle);
@@ -63,6 +84,7 @@ static inline D3DMATRIX RotateZMatrix(const float fAngle) {
   sRet(1, 0) = fSin;
   return sRet;
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x518350
 // ?ViewMatrix@@YA?AU_D3DMATRIX@@ABU_D3DVECTOR@@00M@Z
@@ -89,6 +111,22 @@ D3DMATRIX ViewMatrix(const D3DVECTOR& rvFrom, const D3DVECTOR& rvDir,
   if (fRoll != 0.0f) sView = MultiplyMatrix(RotateZMatrix(-fRoll), sView);
   return sView;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// a turn about the z axis
+// FUNCTION: AOA_2_9_2 0x569A00
+// ?RotateZMatrix@@YA?AU_D3DMATRIX@@M@Z
+D3DMATRIX RotateZMatrix(const float fAngle) {
+  float fCos = (float)cos(fAngle);
+  float fSin = (float)sin(fAngle);
+  D3DMATRIX sRet = IdentityMatrix();
+  sRet(0, 0) = fCos;
+  sRet(1, 1) = fCos;
+  sRet(0, 1) = -fSin;
+  sRet(1, 0) = fSin;
+  return sRet;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x5185D0
 // ?TranslateMatrix@@YA?AU_D3DMATRIX@@MMM@Z

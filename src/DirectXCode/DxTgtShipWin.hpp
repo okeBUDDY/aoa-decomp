@@ -43,10 +43,19 @@ class CDxTgtShipWin : public CGfxWin,
   void SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
                bool bAgain);  // 0x558480
 
-  CShipSystemManager* m_pcSystems;             // +0x110
-  CGfxObj* m_pcLabel;                          // +0x114
-  CDxDynamicMeshMgr m_cMeshes;                 // +0x118
-  CDxPoster m_cMarks;                          // +0x16C
+  CShipSystemManager* m_pcSystems;  // +0x110
+  CGfxObj* m_pcLabel;               // +0x114
+#if AOA_VERSION >= AOA_2_9_2
+  CDxDynamicMeshMgr* GetDynamicMeshes() { return m_pcMeshes; }
+  CDxPoster* GetMarks() { return m_pcMarks; }
+  CDxDynamicMeshMgr* m_pcMeshes;  // +0x118
+  CDxPoster* m_pcMarks;           // +0x11C
+#else
+  CDxDynamicMeshMgr* GetDynamicMeshes() { return &m_cMeshes; }
+  CDxPoster* GetMarks() { return &m_cMarks; }
+  CDxDynamicMeshMgr m_cMeshes;  // +0x118
+  CDxPoster m_cMarks;           // +0x16C
+#endif
   float m_fScale;                              // +0x208 of the model
   CSimpleVarArray<CDxDynamicMesh*> m_cModels;  // +0x20C
   CSimpleVarArray<CDxQuad*> m_cQuads;          // +0x220
@@ -60,6 +69,8 @@ class CDxTgtShipWin : public CGfxWin,
   CMatrix m_cPlace;  // +0x274
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CDxTgtShipWinSizeCheck[sizeof(CDxTgtShipWin) == 0x2B4u ? 1 : -1];
+#endif
 
 #endif

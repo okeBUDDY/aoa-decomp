@@ -16,8 +16,12 @@
 #define DISPID_SKIN_CLICK 5  // _ISkinFormEvents::Click
 
 #define CHAT_UI_WIDTH 0x20D
+#if AOA_VERSION >= AOA_2_8_2
+#define CHAT_LINE_LEN 60
+#else
 #define CHAT_LINE_LEN 70  // characters per list box line
-#define LINE_END_LEN 2u   // "\r\n"
+#endif
+#define LINE_END_LEN 2u  // "\r\n"
 #define CHAT_TEXT_COLOR RGB(0x00, 0x40, 0xFF)
 
 // FUNCTION: AOA_2_8_0 0x4081E0
@@ -31,6 +35,9 @@ void CStationChatDlg::DoDataExchange(CDataExchange* pDX) {}
 
 // FUNCTION: AOA_2_8_0 0x408270
 // ??1CStationChatDlg@@UAE@XZ
+#if AOA_VERSION >= AOA_2_9_2
+CStationChatDlg::~CStationChatDlg() { g_pcComm->RemoveChatListener(this); }
+#endif
 // Compiler-generated (no vtable stores at its start).
 
 // FUNCTION: AOA_2_8_0 0x4082C0
@@ -60,6 +67,25 @@ BOOL CStationChatDlg::OnInitDialog() {
 // Appends the received text to the list box in lines of CHAT_LINE_LEN
 // characters and selects the last line.
 void CStationChatDlg::OnChatText() {
+#if AOA_VERSION >= AOA_2_8_2
+  char* pcText = g_pcComm->GetChatText();
+  int iLen = strlen(pcText);
+  if (pcText[iLen - 1] == '\n') pcText[iLen - 1] = 0;
+  CString cText(pcText);
+  CListBox* pcList = (CListBox*)GetDlgItem(IDC_CHAT_LIST);
+  iLen--;
+
+  int iLines = iLen / CHAT_LINE_LEN + 1;
+  for (int i = 0; i < iLines; i++) {
+    pcList->AddString(cText.Left(CHAT_LINE_LEN));
+    if (i + 1 < iLines) {
+      if (cText.GetLength() >= CHAT_LINE_LEN)
+        cText.Delete(0, CHAT_LINE_LEN);
+      else
+        cText.Empty();
+    }
+  }
+#else
   char* pcText = g_pcComm->GetChatText();
   CListBox* pcList = (CListBox*)GetDlgItem(IDC_CHAT_LIST);
 
@@ -76,6 +102,7 @@ void CStationChatDlg::OnChatText() {
     pcList->AddString(acLine);
     memcpy(pcText, pcText + iCount, iCount);
   }
+#endif
 
   int iCount = pcList->GetCount();
   pcList->SetCurSel(iCount - 1);

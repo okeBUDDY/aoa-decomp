@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\Dx7Api.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "Z:\\src\\Dx7Api\\Dx7Api.cpp"
+#endif
 // D:\dv\aoa\src\DirectXCode\Dx7Api.cpp: the Direct3D 7 wrapper.
 
 // the headers below need these first
@@ -52,12 +55,24 @@
 #define PATH_TEXT_LEN 0x200u
 #define SETTING_TEXT_LEN 0x20u
 
-extern CLogFile g_cReportLog;  // 0x5E41C8
+#include "GfxReportLog.hpp"
 
 // SYNTHETIC: AOA_2_8_0 0x519760
 // $E
 // GLOBAL: AOA_2_8_0 0x6077B0
 CDx7Api* g_pcGfx;
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x551210
+// ??0SDxSettings@@QAE@XZ
+SDxSettings::SDxSettings() {
+  memset(this, 0, sizeof(*this));
+  SetDefaults();
+}
+// SYNTHETIC: AOA_2_9_2 0x551250
+// $E
+// SYNTHETIC: AOA_2_9_2 0x551260
+// $E
+#endif
 // GLOBAL: AOA_2_8_0 0x6077B8
 SDxSettings g_cDxSettings;
 // GLOBAL: AOA_2_8_0 0x5DC8D0
@@ -187,6 +202,9 @@ HRESULT CALLBACK EnumDevicesCallback(LPSTR pcDesc, LPSTR pcName,
 CDx7Api::CDx7Api() {
   m_piDD = NULL;
   m_hWnd = NULL;
+#if AOA_VERSION >= AOA_2_9_2
+  m_cQuadBlocks = new CDxFVFGroupMgr;
+#endif
   memset(&m_cModes, 0, sizeof(m_cModes));
   memset(&m_cDrivers, 0, sizeof(m_cDrivers));
   memset(&m_sDeviceEnum, 0, sizeof(m_sDeviceEnum));
@@ -269,6 +287,35 @@ CDx7Api::~CDx7Api() {
   // clang-format on
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// Single precision, round to nearest, all exceptions masked: what Direct3D sets
+// up anyway unless told DDSCL_FPUPRESERVE. After an example in the DirectX 7
+// documentation.
+// FUNCTION: AOA_2_9_2 0x551DB0
+// ?SetFpuControl@CDx7Api@@QAE_NXZ
+bool CDx7Api::SetFpuControl() {
+  WORD wSave, wTemp;
+  // clang-format off: it would join the row with the next
+    __asm fstcw wSave
+      // clang-format on
+      wTemp = wSave;
+  if ((wSave & FPU_PRECISION_BITS) ||
+      (wSave & FPU_MASK_BITS) != FPU_MASK_BITS || (wSave & FPU_ROUND_BITS)) {
+    __asm
+    {
+            mov ax, wTemp
+            and ax, not FPU_PRECISION_BITS
+            or  ax, FPU_MASK_BITS
+            and ax, not FPU_ROUND_BITS
+            mov wTemp, ax
+            fldcw wTemp
+    }
+    return true;
+  }
+  return false;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x51A370
 // ?Shutdown@CDx7Api@@UAEXXZ
 void CDx7Api::Shutdown() {
@@ -299,6 +346,7 @@ void CDx7Api::ResetSurfaces() {
   }
 }
 
+#if AOA_VERSION < AOA_2_9_2
 // Single precision, round to nearest, all exceptions masked: what Direct3D sets
 // up anyway unless told DDSCL_FPUPRESERVE. After an example in the DirectX 7
 // documentation.
@@ -321,7 +369,10 @@ static inline void SetFpuControl() {
     }
   }
 }
+#endif
 
+// FUNCTION: AOA_2_9_2 0x551ED0
+// ?CheckDll@CDx7Api@@QAE_NXZ
 bool CDx7Api::CheckDll() {
   if (!m_pcDLL->m_bLoaded) {
     m_pcDLL->Load();
@@ -339,6 +390,7 @@ bool CDx7Api::CheckDll() {
   return true;
 }
 
+#if AOA_VERSION < AOA_2_9_2
 void CDx7Api::EnumDrivers() {
   if (!CheckDll()) return;
   m_cDrivers.m_uCount = 0u;
@@ -350,6 +402,7 @@ void CDx7Api::EnumDrivers() {
         "Direct Draw Enumeration [%d]: Driver = %s, Desciption = %s", i,
         m_cDrivers.m_acNames[i].Str(), m_cDrivers.m_acDescs[i].Str());
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x51A440
 // ?Setup@CDx7Api@@QAE_NPAH0@Z
@@ -363,15 +416,35 @@ bool CDx7Api::Setup(int* piMajor, int* piMinor) {
   if (piMajor) *piMajor = m_pcDLL->m_iVersionMajor;
   if (piMinor) *piMinor = m_pcDLL->m_iVersionMinor;
   if (bResult) {
+#if AOA_VERSION >= AOA_2_9_2
+    SetFastFpu(true);
+#else
     if (m_bFpuSet != true) {
       m_bFpuSet = true;
       SetFpuControl();
     }
+#endif
     SetFpuControl();
   }
   EnumDrivers();
   return bResult;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x551FC0
+// ?EnumDrivers@CDx7Api@@QAEXXZ
+void CDx7Api::EnumDrivers() {
+  if (!CheckDll()) return;
+  m_cDrivers.m_uCount = 0u;
+  m_pcDLL->m_pfnEnumerateEx(
+      EnumDriversCallback, &m_cDrivers,
+      DDENUM_ATTACHEDSECONDARYDEVICES | DDENUM_NONDISPLAYDEVICES);
+  for (unsigned int i = 0u; i < m_cDrivers.m_uCount; i++)
+    m_pcLog->Printf(
+        "Direct Draw Enumeration [%d]: Driver = %s, Desciption = %s", i,
+        m_cDrivers.m_acNames[i].Str(), m_cDrivers.m_acDescs[i].Str());
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x51A640
 // ?FillDeviceCombo@CDx7Api@@QAEXPAUHWND__@@H@Z
@@ -401,7 +474,7 @@ void CDx7Api::EnumModes() {
     HRESULT hr = m_piDD->EnumDisplayModes(DDEDM_REFRESHRATES, NULL, &m_cModes,
                                           EnumModesCallback);
     if (hr != DD_OK)
-#line 689
+#line LINE_IN(689, 689, 691)
       DxReportError(hr, "WARNING [EnumDisplayModes]:", __FILE__, __LINE__);
   }
 }
@@ -433,6 +506,23 @@ void CDx7Api::FillModeCombo(HWND hListHwnd, CStr* pcSel) {
     m_iModeSel = ComboBox_SelectString(hListHwnd, 0, "640x480");
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5522B0
+// ?SetFastFpu@CDx7Api@@QAEX_N@Z
+void CDx7Api::SetFastFpu(bool bOn) {
+  if (m_bFpuSet == bOn) return;
+  m_bFpuSet = bOn;
+  if (bOn)
+    SetFpuControl();
+  else {
+    WORD wControl = m_wOldFpuControl;
+    // clang-format off: it would join the row with the next
+    __asm fldcw wControl
+    // clang-format on
+  }
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x51A9F0
 // ?InitDevice@CDx7Api@@QAE_NPAUHWND__@@HH@Z
 bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
@@ -444,7 +534,7 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
   if (m_cDrivers.m_uCount < 1u) EnumDrivers();
   if ((unsigned int)iDevice >= m_cDrivers.m_uCount) iDevice = 0;
   if (!::IsWindow(m_hWnd)) {
-    g_cReportLog.Printf(
+    GFX_REPORT_LOG.Printf(
         "(Error) Direct Draw Initializtion failed [Invalid window handle].");
     return false;
   }
@@ -526,9 +616,9 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
                    "Unable to set Exclusive gfx device mode.\nPlease contact "
                    "support@aceofangels.com.",
                    "Gfx Device Fatal Error", MB_OK);
-#line 864
+#line LINE_IN(864, 864, 866)
       DxReportError(hr, "(Error) SetCooperativeLevel", __FILE__, __LINE__);
-#line 864
+#line LINE_IN(864, 864, 866)
       AOA_ASSERT(false);
     }
     if (m_bFpuSet) SetFpuControl();
@@ -557,13 +647,13 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
   IDirect3D7* piD3D = NULL;
   HRESULT hr = m_piDD->QueryInterface(IID_IDirect3D7, (LPVOID*)&piD3D);
   if (hr != DD_OK) {
-#line 901
+#line LINE_IN(901, 901, 903)
     DxReportError(hr, "(Error) D3D QueryInterface", __FILE__, __LINE__);
-#line 901
+#line LINE_IN(901, 901, 903)
     AOA_ASSERT(false);
   }
   g_cLog.Printf("(LoginTrace) QueryInterface D3D..Result(%s)",
-                DxErrorString(DD_OK));
+                DxErrorString(QUERY_RESULT(hr)));
   m_sDeviceEnum.m_iCurrent = 0;
   m_sDeviceEnum.uCount = 0u;
   if (FAILED(piD3D->EnumDevices(EnumDevicesCallback, &m_sDeviceEnum)))
@@ -601,9 +691,10 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
 #line 963
   AOA_ASSERT(m_piDD);
   if (psDDSD)
-    g_cReportLog.Printf("Setting Mode (%dx%dx%d) on (%s)", psDDSD->dwWidth,
-                        psDDSD->dwHeight, psDDSD->ddpfPixelFormat.dwRGBBitCount,
-                        m_cDrivers.m_acDescs[m_iDriver].Str());
+    GFX_REPORT_LOG.Printf("Setting Mode (%dx%dx%d) on (%s)", psDDSD->dwWidth,
+                          psDDSD->dwHeight,
+                          psDDSD->ddpfPixelFormat.dwRGBBitCount,
+                          m_cDrivers.m_acDescs[m_iDriver].Str());
   if (m_bActive) {
     m_cPrimary.Free();
     m_piDD->RestoreDisplayMode();
@@ -642,8 +733,10 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
   } else if (m_iCoopLevel == GFXMODE_NORMAL) {
     g_cLog.Printf("(LoginTrace) IntiD3D for normal mode");
     SRect rc = m_rcClip;
+#if AOA_VERSION < AOA_2_9_2
     if (rc.GetWidth() > MAX_SCREEN_WIDTH) rc.SetWidth(MAX_SCREEN_WIDTH);
     if (rc.GetHeight() > MAX_SCREEN_HEIGHT) rc.SetHeight(MAX_SCREEN_HEIGHT);
+#endif
     m_uWidth = rc.GetWidth();
     m_uHeight = rc.GetHeight();
     m_dwPitch = m_uWidth * m_uBytesPerPixel;
@@ -692,28 +785,28 @@ void CDx7Api::ReadMemory() {
   hr = m_piDD->GetAvailableVidMem(&sCaps, &m_sTexMemory.m_dwTotal,
                                   &m_sTexMemory.m_dwFree);
   if (hr != DD_OK)
-#line 1145
+#line LINE_IN(1145, 1145, 1147)
     DxReportError(hr, "(Warning) GetAvailableVidMem", __FILE__, __LINE__);
   memset(&sCaps, 0, sizeof(sCaps));
   sCaps.dwCaps = DDSCAPS_ZBUFFER;
   hr = m_piDD->GetAvailableVidMem(&sCaps, &m_sZMemory.m_dwTotal,
                                   &m_sZMemory.m_dwFree);
   if (hr != DD_OK)
-#line 1150
+#line LINE_IN(1150, 1150, 1152)
     DxReportError(hr, "(Warning) GetAvailableVidMem", __FILE__, __LINE__);
   memset(&sCaps, 0, sizeof(sCaps));
   sCaps.dwCaps = DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM;
   hr = m_piDD->GetAvailableVidMem(&sCaps, &m_sVideoMemory.m_dwTotal,
                                   &m_sVideoMemory.m_dwFree);
   if (hr != DD_OK)
-#line 1155
+#line LINE_IN(1155, 1155, 1157)
     DxReportError(hr, "(Warning) GetAvailableVidMem", __FILE__, __LINE__);
   memset(&sCaps, 0, sizeof(sCaps));
   sCaps.dwCaps = DDSCAPS_ALPHA;
   hr = m_piDD->GetAvailableVidMem(&sCaps, &m_sAlphaMemory.m_dwTotal,
                                   &m_sAlphaMemory.m_dwFree);
   if (hr != DD_OK)
-#line 1160
+#line LINE_IN(1160, 1160, 1162)
     DxReportError(hr, "(Warning) GetAvailableVidMem", __FILE__, __LINE__);
 
   m_pcLog->Printf("Video Memory = %d Total, %d Free", m_sVideoMemory.m_dwTotal,
@@ -868,10 +961,10 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice) {
   if ((DWORD)g_cDxSettings.m_sMaxTexSize.ly > MAX_TEXTURE_SIZE)
     g_cDxSettings.m_sMaxTexSize.ly = MAX_TEXTURE_SIZE;
   if (psDevice->dwTextureOpCaps & D3DTEXOPCAPS_BUMPENVMAP) {
-    g_cReportLog.Printf("(Caps) BUMPENVMAP is supported.");
+    GFX_REPORT_LOG.Printf("(Caps) BUMPENVMAP is supported.");
     if (psDevice->wMaxTextureBlendStages >= BUMP_TEXTURE_STAGES &&
         psDevice->wMaxSimultaneousTextures >= BUMP_TEXTURE_STAGES) {
-      g_cReportLog.Printf("(Caps) EMBM is supported.");
+      GFX_REPORT_LOG.Printf("(Caps) EMBM is supported.");
       DDDEVICEIDENTIFIER2 sId;
       m_piDD->GetDeviceIdentifier(&sId, 0u);
       // the original asks for the card here and then leaves it off for all
@@ -888,13 +981,13 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice) {
                 g_cDxSettings.m_bAgpTextures, g_cDxSettings.m_bVidMemTextures,
                 g_cDxSettings.m_bSysMemTextures);
   if (psDevice->dwDevCaps & D3DDEVCAPS_SEPARATETEXTUREMEMORIES)
-    g_cReportLog.Printf(
+    GFX_REPORT_LOG.Printf(
         "(Caps:WARNING) Must assign texture stage at surface creation!");
   if (psDevice->dpcTriCaps.dwTextureCaps & D3DPTEXTURECAPS_SQUAREONLY)
-    g_cReportLog.Printf("(Caps:WARNING) Only square textures allowed!");
+    GFX_REPORT_LOG.Printf("(Caps:WARNING) Only square textures allowed!");
   if (psDevice->dpcTriCaps.dwRasterCaps &
       D3DPRASTERCAPS_TRANSLUCENTSORTINDEPENDENT)
-    g_cReportLog.Printf(
+    GFX_REPORT_LOG.Printf(
         "(Caps) Translucent sort independent polygon rendering is supported.");
 }
 
@@ -912,7 +1005,9 @@ void CDx7Api::On3dGfxInitialized() {
   m_pcTextMgr->SetTargets(pc3DSurface, m_pcImageMgr);
   m_pcImageMgr->SetTextSurface(m_pcTextMgr->GetFontSurface(DXFONT_SMALL));
   m_pcLightMgr->ApplyAll();
+#if AOA_VERSION < AOA_2_9_2
   m_pcSfxMgr->LoadArchive("fx.aoa");
+#endif
   CDxMat* pcMat = m_pcMatMgr->Add(CStr("ViewportBkgdMat"));
   pcMat->SetBlack();
 #line 1478
@@ -936,7 +1031,9 @@ void CDx7Api::SelectImage(const char* pcFile) { m_pcImageMgr->Select(pcFile); }
 // ?SetCamera@CDx7Api@@QAEXPAVCFrame@@K@Z
 void CDx7Api::SetCamera(CFrame* pcFrame, DWORD dwTime) {
   *m_cView.GetMatrix() = *(CMatrix*)pcFrame;
+#if AOA_VERSION < AOA_2_9_2
   m_cView.m_vPos = pcFrame->m_vPos;
+#endif
   float fNear = m_c3DSurface.m_fNear;
   m_cView.m_fViewDist = m_c3DSurface.GetViewDist();
   m_cView.m_fNearZ = fNear;
@@ -946,3 +1043,11 @@ void CDx7Api::SetCamera(CFrame* pcFrame, DWORD dwTime) {
   m_cView.m_dwElapsed = m_cView.m_dwTime ? dwTime - m_cView.m_dwTime : 0u;
   m_cView.m_dwTime = dwTime;
 }
+
+// only in 2.9.2 at a place of their own
+// SYNTHETIC: AOA_2_9_2 0x551AC0
+// ??_GCDx7Api@@UAEPAXI@Z
+// FUNCTION: AOA_2_9_2 0x551ED0
+// ?CheckDll@CDx7Api@@QAE_NXZ
+// FUNCTION: AOA_2_9_2 0x551FC0
+// ?EnumDrivers@CDx7Api@@QAEXXZ

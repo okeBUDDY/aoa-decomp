@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinBtn.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\GfxCode\\GfxWinBtn.cpp"
+#endif
 // Push button window (original: D:\dv\aoa\src\GfxCode\GfxWinBtn.cpp).
 
 // the headers below need these first
@@ -14,10 +17,6 @@
 #define DEFAULT_REPEAT_DELAY 120u  // ms
 
 extern CTimer* g_pcTime;  // 0x5E350C
-
-// The implicit destructor; the linker kept an earlier obj's copy.
-// FUNCTION: AOA_2_8_0 0x4103A0
-// ??1CGfxWinBtn@@UAE@XZ
 
 // FUNCTION: AOA_2_8_0 0x4F0970
 // ??0CGfxWinBtn@@QAE@XZ
@@ -36,12 +35,13 @@ void CGfxWinBtn::Init() {
   m_bDragX = false;
   m_bDragY = false;
   SetSizable(false, false);
+  m_pcDrawNotify = NULL;
   m_bRedrawOnFocus = true;
+  m_pcDrawNotify = NULL;
   m_bEditable = false;
   m_bUnused = true;
   m_bUnusedFlag = false;
   m_bCanFocus = true;
-  m_pcDrawNotify = NULL;
   m_iState = BTN_STATE_NONE;
   m_bTakesMouse = false;
   m_bDown = false;

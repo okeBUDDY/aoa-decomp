@@ -1,9 +1,13 @@
 #line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
 // Meshes (original: D:\dv\aoa\Src\GfxCode\GfxMesh.cpp).
 #include "GfxMesh.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete can't throw
+#endif
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
+#include "Random.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
@@ -16,12 +20,37 @@
 #define MESH_VER_VERTEX 3u
 #define MESH_VER_STATES 5u  // render states
 
-// 0x5E42E8 nothing in the exe refers to it
-DWORD g_dwUnused2;
-
 // Mark and version of the stored form.
 #define GFXMESH_DATAID 0x3492DA7Au
 #define GFXMESH_VERSION 0x20005u
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x549CA0
+// ?Read@CMeshGroup@@QAEXAAVCDataStream@@@Z
+void CMeshGroup::Read(CDataStream& rcStream) {
+  m_cName.Read(rcStream);
+  uint32 uCount;
+  rcStream.Read(uCount);
+  m_cFaces.Set(uCount, NULL);
+  rcStream.ReadData(m_cFaces.m_pacList, m_cFaces.GetCount() * sizeof(WORD));
+}
+#endif
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x549D00
+// ?MeasureSides@SMeshFace@@QAEHABVCVector@@00@Z
+int SMeshFace::MeasureSides(const CVector& rvA, const CVector& rvB,
+                            const CVector& rvC) {
+  m_afLength[0] = Distance(rvA, rvB);
+  m_afLength[1] = Distance(rvC, rvB);
+  m_afLength[2] = Distance(rvA, rvC);
+  m_iLongest = 0;
+  if (m_afLength[1] > m_afLength[0]) m_iLongest = 1;
+  if (m_afLength[2] > m_afLength[m_iLongest]) m_iLongest = 2;
+  m_vUnusedNormal.Clear();
+  return m_iLongest;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4FDED0
 // ?Shift@SMeshFace@@QAEXHF@Z
@@ -53,6 +82,11 @@ CGfxMesh::CGfxMesh(const char* pcName)
   m_uTexCount = 1u;
   m_pcActiveRenderConfig = AddConfig();
   m_pcActiveRenderConfig->m_cName.Set("SimpleTextured");
+#if AOA_VERSION >= AOA_2_9_2
+  // left empty
+  CMeshStates& rcStates = m_pcActiveRenderConfig->m_cStageStates[0];
+  rcStates.Add(SIMPLE_STATES, NULL);
+#else
   CMeshStates& rcStates = m_pcActiveRenderConfig->m_cStageStates.m_pacList[0];
   unsigned int uFirst = rcStates.Add(SIMPLE_STATES, NULL);
   rcStates[uFirst].m_dwType = D3DTSS_COLOROP;
@@ -61,6 +95,7 @@ CGfxMesh::CGfxMesh(const char* pcName)
   rcStates[uFirst + 1u].m_dwValue = D3DTFG_LINEAR;
   rcStates[uFirst + 2u].m_dwType = D3DTSS_MINFILTER;
   rcStates[uFirst + 2u].m_dwValue = D3DTFN_LINEAR;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4FE1C0
@@ -166,9 +201,9 @@ void CGfxMesh::CopyMesh(const CGfxMesh& cMesh) {
   SetActiveConfig(NULL);
 #line 397
   AOA_ASSERT(cMesh.m_pcActiveRenderConfig);
-  for (CMeshConfigNode* pcNode = cMesh.m_cConfigs.m_pcFirstNode; pcNode;
+  for (CMeshConfigNode* pcNode = cMesh.m_cConfigs.GetFirstNode(); pcNode;
        pcNode = pcNode->m_pcNext) {
-    CMeshRenderConfig* pcConfig = m_cConfigs.AddNode()->GetItem();
+    CMeshRenderConfig* pcConfig = AddConfig();
     pcConfig->m_cName = pcNode->GetItem()->m_cName;
     pcConfig->m_cStageStates = pcNode->GetItem()->m_cStageStates;
     pcConfig->m_cStates = pcNode->GetItem()->m_cStates;
@@ -213,6 +248,15 @@ void CGfxMesh::CopyLook(const CGfxMesh& cMesh) {
   m_bDiffuse = cMesh.m_bDiffuse;
   m_uTexCount = cMesh.m_uTexCount;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x54A810
+// ?SetAxes@CGfxMesh@@QAEXABVCMatrix3@@@Z
+void CGfxMesh::SetAxes(const CMatrix3& rcAxes) {
+  m_cAxes = rcAxes;
+  m_cNode.SetAxes(rcAxes);
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4FED40
 // ?SnapUVs@CGfxMesh@@QAE_NM@Z
@@ -351,6 +395,19 @@ static inline void ReadStage(CGfxMatStage* pcStage, CDataStream& rcStream) {
   pcStage->Read(rcStream);
 }
 
+// Lists, their elements and the active configuration as the readers use them:
+// 2.9.2 goes through the list's functions, which counts for what the compiler
+// expands.
+#if AOA_VERSION >= AOA_2_9_2
+#define LIST_OF(cList) (cList).GetList()
+#define ITEM_OF(cList, uIndex) (cList)[uIndex]
+#define ACTIVE_CONFIG GetActiveConfig()
+#else
+#define LIST_OF(cList) (cList).m_pacList
+#define ITEM_OF(cList, uIndex) (cList).m_pacList[uIndex]
+#define ACTIVE_CONFIG m_pcActiveRenderConfig
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4FF490
 // ?Read@CGfxMesh@@UAEXAAVCDataStream@@@Z
 void CGfxMesh::Read(CDataStream& rcStream) {
@@ -423,10 +480,17 @@ void CGfxMesh::Read(CDataStream& rcStream) {
       uint32 uStates = 0u;
       rcStream.Read(uStates);
       if (uStates) {
+#if AOA_VERSION >= AOA_2_9_2
+        pcConfig->m_cStageStates[i].Set(uStates, NULL);
+        rcStream.ReadData(
+            pcConfig->m_cStageStates[i].GetList(),
+            pcConfig->m_cStageStates[i].GetCount() * sizeof(SMeshState));
+#else
         SetNewStates(pcConfig, i, uStates);
         rcStream.ReadData(
             pcConfig->m_cStageStates.GetList()[i].m_pacList,
             pcConfig->m_cStageStates[i].m_uCount * sizeof(SMeshState));
+#endif
       }
     }
     if (uMinor <= MESH_VER_VERTEX) {
@@ -459,10 +523,9 @@ void CGfxMesh::Read(CDataStream& rcStream) {
       rcStream.Read(uTemp);
       if (uTemp) {
         SetNew(cColors, uTemp);
-        rcStream.ReadData(cColors.m_pacList,
-                          cColors.GetCount() * sizeof(DWORD));
+        rcStream.ReadData(LIST_OF(cColors), cColors.GetCount() * sizeof(DWORD));
         for (i = 0u; i < uTemp; i++)
-          m_cVertices.m_pacList[i].m_sColor = cColors.m_pacList[i];
+          ITEM_OF(m_cVertices, i).m_sColor = ITEM_OF(cColors, i);
       }
     }
   }
@@ -476,6 +539,7 @@ void CGfxMesh::Read(CDataStream& rcStream) {
 // ??4SGfxColor@@QAEAAU0@K@Z
 
 // reads a named group of faces from a file
+#if AOA_VERSION < AOA_2_9_2
 static inline void ReadGroup(CMeshGroup& rcGroup, CDataStream& rcStream) {
   rcGroup.m_cName.Read(rcStream);
   uint32 uCount;
@@ -484,6 +548,7 @@ static inline void ReadGroup(CMeshGroup& rcGroup, CDataStream& rcStream) {
   rcStream.ReadData(rcGroup.m_cFaces.m_pacList,
                     rcGroup.m_cFaces.GetCount() * sizeof(WORD));
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4FFDF0
 // ?ReadOld@CGfxMesh@@QAE_NAAVCDataStream@@I@Z
@@ -506,7 +571,11 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
                       m_cFaces.GetCount() * sizeof(SMeshFace));
     for (uint32 i = 0u; i < uGroups; i++) {
       CMeshGroup cGroup;
+#if AOA_VERSION >= AOA_2_9_2
+      cGroup.Read(rcStream);
+#else
       ReadGroup(cGroup, rcStream);
+#endif
       if (i == 0u) m_cMatName = cGroup.m_cName;
     }
     CMatrix cMatrix(true);
@@ -532,10 +601,10 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
     // it becomes the only configuration
     m_cConfigs.RemoveAll();
     CMeshConfigNode* pcNode = m_cConfigs.AddNode();
-    m_pcActiveRenderConfig = pcNode->m_pcItem;
-    m_pcActiveRenderConfig->m_cName.Set("SimpleTextured");
+    SetActiveConfig(pcNode->GetItem());
+    ACTIVE_CONFIG->m_cName.Set("SimpleTextured");
     rcStream.Read(uTemp);
-    m_pcActiveRenderConfig->m_cMat.RemoveStages();
+    ACTIVE_CONFIG->m_cMat.RemoveStages();
     for (uint32 i = 0u; i < uTemp; i++)
       ReadStage(m_pcActiveRenderConfig->m_cMat.SetStage(NULL, -1), rcStream);
     // the states of each stage
@@ -546,11 +615,10 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
       uint32 uStates;
       rcStream.Read(uStates);
       if (uStates) {
-        SetNew(m_pcActiveRenderConfig->m_cStageStates.m_pacList[i], uStates);
-        rcStream.ReadData(
-            m_pcActiveRenderConfig->m_cStageStates.m_pacList[i].m_pacList,
-            m_pcActiveRenderConfig->m_cStageStates.m_pacList[i].GetCount() *
-                sizeof(SMeshState));
+        SetNew(m_pcActiveRenderConfig->m_cStageStates[i], uStates);
+        rcStream.ReadData(LIST_OF(m_pcActiveRenderConfig->m_cStageStates[i]),
+                          m_pcActiveRenderConfig->m_cStageStates[i].GetCount() *
+                              sizeof(SMeshState));
       }
     }
     Update();
@@ -580,10 +648,16 @@ static inline void SetSide(CVector& rvSide, const CVector& rvTo,
 }
 
 // copies a corner of a face
+#if AOA_VERSION >= AOA_2_9_2
+#define SET_CORNER(vCorner, vPos) vCorner = vPos
+#else
 static inline void SetCorner(CVector& rvCorner, const CVector& rvPos) {
   rvCorner = rvPos;
 }
+#define SET_CORNER(vCorner, vPos) SetCorner(vCorner, vPos)
+#endif
 
+#if AOA_VERSION < AOA_2_9_2
 // the lengths of a face's sides, and which one is the longest
 static inline void MeasureSides(SMeshFace* psFace, const CVector& rvA,
                                 const CVector& rvB, const CVector& rvC) {
@@ -595,6 +669,7 @@ static inline void MeasureSides(SMeshFace* psFace, const CVector& rvA,
   if (psFace->m_afLength[2] > psFace->m_afLength[psFace->m_iLongest])
     psFace->m_iLongest = 2;
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x5005C0
 // ?UpdatePlane@CGfxMesh@@QAE?AVCVector@@G@Z
@@ -606,9 +681,13 @@ CVector CGfxMesh::UpdatePlane(WORD wFace) {
   vA = m_cVertices.m_pacList[psFace->m_awVertex[0]].m_vPos;
   vB = m_cVertices.m_pacList[psFace->m_awVertex[1]].m_vPos;
   vC = m_cVertices.m_pacList[psFace->m_awVertex[2]].m_vPos;
+#if AOA_VERSION >= AOA_2_9_2
+  int iLongest = psFace->MeasureSides(vA, vB, vC);
+#else
   MeasureSides(psFace, vA, vB, vC);
   psFace->m_vUnusedNormal.Clear();
   int iLongest = psFace->m_iLongest;
+#endif
   SMeshPlane* psPlane = &m_cPlanes.m_pacList[wFace];
   // the direction that the face looks in
   CVector& rvNormal = psPlane->m_vNormal;
@@ -618,24 +697,24 @@ CVector CGfxMesh::UpdatePlane(WORD wFace) {
   // two corners and the sides from them, chosen by which side is the longest
   switch (iLongest) {
     case 0:
-      SetCorner(psPlane->m_vCorner, vA);
+      SET_CORNER(psPlane->m_vCorner, vA);
       psPlane->m_vSide1.SetDiff(vB, vA);
       psPlane->m_vSide2.SetDiff(vC, vA);
-      SetCorner(psPlane->m_vCorner2, vC);
+      SET_CORNER(psPlane->m_vCorner2, vC);
       psPlane->m_vSide3.SetDiff(vB, vC);
       break;
     case 1:
-      SetCorner(psPlane->m_vCorner, vC);
+      SET_CORNER(psPlane->m_vCorner, vC);
       psPlane->m_vSide1.SetDiff(vB, vC);
       psPlane->m_vSide2.SetDiff(vA, vC);
-      SetCorner(psPlane->m_vCorner2, vA);
+      SET_CORNER(psPlane->m_vCorner2, vA);
       psPlane->m_vSide3.SetDiff(vB, vA);
       break;
     case 2:
-      SetCorner(psPlane->m_vCorner, vA);
+      SET_CORNER(psPlane->m_vCorner, vA);
       psPlane->m_vSide1.SetDiff(vC, vA);
       SetSide(psPlane->m_vSide2, vB, vA);
-      SetCorner(psPlane->m_vCorner2, vB);
+      SET_CORNER(psPlane->m_vCorner2, vB);
       SetSide(psPlane->m_vSide3, vC, vB);
       break;
     default:
@@ -947,3 +1026,11 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines,
 // ?Remove@?$CVarArray@USMeshOldVertex@@@@QAEXJJ@Z
 // TEMPLATE: AOA_2_8_0 0x502EA0
 // ?Add@?$CVarArray@USMeshOldVertex@@@@QAEIIPBUSMeshOldVertex@@@Z
+#if AOA_VERSION >= AOA_2_9_2
+// TEMPLATE: AOA_2_9_2 0x54CD40
+// ??4?$CVarArray@USMeshState@@@@QAEAAV0@ABV0@@Z
+// TEMPLATE: AOA_2_9_2 0x54CE80
+// ??0?$CLinkIDNode@VCMeshRenderConfig@@I@@QAE@PAV?$CLinkIDList@VCMeshRenderConfig@@I@@@Z
+// TEMPLATE: AOA_2_9_2 0x54D2D0
+// ?Set@?$CVarArray@USMeshPlane@@@@QAEXIPBUSMeshPlane@@@Z
+#endif

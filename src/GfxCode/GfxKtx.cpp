@@ -19,6 +19,12 @@
 #define KTX_VER_KEYS 1u
 #define KTX_VER_MATRIX 3u
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x548DD0
+// ??0SGfxKey@@QAE@XZ
+SGfxKey::SGfxKey() { memset(this, 0, sizeof(SGfxKey)); }
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4FAE70
 // ??0CGfxKtx@@QAE@W4EType@0@@Z
 CGfxKtx::CGfxKtx(EType eType) : m_eNodeType(eType) {
@@ -63,7 +69,12 @@ void CGfxKtx::SetPos(float fX, float fY, float fZ) {
 // ?SetMatrix@CGfxKtx@@QAEXPAVCMatrix@@_N@Z
 void CGfxKtx::SetMatrix(CMatrix* pcMatrix, bool bPos) {
   m_cFrame.CopyAxes(*pcMatrix);
+#if AOA_VERSION >= AOA_2_9_2
+  if (bPos)
+    m_cFrame.PutPos(pcMatrix->m_vPos.x, pcMatrix->m_vPos.y, pcMatrix->m_vPos.z);
+#else
   if (bPos) SetPos(pcMatrix->m_vPos.x, pcMatrix->m_vPos.y, pcMatrix->m_vPos.z);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4FB010

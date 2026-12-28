@@ -1,15 +1,21 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\OCHangerDlg.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\OCHangerDlg.cpp"
+#endif
 // D:\dv\aoa\src\AoAClientCode\OCHangerDlg.cpp: the Outerchange hanger page.
 // The player picks a ship, one of its saved configurations, and the missiles
 // and guns on its mounts.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: functions change places otherwise (docs/pch.md)
 #include "StdAfx.h"
 // clang-format on
-#include "OCHangerDlg.hpp"
 #include <windowsx.h>
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "ClientComm.h"
+#include "OCHangerDlg.hpp"
 
 // the hanger page
 #define IDC_OC_SAVE 0x443

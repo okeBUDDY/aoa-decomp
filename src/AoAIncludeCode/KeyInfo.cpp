@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\KeyInfo.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAIncludeCode\\KeyInfo.cpp"
+#endif
 // Original: D:\dv\aoa\src\AoAIncludeCode\KeyInfo.cpp
 #include "KeyInfo.hpp"
 #include <string.h>

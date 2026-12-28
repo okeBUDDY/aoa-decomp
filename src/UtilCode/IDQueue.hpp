@@ -38,6 +38,19 @@ class CIDQueue {
   }
   int Add(T* pcItem);  // returns the new entry's id
 
+#if AOA_VERSION >= AOA_2_9_2
+  T* GetFirst(int* piId = NULL) {
+    m_psCur = m_psHead;
+    if (piId != NULL) *piId = m_psCur->m_iId;
+    return (T*)m_psCur;
+  }
+  T* GetNext(int* piId = NULL) {
+    if (m_psCur != NULL) m_psCur = m_psCur->m_psNext;
+    if (piId != NULL) *piId = m_psCur->m_iId;
+    if (m_psCur == NULL) return NULL;
+    return &m_psCur->m_cItem;
+  }
+#else
   T* GetFirst() {
     m_psCur = m_psHead;
     return (T*)m_psCur;
@@ -47,6 +60,7 @@ class CIDQueue {
     if (m_psCur == NULL) return NULL;
     return &m_psCur->m_cItem;
   }
+#endif
   void Remove(T* pcItem) {
     if (m_psHead == NULL || pcItem == NULL) return;
     SIDQueueNode<T>* pPrev = NULL;

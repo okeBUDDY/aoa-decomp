@@ -1,14 +1,23 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\MentorDisplay.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\MentorDisplay.cpp"
+#endif
 // AoAClientCode\MentorDisplay.cpp: the window of the tutorial (CMentorDisplay).
+// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+#include "DataStream.hpp"
+#include "AoAScene.h"
 #include "MentorDisplay.hpp"
 #include "AoAAssert.hpp"
-#include "AoAScene.h"
-#include "DataStream.hpp"
 #include "DxSurface.hpp"
 #include "KeyMgr.hpp"
 #include "PlayerLoginInfo.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+// Not used here: decides the order of two register reloads.
+#include "AoA_RadarDisp.hpp"
+#endif
+// clang-format on
 
 #define HINT_MARGINS 3, 0, 3, 0
 #define TOPICS_ROW_HEIGHT 15
@@ -125,7 +134,11 @@ void CMentorDisplay::Setup(CDx3DSurface* pc3D) {
   m_cHint.Setup(g_pcGfx, m_dwTexture, &sTex, &SWinPoint(MENTOR_TEX_SIZE));
   m_cHint.SetColors(&MENTOR_HINT_COLOR, &SWinColor(0u, 0u, 0u));
   sTex.Set(BOX_TEX);
+#if AOA_VERSION >= AOA_2_9_2
+  m_cTopics.Setup(m_dwTexture, &sTex, &SWinPoint(MENTOR_TEX_SIZE));
+#else
   m_cTopics.Setup(g_pcGfx, m_dwTexture, &sTex, &SWinPoint(MENTOR_TEX_SIZE));
+#endif
 
   SRect sPart;
   m_sTopLeft.Set(TOP_LEFT_END_SIZE);

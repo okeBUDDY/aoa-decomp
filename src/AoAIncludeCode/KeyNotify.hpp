@@ -9,6 +9,10 @@ class IKeyNotify {
  public:
   virtual void OnKeyDown(CKeyInfo* pcKey) {}  // slot 0
   virtual void OnKeyUp(CKeyInfo* pcKey) {}    // slot 1
+#if AOA_VERSION >= AOA_2_9_2
+  // slot 2, any key with an action, for those in CKeyMgr::m_cListeners
+  virtual void OnAnyKeyDown(int iKey) {}
+#endif
 };
 
 #endif

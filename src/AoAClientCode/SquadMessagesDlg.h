@@ -6,6 +6,7 @@
 #include "SquadRosterDlg.h"
 
 #define IDD_SQUAD_MESSAGES 0xC0
+#define IDC_MESSAGES_LIST 0x468
 // VTABLE: AOA_2_8_0 0x593320 IChatListener
 // VTABLE: AOA_2_8_0 0x593340 ISquadListener
 // VTABLE: AOA_2_8_0 0x5933A0 CDialog
@@ -14,6 +15,9 @@ class CSquadMessagesDlg : public CDialog,
                           public IChatListener {
  public:
   CSquadMessagesDlg(CWnd* pcParent);  // 0x405FE0
+#if AOA_VERSION >= AOA_2_9_2
+  virtual ~CSquadMessagesDlg();
+#endif
   // Destructor is compiler-generated (0x406080).
 
   virtual BOOL OnInitDialog();                      // 0x4060F0
@@ -21,6 +25,10 @@ class CSquadMessagesDlg : public CDialog,
   virtual void OnPlayersFound();                    // 0x406F50
   virtual void OnSquadsFound();                     // 0x407010
   virtual void OnRequestsChanged();                 // 0x407260
+#if AOA_VERSION >= AOA_2_8_2
+  virtual void OnMessagesArrived(unsigned int uCount,
+                                 SSquadMessageRecord* psMessages);
+#endif
 
   void SetRank(int iRank);          // 0x403270 (folded with the treaty page's)
   void SetSquad(CString strSquad);  // 0x407210
@@ -36,6 +44,23 @@ class CSquadMessagesDlg : public CDialog,
   afx_msg void OnDenyRequest();     // 0x406A80
   afx_msg void OnDeleteRequests();  // 0x406CC0
 
+#if AOA_VERSION >= AOA_2_8_2
+  // The name that is selected in the list of search results, or NULL. Name of
+  // the function from its log text.
+  const char* GetIDOfSelected() {
+    strcpy(m_acSelected, "");
+    CListBox* pcList = (CListBox*)GetDlgItem(IDC_MESSAGES_LIST);
+    int iItem = pcList->GetCurSel();
+    if (iItem == LB_ERR) return NULL;
+    pcList->GetText(iItem, m_acSelected);
+    g_cLog.Printf("CAoA_SquadSearch_mfc::GetIDOfSelected Selecting [%s]",
+                  m_acSelected);
+    return m_acSelected;
+  }
+
+  char m_acSelected[NAME_LEN];  // +0x68 GetIDOfSelected
+#endif
+  // From here on 2.8.2 has the members 0x20 bytes further up.
   CSquadMgr* m_pcSquadMgr;  // +0x68
   CString m_strSquad;       // +0x6C
   int m_iRank;              // +0x70 our rank in the squad (ESquadRank)

@@ -12,6 +12,9 @@
 #include "DxSurface.hpp"
 #pragma hdrstop
 #line 6 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_DispMgr.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 6 "C:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_DispMgr.cpp"
+#endif
 
 // what the saved data starts with (names from the assert texts)
 const uint32 DISPINFODATA_ID = 0xD12917F0u;
@@ -26,9 +29,17 @@ const uint32 DISPMGRDATA_VER = 0x10001u;
 // GLOBAL: AOA_2_8_0 0x5D16DC
 int g_iVersionMajor = 2;
 // GLOBAL: AOA_2_8_0 0x5D16E0
+#if AOA_VERSION >= AOA_2_9_2
+int g_iVersionMinor = 9;
+#else
 int g_iVersionMinor = 8;
+#endif
 // GLOBAL: AOA_2_8_0 0x5E3B40
+#if AOA_VERSION >= AOA_2_8_2
+int g_iVersionBuild = 2;
+#else
 int g_iVersionBuild;
+#endif
 
 // the colors at the start
 #define FRIENDLY_COLOR 0, 127, 255

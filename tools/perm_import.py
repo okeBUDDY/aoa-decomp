@@ -24,12 +24,12 @@ holds the original bytes; both are normalised by tools/perm_norm.py and
 wrapped as ELF i386 objects so the permuter's x86 objdump scorer can read them.
 """
 import sys, os, re, base64, shutil, subprocess
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT, TOP
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import check
 import perm_norm
 
-PERMUTER = os.environ.get('PERMUTER') or os.path.join(os.path.dirname(ROOT), 'ext', 'decomp-permuter')
+PERMUTER = os.environ.get('PERMUTER') or os.path.join(os.path.dirname(TOP), 'ext', 'decomp-permuter')
 
 def b64(text):
     # process_pragmas adds a newline after the decoded text

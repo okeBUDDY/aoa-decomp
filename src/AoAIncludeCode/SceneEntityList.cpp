@@ -1,17 +1,24 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\SceneEntityList.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAIncludeCode\\SceneEntityList.cpp"
+#endif
 // Lists of the game's objects that keep themselves up to date: the original's
 // D:\dv\aoa\src\AoAIncludeCode\SceneEntityList.cpp (0x4C3A20-0x4C4381).
 // clang-format off: functions change places otherwise (docs/pch.md)
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 // clang-format on
 #include "SceneEntityList.hpp"
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
+#include "Random.hpp"
 
 // GLOBAL: AOA_2_8_0 0x5E41EC
 static CEntityListView* g_pcListView;
-DWORD g_adwUnused4[2];  // 0x5E41F0 nothing in the exe refers to it
+DWORD g_dwUnused2;  // 0x5E41F0 nothing in the exe refers to it
 
 // FUNCTION: AOA_2_8_0 0x4C3A20
 // ?OnObjectAllocated@CEntityListView@@UAEXPAVCGameShip@@@Z
@@ -96,8 +103,8 @@ CSceneEntityList::CSceneEntityList(bool bFill) {
   m_bSolids = false;
   m_bTurrets = false;
   m_bShips = false;
-  m_pFilter = NULL;
-  m_pvFilterArg = NULL;
+  m_pValidateCallback = NULL;
+  m_pvValidateArg = NULL;
   m_pRemovalCallback = NULL;
   m_pvRemovalArg = NULL;
   if (!g_pcListView)
@@ -121,6 +128,18 @@ CSceneEntityList::~CSceneEntityList() {
   }
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4C2E70
+// ?SetValidateCallback@CSceneEntityList@@QAEXP6A_NPAVCGameShip@@PAX@Z1@Z
+void CSceneEntityList::SetValidateCallback(PFN_ENTITYFILTER pCallback,
+                                           void* pvArg) {
+#line 151
+  AOA_ASSERT((m_pValidateCallback == NULL) || (pCallback == NULL));
+  m_pValidateCallback = pCallback;
+  m_pvValidateArg = pvArg;
+}
+
+#endif
 // FUNCTION: AOA_2_8_0 0x4C3E60
 // ?SetRemovalCallback@CSceneEntityList@@QAEXP6AXPAVCGameShip@@PAX@Z1@Z
 void CSceneEntityList::SetRemovalCallback(PFN_ENTITYREMOVED pCallback,
@@ -134,7 +153,11 @@ void CSceneEntityList::SetRemovalCallback(PFN_ENTITYREMOVED pCallback,
 // FUNCTION: AOA_2_8_0 0x4C3EB0
 // ?IsWanted@CSceneEntityList@@QAE_NPAVCGameShip@@@Z
 bool CSceneEntityList::IsWanted(CGameShip* pcShip) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (!pcShip || !pcShip->m_bActive || !pcShip->m_bEnabled) return false;
+#else
   if (pcShip == NULL || !pcShip->m_bActive) return false;
+#endif
   bool bWanted = false;
   switch (pcShip->m_iTerrainType) {
     case TERRAIN_TURRET:
@@ -150,12 +173,16 @@ bool CSceneEntityList::IsWanted(CGameShip* pcShip) {
       break;
     default:
       if (m_bShips && (pcShip->IsPlayer() || !pcShip->m_bTerrain)) {
+#if AOA_VERSION >= AOA_2_9_2
+        bWanted = true;
+#else
         return true;
+#endif
       }
       break;
   }
-  if (bWanted && m_pFilter != NULL) {
-    return m_pFilter(pcShip, m_pvFilterArg);
+  if (bWanted && m_pValidateCallback != NULL) {
+    return m_pValidateCallback(pcShip, m_pvValidateArg);
   }
   return bWanted;
 }
@@ -215,6 +242,16 @@ bool CSceneEntityList::Remove(CGameShip* pcShip) {
   return false;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// TEMPLATE: AOA_2_9_2 0x4C3390
+// ??1?$CItemList@USEntityEntry@@@@UAE@XZ
+// TEMPLATE: AOA_2_9_2 0x4C33F0
+// ??_G?$CItemList@USEntityEntry@@@@UAEPAXI@Z
+// TEMPLATE: AOA_2_9_2 0x4C3430
+// ?Update@?$CItemList@USEntityEntry@@@@UAEXPAVCGameShip@@@Z
+// TEMPLATE: AOA_2_9_2 0x4C3620
+// ?Remove@?$CItemList@USEntityEntry@@@@UAE_NPAVCGameShip@@@Z
+#endif
 // TEMPLATE: AOA_2_8_0 0x4C4360
 // ?RemoveAll@?$CItemList@USEntityEntry@@@@UAEXXZ
 // TEMPLATE: AOA_2_8_0 0x455E50

@@ -164,8 +164,7 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView) {
   if (m_dwTime && psView->m_dwTime - m_dwTime < ceUpdateTime) return;
   m_cOrder.Empty();
   // the nearer, the less can be seen through it
-  unsigned int uDist =
-      (unsigned int)((const CVector&)psView->m_vPos).GetDistance(m_vCenter);
+  unsigned int uDist = (unsigned int)psView->GetPos().GetDistance(m_vCenter);
   if (uDist > ceMaxDist) return;
   unsigned int uRange = (unsigned int)m_sSize.u * FADE_WIDTHS + FADE_MARGIN;
   unsigned int uAlpha;
@@ -176,24 +175,18 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView) {
   // the order in which the sides are drawn: the farthest first
   float fHalf = m_sSize.u * 0.5f;
   float afDist[ceFaceCount];
-  afDist[SIDE_Z_HIGH] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x, m_vCenter.y,
-                       m_vCenter.z + fHalf);
-  afDist[SIDE_Z_LOW] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x, m_vCenter.y,
-                       m_vCenter.z - fHalf);
-  afDist[SIDE_X_LOW] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x - fHalf,
-                       m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_X_HIGH] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x + fHalf,
-                       m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_Y_HIGH] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x,
-                       m_vCenter.y + fHalf, m_vCenter.z);
-  afDist[SIDE_Y_LOW] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x,
-                       m_vCenter.y - fHalf, m_vCenter.z);
+  afDist[SIDE_Z_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x,
+                                         m_vCenter.y, m_vCenter.z + fHalf);
+  afDist[SIDE_Z_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x,
+                                        m_vCenter.y, m_vCenter.z - fHalf);
+  afDist[SIDE_X_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x - fHalf,
+                                        m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_X_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x + fHalf,
+                                         m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_Y_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x,
+                                         m_vCenter.y + fHalf, m_vCenter.z);
+  afDist[SIDE_Y_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x,
+                                        m_vCenter.y - fHalf, m_vCenter.z);
   m_cOrder.SetSize(ceFaceCount);
   int i;
   for (i = 0; i < ceFaceCount; i++) m_cOrder[i] = i;
@@ -296,8 +289,7 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
   int iStride = m_acFaces[SIDE_Z_HIGH].GetStride();
   m_cOrder.Empty();
   // the nearer, the less can be seen through it
-  unsigned int uDist =
-      (unsigned int)((const CVector&)psView->m_vPos).GetDistance(m_vCenter);
+  unsigned int uDist = (unsigned int)psView->GetPos().GetDistance(m_vCenter);
   if (uDist > ceMaxDist) return;
   unsigned int uRange = (unsigned int)m_sSize.u * FADE_WIDTHS + FADE_MARGIN;
   DWORD dwAlpha;
@@ -316,24 +308,18 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
   // the order in which the sides are drawn: the farthest first
   float fHalf = m_sSize.u * 0.5f;
   float afDist[ceFaceCount];
-  afDist[SIDE_Z_HIGH] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x, m_vCenter.y,
-                       m_vCenter.z + fHalf);
-  afDist[SIDE_Z_LOW] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x, m_vCenter.y,
-                       m_vCenter.z - fHalf);
-  afDist[SIDE_X_LOW] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x - fHalf,
-                       m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_X_HIGH] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x + fHalf,
-                       m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_Y_HIGH] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x,
-                       m_vCenter.y + fHalf, m_vCenter.z);
-  afDist[SIDE_Y_LOW] =
-      GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x,
-                       m_vCenter.y - fHalf, m_vCenter.z);
+  afDist[SIDE_Z_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x,
+                                         m_vCenter.y, m_vCenter.z + fHalf);
+  afDist[SIDE_Z_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x,
+                                        m_vCenter.y, m_vCenter.z - fHalf);
+  afDist[SIDE_X_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x - fHalf,
+                                        m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_X_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x + fHalf,
+                                         m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_Y_HIGH] = GetPointDistance(psView->GetPos(), m_vCenter.x,
+                                         m_vCenter.y + fHalf, m_vCenter.z);
+  afDist[SIDE_Y_LOW] = GetPointDistance(psView->GetPos(), m_vCenter.x,
+                                        m_vCenter.y - fHalf, m_vCenter.z);
   m_cOrder.SetSize(ceFaceCount);
   unsigned int i;
   for (i = 0u; i < ceFaceCount; i++) m_cOrder[i] = i;

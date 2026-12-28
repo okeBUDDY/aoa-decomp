@@ -99,8 +99,10 @@ class CDxMatMgr : public CLinkIDList<CDxMat> {
   static unsigned int s_uNextID;  // 0x607844
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char
     CDxMatSizeCheck[sizeof(CDxMat) == 0x5Cu && sizeof(CDxMatMgr) == 0x14u ? 1
                                                                           : -1];
+#endif
 
 #endif

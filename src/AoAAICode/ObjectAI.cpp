@@ -2,6 +2,9 @@
 // D:\dv\aoa\src\AoAAICode).
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // its operator delete throws nothing
+#endif
 #include <math.h>
 #include "LogFile.hpp"
 #include "Str.hpp"
@@ -27,6 +30,9 @@ extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 // more for a ship that points at this one, twice that while it fires
 #define THREAT_FACING 15.0f
 #define INTERCEPT_DIST 100.0f
+#if AOA_VERSION >= AOA_2_9_2
+#define MAX_HOSTILE_RANGE 100000.0f  // a target may be this far away
+#endif
 #define PREDICT_SHOT_SPEED 4600.0f
 
 // how much a ship that faces this one counts, when it fires or not
@@ -81,7 +87,9 @@ CObjectAI::CObjectAI() {
   m_vGuess.x = 0;
   m_vGuess.y = 0;
   m_vGuess.z = 0;
+#if AOA_VERSION < AOA_2_9_2
   m_pcPilot = NULL;
+#endif
   m_dwWait = 0u;
   m_fInterceptUnused = 0;
   m_pcTargeting = NULL;
@@ -95,14 +103,20 @@ CObjectAI::CObjectAI() {
 CObjectAI::~CObjectAI() {
   SAFE_DELETE(m_pcScript);
   SAFE_DELETE(m_pcPredictor);
+#if AOA_VERSION < AOA_2_9_2
   DeletePilot();
+#endif
   SAFE_DELETE(m_pcTargeting);
 }
 
 // FUNCTION: AOA_2_8_0 0x4E5600
 // ?DoTick@CObjectAI@@UAEXXZ
 void CObjectAI::DoTick() {
+#if AOA_VERSION >= AOA_2_9_2
+  if (!m_pcObjControlling || !m_pcObjControlling->m_bEnabled) return;
+#else
   if (!m_pcObjControlling) return;
+#endif
   UpdateTeam();
   if (m_pcTargeting) m_pcTargeting->Update(g_pcTime->m_dwNow);
   if (m_pcTarget) {
@@ -153,19 +167,38 @@ void CObjectAI::DoTick() {
 
 // FUNCTION: AOA_2_8_0 0x4E57B0
 // ?InitInterceptAI@CObjectAI@@QAEXPAVCGameShip@@@Z
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4E4E80
+// ?InitInterceptAI@CObjectAI@@QAEXPAVCGameShip@@M@Z
+void CObjectAI::InitInterceptAI(CGameShip* pcTarget, float fRange) {
+  if (!m_pcObjControlling) return;
+  CAutoPilot* pcPilot = m_pcObjControlling->GetAutoPilot();
+  pcPilot->SetTarget(pcTarget);
+  pcPilot->SetRange(fRange);
+  m_sParams.m_cInitialMode = MODE_INTERCEPT;
+}
+#else
 void CObjectAI::InitInterceptAI(CGameShip* pcTarget) {
   if (!m_pcPilot) m_pcPilot = new CAutoPilot;
   m_pcPilot->SetTarget(pcTarget);
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4E5830
 // ?InitInterceptAI@CObjectAI@@QAEXMKMPBUSAIWaypoint@@@Z
 void CObjectAI::InitInterceptAI(float fSpeed, DWORD dwDelay,
                                 float fInterceptUnused,
                                 const SAIWaypoint* psWaypoint) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (!m_pcObjControlling) return;
+  CAutoPilot* pcPilot = m_pcObjControlling->GetAutoPilot();
+  pcPilot->SetSpeed(fSpeed);
+  pcPilot->SetPos(m_sIntercept.m_fX, m_sIntercept.m_fY, m_sIntercept.m_fZ);
+#else
   if (!m_pcPilot) m_pcPilot = new CAutoPilot;
   m_pcPilot->SetSpeed(fSpeed);
   m_pcPilot->SetPos(m_sIntercept.m_fX, m_sIntercept.m_fY, m_sIntercept.m_fZ);
+#endif
   m_dwWait = dwDelay;
   m_fInterceptUnused = fInterceptUnused;
   m_sParams.m_cInitialMode = MODE_INTERCEPT;
@@ -189,6 +222,11 @@ CTargetingAI* CObjectAI::Start() {
 // FUNCTION: AOA_2_8_0 0x4E59E0
 // ?SetObjectControlling@CObjectAI@@UAEXPAVCGameShip@@@Z
 void CObjectAI::SetObjectControlling(CGameShip* pcShip) {
+#if AOA_VERSION >= AOA_2_9_2
+  // the old ship is left without a pilot
+  if (m_pcObjControlling && m_pcObjControlling->m_pcAI == this)
+    m_pcObjControlling->m_pcAI = NULL;
+#endif
   m_pcObjControlling = pcShip;
   UpdateTeam();
 }
@@ -306,6 +344,9 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed) {
 // FUNCTION: AOA_2_8_0 0x4E5E40
 // ?AquireHostileTarget@CObjectAI@@QAEPAVCGameShip@@XZ
 CGameShip* CObjectAI::AquireHostileTarget() {
+#if AOA_VERSION >= AOA_2_8_2
+  if (!m_pcObjControlling) return NULL;
+#endif
   float fDist;
   // where it looks from: the turret or the ship
   float fX, fY, fZ;
@@ -325,7 +366,11 @@ CGameShip* CObjectAI::AquireHostileTarget() {
     fZ = m_pcObjControlling->GetState()->m_vPos.z;
   }
   // the nearest player of another team in range
+#if AOA_VERSION >= AOA_2_9_2
+  float fBest = MAX_HOSTILE_RANGE * MAX_HOSTILE_RANGE;
+#else
   float fBest = m_sParams.m_fMaxAcquireRange2;
+#endif
   m_pcTarget = NULL;
   m_iTargetDist = 0;
   int i;
@@ -405,6 +450,17 @@ inline void CObjectAI::DeletePilot() { SAFE_DELETE(m_pcPilot); }
 // FUNCTION: AOA_2_8_0 0x4E61A0
 // ?TickIntercept@CObjectAI@@UAEXXZ
 void CObjectAI::TickIntercept() {
+#if AOA_VERSION >= AOA_2_9_2
+  if (!m_pcObjControlling) {
+    m_sParams.m_cInitialMode = MODE_IDLE;
+    return;
+  }
+  m_pcObjControlling->GetAutoPilot()->SetActive(true, NULL);
+  if (m_pcObjControlling->GetAutoPilot()->HasArrived(INTERCEPT_DIST)) {
+    m_dwWaitTime = g_pcTime->m_dwNow;
+    m_sParams.m_cInitialMode = MODE_WAIT;
+  }
+#else
   if (m_pcPilot && m_pcObjControlling) {
     m_pcPilot->Update(m_pcObjControlling);
     if (m_pcPilot->HasArrived(INTERCEPT_DIST)) {
@@ -416,6 +472,7 @@ void CObjectAI::TickIntercept() {
   }
   DeletePilot();
   m_sParams.m_cInitialMode = MODE_IDLE;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4E6220

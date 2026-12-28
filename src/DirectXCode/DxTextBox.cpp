@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTextBox.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxTextBox.cpp"
+#endif
 // A window with one text on the 3D screen (original:
 // D:\dv\aoa\src\DirectXCode\DxTextBox.cpp, 0x5529E0-0x553075).
 #include "AoAAssert.hpp"

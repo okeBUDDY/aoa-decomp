@@ -1,6 +1,9 @@
 #line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxObj.cpp"
 // 3D objects (original: D:\dv\aoa\Src\GfxCode\GfxObj.cpp).
 #include "GfxObj.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete can't throw
+#endif
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
@@ -86,12 +89,78 @@ void CGfxObj::Clear() {
 
 // FUNCTION: AOA_2_8_0 0x504410
 // ?AddMesh@CGfxObj@@QAEPAVCGfxMesh@@ABV2@@Z
+#if AOA_VERSION >= AOA_2_8_2
+// The Add functions of 2.8.2 give the new item the parent that its node names.
+CGfxMesh* CGfxObj::AddMesh(const CGfxMesh& cMesh) {
+  CGfxMesh* pcMesh = m_cMeshes.AddNode()->GetItem();
+  pcMesh->CopyMesh(cMesh);
+  uint32 uId = pcMesh->m_cNode.m_uParentId;
+  CGfxKtx::EType eType = pcMesh->m_cNode.m_eParentType;
+  CGfxItemBase* pcParent = FindNode(eType, uId);
+  if (pcParent)
+    pcMesh->SetParent(pcParent);
+  else
+    pcMesh->SetParent(this);
+  return pcMesh;
+}
+
+// FUNCTION: AOA_2_9_2 0x546990
+// ?AddDummy@CGfxObj@@QAEPAVCGfxDummy@@ABV2@@Z
+// FUNCTION: AOA_2_8_2 0x505220
+// ?AddDummy@CGfxObj@@QAEPAVCGfxDummy@@ABV2@@Z
+CGfxDummy* CGfxObj::AddDummy(const CGfxDummy& rcDummy) {
+  CGfxDummy* pcDummy = m_cDummies.AddNode()->GetItem();
+  pcDummy->Copy(rcDummy);
+  uint32 uId = pcDummy->m_cNode.m_uParentId;
+  CGfxKtx::EType eType = pcDummy->m_cNode.m_eParentType;
+  CGfxItemBase* pcParent = FindNode(eType, uId);
+  if (pcParent)
+    pcDummy->SetParent(pcParent);
+  else
+    pcDummy->SetParent(this);
+  return pcDummy;
+}
+
+// The exe has no copy of the next three: Copy, their only caller, expands them.
+CGfxMat* CGfxObj::AddMat(const CGfxMat& rcMat) {
+  CGfxMatNode* pcNode = m_cMats.AddNode();
+  pcNode->GetItem()->Copy(rcMat);
+  return pcNode->GetItem();
+}
+
+CGfxBoxItem* CGfxObj::AddBox(const CGfxBoxItem& rcBox) {
+  CGfxBoxItem* pcBox = m_cBoxes.AddNode()->GetItem();
+  *pcBox = rcBox;
+  uint32 uId = pcBox->m_cNode.m_uParentId;
+  CGfxKtx::EType eType = pcBox->m_cNode.m_eParentType;
+  CGfxItemBase* pcParent = FindNode(eType, uId);
+  if (pcParent)
+    pcBox->SetParent(pcParent);
+  else
+    pcBox->SetParent(this);
+  return pcBox;
+}
+
+CGfxLight* CGfxObj::AddLight(const CGfxLight& rcLight) {
+  CGfxLight* pcLight = m_cLights.AddNode()->GetItem();
+  *pcLight = rcLight;
+  uint32 uId = pcLight->m_cNode.m_uParentId;
+  CGfxKtx::EType eType = pcLight->m_cNode.m_eParentType;
+  CGfxItemBase* pcParent = FindNode(eType, uId);
+  if (pcParent)
+    pcLight->SetParent(pcParent);
+  else
+    pcLight->SetParent(this);
+  return pcLight;
+}
+#else
 CGfxMesh* CGfxObj::AddMesh(const CGfxMesh& cMesh) {
   CGfxMesh* pcMesh = m_cMeshes.AddNode()->m_pcItem;
   pcMesh->CopyMesh(cMesh);
   pcMesh->SetParent(this);
   return pcMesh;
 }
+#endif
 
 // the sum of two vectors
 static inline void Sum(CVector& rvSum, const CVector& rvA, const CVector& rvB) {
@@ -278,7 +347,7 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle) {
 // ?HitTest@CGfxObj@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir,
                       float fMaxDist, CGfxHitTest* psSel) {
-#line 565
+#line LINE_IN(565, 589, 589)
   AOA_ASSERT(psSel);
   psSel->m_cHitItemList.RemoveAll();
   if (fMaxDist < MIN_HIT_DIST) return false;
@@ -614,6 +683,14 @@ static inline void ClearList(L& rcList) {
   rcList.RemoveAll();
 }
 
+#if AOA_VERSION >= AOA_2_8_2 && AOA_VERSION < AOA_2_9_2
+// the mesh of a node, NULL without a node
+static inline const CGfxMesh* GetNodeMesh(const CGfxMeshNode* pcNode) {
+  if (pcNode) return pcNode->m_pcItem;
+  return NULL;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x505B50
 // ?Copy@CGfxObj@@QAEXABV1@@Z
 void CGfxObj::Copy(const CGfxObj& rcOther) {
@@ -622,30 +699,56 @@ void CGfxObj::Copy(const CGfxObj& rcOther) {
   m_cMats.RemoveAll();
   for (CGfxMatNode* pcMat = rcOther.m_cMats.m_pcFirstNode; pcMat;
        pcMat = pcMat->GetNext())
+#if AOA_VERSION >= AOA_2_8_2
+    AddMat(*pcMat->GetItem());
+#else
     CopyItem(m_cMats.AddNode(), *pcMat->GetItem());
+#endif
   m_cBoxes.RemoveAll();
   for (CGfxBoxNode* pcBox = rcOther.m_cBoxes.m_pcFirstNode; pcBox;
        pcBox = pcBox->GetNext())
+#if AOA_VERSION >= AOA_2_8_2
+    AddBox(*pcBox->GetItem());
+#else
     AssignItem(m_cBoxes.AddNode(), *pcBox->GetItem());
+#endif
   m_cLights.RemoveAll();
   for (CGfxLightNode* pcLight = rcOther.m_cLights.m_pcFirstNode; pcLight;
        pcLight = pcLight->GetNext())
+#if AOA_VERSION >= AOA_2_8_2
+    AddLight(*pcLight->GetItem());
+#else
     AssignItem(m_cLights.AddNode(), *pcLight->GetItem());
+#endif
   m_cMeshes.RemoveAll();
   for (CGfxMeshNode* pcMesh = rcOther.m_cMeshes.m_pcFirstNode; pcMesh;
        pcMesh = pcMesh->GetNext()) {
+#if AOA_VERSION >= AOA_2_9_2
+    AddMesh(*pcMesh->GetItem());
+#elif AOA_VERSION >= AOA_2_8_2
+    AddMesh(*GetNodeMesh(pcMesh));
+#else
     const CGfxMesh* pcOld = pcMesh->GetItem();
     CGfxMesh* pcNew = m_cMeshes.AddNode()->GetItem();
     pcNew->CopyMesh(*pcOld);
     SetOwner(pcNew, this);
+#endif
   }
+#if AOA_VERSION >= AOA_2_8_2
+  m_cDummies.RemoveAll();
+#else
   ClearList(m_cDummies);
+#endif
   for (CGfxDummyNode* pcDummy = rcOther.m_cDummies.m_pcFirstNode; pcDummy;
        pcDummy = pcDummy->GetNext()) {
+#if AOA_VERSION >= AOA_2_8_2
+    AddDummy(*pcDummy->GetItem());
+#else
     const CGfxDummy* pcOld = pcDummy->GetItem();
     CGfxDummy* pcNew = m_cDummies.AddNode()->GetItem();
     pcNew->Copy(*pcOld);
     SetOwner(pcNew, this);
+#endif
   }
   UpdateParents();
   UpdateBox();
@@ -845,3 +948,11 @@ void CGfxObj::UpdateParents() {
 // ??_G?$CLinkIDNode@VCGfxDummy@@I@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59ED90
 // class CLinkIDNode<CGfxDummy, unsigned int>
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x5468F0
+// ?AddLight@CGfxObj@@QAEPAVCGfxLight@@ABV2@@Z
+// FUNCTION: AOA_2_9_2 0x546940
+// ?AddBox@CGfxObj@@QAEPAVCGfxBoxItem@@ABV2@@Z
+// TEMPLATE: AOA_2_9_2 0x548700
+// ??1?$CLinkIDList@VCGfxBoxItem@@I@@QAE@XZ

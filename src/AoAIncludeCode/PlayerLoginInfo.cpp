@@ -8,6 +8,9 @@
 #include "DataStream.hpp"
 #pragma hdrstop
 #line 9 "D:\\dv\\aoa\\src\\AoAIncludeCode\\PlayerLoginInfo.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 9 "C:\\dv\\aoa\\src\\AoAIncludeCode\\PlayerLoginInfo.cpp"
+#endif
 
 #define LOGIN_INFO_MAGIC 0x7058DA7Au
 // high word 1, low word = format version LOGINVER_RETICLE
@@ -96,7 +99,7 @@ void CPlayerLoginInfo::Reset() {
   m_sFlags.m_bSavePassword = true;
   m_sFlags.m_bGraphicsMode = true;
   m_sFlags.m_bJoystick = true;
-  m_uReticle = 0u;
+  m_uReticle = RETICLE_DOT;
   m_cResolution.Set("1024x768");
   m_cDevice.Set("Primary");
   m_iUnusedA = 0;
@@ -265,7 +268,7 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
     uint32 uValue = 0u;
     rcStream.Read(uValue);
     if (uValue) {
-      m_cPlayerMarks.SetSize(uValue);
+      m_cPlayerMarks.Assign(uValue, NULL);
       rcStream.ReadData(m_cPlayerMarks.GetList(),
                         m_cPlayerMarks.GetCount() * sizeof(SPlayerMark));
     }
@@ -275,7 +278,7 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
     uint32 uValue = 0u;
     rcStream.Read(uValue);
     if (uValue) {
-      m_cNotifies.SetSize(uValue);
+      m_cNotifies.Assign(uValue, NULL);
       rcStream.ReadData(m_cNotifies.GetList(),
                         m_cNotifies.GetCount() * sizeof(SNotifySetting));
     }
@@ -294,7 +297,7 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
   if (VERSION_MINOR(uVer) >= LOGINVER_RETICLE)
     rcStream.Read(m_uReticle);
   else
-    m_uReticle = 0u;
+    m_uReticle = RETICLE_DOT;
   m_sFlags.m_bNewAccount = false;
   return true;
 }
@@ -307,3 +310,5 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
 // instance.
 // TEMPLATE: AOA_2_8_0 0x545FB0
 // ?Remove@?$CVarArray@USNotifySetting@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_9_2 0x479DC0
+// ?Add@?$CVarArray@USNotifySetting@@@@QAEIIPBUSNotifySetting@@@Z

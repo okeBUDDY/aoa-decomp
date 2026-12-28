@@ -16,6 +16,9 @@ class CGameInfoDisp : public CGfxWinBase,
                       public IDropListNotify,
                       public IGfxBtnDrawNotify {
  public:
+#if AOA_VERSION >= AOA_2_9_2
+  void ShowIfOffline();  // inline in AoA_Scene.cpp
+#endif
   // the pages, in the order of m_cPages
   enum {
     cePageContact = 0,

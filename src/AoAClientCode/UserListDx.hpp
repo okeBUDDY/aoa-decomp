@@ -99,6 +99,13 @@ struct SUserFramePart  // 0x14 bytes
 // What the user list draws for a panel.
 struct SUserPanelQuad  // 0x8 bytes
 {
+#if AOA_VERSION >= AOA_2_9_2
+  SUserPanelQuad& operator=(const SUserPanelQuad& rs) {
+    m_iVertex = rs.m_iVertex;
+    m_dwFadeStart = rs.m_dwFadeStart;
+    return *this;
+  }
+#endif
   int m_iVertex;        // +0x00 its first one
   DWORD m_dwFadeStart;  // +0x04 0 = not started
 };
@@ -279,8 +286,10 @@ struct SUserEntry  // 0x60 bytes
   CVarArray<DWORD> m_cSegments;  // +0x4C
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CheckUserPanel[sizeof(CUserPanel) == 0x164u ? 1 : -1];
 typedef char CheckUserEntry[sizeof(SUserEntry) == 0x60u ? 1 : -1];
 typedef char CheckUserListDx[sizeof(CUserListDx) == 0x4F4u ? 1 : -1];
+#endif
 
 #endif

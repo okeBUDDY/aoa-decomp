@@ -34,6 +34,22 @@ const char* GetDIErrorName(HRESULT hr);  // 0x5650D0
 // GLOBAL: AOA_2_8_0 0x607C50
 CInputDx g_cJoystick;
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x570CD0
+// ??0SJoyDevice@@QAE@XZ
+SJoyDevice::SJoyDevice() {
+  memset(&m_sInstance, 0, sizeof(m_sInstance));
+  piDxInputDevice = NULL;
+  m_bPolled = true;
+}
+
+// FUNCTION: AOA_2_9_2 0x570CF0
+// ??1SJoyDevice@@QAE@XZ
+SJoyDevice::~SJoyDevice() {
+  if (piDxInputDevice) piDxInputDevice->Release();
+}
+#endif
+
 // What Init hands EnumJoysticks.
 struct SJoyEnum {
   IDirectInput7* m_piInput;              // +0x0
@@ -47,7 +63,11 @@ struct SJoyEnum {
 BOOL CALLBACK EnumJoysticks(const DIDEVICEINSTANCE* psInstance,
                             void* pvContext) {
   CStr cName(psInstance->tszProductName);
+#if AOA_VERSION >= AOA_2_9_2
+  bool bCommander = cName.Contains("Strategic Commander");
+#else
   bool bCommander = cName.Find("Strategic Commander") >= 0;
+#endif
   if (!((BYTE)psInstance->dwDevType & DIDEVTYPE_JOYSTICK) && !bCommander)
     return DIENUM_CONTINUE;
 
@@ -86,7 +106,7 @@ BOOL CALLBACK EnumJoysticks(const DIDEVICEINSTANCE* psInstance,
   piDevice->GetCapabilities(&sCaps);
   bool bPolled = (sCaps.dwFlags & DIDC_POLLEDDEVICE) != 0u;
 
-  SJoyDevice* psDevice = psEnum->m_pcDevices->AddNode()->GetItem();
+  SJoyDevice* psDevice = psEnum->m_pcDevices->AddItem();
   psDevice->m_sCaps = sCaps;
   g_cLog.Printf(
       "(Input Device) Caps: Flags(0x%.8x) Axis(%d) Buttons(%d) POVs(%d)",
@@ -131,8 +151,12 @@ CInputDx::CInputDx() {
 // ??1CInputDx@@QAE@XZ
 CInputDx::~CInputDx() {
   m_pcDevice = NULL;
+#if AOA_VERSION >= AOA_2_9_2
+  Free();
+#else
   m_cDevices.RemoveAll();
   m_dwOptions = 0u;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x565830
@@ -141,6 +165,7 @@ void CInputDx::Enable() { m_bEnabled = true; }
 
 void CInputDx::SetWindow(HWND hWnd, HINSTANCE hInstance) {}
 
+#if AOA_VERSION < AOA_2_9_2
 // Takes hold of the current device, which DirectInput wants before it is read.
 inline void CInputDx::Acquire() {
   if (m_pcDevice && m_pcDevice->m_pcItem->piDxInputDevice) {
@@ -168,6 +193,7 @@ inline void CInputDx::SelectDevice() {
     piDevice->GetCapabilities(&m_sCaps);
   }
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x565850
 // ?Init@CInputDx@@QAE_NHH@Z
@@ -196,8 +222,12 @@ bool CInputDx::Init(int iRange, int iDeadZone) {
   }
   if (piInput) piInput->Release();
 
+#if AOA_VERSION >= AOA_2_9_2
+  if (SelectDevice(m_uDevice) == true && GetDevice()) {
+#else
   SelectDevice();
   if (GetDevice()) {
+#endif
     SetRange(iRange, iRange, m_iRangeZ, m_iRangeThrottle);
     SetDeadZone(iDeadZone);
     m_dwOptions |= JOY_READY;
@@ -215,6 +245,44 @@ void CInputDx::Free() {
   m_cDevices.RemoveAll();
   m_dwOptions = 0u;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// Use the device at uDevice.
+// FUNCTION: AOA_2_9_2 0x5711E0
+// ?SelectDevice@CInputDx@@QAE_NI@Z
+bool CInputDx::SelectDevice(unsigned int uDevice) {
+  CJoyDeviceNode* pcOld = m_pcDevice;
+  m_pcDevice = m_cDevices.GetNode(uDevice);
+  if (m_pcDevice) {
+    m_uDevice = uDevice;
+    IDirectInputDevice7* piDevice = m_pcDevice->m_pcItem->piDxInputDevice;
+    if (pcOld && pcOld->m_pcItem->piDxInputDevice != piDevice)
+      pcOld->m_pcItem->piDxInputDevice->Unacquire();
+    Acquire();
+    m_sCaps.dwSize = sizeof(m_sCaps);
+    piDevice->GetCapabilities(&m_sCaps);
+  }
+  return true;
+}
+
+// Takes hold of the current device, which DirectInput wants before it is read.
+// FUNCTION: AOA_2_9_2 0x571260
+// ?Acquire@CInputDx@@QAE_NXZ
+bool CInputDx::Acquire() {
+  if (m_pcDevice && m_pcDevice->m_pcItem->piDxInputDevice) {
+    HRESULT hr = m_pcDevice->m_pcItem->piDxInputDevice->Acquire();
+    if (FAILED(hr)) {
+      SJoyDevice* psDevice = m_pcDevice->m_pcItem;
+      g_cLog.Printf(
+          "(Error:DxJoystickInput) Failed to acquire joystick device (%s) "
+          "HRESULT(%s)",
+          psDevice->m_sInstance.tszProductName, GetDIErrorName(hr));
+      return false;
+    }
+  }
+  return true;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x565B90
 // ?SetRange@CInputDx@@QAE_NHHHH@Z
@@ -393,7 +461,11 @@ bool CInputDx::Poll() {
   hr = piDevice->GetDeviceState(sizeof(m_sRaw), &m_sRaw);
   if (FAILED(hr)) {
     if (hr == DIERR_INPUTLOST)
+#if AOA_VERSION >= AOA_2_9_2
+      SelectDevice(m_uDevice);
+#else
       SelectDevice();
+#endif
     else {
       m_lX = 0;
       m_lY = 0;

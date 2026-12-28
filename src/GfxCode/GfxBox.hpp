@@ -66,11 +66,15 @@ class CGfxBox {
   void Write(CDataStream& rcStream);                  // 0x4F8840
   void Read(CDataStream& rcStream);                   // 0x4F8950
 
+#if AOA_VERSION >= AOA_2_9_2
+  bool IsInside(const CVector& rvPoint) const;
+#else
   bool IsInside(const CVector& rvPoint) const {
     return rvPoint.x >= m_vMin.x && rvPoint.x <= m_vMax.x &&
            rvPoint.y >= m_vMin.y && rvPoint.y <= m_vMax.y &&
            rvPoint.z >= m_vMin.z && rvPoint.z <= m_vMax.z;
   }
+#endif
 
   // from the box's sizes, each one longer, to a length of about one
   void DivideBySize(CVector* pvVec) const {
@@ -82,12 +86,16 @@ class CGfxBox {
   const CVector& GetCenter() const { return m_vCenter; }
   const CVector& GetMin() const { return m_vMin; }
   const CVector& GetMax() const { return m_vMax; }
+#if AOA_VERSION >= AOA_2_9_2
+  float UpdateCenter();  // 2.9.2: 0x544380, returns the radius
+#else
   void UpdateCenter() {
     m_vCenter = m_vMax - m_vMin;
     m_vCenter *= 0.5f;
     m_vCenter += m_vMin;
     m_fRadius = m_vMin.GetDistance(m_vCenter);
   }
+#endif
 
   CVector m_vMin;  // +0x00
   CVector m_vMax;  // +0x0C
@@ -101,6 +109,8 @@ class CGfxBox {
   CVector m_vCenter;  // +0x20
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CGfxBoxSizeCheck[sizeof(CGfxBox) == 0x2Cu ? 1 : -1];
+#endif
 
 #endif

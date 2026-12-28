@@ -7,7 +7,7 @@ holds the number of states, for each state the next one and the code that cleans
 none in any of its 914 tables, so there are no catches and thrown types to compare).
 usage: tools/check_eh.py [-v]     (-v prints both tables of a difference)"""
 import os, re, struct, sys
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import objdiff
 from coff import Obj

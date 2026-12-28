@@ -60,11 +60,36 @@ CDxLight::CDxLight() {
 // FUNCTION: AOA_2_8_0 0x535380
 // ??1CDxLight@@UAE@XZ
 CDxLight::~CDxLight() {
+#if AOA_VERSION >= AOA_2_9_2
+  TurnOff();
+#else
   if (m_bOn) {
     m_bOn = false;
     Enable();
   }
+#endif
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// 0x569CA0, which other functions share
+void CDxLight::TurnOff() { SetOn(false); }
+
+// FUNCTION: AOA_2_9_2 0x569CB0
+// ?Update@CDxLight@@QAEXXZ
+void CDxLight::Update() {
+  Apply();
+  Enable();
+}
+
+// FUNCTION: AOA_2_9_2 0x569CF0
+// ?SetOn@CDxLight@@QAEX_N@Z
+void CDxLight::SetOn(bool bOn) {
+  if (m_bOn != bOn) {
+    m_bOn = bOn;
+    Enable();
+  }
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x535400
 // ?Apply@CDxLight@@QAEXXZ
@@ -107,8 +132,7 @@ void CDxLightMgr::ApplyAll() {
   for (CLinkIDNode<CDxLight, unsigned int>* pcNode = m_cLights.m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext) {
     CDxLight* pcLight = pcNode->GetItem();
-    pcLight->Apply();
-    pcLight->Enable();
+    pcLight->Update();
   }
 }
 
@@ -117,8 +141,7 @@ void CDxLightMgr::ApplyAll() {
 CDxLight* CDxLightMgr::Add(const char* pcName) {
   CDxLight* pcLight = m_cLights.AddItem();
   if (pcName) pcLight->m_cName = pcName;
-  pcLight->Apply();
-  pcLight->Enable();
+  pcLight->Update();
   return pcLight;
 }
 

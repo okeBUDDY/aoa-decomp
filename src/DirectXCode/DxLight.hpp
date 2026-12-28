@@ -27,6 +27,16 @@ class CDxLight : public CGfxLight  // 0x2B4 bytes
     if (g_pcGfx && g_pcGfx->GetDev())
       g_pcGfx->GetDev()->LightEnable(m_dwIndex, m_bOn);
   }
+#if AOA_VERSION >= AOA_2_9_2
+  void TurnOff();        // 2.9.2: 0x569CA0
+  void Update();         // 2.9.2: 0x569CB0 hands all of it to the device
+  void SetOn(bool bOn);  // 2.9.2: 0x569CF0
+#else
+  void Update() {
+    Apply();
+    Enable();
+  }
+#endif
 
   unsigned long GetIndex() const { return m_dwIndex; }
 

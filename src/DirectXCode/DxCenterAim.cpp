@@ -1,6 +1,12 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxCenterAim.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxCenterAim.cpp"
+#endif
 // The sight in the middle of the screen (DirectXCode\DxCenterAim.cpp).
 #include "DxCenterAim.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete can't throw
+#endif
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "GfxObj.hpp"

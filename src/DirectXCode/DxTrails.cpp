@@ -1,7 +1,13 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTrails.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxTrails.cpp"
+#endif
 // The trails of ships and missiles (original:
 // D:\dv\aoa\src\DirectXCode\DxTrails.cpp, 0x55DE10-0x55EB70).
 #include "DxTrails.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete can't throw
+#endif
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
@@ -57,8 +63,8 @@ void CDxTrails::Add(CGameShip* pcShip, bool bUnused, const CVector& rvOffset) {
   } else {
     psTrailInfo = m_cTrails.AddNode()->m_pcItem;
     pcPath = &psTrailInfo->m_cPath;
-    pcPath->m_fUnusedA = 100.0f;
-    pcPath->m_fUnusedB = 1.0e9f;
+    pcPath->m_fMinLineLen = 100.0f;
+    pcPath->m_fMaxLineLen = 1.0e9f;
     if (pcShip->m_bMissile)
       psTrailInfo->m_cLines.SetupLines(true, false);
     else
@@ -184,7 +190,7 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
           if (dwAge > dwLife) dwAge = dwLife;
           DWORD dwAlpha = COLOR_MAX - dwAge * COLOR_MAX / dwLife;
           CVector vView;
-          vView.SetDiff(psPoint->m_vPos, (const CVector&)psView->m_vPos);
+          vView.SetDiff(psPoint->m_vPos, psView->GetPos());
           float fDist = vView.Normalize();
           CVector vSide;
           vSide.Cross(psPoint->m_vDir, vView);

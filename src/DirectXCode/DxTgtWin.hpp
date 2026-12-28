@@ -146,7 +146,9 @@ class CDxTgtWin : public CGfxWin,
   static CDxTex* ms_pcTexture;
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CDxTgtWinSizeCheck[sizeof(CDxTgtWin) == 0xB98u ? 1 : -1];
+#endif
 
 // The three of them.
 // VTABLE: AOA_2_8_0 0x595428
@@ -164,6 +166,9 @@ class CDxTgtWinSet : public CWinMgr  // 0x22E8 bytes
   void UpdateShip(CGameShip* pcShip);  // 0x559540
 
   CDxTgtWin* GetWin(int iIndex) { return &m_acWins[iIndex]; }
+#if AOA_VERSION >= AOA_2_9_2
+  CDxTgtWin* GetIndexedWin(unsigned int uIndex);  // NULL if there is none
+#endif
 
   CDxTgtWin m_acWins[WIN_COUNT];  // +0x20
 };

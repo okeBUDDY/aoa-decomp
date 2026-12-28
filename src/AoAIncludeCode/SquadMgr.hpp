@@ -78,6 +78,33 @@ inline CVarArray<DWORD>::CVarArray(const CVarArray<DWORD>& rcOther)
 #define SQUADRESULT_LEAVE 9
 #define SQUADRESULT_LEADER 10
 #define MAX_SEARCH_HITS 10u  // of one search
+#if AOA_VERSION >= AOA_2_8_2
+// What the station sends over TCP.
+#pragma pack(push, 1)
+// One of the player's squads.
+struct SSquadListRecord {
+  char m_acName[NAME_LEN];  // +0x00
+  char m_cRank;             // +0x20
+};
+// A message for the squad manager, like SSquadMessage (ClientComm.h).
+struct SSquadMessageRecord {
+  char m_acText[SQUAD_MESSAGE_LEN];  // +0x000
+  DWORD m_dwId;                      // +0x104
+  BYTE m_abUnused[0x82];             // +0x108
+};
+#pragma pack(pop)
+// A squad's roster: the squad, and behind it its members.
+struct SSquadRosterHeader {
+  char m_acName[NAME_LEN];  // +0x00
+  DWORD m_dwId;             // +0x20
+  DWORD m_dwLeader;         // +0x24
+};
+struct SSquadRosterRecord {
+  char m_acName[NAME_LEN];  // +0x00
+  char m_cRank;             // +0x20
+  DWORD m_dwId;             // +0x24
+};
+#endif
 // What a squad reports to its views (SSquadData::UpdateView)
 #define SQUADVIEW_DATA 1
 #define SQUADVIEW_CHANGED 2
@@ -198,8 +225,17 @@ class CSquadMgr : public CGameView {
   void Init(const char* szFileStore);             // 0x4C5A60
   void AddListener(ISquadListener* pListener);    // 0x4C6660
   void SetLeader(DWORD dwSquad, DWORD dwLeader);  // 0x4C7330
-  void NotifyLeaderChanged();                     // 0x4C81E0
-  void AddMessage(struct SSquadMessage* pMsg);    // 0x4C7090
+#if AOA_VERSION >= AOA_2_8_2
+  // Pass on what the station sent over TCP. The last one's name is in its log
+  // text.
+  void DoSquadListArrival(unsigned int uCount, SSquadListRecord* psSquads);
+  void DoSquadMessagesArrival(unsigned int uCount,
+                              struct SSquadMessageRecord* psMessages);
+  void DoSquadRosterArrival(SSquadRosterHeader* psSquad,
+                            SSquadRosterRecord* psMembers, unsigned int uCount);
+#endif
+  void NotifyLeaderChanged();                   // 0x4C81E0
+  void AddMessage(struct SSquadMessage* pMsg);  // 0x4C7090
   // Roster actions on a member, by handle.
   void ExpelMember(char* pcHandle, const char* pcSquad);  // 0x4C62F0
   void SetMemberRank(char* pcHandle, const char* pcSquad,

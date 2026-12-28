@@ -20,7 +20,11 @@ struct SDxPosterGroup {
 
 class CDxPoster {
  public:
-  CDxPoster();   // 0x53DCC0
+#if AOA_VERSION >= AOA_2_9_2
+  CDxPoster(const CDxFVFGroupMgrPtr& rcBlocks);  // 0x579E40
+#else
+  CDxPoster();  // 0x53DCC0
+#endif
   ~CDxPoster();  // 0x53DD50
 
   // the group with that number, or else with that name; with bAdd a new one
@@ -31,9 +35,6 @@ class CDxPoster {
                DWORD dwUnused);           // 0x53DF20
   CDxQuad* AddDummy(CGfxDummy* pcDummy);  // 0x53E190
   CDxQuad* GetQuad(unsigned int uId) { return uId ? m_cQuads.Get(uId) : NULL; }
-  static CDxTex* GetFrame(DWORD dwTexture) {
-    return g_pcGfx->m_pcImageMgr->GetTexture(dwTexture, 0);
-  }
   void Clear();                                          // 0x53E5A0
   void Show(unsigned int uQuad, bool bShown);            // 0x53E630
   void Update(CDx7Api::SView* psView, CFrame* pcFrame);  // 0x53E670
@@ -41,6 +42,9 @@ class CDxPoster {
   void Draw(IDirect3DDevice7* piDevice,
             DWORD dwFlags);  // 0x565840 empty, the shared lists draw them
 
+#if AOA_VERSION >= AOA_2_9_2
+  CDxFVFGroupMgrPtr m_cBlocks;  // +0x00 the shared lists
+#endif
   CVarArray<SDxPosterGroup> m_cGroups;  // +0x00
   DWORD m_dwFrame;                      // +0x14 of the last Update
   CVector m_vUnusedA;

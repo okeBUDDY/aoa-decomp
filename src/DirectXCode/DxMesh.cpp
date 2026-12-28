@@ -1,5 +1,8 @@
 #line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
 #include "DxMesh.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete can't throw
+#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
@@ -24,8 +27,13 @@ CDxMesh::CDxMesh() : m_cFaceCenters(true) {
   m_pcMgr = NULL;
   m_pcMat = NULL;
   m_bGrown = false;
+#if AOA_VERSION >= AOA_2_9_2
+  ShowFaceLines(false);
+  ShowVertexLines(false);
+#else
   m_cFaceLines.Show(false);
   m_cVertexLines.Show(false);
+#endif
   SetPos(true, false);
   m_bObjShown = true;
   m_bUseMatrix = true;
@@ -36,8 +44,12 @@ CDxMesh::CDxMesh() : m_cFaceCenters(true) {
 // FUNCTION: AOA_2_8_0 0x5365A0
 // ??1CDxMesh@@UAE@XZ
 CDxMesh::~CDxMesh() {
+#if AOA_VERSION >= AOA_2_9_2
   RemoveMaterial();
+#else
+  ReleaseMaterial();
   m_pcMat = NULL;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x536790
@@ -48,9 +60,18 @@ void CDxMesh::Clear() {
   CGfxList::Clear(true);
   m_cBox.Reset();
   UnlinkAll();
-  RemoveMaterial();
+  ReleaseMaterial();
   m_pcMat = NULL;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x56CB00
+// ?RemoveMaterial@CDxMesh@@QAEXXZ
+void CDxMesh::RemoveMaterial() {
+  ReleaseMaterial();
+  m_pcMat = NULL;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x5368F0
 // ?OnUnlink@CDxMesh@@UAEXKK_N@Z
@@ -81,7 +102,12 @@ void CDxMesh::OnFrameAlloc(CDxTex* pcFrame, SDxFrameUse* psUse) {
   fV /= fHeight;
   CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
   if (pcBase && !pcBase->m_bTiled) {
+#if AOA_VERSION >= AOA_2_9_2
+    float* pfUV =
+        (float*)(m_cDataArray.GetList() + m_cTexCoordSets[0].m_uIndex);
+#else
     float* pfUV = (float*)(m_cDataArray.GetList() + m_uTex1Index);
+#endif
     unsigned int uStep = m_uStride - 2u;
     unsigned int i = 0u;
     while (i < pcBase->m_cVertices.GetCount()) {
@@ -178,10 +204,16 @@ static inline void SetColumn(D3DMATRIX* psOut, int iColumn,
 // FUNCTION: AOA_2_8_0 0x536D90
 // ?ToD3DInverse@CDxMesh@@SAXPAU_D3DMATRIX@@PBVCMatrix@@@Z
 void CDxMesh::ToD3DInverse(D3DMATRIX* psOut, const CMatrix* pcMatrix) {
+#if AOA_VERSION >= AOA_2_9_2
+  CVector vRight = (const CVector&)pcMatrix->m_vRight;
+  CVector vUp = (const CVector&)pcMatrix->m_vUp;
+  CVector vDir = (const CVector&)pcMatrix->m_vDir;
+#else
   CVector vRight;
   CVector vUp;
   CVector vDir;
   GetAxes(pcMatrix, vRight, vUp, vDir);
+#endif
   SetColumn(psOut, 0, vRight);
   psOut->_12 = vUp.x;
   psOut->_22 = vUp.y;
@@ -272,6 +304,22 @@ unsigned int CDxMesh::AddFaces(CVarArray<SMeshFace>& rcFaceList,
   }
   return uFirst;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x56D3B0
+// ?ShowFaceLines@CDxMesh@@QAEX_N@Z
+void CDxMesh::ShowFaceLines(bool bShow) {
+  if (m_cFaceLines.GetVertexCount() == 0u && bShow) MakeFaceLines();
+  m_cFaceLines.Show(bShow);
+}
+
+// FUNCTION: AOA_2_9_2 0x56D400
+// ?ShowVertexLines@CDxMesh@@QAEX_N@Z
+void CDxMesh::ShowVertexLines(bool bShow) {
+  if (m_cVertexLines.GetVertexCount() == 0u && bShow) MakeVertexLines();
+  m_cVertexLines.Show(bShow);
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x5372B0
 // ?MakeFaceLines@CDxMesh@@QAEXXZ
@@ -372,7 +420,7 @@ void CDxMesh::MakeVertexLines() {
 // FUNCTION: AOA_2_8_0 0x537870
 // ?SetMaterial@CDxMesh@@QAEXPAVCGfxMat@@@Z
 void CDxMesh::SetMaterial(CGfxMat* pcMat) {
-  RemoveMaterial();
+  ReleaseMaterial();
   m_pcMat = g_pcGfx->m_pcMatMgr->Add(pcMat->m_cName);
   m_pcMat->SetDiffuse(pcMat->m_sData.m_sDiffuse);
   m_pcMat->SetAmbient(pcMat->m_sData.m_sAmbient);
@@ -595,8 +643,12 @@ void CDxMesh::ProjectTexture(unsigned int uStage, const CVector& rvCenter,
     }
     CGfxMesh* pcBase =
         (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
-    float fSize = pcBase->m_fRadius * 2;
+    float fSize = pcBase->GetRadius() * 2;
+#if AOA_VERSION >= AOA_2_9_2
+    float* pfUV = (float*)&m_cDataArray[m_cTexCoordSets[uStage].m_uIndex];
+#else
     float* pfUV = (float*)&m_cDataArray[m_uTex1Index + uStage * 2u];
+#endif
     DWORD* pdwPos = &rcData[0u];
     unsigned int uStride = m_uStride;
     for (unsigned int i = 0u; i < GetVertexCount(); i++) {

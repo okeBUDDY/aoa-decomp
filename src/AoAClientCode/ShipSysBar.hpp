@@ -188,6 +188,10 @@ class CShipSysBar
   float ToValue(int iPos) {
     if (InnerWidth() <= 0) {
 #line 89 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 89 "C:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.hpp"
+#endif
+#line 89
       AOA_ASSERT(InnerWidth() > 0);
       return 0.0f;
     }

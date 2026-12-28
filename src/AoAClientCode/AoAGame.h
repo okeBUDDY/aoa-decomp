@@ -14,6 +14,9 @@
 class CMatrix;
 class CGameShip;
 class CPlayer;
+#if AOA_VERSION >= AOA_2_9_2
+class CPlayerCharacter;
+#endif
 class CTeam;
 
 class CWarningNotify;
@@ -335,18 +338,31 @@ class CFlightEngine {
   ~CFlightEngine();                             // 0x448020 (empty, folded)
   void SetCorrection(SCorrection sCorrection);  // 0x48D410
   void StartShake(SShake* psShake, float fStrength, float fRate,
-                  float fDecay);                          // 0x4902E0
-  void UpdateAxes(struct SShipState* psState);            // 0x48FBA0
-  void UpdateServerAxes(struct SShipState* psState);      // 0x48FEF0
+                  float fDecay);  // 0x4902E0
+#if AOA_VERSION >= AOA_2_9_2
+  static void UpdateAxes(struct SShipState* psState);
+  static void UpdateServerAxes(struct SShipState* psState);
+#else
+  void UpdateAxes(struct SShipState* psState);        // 0x48FBA0
+  void UpdateServerAxes(struct SShipState* psState);  // 0x48FEF0
+#endif
   void Advance(struct SShipState* psState, float fTime);  // 0x48F2F0
   static void FixAxes(struct SShipState* psState);        // 0x490560
   static void FixServerAxes(struct SShipState* psState);  // 0x4907D0
+#if AOA_VERSION >= AOA_2_9_2
+  static void UpdateUp(struct SShipState* psState);  // from right and nose
+#endif
   float GetNoseCosine(struct SShipState* psFrom,
                       struct SShipState* psTo);  // 0x490530
   // moves a ship's flight state on by the ping; with bCarryOn it never jumps to
   // the server's position and may be too fast (a missile on a client)
+#if AOA_VERSION >= AOA_2_8_2
+  void ProcessKinetics(class CGameShip* pcShip, float fPing, bool bCarryOn,
+                       float fDist);
+#else
   void ProcessKinetics(struct SShipState* psState, float fPing, bool bCarryOn,
                        float fDist);  // 0x48D430
+#endif
 
   float m_fRotation;      // +0x00 SCorrection's values, 0.1 at first
   float m_fPosition;      // +0x04 0.02
@@ -386,7 +402,10 @@ struct SShipState {
   void SetVelocity(float fX, float fY, float fZ);  // 0x4C1020
   void SetPos(float fX, float fY, float fZ);       // 0x4C0FF0
   float DistanceTo(SShipState* psOther);           // 0x4C1080
-  void KeepControls();                             // 0x4C0FD0
+#if AOA_VERSION >= AOA_2_9_2
+  float DistanceTo(float fX, float fY, float fZ);
+#endif
+  void KeepControls();  // 0x4C0FD0
   // point the ship's nose and right side
   void SetDirRight(float fDirX, float fDirY, float fDirZ, float fRightX,
                    float fRightY, float fRightZ) {
@@ -402,6 +421,10 @@ struct SShipState {
     m_vServerDir.x = fDirX;
     m_vServerDir.y = fDirY;
     m_vServerDir.z = fDirZ;
+#if AOA_VERSION >= AOA_2_9_2
+    CFlightEngine::UpdateAxes(this);
+    CFlightEngine::UpdateServerAxes(this);
+#endif
   }
   // turns at these rates at once, without getting there bit by bit
   void SetSteadyTurn(float fZ, float fY, float fX) {
@@ -436,6 +459,13 @@ struct SShipState {
     m_fTurnY = fTurn;
     m_dwControls |= CONTROL_PITCH;
   }
+#if AOA_VERSION >= AOA_2_8_2
+  void SetTurnRateZ(float fRate) {
+    float fTurn = fRate * TURN_UNITS;
+    m_fTurnZ = fTurn;
+    m_dwControls |= CONTROL_ROLL;
+  }
+#endif
   void SetTurn(float fX, float fY, float fZ) {
     m_fTurnZ = fZ;
     m_fTurnY = fY;
@@ -547,7 +577,16 @@ enum {
 #define TERRAIN_CAPTURE_FLAG 9  // "Flag picked up by your team"
 #define TERRAIN_TEAM_FLAG 10    // one of CAOAWorld::m_apcFlags
 #define TERRAIN_TARGET 13       // of CAOAWorld::AddTargetOnlyObject
-#define TERRAIN_NONE 14         // a ship, a missile or a powerup
+#if AOA_VERSION >= AOA_2_9_2
+#define TERRAIN_ARENA_WARP 13  // a gate to another arena
+#define TERRAIN_STOP_WARP 14   // the same; stops the ship that comes
+// sets CGameShip::m_bPassable; also of CAOAWorld::AddTargetOnlyObject
+#define TERRAIN_FLY_THROUGH 15
+#define TERRAIN_SHOWN 16  // always seen (CAOATarget::IsVisible)
+#define TERRAIN_NONE 17   // a ship, a missile or a powerup
+#else
+#define TERRAIN_NONE 14  // a ship, a missile or a powerup
+#endif
 
 #include "BlipTypes.h"
 
@@ -581,7 +620,11 @@ struct SShipMission {
     m_dwUnusedA = 0u;
     m_dwUnusedB = 0u;
     m_dwUnusedC = 0u;
+#if AOA_VERSION >= AOA_2_9_2
+    m_iWaypoint = 0;
+#else
     m_iWaypoint = -1;
+#endif
     m_pcMission = NULL;
     m_psGroup = NULL;
   }
@@ -590,9 +633,11 @@ struct SShipMission {
   DWORD m_dwUnusedB;
   DWORD m_dwUnusedC;
   int m_iWaypoint;  // +0x0C the waypoint it flies to, -1 before the start
+#if AOA_VERSION < AOA_2_9_2
   CVarArray<class CGameShip*> m_cNeighbours;  // +0x10
-  class CMission* m_pcMission;                // +0x24
-  struct SMissionGroup* m_psGroup;            // +0x28 the ship's group in it
+#endif
+  class CMission* m_pcMission;      // +0x24
+  struct SMissionGroup* m_psGroup;  // +0x28 the ship's group in it
 };
 
 // A hit on a system, told to the server or by it.
@@ -673,9 +718,18 @@ class CGameShip {
   float GetECCM();                   // 0x49EA50
   void SetLifeTime(DWORD dwTime);    // 0x49EAB0 0 clears it, else now + dwTime
   void SetVesselNames(const char* pcVessel,
-                      const char* pcDatabase);                      // 0x49EAE0
+                      const char* pcDatabase);  // 0x49EAE0
+#if AOA_VERSION < AOA_2_9_2
   void SetGroup(struct SMissionGroup* psGroup, DWORD dwMissionId);  // 0x49ECA0
-  void SetMission(const SShipMission* psData);                      // 0x49ECC0
+#endif
+  void SetMission(const SShipMission* psData);  // 0x49ECC0
+#if AOA_VERSION >= AOA_2_9_2
+  CPlayerCharacter* GetPlayerCharacter(bool bMake);
+  SCharacter* GetCharacter(bool bMake);
+  void FireOwnGun(class CGunSystemData* pcGun);
+  void FireGun(class CGunSystemData* pcGun);
+  void FreeCharacter();
+#endif
   // log text: "CObject::ChangeGfxObj" (pcName NULL: the systems' own)
   bool ChangeGfxObj(const char* pcName);  // 0x49DD80
   // log text: "::DoMissileImpact"; this missile hits pcObj
@@ -725,23 +779,42 @@ class CGameShip {
   CSceneObj* GetSceneObj() const { return m_pcSceneObj; }
   DWORD GetKiller() const { return m_dwKiller; }
   SShipMission* GetMission() const { return m_psMission; }
+#if AOA_VERSION >= AOA_2_9_2
+  int GetFormationSlot() const { return m_iFormationSlot; }
+  DWORD GetArena() const { return m_dwArena; }
+#endif
   bool IsClipping() const { return m_bClipping; }
   bool IsSolid() const { return m_bSolid; }
   bool IsEnabled() const { return m_bEnabled; }
   bool IsChaseTarget() const { return m_bChaseTarget; }
   CPlayer* GetOwner() const { return m_pcOwner; }
+#if AOA_VERSION >= AOA_2_8_2
+  // The original makes an empty text with room for as many characters as the
+  // name's first letter has as its code, so the name is lost.
+  void SetSquadName(const char* pcName) {
+    m_cSquadName = CStr((unsigned int)*pcName);
+  }
+#endif
 
   SShipState m_sState;     // +0x004 copied whole to a missile (0x168 bytes)
   DWORD m_dwLastAttacker;  // +0x16C net ID of the last ship that hit it
   DWORD m_dwLastHitTime;   // +0x170 frame time of the last hit
-  DWORD m_dwNetId;         // +0x174 bit 31 set for the game's own ships
-  DWORD* m_pdwLoadTimes;   // +0x178 per self ship, when it was last sent there
-                           // (AllocLoadTimes)
-  CGameShip* m_pcNext;     // +0x17C next in the game's ship list
-  CGameShip* m_pcUnused;   // +0x180
-  bool m_bChaseTarget;     // +0x184 the camera follows m_pcTarget
-  bool m_bHeldInZone;      // +0x185 put back into the nearest safe zone when it
-                           // leaves (SetHeldInZone)
+#if AOA_VERSION >= AOA_2_9_2
+  bool m_bShowDeath;  // off for a missile that hit: no trail, no message
+  bool m_bPassable;   // set by SetTerrainType for a kind to fly through
+#endif
+  DWORD m_dwNetId;        // +0x174 bit 31 set for the game's own ships
+  DWORD* m_pdwLoadTimes;  // +0x178 per self ship, when it was last sent there
+                          // (AllocLoadTimes)
+  CGameShip* m_pcNext;    // +0x17C next in the game's ship list
+  CGameShip* m_pcUnused;  // +0x180
+  bool m_bChaseTarget;    // +0x184 the camera follows m_pcTarget
+  bool m_bHeldInZone;     // +0x185 put back into the nearest safe zone when it
+                          // leaves (SetHeldInZone)
+#if AOA_VERSION >= AOA_2_9_2
+  class CPlayerCharacter* m_pcPlayerCharacter;  // (GetPlayerCharacter)
+  SCharacter* m_psCharacter;                    // (GetCharacter)
+#endif
   CSceneObj* m_pcSceneObj;            // +0x188
   DWORD m_dwUnused;                   // +0x18C
   CGfxObj* m_pcGfxObj;                // +0x190
@@ -750,10 +823,16 @@ class CGameShip {
   bool m_bFiring;          // +0x199 the trigger was held in the last frame
   CStr m_cSquadName;       // +0x19C
   DWORD m_dwNextRepair;    // +0x1A8 when a docked ship is repaired next
-  int m_iDispSlot;         // +0x1AC DISPSLOT_*, follows m_iDisposition
-  int m_iDisposition;      // +0x1B0 EDisposition
-  int m_iBlipType;         // +0x1B4 BLIP_*
-  bool m_bLogHits;         // +0x1B8 hits on it are logged
+#if AOA_VERSION >= AOA_2_9_2
+  DWORD m_dwNextRangeText;  // when "Torpedo range in .. seconds" is due again
+  DWORD m_dwUnusedD;
+  int m_iArmText;   // the seconds of the last "seconds until torpedo armed"
+  DWORD m_dwArena;  // ships of other arenas are not seen (ClearArenaObjects)
+#endif
+  int m_iDispSlot;     // +0x1AC DISPSLOT_*, follows m_iDisposition
+  int m_iDisposition;  // +0x1B0 EDisposition
+  int m_iBlipType;     // +0x1B4 BLIP_*
+  bool m_bLogHits;     // +0x1B8 hits on it are logged
   // +0x1B9 reported to the warning indicator this frame
   bool m_bInWarningRange;
   DWORD m_dwFrameTime;  // +0x1BC
@@ -769,9 +848,12 @@ class CGameShip {
   bool m_bSimpleDamage;  // +0x1D4 one shield value, no systems (DoSimpleDamage)
   bool m_bPlayer;        // +0x1D5 set by CPlayer
   int m_iTerrainType;    // +0x1D8 TERRAIN_*
-  bool m_bZone;          // +0x1DC
-  DWORD m_dwDeathType;   // +0x1E0 DEATH_*
-  CTeam* m_pcTeam;       // +0x1E4 the team the ship is on
+#if AOA_VERSION >= AOA_2_9_2
+  int m_iSentTerrainType;  // the same, as it is sent with the ship
+#endif
+  bool m_bZone;         // +0x1DC
+  DWORD m_dwDeathType;  // +0x1E0 DEATH_*
+  CTeam* m_pcTeam;      // +0x1E4 the team the ship is on
   // +0x1E8 the terrain object it belongs to
   CGameShip* m_pcParent;
   bool m_bTerrain;             // +0x1EC no hit shake or damage scaling
@@ -809,7 +891,11 @@ class CGameShip {
   DWORD m_dwKiller;      // +0x2C8 net ID of the last attacker (SetAttacker)
   DWORD m_dwKillerTime;  // +0x2CC
   BYTE m_abPadding[4];
-  bool m_bUnusedA;     // +0x2D4
+  bool m_bUnusedA;  // +0x2D4
+#if AOA_VERSION >= AOA_2_9_2
+  bool m_bUnusedE;
+  bool m_bOtherArena;  // removed since it is not in the own arena
+#endif
   bool m_bEnabled;     // +0x2D5 seen and hit; off while a taken powerup moves
   bool m_bInSafeZone;  // +0x2D6
   bool m_bInRadiationZone;  // +0x2D7
@@ -840,14 +926,21 @@ class CGameShip {
   int m_iReturnTime;       // +0x318 ms until m_bEnabled is set again
   class CAutoPilot* m_pcAutoPilot;         // +0x31C (GetAutoPilot)
   struct SMissionGroup* m_psMissionGroup;  // +0x320 its group in the mission
-  DWORD m_dwMissionId;                     // +0x324
-  SShipMission* m_psMission;               // +0x328
-  bool m_bNearNotified;             // +0x32C "Near Dock"/"Near Resupply" shown
-  bool m_bUnusedD;                  // +0x32D
-  float m_fSpacing;                 // +0x330 distances in its formation
-  int m_iFormation;                 // +0x334
+#if AOA_VERSION < AOA_2_9_2
+  DWORD m_dwMissionId;  // +0x324
+#endif
+  SShipMission* m_psMission;  // +0x328
+  bool m_bNearNotified;       // +0x32C "Near Dock"/"Near Resupply" shown
+  bool m_bUnusedD;            // +0x32D
+#if AOA_VERSION < AOA_2_9_2
+  float m_fSpacing;  // +0x330 distances in its formation
+  int m_iFormation;  // +0x334
+#endif
   int m_iFormationSlot;             // +0x338
   SSystemDamageList m_cSystemHits;  // +0x33C told to the server
+#if AOA_VERSION >= AOA_2_8_2
+  DWORD m_dwGunStep;  // +0x348 ms from one gun's shot to the next one's
+#endif
 };
 
 // A player record as the server sends it: a 4-byte header, then the player.
@@ -862,6 +955,14 @@ struct SStoredPlayer {
   WORD m_wSelf;           // +0x00 0: the own ship
   CGamePlayer m_cPlayer;  // +0x02
 };
+
+#if AOA_VERSION >= AOA_2_9_2
+// cePacketRemoveObject: before, it held the id alone.
+struct SRemoveObject {
+  unsigned short m_usShip;  // +0x00
+  bool m_bDestroyed;        // +0x02
+};
+#endif
 
 // cePacketCollision: one ship ran into another, which gets a new velocity.
 struct SCollision {
@@ -1284,6 +1385,9 @@ struct SEnterPrivMode {
 #pragma pack(pop)
 
 #include "AoA_MissionData.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "Character.hpp"
+#endif
 
 // The missions on disk, read and written by name. The class name and
 // GetScenario are from its log messages.
@@ -1432,6 +1536,9 @@ struct SLoadPlayer {
   float m_fZ;                              // +0x1EC
   bool m_bHasPlayer;                       // +0x1F0 m_cPlayer is filled in
   BYTE m_ucCustomConfig;                   // +0x1F1
+#if AOA_VERSION >= AOA_2_9_2
+  DWORD m_dwArena;  // +0x1B2 0: that of the own ship
+#endif
 };
 
 // The packet that LoadObject takes.
@@ -1456,6 +1563,9 @@ struct SLoadObject {
   DWORD m_dwTurnAccelX;             // +0xAE m_usTurnAccelX of some
   BYTE m_abPadding[8];              // +0xB2
   bool m_bTarget;                   // +0xBA shown in the target window
+#if AOA_VERSION >= AOA_2_9_2
+  DWORD m_dwArena;  // +0xBB 0: the own ship's
+#endif
 };
 #pragma pack(pop)
 
@@ -1476,6 +1586,16 @@ struct SObjectMissile {
   WORD m_wSystemId;  // +0x90 the target's system that it is after
 };
 #pragma pack(pop)
+#if AOA_VERSION >= AOA_2_9_2
+// cePacketFireTorpedo: where the torpedo starts, and how.
+struct SFireTorpedo {
+  DWORD m_dwTarget;       // +0x00
+  DWORD m_dwOwner;        // +0x04
+  D3DVECTOR m_vPos;       // +0x08
+  D3DVECTOR m_vVelocity;  // +0x14
+  BYTE m_abUnused[4];     // +0x20
+};
+#endif
 typedef SObjectMissile
     SFireMissile;  // the original's name in LaunchActiveMissiles
 
@@ -1649,6 +1769,24 @@ struct SWingTarget {
 };
 #pragma pack(pop)
 
+#if AOA_VERSION >= AOA_2_9_2
+// What happened to a flag (CAOAWorld::ProcessFlagStatus).
+struct SFlagStatus {
+  DWORD m_dwHolder;        // +0x00 0 for none
+  DWORD m_dwFlag;          // +0x04
+  float m_fX, m_fY, m_fZ;  // +0x08
+  DWORD m_bEnabled : 1;    // +0x14
+  DWORD m_bSilent : 1;     // no text in the scene
+  DWORD m_bScored : 1;     // brought home
+};
+
+// A player goes to another arena.
+struct SPlayerArena {
+  DWORD m_dwArena;   // +0x00
+  DWORD m_dwPlayer;  // +0x04
+};
+#endif
+
 #pragma pack(push, 1)
 // A flag was picked up, claimed or sent home.
 struct SHitFlag {
@@ -1664,6 +1802,19 @@ struct STransferFlag {
   float m_fX, m_fY, m_fZ;  // +0x09
   bool m_bToTeam;          // +0x15 it joins the holder's team
 };
+#if AOA_VERSION >= AOA_2_9_2
+// The own ship goes to another arena of the server.
+struct SChangeMyArena {
+  DWORD m_dwArena;
+};
+// An order to the wingmen (0x105 bytes).
+struct SWingCommand {
+  DWORD m_dwTarget;      // +0x000
+  DWORD m_dwUnused;      // +0x004 always 0
+  BYTE m_abUnused[252];  // +0x008
+  BYTE m_byCommand;      // +0x104 WINGCMD_*
+};
+#endif
 // A player begins or ends watching another ship.
 struct SSpecMode {
   bool m_bOn;          // +0x00
@@ -1671,6 +1822,15 @@ struct SSpecMode {
   DWORD m_dwTargetId;  // +0x05
 };
 #pragma pack(pop)
+
+#if AOA_VERSION >= AOA_2_9_2
+// What a leader can order its wingmen to do
+#define WINGCMD_FORM_UP 0
+#define WINGCMD_ATTACK_TARGET 1
+#define WINGCMD_ESCORT_TARGET 2
+#define WINGCMD_PATROL 3
+#define WINGCMD_FIRE_MISSILES 4
+#endif
 
 // VTABLE: AOA_2_8_0 0x59DC68 IChatListener
 // VTABLE: AOA_2_8_0 0x59DC88 CClassLinker<CAOAWorld>
@@ -1688,9 +1848,14 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   // Adds lShift to the score of the self ship dwId.
   void ShiftScore(DWORD dwId, long lShift);  // 0x4B1250
   void PlayerSquadTransfer(
-      SPlayerSquadTransfer* psPlayerSquadTransfer);      // 0x4B0490
+      SPlayerSquadTransfer* psPlayerSquadTransfer);  // 0x4B0490
+#if AOA_VERSION >= AOA_2_9_2
+  // Removes the ships that fly in the mission.
+  void RemoveMissionShips(CMission* pcMission);  // AOA_2_9_2 0x4A7580
+#else
   void LoadMission(const char* pcName, DWORD dwUnused);  // 0x4B1E80
   void LoadMission(CMission* pcMission);                 // 0x4B1FA0
+#endif
   void SetObjectTeam(CGameShip* pcShip, const char* pcTeam,
                      DWORD dwTag);                             // 0x4AF0E0
   void SetObjectTeam(CGameShip* pcShip, const CTeam* pcTeam);  // 0x4AF150
@@ -1752,6 +1917,11 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
     return NULL;
   }
   class CAIScriptHdlr* GetAIScripts() { return m_pcScripts; }
+#if AOA_VERSION >= AOA_2_9_2
+  class CCollisions* GetCollisions() { return m_pcCollisions; }
+  CTeamHdlr* GetTeamHdlr() { return m_pcteamHdlr; }
+  CTerrainObjectHandler* GetTerrainObjects() { return m_pcTerrainObjects; }
+#endif
   BYTE GetSelfCount() { return m_ucMaxPlayers; }
   WORD GetShipCount() { return m_usMaxObjects; }
   // the index of the first object that is not in use, lIndex if all are
@@ -1767,6 +1937,9 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
     if ((unsigned short)(usIndex & SHIPID_INDEX_MASK) >= m_usMaxObjects)
       m_usMaxObjects = usIndex + 1u;
   }
+#if AOA_VERSION >= AOA_2_8_2
+  void PrepareVesselSwap();
+#endif
   void SwapVessel(
       const char* pcVessel);  // 0x4A6700 the own ship gets another vessel
   void ProcessWingTarget(struct SWingTarget* psTarget);  // 0x4B47E0
@@ -1784,6 +1957,19 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   void SetSquadInfo(SSquadInfo* psInfo, SSquadInfoMember* psMembers,
                     unsigned int uCount);  // 0x4B16E0
   // Stores the arenas the server lists.
+#if AOA_VERSION >= AOA_2_9_2
+  void SetCharacter(SCharacter* psCharacter, CPlayer* pcPlayer);
+  void SetPlayerCharacter(CPlayerCharacter* pcCharacter, CPlayer* pcPlayer);
+  // removes the ships that are not in arena dwArena (the name is from its log
+  // text)
+  void ClearArenaObjects(DWORD dwArena);
+  void SetObjectToRedTeam(CGameShip* pcShip);
+  void ProcessFlagStatus(SFlagStatus* psStatus);
+  void ChangePlayerArena(SPlayerArena* psChange);
+  bool IsVisible(CGameShip* pcShip);
+  bool IsTarget(CGameShip* pcShip);
+  void LaunchTorpedo(int iMount);
+#endif
   void SetArenaList(SArenaListEntry* psEntries,
                     unsigned int uCount);  // 0x4B0660
   // Adds an AI ship (logs "CAOAWorld::AddAI [%s]..").
@@ -1849,7 +2035,11 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
     OBJECT_MISSILE = 3,
     OBJECT_TARGET = 4,
   };
+#if AOA_VERSION >= AOA_2_9_2
+  enum { MAX_OBJECTS = 1000 };
+#else
   enum { MAX_OBJECTS = 1024 };
+#endif
   // lIndex < 0 picks a free slot (or the id's low word).
   CGameShip* AllocNewObject(int iType, long lIndex, DWORD dwId);  // 0x4A7CD0
   // log text: "[LoadPlayer complete]"
@@ -1903,9 +2093,15 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
                                                // the ship itself its AI
   // A new object (built by 0x49A9B0) is announced to the views and the tracker.
   void OnObjectCreated(CGameShip* pcObject);  // 0x4A90B0
-  void RemovePlayer(BYTE ucSelf);           // 0x4A92D0 (name from its log text)
+  void RemovePlayer(BYTE ucSelf);  // 0x4A92D0 (name from its log text)
+#if AOA_VERSION >= AOA_2_9_2
+  // bDestroyed: it blows up (log text: "Removing [%s] blowing up[%s]")
+  void RemoveShip(unsigned short usNetId, bool bDestroyed = false);
+  void RemoveObject(CGameShip* pcShip, bool bDestroyed = false);
+#else
   void RemoveShip(unsigned short usNetId);  // 0x4A9460
   void RemoveObject(CGameShip* pcShip);     // 0x4A9490
+#endif
   void ApplyDamageToSystem(SSystemDamage* psDamage, int iCount);  // 0x4A5BE0
   // Removes the objects of a 0-terminated net id list of up to 100.
   void RemoveObjects(const DWORD* pdwIds);  // 0x4A96B0
@@ -2007,6 +2203,11 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   CPlayer m_acSelf[MAX_PLAYERS + 1];     // +0x0D2394 (count m_ucMaxPlayers)
   CVarArray<CGameShip*>
       m_cTableShips;  // +0x0DDADC ships with ids from SHIPID_TABLE on (type 4)
+#if AOA_VERSION >= AOA_2_9_2
+  float m_fTorpedoRunSpeed;               // server param "TorpedoRunSpeed"
+  float m_fTorpedoRangeTime;              // server param "TorpedoRangeTime"
+  class CUnusedBuffer* m_pcUnusedBuffer;  // nothing makes one
+#endif
   // PreProcessPodAttach's divisors; ChangeObjectVesselCustom clears them for
   // each item
   float m_fShieldPods;    // +0x0DDAF0
@@ -2130,16 +2331,25 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   float m_fShieldShare;  // +0x0DDD70 own shield level / max across SetSelfShip
   long m_lMaxPerTeam;    // +0x0DDD74 server param "MaxPerTeam"
   DWORD m_dwUnusedG;     // +0x0DDD78
+#if AOA_VERSION < AOA_2_9_2
   CGrowList<CMission*> m_cMissions;  // +0x0DDD7C
   CMission* m_pcMission;             // +0x0DDD88 the running one
   DWORD m_dwNextUpdate;  // +0x0DDD8C when UpdateTimers next runs UpdateMissions
+#endif
   bool m_bUnusedHelpAllowed;             // +0x0DDD90
   char m_szPlayerName[OBJECT_NAME_LEN];  // +0x0DDD91 handle the game was
                                          // entered with
   char m_szSquadName[OBJECT_NAME_LEN];   // +0x0DDDD1
+#if AOA_VERSION >= AOA_2_9_2
+  class CWingmanHdlr* m_pcWingmen;
+#endif
 };
 
 extern CAOAWorld* g_pcWorld;  // 0x5E34F4
+#if AOA_VERSION >= AOA_2_9_2
+// The ship that is drawn for the own one in the view from behind, else NULL
+extern CGameShip* g_pcViewShip;
+#endif
 // The original's name for g_pcWorld, seen in an assert string.
 
 // Releases the app's resources before an early exit (logs

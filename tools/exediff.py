@@ -11,12 +11,12 @@ if it belongs to the longest run of items that lie in the same order in both fil
 import bisect, os, re, struct, sys
 from collections import Counter, defaultdict
 import pefile
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import objdiff
+import objdiff, version
 from coff import Obj
 LINK = os.path.join(ROOT, 'build', 'link')
-GAME_END = 0x56dcc0     # Xaudio, MFC and the runtime follow
+GAME_END = version.BUILD.game_end     # Xaudio, MFC and the runtime follow
 SHOW = 10
 
 def longest_run(values):

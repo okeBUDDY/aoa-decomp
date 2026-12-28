@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\Dx3DSurface.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "Z:\\src\\Dx7Api\\Dx3DSurface.cpp"
+#endif
 // D:\dv\aoa\Src\DirectXCode\Dx3DSurface.cpp: the Direct3D device and what it
 // draws to.
 #include "Dx3DSurface.hpp"
@@ -55,7 +58,21 @@ CDx3DSurface::~CDx3DSurface() { FreeAll(); }
 
 // FUNCTION: AOA_2_8_0 0x518A50
 // ?Destroy@CDx3DSurface@@QAEXXZ
+#if AOA_VERSION >= AOA_2_9_2
+void CDx3DSurface::Destroy() {
+  FreeSurfaces();
+  SAFE_RELEASE(m_piD3D);
+}
+
+// FUNCTION: AOA_2_9_2 0x553BE0
+// ?FreeSurfaces@CDx3DSurface@@QAEXXZ
+void CDx3DSurface::FreeSurfaces() {
+  FreeZBuffer();
+  FreeTarget();
+}
+#else
 void CDx3DSurface::Destroy() { FreeAll(); }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x518AB0
 // ?ResetTargets@CDx3DSurface@@QAEXXZ
@@ -94,12 +111,13 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
   HRESULT hr =
       g_pcGfx->m_piDD->QueryInterface(IID_IDirect3D7, (void**)&m_piD3D);
   if (hr != DD_OK) {
-#line 129
+#line LINE_IN(129, 129, 130)
     DxReportError(hr, "(Error) D3D QueryInterface", __FILE__, __LINE__);
-#line 129
+#line LINE_IN(129, 129, 130)
     AOA_ASSERT(false);
   }
-  g_cLog.Printf("(LoginTrace) D3D interface query (%s)", DxErrorString(DD_OK));
+  g_cLog.Printf("(LoginTrace) D3D interface query (%s)",
+                DxErrorString(QUERY_RESULT(hr)));
 
   m_sDeviceEnum.Reset();
   hr = m_piD3D->EnumDevices(EnumDevice, &m_sDeviceEnum);
@@ -168,7 +186,7 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
     if (hr == DD_OK)
       bCreated = true;
     else {
-#line 216
+#line LINE_IN(216, 216, 217)
       DxReportError(hr, "(Warning) CreateDevice", __FILE__, __LINE__);
     }
   } else
@@ -187,10 +205,13 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
         }
         FreeAll();
         g_cLog.Printf("ERROR: Unable to create D3D Device.");
-#line 247
+#line LINE_IN(247, 247, 248)
         DxReportError(hr, "(Error) D3D CreateDevice", __FILE__, __LINE__);
-#line 247
+#line LINE_IN(247, 247, 248)
         AOA_ASSERT(false);
+#if AOA_VERSION >= AOA_2_9_2
+        return;
+#endif
       }
     }
   }
@@ -198,6 +219,7 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
   // what it can do
   hr = m_piDevice->GetCaps(&m_sCaps);
   if (hr != DD_OK) {
+#line LINE_IN(255, 255, 256)
     DxReportError(hr, "(Warning) D3D GetCaps", __FILE__, __LINE__);
   }
   if (!m_psHal && (m_sCaps.dwDevCaps & D3DDEVCAPS_HWRASTERIZATION))
@@ -216,12 +238,14 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
   sViewport.dvMaxZ = 1.0f;
   hr = m_piDevice->SetViewport(&sViewport);
   if (hr != DD_OK) {
-#line 282
+#line LINE_IN(282, 282, 283)
     DxReportError(hr, "(Error) D3D SetViewport", __FILE__, __LINE__);
-#line 282
+#line LINE_IN(282, 282, 283)
     AOA_ASSERT(false);
   }
+#if AOA_VERSION < AOA_2_9_2
   m_pcTarget->Fill(&m_pcTarget->m_rcArea, 0);
+#endif
 
   SetProjection(ValueOr(m_fFov, QUARTER_PI), ValueOr(m_fNear, DEFAULT_NEAR),
                 ValueOr(m_fFar, DEFAULT_FAR), false);
@@ -234,7 +258,7 @@ HRESULT CALLBACK CDx3DSurface::EnumDevice(LPSTR pcDesc, LPSTR pcName,
                                           LPD3DDEVICEDESC7 psDesc,
                                           LPVOID pArg) {
   SDx3DDeviceEnum* psEnum = (SDx3DDeviceEnum*)pArg;
-  CStr cText(DEVICE_TEXT_LEN);
+  CStr cText(DEVICE_TEXT_LEN, true);
   BOOL bHal = (psDesc->dwDevCaps & D3DDEVCAPS_HWRASTERIZATION) != 0u;
   int iDevice = psEnum->cDescArray.Add(1u, NULL);
   // (the size of the older structure, 16 bytes too many)

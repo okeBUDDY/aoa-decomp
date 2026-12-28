@@ -15,9 +15,17 @@
 #include "LinkList.hpp"
 #include "PtrDList.hpp"
 
+#if AOA_VERSION >= AOA_2_9_2
+#include "IndexList.hpp"
+#include "RadixSort.hpp"
+#endif
+
 // which axis points up in the places and directions of an emitter
 #define FX_UP_AXIS_Y 0
 #define FX_UP_AXIS_Z 1
+#if AOA_VERSION >= AOA_2_9_2
+#define FX_UP_AXIS_Y_BACK 2  // the same as Y with z the other way round
+#endif
 #define FX_TEXTURE_STAGES 3
 
 class CGfxSfxMgr;
@@ -80,6 +88,30 @@ inline DWORD GetARGB(const SFxColorKey& rsKey) {
   return rsKey.m_sColor.GetARGB();
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// the color of rcKeys at fAt; *psColor stays as it is if there are no keys
+inline void GetKeyColor(const CVarArray<SFxColorKey>& rcKeys, float fAt,
+                        SGfxColor* psColor) {
+  for (unsigned int i = 0u; i < rcKeys.m_uCount; i++) {
+    if (rcKeys.m_pacList[i].m_fAt >= fAt) {
+      const SFxColorKey* psNext = &rcKeys.m_pacList[i];
+      float fNextAt = psNext->m_fAt;
+      float fPrevAt = i > 0u ? psNext[-1].m_fAt : fNextAt;
+      if (fPrevAt == fNextAt)
+        *psColor = psNext->m_sColor;
+      else {
+        *psColor = psNext[-1].m_sColor;
+        psColor->Blend(psNext->m_sColor,
+                       1.0f - (fAt - fPrevAt) / (fNextAt - fPrevAt));
+      }
+      return;
+    }
+  }
+  if (rcKeys.m_uCount)
+    *psColor = rcKeys.m_pacList[rcKeys.m_uCount - 1u].m_sColor;
+}
+#endif
+
 // the color of rcKeys at fAt, for Direct3D
 inline DWORD GetKeyColor(const CVarArray<SFxColorKey>& rcKeys, float fAt) {
   for (unsigned int i = 0u; i < rcKeys.m_uCount; i++) {
@@ -102,16 +134,26 @@ inline DWORD GetKeyColor(const CVarArray<SFxColorKey>& rcKeys, float fAt) {
 // One puff of smoke.
 struct SFxParticle  // 0x4C bytes
 {
+#if AOA_VERSION >= AOA_2_9_2
+  SFxParticle() {
+    m_dwShorten = 0u;
+    m_fAngle = 0.0f;
+  }
+#else
   SFxParticle() { m_dwShorten = 0u; }
+#endif
   CVector m_vPos;      // +0x00
   CVector m_vDir;      // +0x0C
   CVector m_vSpeed;    // +0x18 of the emitter
   DWORD m_dwAge;       // +0x24
   DWORD m_dwLifetime;  // +0x28
   float m_fSize;       // +0x2C
-  CVector m_vRight;    // +0x30 of the view
-  CVector m_vUp;       // +0x3C
-  DWORD m_dwShorten;   // +0x48 it stands too near to another
+#if AOA_VERSION >= AOA_2_9_2
+  float m_fAngle;  // +0x30 how far it has turned
+#endif
+  CVector m_vRight;   // +0x30 of the view
+  CVector m_vUp;      // +0x3C
+  DWORD m_dwShorten;  // +0x48 it stands too near to another
 };
 
 // the rows of a frame
@@ -178,7 +220,13 @@ class CFxShape  // 0x154 bytes
   void Spread(SFxParticle* psParticle,
               float fAngle);  // 0x546C50 turns its direction by up to fAngle
   bool Push(DWORD dwTime, float fAt, SFxParticle* psParticle,
-            float fDrag);                     // 0x546EE0
+            float fDrag);  // 0x546EE0
+#if AOA_VERSION >= AOA_2_9_2
+  // the same, but it pushes the way in which the shape points
+  bool PushAway(DWORD dwTime, float fAt, SFxParticle* psParticle, float fDrag);
+  // a version that is not known is left out as a whole
+  bool ReadOther(CDataStream* pcStream, unsigned int uVersion);
+#endif
   void SetPos(float fX, float fY, float fZ);  // 0x5472C0
   void SetDir(float fX, float fY, float fZ);  // 0x547480
   void Turn(CMatrix& rcMatrix);               // 0x5475F0
@@ -240,6 +288,11 @@ class CFxShapeList : public CLinkIDList<CFxShape, unsigned int> {
     return pcShape;
   }
   bool Read(CDataStream* pcStream);  // 0x547DF0
+#if AOA_VERSION >= AOA_2_9_2
+  void RemoveAll();
+  // a version that is not known is left out as a whole
+  bool ReadOther(CDataStream* pcStream, unsigned int uVersion);
+#endif
 
   CLinkIDNode<CFxShape, unsigned int>* m_pcCurrent;  // +0x10
   static unsigned int s_uNextShape;                  // 0x5DE434
@@ -248,8 +301,12 @@ class CFxShapeList : public CLinkIDList<CFxShape, unsigned int> {
 class CDxSmokeEmitter  // 0x3A8 bytes
 {
  public:
+#if AOA_VERSION >= AOA_2_9_2
+  CDxSmokeEmitter();
+#else
   CDxSmokeEmitter(int iUpAxis = FX_UP_AXIS_Y);  // 0x540CE0
-  ~CDxSmokeEmitter();                           // 0x541440
+#endif
+  ~CDxSmokeEmitter();  // 0x541440
   void operator=(const CDxSmokeEmitter& rcOther) { Assign(rcOther); }
   void Assign(const CDxSmokeEmitter& rcOther);  // 0x541640
   CStr& GetName() { return m_cName; }
@@ -258,9 +315,20 @@ class CDxSmokeEmitter  // 0x3A8 bytes
   void SetMgr(CGfxSfxMgr* pcMgr) { m_pcMgr = pcMgr; }
   const char* GetGroupName() const { return m_cGroup.Str(); }
   unsigned int GetId() const { return m_uId; }
+#if AOA_VERSION >= AOA_2_9_2
+  void SetGroup(unsigned int uGroup, const char* pcGroup) {
+    m_uGroup = uGroup;
+    m_cGroup = pcGroup;
+  }
+#endif
   void Scale(float fScale);  // 0x541BB0
   bool IsDone();             // 0x541CE0
   void Restart();            // 0x541D20
+#if AOA_VERSION >= AOA_2_9_2
+  // The constructor calls Restart through a small inline function; its name is
+  // a guess.
+  void Start() { Restart(); }
+#endif
   static void SetState(CVarArray<SMeshState>* pcStates, DWORD dwType,
                        DWORD dwValue);  // 0x5453E0
   bool Update(CDx7Api::SView* psView);  // 0x541ED0
@@ -270,24 +338,37 @@ class CDxSmokeEmitter  // 0x3A8 bytes
                DWORD dwTime, float fFade, float fStretch);  // 0x543230
   void Draw(IDirect3DDevice7* piDevice);                    // 0x543D50
   bool Read(CDataStream* pcStream);                         // 0x543E00
+#if AOA_VERSION >= AOA_2_9_2
+  // a version that is not known is left out as a whole
+  bool ReadOther(CDataStream* pcStream, unsigned int uVersion);
+  void RemoveOldParticles();
+#endif
 
   unsigned int m_uId;  // +0x000
   CStr m_cName;        // +0x004
   CStr m_cGroup;       // +0x010
-  CStr m_cTexture;     // +0x01C
+#if AOA_VERSION >= AOA_2_9_2
+  unsigned int m_uGroup;
+#endif
+  CStr m_cTexture;  // +0x01C
   bool m_bFillGaps;
   bool m_bThinOut;
   bool m_bPushed;  // +0x02A
   bool m_bCentered;
-  bool m_bPlaced;                         // +0x02C its group has a matrix
+  bool m_bPlaced;  // +0x02C its group has a matrix
+#if AOA_VERSION >= AOA_2_9_2
+  bool m_bTexByRows;  // +0x31 the pictures of the texture follow in rows
+#endif
   int m_iUpAxis;                          // +0x030 FX_UP_AXIS_..
   unsigned int m_uThermal;                // +0x034 1 for the thermal view
   CFxShape m_cShape;                      // +0x038
   CVarArray<SMeshState> m_cRenderStates;  // +0x18C
   CSimpleVarArray<SMeshState> m_acStageStates[FX_TEXTURE_STAGES];  // +0x1A0
   DWORD m_dwDuration;                                              // +0x1DC
-  SGfxColor m_sStartColor;                                         // +0x1E0
-  SGfxColor m_sEndColor;                                           // +0x1E4
+#if AOA_VERSION < AOA_2_9_2
+  SGfxColor m_sStartColor;  // +0x1E0
+  SGfxColor m_sEndColor;    // +0x1E4
+#endif
   float m_fRate;
   SFloatPair m_sGrowth;  // +0x1EC of a particle's width and height, a second
   SFloatPair m_sSize;    // +0x1F4 at first
@@ -319,15 +400,21 @@ class CDxSmokeEmitter  // 0x3A8 bytes
   CVarArray<SFxParticle> m_cParticles;  // +0x36C
   DWORD m_dwVertices;
   float m_fFadePart;
-  float m_fUnusedFactor;  // from the file
+  float m_fPushFactor;  // from the file, how much other shapes push; unused
+                        // before 2.9.2
   DWORD m_dwUnused;
   SFloatPair m_sTexSize;  // +0x390 of a frame in the texture
-  int m_iTexColumns;      // +0x398
-  int m_iTexFrames;       // +0x39C
+#if AOA_VERSION < AOA_2_9_2
+  int m_iTexColumns;  // +0x398
+#endif
+  int m_iTexFrames;  // +0x39C
   DWORD m_dwTexTime;
   bool m_bDone;    // +0x3A4
   bool m_bSingle;  // +0x3A5
   bool m_bUnused;
+#if AOA_VERSION >= AOA_2_9_2
+  bool m_bEnds;  // +0x3B3 it is removed when its time is over
+#endif
   bool m_bAlongPath;
 };
 
@@ -348,6 +435,13 @@ class CGfxSfx : public CLifeLinker  // 0xAC bytes
   float UpdateLoad();                                  // 0x545C70
   void OnEmittersChanged() { UpdateLoad(); }
   bool Read(CDataStream* pcStream);  // 0x545D20
+#if AOA_VERSION >= AOA_2_9_2
+  void Scale(float fScale);
+  // the largest width of the first emitter's particles
+  float GetMostWidth();
+  // a version that is not known is left out as a whole
+  bool ReadOther(CDataStream* pcStream, unsigned int uVersion);
+#endif
 
   CGfxSfxMgr* m_pcMgr;                  // +0x20
   CStr m_cName;                         // +0x24
@@ -392,16 +486,33 @@ struct SFxFile  // 0x20 bytes
 class CGfxSfxMgr : public CFxSphereHdlr  // 0x8C bytes
 {
  public:
-  CGfxSfxMgr();                                              // 0x527340
-  ~CGfxSfxMgr();                                             // 0x527440
-  CDxSmokeEmitter* AddEmitter(unsigned int uGroup);          // 0x527740
+  CGfxSfxMgr();                                      // 0x527340
+  ~CGfxSfxMgr();                                     // 0x527440
+  CDxSmokeEmitter* AddEmitter(unsigned int uGroup);  // 0x527740
+#if AOA_VERSION >= AOA_2_9_2
+  void RemoveEmitter(unsigned int uId);
+  // a new group; uId 0 stands for the next free number
+  CGfxSfx* AddGroup(const char* pcName, unsigned int uId);
+#else
   void RemoveEmitter(const char* pcName, unsigned int uId);  // 0x5279A0
-  CGfxSfx* Find(const char* pcName, unsigned int uId);       // 0x527A10
+#endif
+  CGfxSfx* Find(const char* pcName, unsigned int uId);  // 0x527A10
   bool LoadArchive(const char* pcFile);  // 0x527A60 and the files beside it
-  bool LoadDir(const char* pcDir);       // 0x527E20
+#if AOA_VERSION >= AOA_2_9_2
+  // all files of a folder and the folders in it; returns how many
+  unsigned int LoadDir(const char* pcDir);
+#else
+  bool LoadDir(const char* pcDir);  // 0x527E20
+#endif
   bool Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal);  // 0x528280
   CGfxSfx* Add(const char* pcFile, const CVector* pvPos, unsigned int uId,
-               const CVector* pvDir, const CVector* pvUp);    // 0x528590
+#if AOA_VERSION >= AOA_2_9_2
+               const CVector* pvDir, const CVector* pvUp, bool bEnds = true);
+  // the loaded file of a name; its index goes to *puIndex
+  SFxFile* FindFile(const char* pcName, unsigned int* puIndex);
+#else
+               const CVector* pvDir, const CVector* pvUp);  // 0x528590
+#endif
   void BindTexture(DWORD dwHandle);                           // 0x5287E0
   DWORD LoadTexture(const char* pcFile);                      // 0x528800
   void SetMatrix(unsigned int uId, const CMatrix* pcMatrix);  // 0x528820
@@ -415,6 +526,36 @@ class CGfxSfxMgr : public CFxSphereHdlr  // 0x8C bytes
   bool Read(CDataStream* pcStream);                            // 0x528D40
   bool ReadOld(CDataStream* pcStream, unsigned int uVersion);  // 0x529090
 
+#if AOA_VERSION >= AOA_2_9_2
+  // removes all groups and emitters, with bShapes the shapes as well
+  void Clear(bool bShapes);
+  CLinkIDNode<SFxSphere, unsigned int>* FindSphere(DWORD dwOwner, DWORD dwId);
+  CDxSmokeEmitter* FindEmitter(unsigned int uId) {
+    CDxSmokeEmitter* pcEmitter;
+    if (m_cEmitters.IsUsed(uId))
+      pcEmitter = m_cEmitters[uId];
+    else
+      memset(&pcEmitter, 0, sizeof(pcEmitter));
+    return pcEmitter;
+  }
+  void RemoveEmitters() {
+    m_cEmitters.DeleteAll();
+    m_cOrder.RemoveAll();
+  }
+
+  CIndexList<CDxSmokeEmitter> m_cEmitters;           // +0x04
+  CRadixSort m_cOrder;                               // +0x34 by distance
+  bool m_bUnsorted;                                  // +0x68
+  CVector m_vViewer;                                 // +0x6C at the last Update
+  CLinkIDList<CGfxSfx, unsigned int> m_cGroups;      // +0x78
+  CLinkIDNode<CGfxSfx, unsigned int>* m_pcCurGroup;  // +0x88
+  CLinkIDList<SFxSphere, unsigned int> m_cSpheres;   // +0x8C
+  float m_fScale;                                    // +0x9C of loaded files
+  float m_fFade;                                     // +0xA0
+  bool m_bUnused;
+  bool m_bThermal;         // +0xA5 draws the emitters for the thermal view
+  CFxShapeList m_cShapes;  // +0xA8
+#else
   CGfxSfx* FindGroup(unsigned int uId) {
     for (CLinkIDNode<CGfxSfx, unsigned int>* pcNode = m_cGroups.m_pcFirstNode;
          pcNode; pcNode = pcNode->m_pcNext)
@@ -497,19 +638,27 @@ class CGfxSfxMgr : public CFxSphereHdlr  // 0x8C bytes
   bool m_bUnused;
   bool m_bThermal;  // +0x45 draws the emitters for the thermal view
   DWORD m_dwUnused;
-  CFxShapeList m_cShapes;       // +0x4C
-  int m_iUpAxis;                // +0x60 FX_UP_AXIS_.. of new emitters
+  CFxShapeList m_cShapes;  // +0x4C
+  int m_iUpAxis;           // +0x60 FX_UP_AXIS_.. of new emitters
+#endif
   CVarArray<SFxFile> m_cFiles;  // +0x64
   CVarArray<SFxFile> m_cUnusedFiles;
 
-  static CGfxSfxMgr* s_pcLast;         // 0x607818
-  static unsigned int s_uNextGroup;    // 0x5DD8C8
+  static CGfxSfxMgr* s_pcLast;       // 0x607818
+  static unsigned int s_uNextGroup;  // 0x5DD8C8
+#if AOA_VERSION < AOA_2_9_2
   static unsigned int s_uNextEmitter;  // 0x5DD8CC
+#endif
 };
 
 typedef char CFxSizeCheck1[sizeof(CFxShape) == 0x154u ? 1 : -1];
-typedef char CFxSizeCheck2[sizeof(CDxSmokeEmitter) == 0x3A8u ? 1 : -1];
 typedef char CFxSizeCheck3[sizeof(CGfxSfx) == 0xACu ? 1 : -1];
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CFxSizeCheck2[sizeof(CDxSmokeEmitter) == 0x3B8u ? 1 : -1];
+typedef char CFxSizeCheck4[sizeof(CGfxSfxMgr) == 0xE4u ? 1 : -1];
+#else
+typedef char CFxSizeCheck2[sizeof(CDxSmokeEmitter) == 0x3A8u ? 1 : -1];
 typedef char CFxSizeCheck4[sizeof(CGfxSfxMgr) == 0x8Cu ? 1 : -1];
+#endif
 
 #endif

@@ -6,6 +6,10 @@
 
 DWORD g_adwUnused1[25];  // 0x608F8C nothing in the exe refers to it
 
+#if AOA_VERSION >= AOA_2_9_2
+DWORD CTimer::m_dwNow;
+#endif
+
 // FUNCTION: AOA_2_8_0 0x56C630
 CTimer::CTimer() {
   m_dwPeriod = 0u;

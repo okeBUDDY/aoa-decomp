@@ -1,11 +1,14 @@
 // Squad roster dialog (IDD 0xBC). The original file name is unknown.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: functions change places otherwise (docs/pch.md)
 #include "StdAfx.h"
 // clang-format on
-#include "SquadRosterDlg.h"
 #include "ActiveSkin.h"
 #include "AoA_Notify.hpp"
 #include "ClientComm.h"
+#include "SquadRosterDlg.h"
 
 #define DISPID_BUTTON_CLICK 1
 // Skin controls, named by their captions.
@@ -18,11 +21,9 @@
 #define IDC_MAKE_DEPUTY 0x556
 #define IDC_MAKE_EXECUTIVE 0x557
 #define IDC_TRANSFER_LEADER 0x558  // "Transfer Wingleader Status"
-#define ROSTER_HANDLE_LEN 60
-#define ROSTERCOL_HANDLE 0
-#define ROSTERCOL_RANK 1
 #define HANDLE_COLUMN_WIDTH 80
 #define RANK_COLUMN_WIDTH 130
+#define NO_PRIVILEGE_TEXT "Insufficient Squad Privilege level"
 
 // FUNCTION: AOA_2_8_0 0x403D30
 CSquadRosterDlg::CSquadRosterDlg(CWnd* pcParent)
@@ -34,7 +35,12 @@ void CSquadRosterDlg::DoDataExchange(CDataExchange* pDX) {}
 // ??_GCSquadRosterDlg@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x403DD0
 // ??1CSquadRosterDlg@@UAE@XZ
+#if AOA_VERSION >= AOA_2_9_2
+CSquadRosterDlg::~CSquadRosterDlg() { g_pcComm->RemoveChatListener(this); }
+#endif
 
+// FUNCTION: AOA_2_9_2 0x404970
+// ?_GetBaseMessageMap@CSquadRosterDlg@@KGPBUAFX_MSGMAP@@XZ
 // FUNCTION: AOA_2_8_0 0x403E20
 // ?GetMessageMap@CSquadRosterDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CSquadRosterDlg, CDialog)
@@ -42,6 +48,9 @@ END_MESSAGE_MAP()
 
 // FUNCTION: AOA_2_8_0 0x403E30
 void CSquadRosterDlg::ShowSquad(CString strSquad) {
+#if AOA_VERSION >= AOA_2_8_2
+  strcpy(m_acSquad, strSquad);
+#else
   CVarArray<DWORD> cMembers(true);
   HWND hList = GetDlgItem(IDC_ROSTER_LIST)->m_hWnd;
   ListView_DeleteAllItems(hList);
@@ -83,6 +92,7 @@ void CSquadRosterDlg::ShowSquad(CString strSquad) {
           i, cMembers.m_pacList[i]);
     }
   }
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4041A0
@@ -152,6 +162,25 @@ END_EVENTSINK_MAP()
 
 // FUNCTION: AOA_2_8_0 0x404780
 void CSquadRosterDlg::OnKick() {
+#if AOA_VERSION >= AOA_2_8_2
+  if (m_iRank < RANK_EXECUTIVE_OFFICER) {
+    MessageBox(NO_PRIVILEGE_TEXT);
+    return;
+  }
+  CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_ROSTER_LIST);
+  int iItem = pList->GetSelectionMark();
+  LVITEM sItem;
+  char acHandle[ROSTER_HANDLE_LEN];
+  memset(&sItem, 0, sizeof(sItem));
+  sItem.mask = LVIF_TEXT;
+  sItem.iItem = iItem;
+  sItem.iSubItem = ROSTERCOL_HANDLE;
+  sItem.cchTextMax = ROSTER_HANDLE_LEN;
+  sItem.pszText = acHandle;
+  pList->GetItem(&sItem);
+  g_cLog.Printf("kicking out [%s]", acHandle);
+  m_pcSquadMgr->ExpelMember(acHandle, m_acSquad);
+#else
   CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_ROSTER_LIST);
   int iItem = pList->GetSelectionMark();
   LVITEM sItem;
@@ -166,10 +195,21 @@ void CSquadRosterDlg::OnKick() {
   if (m_iRank == RANK_SQUAD_LEADER) {
     m_pcSquadMgr->ExpelMember(acHandle, m_strSquad);
   }
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x404810
 void CSquadRosterDlg::OnMakeDeputy() {
+#if AOA_VERSION >= AOA_2_8_2
+  if (m_iRank < RANK_EXECUTIVE_OFFICER) {
+    MessageBox(NO_PRIVILEGE_TEXT);
+    return;
+  }
+  char acHandle[ROSTER_HANDLE_LEN] = "";
+  GetSelectedHandle(acHandle);
+  g_cLog.Printf("making [%s] a deputy", acHandle);
+  m_pcSquadMgr->SetMemberRank(acHandle, m_acSquad, RANK_DEPUTY);
+#else
   CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_ROSTER_LIST);
   int iItem = pList->GetSelectionMark();
   LVITEM sItem;
@@ -184,10 +224,21 @@ void CSquadRosterDlg::OnMakeDeputy() {
   if (m_iRank >= RANK_EXECUTIVE_OFFICER) {
     m_pcSquadMgr->SetMemberRank(acHandle, m_strSquad, RANK_DEPUTY);
   }
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4048A0
 void CSquadRosterDlg::OnMakeExecutive() {
+#if AOA_VERSION >= AOA_2_8_2
+  if (m_iRank < RANK_SQUAD_LEADER) {
+    MessageBox(NO_PRIVILEGE_TEXT);
+    return;
+  }
+  char acHandle[ROSTER_HANDLE_LEN] = "";
+  GetSelectedHandle(acHandle);
+  g_cLog.Printf("making [%s] an Xo", acHandle);
+  m_pcSquadMgr->SetMemberRank(acHandle, m_acSquad, RANK_EXECUTIVE_OFFICER);
+#else
   CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_ROSTER_LIST);
   int iItem = pList->GetSelectionMark();
   LVITEM sItem;
@@ -202,10 +253,21 @@ void CSquadRosterDlg::OnMakeExecutive() {
   if (m_iRank == RANK_SQUAD_LEADER) {
     m_pcSquadMgr->SetMemberRank(acHandle, m_strSquad, RANK_EXECUTIVE_OFFICER);
   }
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x404930
 void CSquadRosterDlg::OnMakeFlightLeader() {
+#if AOA_VERSION >= AOA_2_8_2
+  if (m_iRank < RANK_SQUAD_LEADER) {
+    MessageBox(NO_PRIVILEGE_TEXT);
+    return;
+  }
+  char acHandle[ROSTER_HANDLE_LEN] = "";
+  GetSelectedHandle(acHandle);
+  g_cLog.Printf("making [%s] a flight leader", acHandle);
+  m_pcSquadMgr->SetMemberRank(acHandle, m_acSquad, RANK_FLIGHT_LEADER);
+#else
   CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_ROSTER_LIST);
   int iItem = pList->GetSelectionMark();
   LVITEM sItem;
@@ -220,10 +282,21 @@ void CSquadRosterDlg::OnMakeFlightLeader() {
   if (m_iRank >= RANK_EXECUTIVE_OFFICER) {
     m_pcSquadMgr->SetMemberRank(acHandle, m_strSquad, RANK_FLIGHT_LEADER);
   }
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4049C0
 void CSquadRosterDlg::OnMakeMember() {
+#if AOA_VERSION >= AOA_2_8_2
+  if (m_iRank < RANK_EXECUTIVE_OFFICER) {
+    MessageBox(NO_PRIVILEGE_TEXT);
+    return;
+  }
+  char acHandle[ROSTER_HANDLE_LEN] = "";
+  GetSelectedHandle(acHandle);
+  g_cLog.Printf("making [%s] a.. non player?", acHandle);
+  m_pcSquadMgr->SetMemberRank(acHandle, m_acSquad, RANK_MEMBER);
+#else
   CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_ROSTER_LIST);
   int iItem = pList->GetSelectionMark();
   LVITEM sItem;
@@ -238,10 +311,21 @@ void CSquadRosterDlg::OnMakeMember() {
   if (m_iRank >= RANK_EXECUTIVE_OFFICER) {
     m_pcSquadMgr->SetMemberRank(acHandle, m_strSquad, RANK_MEMBER);
   }
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x404A50
 void CSquadRosterDlg::OnSuspend() {
+#if AOA_VERSION >= AOA_2_8_2
+  if (m_iRank < RANK_EXECUTIVE_OFFICER) {
+    MessageBox(NO_PRIVILEGE_TEXT);
+    return;
+  }
+  char acHandle[ROSTER_HANDLE_LEN] = "";
+  GetSelectedHandle(acHandle);
+  g_cLog.Printf("suspending [%s]", acHandle);
+  m_pcSquadMgr->SetMemberRank(acHandle, m_acSquad, RANK_SUSPENDED);
+#else
   CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_ROSTER_LIST);
   int iItem = pList->GetSelectionMark();
   LVITEM sItem;
@@ -257,8 +341,79 @@ void CSquadRosterDlg::OnSuspend() {
     MessageBox(acHandle);
     m_pcSquadMgr->SetMemberRank(acHandle, m_strSquad, RANK_SUSPENDED);
   }
+#endif
 }
 
+#if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_8_2 0x4048F0
+void CSquadRosterDlg::OnTransferLeader() {
+  if (m_iRank < RANK_EXECUTIVE_OFFICER) {
+    MessageBox(NO_PRIVILEGE_TEXT);
+    return;
+  }
+  char acHandle[ROSTER_HANDLE_LEN] = "";
+  GetSelectedHandle(acHandle);
+  if (acHandle[0] == '\0') {
+    MessageBox("Please select a user");
+    return;
+  }
+  char acQuestion[LINE_LEN];
+  sprintf(acQuestion, "Give ownership of squad to %s are you sure?", acHandle);
+  if (MessageBox(acQuestion, "Ace of Angels", MB_OKCANCEL) != IDCANCEL) {
+    g_cLog.Printf("making [%s] a wingleader", acHandle);
+    g_pcComm->SetSquadLeader(acHandle, m_acSquad);
+  }
+}
+
+// FUNCTION: AOA_2_9_2 0x405680
+// ?ClearList@CSquadRosterDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_2 0x404A30
+void CSquadRosterDlg::ClearList() {
+  HWND hList = GetDlgItem(IDC_ROSTER_LIST)->m_hWnd;
+  ListView_DeleteAllItems(hList);
+}
+
+// FUNCTION: AOA_2_8_2 0x404A50
+void CSquadRosterDlg::SetRank(int iRank) {
+  g_cLog.Printf("CAoA_Roster_mfc::SetCurrentPrivLevel [%d]", iRank);
+  m_iRank = iRank;
+}
+
+// FUNCTION: AOA_2_9_2 0x4056D0
+// ?OnRosterArrived@CSquadRosterDlg@@UAEXPAUSSquadRosterHeader@@PAUSSquadRosterRecord@@I@Z
+// FUNCTION: AOA_2_8_2 0x404A80
+void CSquadRosterDlg::OnRosterArrived(SSquadRosterHeader* psSquad,
+                                      SSquadRosterRecord* psMembers,
+                                      unsigned int uCount) {
+  if (psSquad != NULL && psMembers != NULL) {
+    g_cLog.Printf("CAoA_Roster_mfc::DoSquadRosterReturned for [%s][%d]",
+                  psSquad->m_acName, psSquad->m_dwId);
+    ClearList();
+    HWND hList = GetDlgItem(IDC_ROSTER_LIST)->m_hWnd;
+    CStr cRank;
+    for (unsigned int i = 0u; i < uCount; i++) {
+      CStr cHandle(psMembers[i].m_acName);
+      cRank = GetRankName(psMembers[i].m_cRank);
+
+      LVITEM sItem;
+      memset(&sItem, 0, sizeof(sItem));
+      sItem.mask = LVIF_TEXT | LVIF_PARAM;
+      sItem.iItem = i;
+      sItem.iSubItem = ROSTERCOL_HANDLE;
+      sItem.pszText = cHandle.GetBuffer();
+      ListView_InsertItem(hList, &sItem);
+      ListView_SetItem(hList, &sItem);
+
+      sItem.mask = LVIF_TEXT;
+      sItem.iItem = i;
+      sItem.iSubItem = ROSTERCOL_RANK;
+      sItem.pszText = cRank.GetBuffer();
+      ListView_InsertItem(hList, &sItem);
+      ListView_SetItem(hList, &sItem);
+    }
+  }
+}
+#else
 // FUNCTION: AOA_2_8_0 0x404AF0
 void CSquadRosterDlg::OnTransferLeader() { m_iRank = RANK_SQUAD_LEADER; }
 
@@ -267,6 +422,7 @@ void CSquadRosterDlg::SetRank(int iRank) {
   // The original ignores the argument.
   m_iRank = RANK_SQUAD_LEADER;
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x404B10
 CStr CSquadRosterDlg::GetRankName(BYTE byRank) {
@@ -284,6 +440,11 @@ CStr CSquadRosterDlg::GetRankName(BYTE byRank) {
     case RANK_SQUAD_LEADER:
       return CStr("Squad Leader");
     default:
+#if AOA_VERSION >= AOA_2_8_2
+      g_cLog.Printf(
+          "WARNING CAoA_Roster_mfc::DeputyToString unhandled rank [%d]",
+          byRank);
+#endif
       return CStr("Unknown Rank");
   }
 }

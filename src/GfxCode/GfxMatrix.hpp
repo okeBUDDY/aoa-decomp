@@ -186,7 +186,10 @@ class CMatrix : public CFrame {
  public:
   CMatrix(bool bIdentity = true);  // 0x50AF10
   void SetIdentity();              // 0x50AF50
-  void InitTables();               // 0x50AF70
+#if AOA_VERSION >= AOA_2_9_2
+  void SetZero();  // 2.9.2: 0x5450B0
+#endif
+  void InitTables();  // 0x50AF70
   // multiplies the matrix at pcMatrix by this one
   void Apply(CMatrix* pcMatrix);                               // 0x50B070
   void SetQuaternion(float fW, float fX, float fY, float fZ);  // 0x50B100
@@ -194,6 +197,9 @@ class CMatrix : public CFrame {
   void RotateRight(float fAngle);  // 0x50B200
   void RotateUp(float fAngle);     // 0x50B410
   void RotateDir(float fAngle);    // 0x50B5E0
+#if AOA_VERSION >= AOA_2_8_2
+  void RotateAbout(const D3DVECTOR& rvAxis, float fAngle);  // 2.9.2: 0x5458C0
+#endif
   // the axes, and the position unless pvPos is NULL
   void SetAxes(const D3DVECTOR& rvDir, const D3DVECTOR& rvRight,
                const D3DVECTOR& rvUp, const D3DVECTOR* pvPos)  // 0x41DF90

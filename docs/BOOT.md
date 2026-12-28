@@ -1,6 +1,7 @@
 # How AoAClient.exe gets into the game
 
-This is the way from the start of the process to the first frame of a flight. How to skip the login dialog is in [AUTOLOGIN.md](AUTOLOGIN.md).
+This is the way from the start of the process to the first frame of a flight. It is the same in both builds. Addresses are those
+of 2.8.0; the table at the end has the others. How to skip the login dialog is in [AUTOLOGIN.md](AUTOLOGIN.md).
 
 ## 1. Start of the program
 
@@ -80,4 +81,31 @@ otherwise handles the network's messages or tells the server that the client is 
 5. `CDx7Api::PageFlip` (0x51BA30) shows the picture.
 6. `CGameWndMgr::Tick` (0x50E870) ends the frame.
 
-The addresses of all functions are in `docs/versions/`. To read a function, look for its address in `src/`.
+## Addresses in each build
+
+| What | 2.8.0 | 2.8.2 |
+|---|---|---|
+| `CAoAClientApp::InitInstance` | 0x407AA0 | 0x406DB0 |
+| `CAoAClientApp::Run` | 0x407E10 | 0x407120 |
+| `AoAWndProc` | 0x448030 | 0x446DF0 |
+| `InitAppResources` | 0x4483A0 | 0x447160 |
+| `LoginDlgProc` | 0x446A20 | 0x445800 |
+| `CAOALoginDlg::SetLoginWnd` | 0x445AD0 | 0x4448B0 |
+| `CAOALoginDlg::LoginToStation` | 0x445E00 | 0x444BE0 |
+| `StationDlgProc` | 0x459A50 | 0x4589F0 |
+| `CAOAStationDlg::LoginArena` | 0x458150 | 0x4570F0 |
+| `CAOAScene::CAOAScene` | 0x44A730 | 0x4494F0 |
+| `CAOAScene::ActivateGfxEngine` | 0x44B350 | 0x44A090 |
+| `CAOAScene::Frame` | 0x44D410 | 0x44C160 |
+| `CAOAScene::TickScene` | 0x44C090 | 0x44ADE0 |
+| `CAOAScene::DrawFlight` | 0x44D690 | 0x44C3E0 |
+| `WakeupTimerProc` | 0x449CF0 | 0x448AB0 |
+| `CAOAWorld::Init` | 0x4A4AD0 | 0x4A55C0 |
+| `CAOAWorld::Update` | 0x4AEE90 | 0x4AF970 |
+| `CDx7Api::Setup` | 0x51A440 | 0x51B2A0 |
+| `CDx7Api::PageFlip` | 0x51BA30 | 0x51C890 |
+| `g_bAppActive` | 0x5E3514 | 0x5E3CD0 |
+| `g_bQuit` | 0x5E3515 | 0x5E3CD1 |
+| `g_cAOAStationDlg` | 0x5E36F0 | 0x5E3F18 |
+
+The addresses of all functions are in `docs/versions/`. To read a function, look for its address of 2.8.0 in `src/`.

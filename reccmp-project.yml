@@ -1,4 +1,4 @@
-# https://github.com/isledecomp/reccmp; tools/reccmp_build.py builds and runs it
+# https://github.com/isledecomp/reccmp; build/v2.8.0/tools/reccmp_build.py builds and runs it
 targets:
   AOA_2_8_0:
     filename: AoAClient.exe
@@ -7,4 +7,22 @@ targets:
       sha256: 809ecfc42c9b2cdb1b2dc54e0945160649f40c32e267d6a96ec7e207f44a9145
     encoding: latin1
     data-sources:
-      - build/reccmp/marks.csv
+      - build/v2.8.0/build/reccmp/marks.csv
+  # 2.8.2: run build/v2.8.2/tools/reccmp_build.py. The functions that 2.8.0 has too get their addresses from marks.csv
+  AOA_2_8_2:
+    filename: AoAClient.exe
+    source-root: src
+    hash:
+      sha256: 4783759e27e5ae64fcc554008037e6a191dba3488067ee945d95caeab000aaba
+    encoding: latin1
+    data-sources:
+      - build/v2.8.2/build/reccmp/marks.csv
+  # 2.9.2: run build/v2.9.2/tools/reccmp_build.py. The functions that 2.8.0 has too get their addresses from marks.csv
+  AOA_2_9_2:
+    filename: AoAClient.exe
+    source-root: src
+    hash:
+      sha256: 4b6c35e2b3ab473bd98c0afa6538079ee78678d85c28406c07bc27a08cc78c7e
+    encoding: latin1
+    data-sources:
+      - build/v2.9.2/build/reccmp/marks.csv

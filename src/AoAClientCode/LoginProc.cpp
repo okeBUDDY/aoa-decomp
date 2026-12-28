@@ -1,6 +1,9 @@
 // Login window logic: LoginDlgProc and the CAOALoginDlg helpers.
 // It has no assert, so the original file's name is not known. In the exe it
 // stands between AoA_Input_Proc.cpp and AoAWndProc.cpp.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: the headers need each other in this order
 #include "StdAfx.h"
 #include <windowsx.h>
@@ -176,7 +179,7 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd) {
     MessageBox(m_hWnd, "Fatal Error: unable to detect OS version.",
                "Fatal Error", MB_OK);
     FreeAppResources();
-    exit(1);
+    exit(EXIT_FAILURE);
   }
   if (cVersion.dwPlatformId == VER_PLATFORM_WIN32_NT &&
       cVersion.dwMajorVersion <= WINDOWS_NT4) {
@@ -186,7 +189,7 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd) {
                "Compatible OS's include: Windows 95, 98, ME, Win2K.",
                "Compatability Error", MB_OK);
     FreeAppResources();
-    exit(1);
+    exit(EXIT_FAILURE);
   }
 
   g_cLog.Printf("(LoginTrace) initializing login dialog..Exit");
@@ -1114,7 +1117,12 @@ void BreakOutThumbnails() {
   for (int i = 0; g_apcThumbnails[i][0] != '~'; i++) {
     sprintf(acPath, "images\\%s", g_apcThumbnails[i]);
     if (cFile.Open(acPath, FILE_READ | FILE_BINARY) == DATAFILE_OK) {
+#if AOA_VERSION >= AOA_2_8_2
+      if (cImages.GetEntryCrc(g_apcThumbnails[i]) !=
+          CalcFileCrc16(cFile.GetFile())) {
+#else
       if (cImages.GetEntryCrc(g_apcThumbnails[i]) != cFile.GetCrc()) {
+#endif
         pcData = cImages.GetEntry(g_apcThumbnails[i], &uSize);
         if (pcData) {
           pFile = fopen(acPath, "wb");

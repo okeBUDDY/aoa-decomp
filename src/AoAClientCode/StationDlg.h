@@ -22,6 +22,9 @@ class CStationChatDlg : public CDialog,
 {
  public:
   CStationChatDlg(CWnd* pcParent);  // 0x4081E0
+#if AOA_VERSION >= AOA_2_9_2
+  virtual ~CStationChatDlg();
+#endif
   // Destructor is compiler-generated (0x408270).
 
   virtual void DoDataExchange(CDataExchange* pDX);  // 0x4010F0 (folded)
@@ -77,9 +80,15 @@ class CStationDlg : public CMyDialog, public CLoginUI {
   void ShowServersPage(int nCmdShow);  // 0x40A860
   void ShowOptionsPage(int nCmdShow);  // 0x40A9C0
   void ShowProfilePage(int nCmdShow);  // 0x40AC50
+#if AOA_VERSION >= AOA_2_9_2
+  afx_msg void OnClickCharacter();
+#endif
 
   std::auto_ptr<CStationChatDlg> m_pcChatDlg;  // +0xDC
   std::auto_ptr<CSquadsDlg> m_pcSquadsDlg;     // +0xE4
+#if AOA_VERSION >= AOA_2_9_2
+  std::auto_ptr<class CAoA_Character_mfc> m_pcCharacterDlg;  // +0xEC
+#endif
 
   DECLARE_MESSAGE_MAP()
   DECLARE_EVENTSINK_MAP()

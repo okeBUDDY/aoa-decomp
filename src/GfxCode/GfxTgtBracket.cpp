@@ -527,7 +527,9 @@ void CGfxTgtBracket::SetGfx(CAOAGfx* pcGfx) {
   m_acFont[1].Create("Small Fonts", VALUE_FONT_HEIGHT, 0);
   m_acFont[1].m_iSpacing = 1;
   m_acFont[1].ClearColor();
+#if AOA_VERSION < AOA_2_9_2
   for (int i = 0; i < 2; i++) m_acFont[i].SetSurface(&m_pcGfx->m_cPrimary);
+#endif
   CDxSurface* pcSurface = &m_pcGfx->m_cPrimary;
   pcSurface->PackColor(&m_sAttackSelf);
   pcSurface->PackColor(&m_sAttackOther);

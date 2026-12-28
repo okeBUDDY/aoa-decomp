@@ -4,7 +4,7 @@
 Four things that clang-format alone gets wrong:
 - An assert stores __LINE__. Its number comes from the #line row right above it, else from the same assert in the commit where the
   branch left main (so new rows above it do no harm), else from where it stands. #line rows with a number only are made here;
-  rows that name a file stay where they are.
+  rows that name a file stay where they are. "#line LINE_IN(80, 80, 83)", for builds with other lines, counts as line 80 and stays.
 - A text in AOA_ASSERT(..) is compiled as it stands, blanks and hexadecimal digits too. Where the format would change it, the
   assert stands between "// clang-format off" and "on".
 - The marks of reccmp (tools/marks.py) stay as they are.
@@ -19,6 +19,7 @@ CF = os.environ.get('CLANG_FORMAT') or shutil.which('clang-format', path=os.path
 OFF, ON = '// clang-format off', '// clang-format on'
 TOKEN = re.compile(r'//(?:\\\n|[^\n])*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|0[xX][0-9a-fA-F]+[uUlL]*|\.?\d(?:[\w.]|(?<=[eE])[+-])*|[A-Za-z_]\w*|\\\n|\s+|.', re.S)
 LINE = re.compile(r'[ \t]*#[ \t]*line[ \t]+(\d+)[ \t]*("[^\n]*)?$')
+MOVED = re.compile(r'(?m)^[ \t]*#[ \t]*line[ \t]+(LINE_IN\((\d+),[^)\n]*\))[ \t]*$')     # AoAAssert.hpp; the first number is that of 2.8.0
 SENSITIVE = {'__LINE__', 'AOA_ASSERT', 'DX_ASSERT_LOG', 'CHECK_SOUND', 'CHECK_SOUND_RETURN'}     # the macros that use __LINE__
 
 def tokens(text):
@@ -62,7 +63,7 @@ def uses(text, toks=None):
 
 def plain(text):
     """#line rows with decimal numbers, and the file's name only where it changes"""
-    out = []; name = None
+    out = []; name = None; text = MOVED.sub(r'#line \2', text)
     for l in text.split('\n'):
         m = re.match(r'[ \t]*#[ \t]*line[ \t]+(\w+)[ \t]*("[^"\n]*")?[ \t]*$', l)
         if m:
@@ -170,7 +171,8 @@ def clang(text, path, style):
     return r.stdout.decode('latin1')
 
 def layout(text, path, sort=True):
-    text = plain(text.replace('\r\n', '\n')); want = wanted(text, path)
+    text = text.replace('\r\n', '\n'); moved = {int(m[2]): m[1] for m in MOVED.finditer(text)}
+    text = plain(text); want = wanted(text, path)
     text = upper(text)
     text = '\n'.join(l for l in text.split('\n') if not (LINE.match(l) and not LINE.match(l)[2]))
     before = texts(text); new = run(text, path, sort)
@@ -186,10 +188,13 @@ def layout(text, path, sort=True):
         text = out; new = run(text, path, sort)
         new = re.sub(r'(?m)^( *)(%s.*\n) *' % re.escape(OFF + ': the text is compiled'), r'\1\2\1', new)
         if texts(new) != before: raise SystemExit(path + ': the text of an assert changes')
-    return lines(new, want, path)
+    new = lines(new, want, path, moved)
+    left = set(moved) - {int(m) for m in re.findall(r'(?m)^#line (\d+)$', new)}
+    if left: raise SystemExit('%s: no place for LINE_IN of line %s' % (path, sorted(left)))
+    return re.sub(r'(?m)^#line (\d+)$', lambda m: '#line ' + moved.get(int(m[1]), m[1]), new)
 
-def lines(text, want, path):
-    """sets the #line rows"""
+def lines(text, want, path, moved=()):
+    """sets the #line rows; the numbers in moved get one even where the count is right without"""
     toks = tokens(text); use = uses(text, toks); rows = text.split('\n')
     if len(use) != len(want): raise SystemExit('%s: %d uses of __LINE__, before %d' % (path, len(use), len(want)))
     depth = [0]; d = 0                                              # open brackets at the start of each row
@@ -204,13 +209,14 @@ def lines(text, want, path):
         s = r
         while s and depth[s] > 0: s -= 1
         starts.setdefault(s, []).append((r, w))
-    level = []                                                      # open #if blocks, true: with a #line in it
+    level = []                              # open #if blocks but a header's guard (None), true: with a #line in it
     pending = None                                                  # a row with a file name whose number nothing has used yet
     for i, l in enumerate(rows):
         for r, w in starts.get(i, ())[:1] if i in starts else ():
             if n is None: out.append('#line %d' % (w - (r - i))); n = w - (r - i)
-            elif n + r - i != w:
-                if pending is not None:
+            elif n + r - i != w or w - (r - i) in moved:
+                if w - (r - i) in moved: out.append('#line %d' % (w - (r - i)))
+                elif pending is not None:
                     k, base = pending; new = int(LINE.match(out[k])[1]) + w - (n + r - i)
                     if new > 0: out[k] = re.sub(r'(line[ \t]+)\d+', lambda m: m[1] + str(new), out[k], count=1)
                     else: out.append('#line %d' % (w - (r - i)))
@@ -219,9 +225,9 @@ def lines(text, want, path):
             pending = None
         m = LINE.match(l); out.append(l)
         if m:
-            n = int(m[1]); level[1:] = [True] * len(level[1:]); pending = (len(out) - 1, n) if m[2] and i > 1 and len(level) < 2 else None
+            n = int(m[1]); level = [v if v is None else True for v in level]; pending = (len(out) - 1, n) if m[2] and i > 1 and not any(level) else None
         elif n is not None: n += 1
-        if re.match(r'[ \t]*#[ \t]*if', l): level.append(False)
+        if re.match(r'[ \t]*#[ \t]*if', l): level.append(None if re.match(r'#ifndef \w+_H(PP)?_*$', l) else False)
         elif re.match(r'[ \t]*#[ \t]*endif', l) and level.pop(): n = None; pending = None
     new = '\n'.join(out); num = numbers(new); got = [num[r] for r, _, _ in uses(new)]
     if got != want: raise SystemExit('%s: the lines of the asserts differ: %s' % (path, [(a, b) for a, b in zip(want, got) if a != b][:5]))

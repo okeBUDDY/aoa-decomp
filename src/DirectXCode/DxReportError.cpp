@@ -7,7 +7,7 @@
 #define DIRECTINPUT_VERSION 0x0700u
 #include <dinput.h>
 
-extern CLogFile g_cReportLog;  // 0x5E41C8
+#include "GfxReportLog.hpp"
 
 // FUNCTION: AOA_2_8_0 0x5650D0
 // ?GetDIErrorName@@YAPBDJ@Z
@@ -92,11 +92,11 @@ void DxReportError(HRESULT hr, const char* pcMsg, const char* pcFile,
   if (hr == DD_OK) return;
   if (pcFile) {
     if (iLine < 0)
-      g_cReportLog.Printf("%s Err(%s) (File:%s)", pcMsg, DxErrorString(hr),
-                          pcFile);
+      GFX_REPORT_LOG.Printf("%s Err(%s) (File:%s)", pcMsg, DxErrorString(hr),
+                            pcFile);
     else
-      g_cReportLog.Printf("%s Err(%s) (File:%s,%d)", pcMsg, DxErrorString(hr),
-                          pcFile, iLine);
+      GFX_REPORT_LOG.Printf("%s Err(%s) (File:%s,%d)", pcMsg, DxErrorString(hr),
+                            pcFile, iLine);
   } else
-    g_cReportLog.Printf("%s Err(%s)", pcMsg, DxErrorString(hr));
+    GFX_REPORT_LOG.Printf("%s Err(%s)", pcMsg, DxErrorString(hr));
 }

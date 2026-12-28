@@ -40,6 +40,26 @@ void CTgaInfo::Reset() {
   m_bHdrOk = false;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x550C30
+// ?ReadHeader@CTgaInfo@@QAEHPBD@Z
+int CTgaInfo::ReadHeader(const char* pcFile) {
+  m_bHdrOk = false;
+  STgaHeader sHdr = *(const STgaHeader*)pcFile;
+  m_iType = sHdr.m_ucImageType;
+  if (sHdr.m_ucImageType != TGA_TRUECOLOR) return 0;
+  m_iDescriptor = sHdr.m_ucDescriptor;
+  m_iBits = sHdr.m_ucBits;
+  m_iWidth = sHdr.m_usWidth;
+  m_iHeight = sHdr.m_usHeight;
+  m_iBytes = m_iBits >> 3;
+  m_iPitch = m_iWidth * m_iBytes;
+  m_iSize = m_iPitch * m_iHeight;
+  m_bHdrOk = true;
+  return sizeof(STgaHeader);
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x50E900
 // ?CopyPixels@CTgaInfo@@QAEXPADPBD@Z
 void CTgaInfo::CopyPixels(char* pcDest, const char* pcPixels) {

@@ -46,6 +46,11 @@ class CDxFVFBlock  // 0xA8 bytes
   };
 
   CDxFVFBlock(int iUnused = 0);  // 0x52C7C0
+#if AOA_VERSION >= AOA_2_9_2
+  void Clear();  // 0x55F280 no blocks any more
+  // makes new blocks and returns the first of them
+  SBlock* AddBlocks(int iCount);  // 0x55ECD0
+#endif
   // implicit dtor (0x43A120)
   void Setup(bool bRHW, bool bDiffuse, bool bNormal,
              unsigned int uTexCount);  // 0x52C8B0
@@ -170,7 +175,11 @@ class CDxTextBlock  // 0x38 bytes
       if (pcNode->m_pcItem->m_iLine == iLine) return pcNode->m_pcItem;
     return NULL;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  SLine* AddLine() { return m_cLines.AddItem(); }
+#else
   SLine* AddLine() { return m_cLines.AddNode()->m_pcItem; }
+#endif
   unsigned int GetBlock(unsigned long dwFrame);  // the block for a font image,
                                                  // made if there is none
 
@@ -391,10 +400,15 @@ class CDxDropList : public CWinDropList,
   // IWinDropNotify
   virtual void OnSelect(int iId, SWinDropItem* pcItem);  // 0x524340
 
+#if AOA_VERSION >= AOA_2_9_2
+  void Setup(unsigned long dwTexture, const SRect* psTex,
+             const SWinPoint* psTexSize);
+#else
   void Setup(CDx7Api* pcApi, unsigned long dwTexture, const SRect* psTex,
              const SWinPoint* psTexSize);  // 0x524100
-  void SetFont(int iFont);                 // 0x524290
-  void Draw(IDirect3DDevice7* piDevice);   // 0x524440
+#endif
+  void SetFont(int iFont);                // 0x524290
+  void Draw(IDirect3DDevice7* piDevice);  // 0x524440
 
   bool m_bHover;              // +0x170 a row is under the cursor
   CDxFVFBlock m_cBlock;       // +0x174

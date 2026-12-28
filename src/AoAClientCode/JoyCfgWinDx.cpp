@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\JoyCfgWinDx.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\JoyCfgWinDx.cpp"
+#endif
 // AoAClientCode\JoyCfgWinDx.cpp: the window that sets the curve of the
 // joystick.
 #include "JoyCfgWinDx.hpp"
@@ -8,6 +11,12 @@
 #include "PlayerLoginInfo.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "Localization.hpp"
+#define RECALL_TEXT g_pcLocalization->GetText(LTEXT_JOYSTICK_CURVE_KEY)
+#else
+#define RECALL_TEXT "Joystick Curve display can be recalled using <F3>"
+#endif
 
 #define CURVE_SLIDER_STEPS 99.0f    // from 0.5, a straight line, down
 #define CURVE_SLIDER_SCALE 4.0f     // the slider's own steps for each of them
@@ -107,7 +116,7 @@ void CJoyCfgWin::Setup() {
             iEdge = TEX_FRAME_EDGE;  // the frame's parts in it
   const int iThumbX = TEX_THUMB_X, iThumbSide = THUMB_CORNER_WIDTH,
             iThumbCap = THUMB_CORNER_HEIGHT;  // and the thumb's
-#line 57
+#line LINE_IN(57, 57, 60)
   AOA_ASSERT(g_pcGfx);
   AOA_ASSERT(g_pcGfx->IsActive());
   m_dwTexture =
@@ -211,7 +220,7 @@ void CJoyCfgWin::OnSlide(int iId, int iPos, SRect* psThumb) {
 // ?OnPress@CJoyCfgWin@@UAEXPAVCWinBtn@@_N1@Z
 void CJoyCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
   if (pcBtn == &m_cClose && bDown) {
-    ShowSceneMessage("Joystick Curve display can be recalled using <F3>");
+    ShowSceneMessage(RECALL_TEXT);
     Show(false);
   }
 }
@@ -306,7 +315,7 @@ void CJoyCfgWin::OnWinActivate(SWinRef* pcRef, bool bOn) {
 void CJoyCfgWin::Draw() {
   if (!m_bVisible) return;
   IDirect3DDevice7* piDev = g_pcGfx->m_c3DSurface.m_piDevice;
-#line 295
+#line LINE_IN(295, 295, 298)
   AOA_ASSERT(piDev);
   g_pcGfx->GetImageMgr()->SetCurrentTexture(m_dwTexture, 0, 0);
   CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;

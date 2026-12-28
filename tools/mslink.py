@@ -11,7 +11,7 @@ compiled from the VC6 runtime source (vc98/crt/src/qsort.c), put into a section 
 use of the imported qsort is led there."""
 import os, shutil, struct, subprocess, sys
 import pefile
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT
 OUT = os.path.join(ROOT, 'build', 'link')
 NAME = '_ms_qsort'
 

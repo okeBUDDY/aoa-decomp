@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\PointProjection.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\PointProjection.cpp"
+#endif
 // Turns points in the world into points on the screen
 // (original: D:\dv\aoa\src\AoAClientCode\PointProjection.cpp,
 // 0x47C2F0-0x47C4D0).

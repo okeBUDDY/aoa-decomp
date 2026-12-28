@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtShipWin.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\DirectXCode\\DxTgtShipWin.cpp"
+#endif
 // See DxTgtShipWin.hpp.
 #define VARARRAY_DEFINE_COPY_AS
 // the headers below need these first
@@ -40,6 +43,12 @@ extern CResMgr g_cResMgr;  // 0x5E4200
 // SYNTHETIC: AOA_2_8_0 0x557F10
 // ??_GCDxTgtShipWin@@UAEPAXI@Z
 CDxTgtShipWin::CDxTgtShipWin() : CGfxWin(NULL) {
+#if AOA_VERSION >= AOA_2_9_2
+#line 14
+  AOA_ASSERT(g_pcGfx);
+  m_pcMarks = new CDxPoster(g_pcGfx->GetVertexLists());
+  m_pcMeshes = new CDxDynamicMeshMgr(g_pcGfx->GetVertexLists());
+#endif
   SetName("DxTgtShipWin");
   m_pcSystems = NULL;
   m_pcLabel = NULL;
@@ -54,7 +63,12 @@ CDxTgtShipWin::CDxTgtShipWin() : CGfxWin(NULL) {
 
 // FUNCTION: AOA_2_8_0 0x557F30
 // ??1CDxTgtShipWin@@UAE@XZ
-CDxTgtShipWin::~CDxTgtShipWin() {}
+CDxTgtShipWin::~CDxTgtShipWin() {
+#if AOA_VERSION >= AOA_2_9_2
+  delete m_pcMarks;
+  delete m_pcMeshes;
+#endif
+}
 
 // FUNCTION: AOA_2_8_0 0x558030
 // ?OnRestore@CDxTgtShipWin@@UAEXXZ
@@ -93,14 +107,14 @@ void CDxTgtShipWin::Update() {
   if (m_bInPlace) {
     pcPlace = &m_cPlace;
     *pcPlace = *m_pcLabel->GetWorldMatrix();
-    vPos = (CVector&)m_cPlace.m_vPos - (CVector&)psView->m_vPos;
+    vPos = (CVector&)m_cPlace.m_vPos - psView->GetPos();
   } else {
     vPos = m_fDist * m_vDir;
-    m_cPlace.PutPos(vPos + (CVector&)psView->m_vPos);
+    m_cPlace.PutPos(vPos + psView->GetPos());
     pcPlace = &m_cPlace;
   }
-  m_cMeshes.Update(psView, pcPlace);
-  m_cMarks.Update(psView, pcPlace);
+  GetDynamicMeshes()->Update(psView, pcPlace);
+  GetMarks()->Update(psView, pcPlace);
   CAOATarget* pcTargets = g_pcWorld->m_pcTargets;
   BYTE ucWindow = pcTargets->m_cWindow;
   CTargetWindow* pcWindow = pcTargets->GetWindow(ucWindow);
@@ -198,7 +212,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   // drop what it showed before
   m_iPick = -1;
   for (unsigned int i = 0u; i < m_cModels.GetCount(); i++)
-    m_cMeshes.Remove(GetMeshId(m_cModels[i]));
+    GetDynamicMeshes()->Remove(GetMeshId(m_cModels[i]));
   m_cModels.Empty();
   m_pcSystems = pcSystems;
   m_pcLabel = pcGfxObj;
@@ -209,7 +223,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   CDx7Api::SView* psView = &g_pcGfx->m_cView;
   CMatrix* pcWorld = pcGfxObj->GetWorldMatrix();
   CVector vPos;
-  vPos.SetDiff(((CVector&)pcWorld->m_vPos), (CVector&)psView->m_vPos);
+  vPos.SetDiff(((CVector&)pcWorld->m_vPos), psView->GetPos());
   float fRadius = m_pcLabel->m_fRadius;
   float fViewDist = g_pcGfx->m_c3DSurface.m_fViewDist;
   int iHeight = g_pcGfx->m_uHeight;
@@ -242,7 +256,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   CGfxMeshNode* pcNode = pcGfxObj->m_cMeshes.m_pcFirstNode;
   CDxDynamicMesh* pcMesh = NULL;
   if (pcNode && !m_bInPlace) {
-    pcMesh = m_cMeshes.Add(pcGfxObj, &cDummy);
+    pcMesh = GetDynamicMeshes()->Add(pcGfxObj, &cDummy);
     m_cModels.Add(pcMesh);
     pcMesh->m_bNearFirst = true;
     pcMesh->SetScaling(CDxDynamicMesh::ceScaleFull);
@@ -251,13 +265,13 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   m_cPicks.Empty();
   m_cPoints.Empty();
   m_cQuads.Empty();
-  m_cMarks.Clear();
+  GetMarks()->Clear();
   // a mark that can be picked at each gun
   for (CShipSystem* pcSystem = pcSystems->Get(ceSystemGun); pcSystem;
        pcSystem = pcSystems->GetNext()) {
     CGfxItemBase* pcItem = (CGfxItemBase*)GetGfxLink(pcSystem);
     if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy) {
-      CDxQuad* pcQuad = m_cMarks.Add("turret", SHIP_ICON_TEXTURE, 0u);
+      CDxQuad* pcQuad = GetMarks()->Add("turret", SHIP_ICON_TEXTURE, 0u);
       pcQuad->m_bTurns = true;
       pcQuad->m_bUpright = true;
       pcQuad->SetSize(SUBTARGET_MARK_SIZE, SUBTARGET_MARK_SIZE);
@@ -275,13 +289,13 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   }
   // the same for each GravDrive, with the corners of a box around it
   pcGfxObj = (CGfxObj*)g_cResMgr.FindGfxObj("BoxCorners");
-#line 350
+#line LINE_IN(350, 350, 361)
   AOA_ASSERT(pcGfxObj);
   for (pcSystem = pcSystems->Get(ceSystemGravDrive); pcSystem;
        pcSystem = pcSystems->GetNext()) {
     CGfxItemBase* pcItem = (CGfxItemBase*)GetGfxLink(pcSystem);
     if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy) {
-      CDxQuad* pcQuad = m_cMarks.Add("turret", SHIP_ICON_TEXTURE, 0u);
+      CDxQuad* pcQuad = GetMarks()->Add("turret", SHIP_ICON_TEXTURE, 0u);
       pcQuad->m_bTurns = true;
       pcQuad->m_bUpright = true;
       pcQuad->SetSize(SUBTARGET_MARK_SIZE, SUBTARGET_MARK_SIZE);
@@ -301,9 +315,9 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
       cDummy.SetState(D3DRENDERSTATE_ZENABLE, FALSE);
       cDummy.SetState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
       pcNode = pcGfxObj->m_cMeshes.m_pcFirstNode;
-#line 374
+#line LINE_IN(374, 374, 385)
       AOA_ASSERT(pcNode);
-      pcMesh = m_cMeshes.Add(pcGfxObj, &cDummy);
+      pcMesh = GetDynamicMeshes()->Add(pcGfxObj, &cDummy);
       m_cModels.Add(pcMesh);
       pcMesh->m_bNearFirst = true;
       CMatrix cPlace = *pcItem->m_cNode.GetMatrix();

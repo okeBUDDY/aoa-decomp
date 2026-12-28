@@ -6,6 +6,15 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#if AOA_VERSION >= AOA_2_8_2
+// GUESS: not in the exe, the linker dropped it. Known from: the text, which
+// stands in front of those of this file, though its only user is in
+// FighterAI.cpp. Build 2.7.1 has another fighter AI in this place (0x54FE30 to
+// 0x5515EF there), whose OnObjDamaged (0x551370) ends like this. Made up: that
+// the rest of it is missing here.
+void WarnDamageMode() { g_cLog.Printf("Unhandled case in OnObjDamaged"); }
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4E3B10
 // ?DoTick@CScriptedAI@@UAEXXZ
 void CScriptedAI::DoTick() { CObjectAI::DoTick(); }

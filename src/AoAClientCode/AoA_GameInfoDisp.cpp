@@ -1,20 +1,25 @@
 // AoAClientCode\AoA_GameInfoDisp.cpp: the window with the text pages about the
 // game.
-// clang-format off: a function flips otherwise (docs/pch.md)
+// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
 #include <afxwin.h>
-#include <ddraw.h>
 #include "GfxColor.hpp"
+#include "LifeLinker.hpp"
 #include "Rect.hpp"
 #pragma hdrstop
 #include "Point.hpp"
 #include <ctype.h>
 #include "WinTypes.hpp"
 #include "Dx7Api.hpp"
-// clang-format on
-#include "AoA_GameInfoDisp.hpp"
+#include "Timer.hpp"
 #include "DataFile.hpp"
+#include "AoA_GameInfoDisp.hpp"
 #include "Str.hpp"
 #include "StrParser.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+// Not used here: decides the order of two register reloads.
+#include "AoA_DispMgr.hpp"
+#endif
+// clang-format on
 
 // GInfoWin.tga, the picture of the window, cut into its corners
 #define GAMEINFO_PIC_LEFT_WIDTH 100
@@ -55,6 +60,9 @@
 #define ITEM_DOWN_COLOR 0xFF0000FFu
 #define ITEM_COLOR 0xFF566D72u
 #line 12 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_GameInfoDisp.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 12 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_GameInfoDisp.cpp"
+#endif
 
 // FUNCTION: AOA_2_8_0 0x410B20
 // ??0CGameInfoDisp@@QAE@XZ
@@ -122,6 +130,7 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine) {
   CDxImageMgr* pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
   m_pcImgFrame = pcImageMgr->GetSurface(
       pcImageMgr->LoadPicture("GInfoWin.tga", false, true, false), NULL);
+#line 79
   AOA_ASSERT(m_pcImgFrame);
   m_pcImgFrame->SetTransparencyColor(0u, 0u, -1);
   GetSurfSize(m_pcImgFrame, m_sPicSize);

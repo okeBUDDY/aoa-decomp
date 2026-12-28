@@ -31,7 +31,10 @@ class CGfxMatStage : public CGfxNamed {
   };
 
   CGfxMatStage(const char* pcName = NULL);  // 0x4FD670
-  ~CGfxMatStage();                          // 0x4FD700
+#if AOA_VERSION >= AOA_2_9_2
+  const char* GetImageName() const { return m_cName.m_pcStr; }
+#endif
+  ~CGfxMatStage();  // 0x4FD700
   CGfxMatStage& operator=(const CGfxMatStage& rcOther) {
     m_cName = rcOther.m_cName;
     m_sData = rcOther.m_sData;
@@ -135,7 +138,9 @@ class CGfxMat : public CGfxNamed {
   CVarArray<CGfxMatStage> m_cStages;  // +0x30
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CGfxMatSizeCheck
     [sizeof(CGfxMat) == 0x44u && sizeof(CGfxMatStage) == 0x3Cu ? 1 : -1];
+#endif
 
 #endif

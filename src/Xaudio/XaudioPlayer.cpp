@@ -1,5 +1,5 @@
 // The class XaudioPlayer of the Xaudio SDK 3.2.8 (lib/cpp/XaudioPlayer.cpp), which the game compiled as one of its own files. The
-// SDK's text isn't in this repo, since its license doesn't allow copies: tools/setup.sh puts it into orig/xaudio. Here are
+// SDK's text isn't in this repo, since its license doesn't allow copies: tools/newversion.sh puts it into orig/xaudio. Here are
 // only the marks (docs/XAUDIO.md) and the includes that stood in the precompiled header (docs/pch.md); the SDK's file has the same.
 #ifndef STRICT
 #define STRICT
@@ -28,5 +28,7 @@
 // ?Run@XA_Player@@UAEHPAX@Z
 // FUNCTION: AOA_2_8_0 0x486A00
 // ?ProcessMessage@XA_Player@@UAEXPAUXA_Message@@@Z
+// FUNCTION: AOA_2_9_2 0x484640
+// ?OnNotifyPlayerEnvironmentInteger@XA_Player@@MAEXPBDJ@Z
 // SYNTHETIC: AOA_2_8_0 0x486F40
 // ??_GXA_Player@@UAEPAXI@Z

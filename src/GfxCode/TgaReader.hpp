@@ -33,7 +33,9 @@ struct STgaHeader {
 #define TGA_TRUE_COLOR_BITS 24
 #define TGA_ALPHA_COLOR_BITS 32
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char STgaHeaderSizeCheck[sizeof(STgaHeader) == 0x12u ? 1 : -1];
+#endif
 
 class CTgaInfo {
  public:
@@ -51,6 +53,9 @@ class CTgaInfo {
   int GetBits() const { return m_iBits; }
 
   // returns the header's size, or 0 when the image type isn't supported
+#if AOA_VERSION >= AOA_2_9_2
+  int ReadHeader(const char* pcFile);  // 2.9.2: 0x550C30
+#else
   int ReadHeader(const char* pcFile) {
     m_bHdrOk = false;
     STgaHeader sHdr = *(const STgaHeader*)pcFile;
@@ -66,6 +71,7 @@ class CTgaInfo {
     m_bHdrOk = true;
     return sizeof(STgaHeader);
   }
+#endif
 
   int m_iWidth;       // +0x00
   int m_iHeight;      // +0x04
@@ -78,6 +84,8 @@ class CTgaInfo {
   bool m_bHdrOk;      // +0x20
 };
 
+#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
 typedef char CTgaInfoSizeCheck[sizeof(CTgaInfo) == 0x24u ? 1 : -1];
+#endif
 
 #endif

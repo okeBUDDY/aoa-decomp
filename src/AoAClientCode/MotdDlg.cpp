@@ -1,6 +1,9 @@
 // The saved messages of the day. The obj starts at 0x4711C0.
 
 // the headers below need these first
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 #include "StdAfx.h"
 
 #include "AoAAssert.hpp"
@@ -138,7 +141,9 @@ void CMotdDlg::ListMessages() {
 
 // FUNCTION: AOA_2_8_0 0x471770
 // ?Request@CMotdDlg@@QAEXXZ
-void CMotdDlg::Request() { g_pcComm->Send(NULL, NULL, JOB_MOTD, NULL); }
+void CMotdDlg::Request() {
+  g_pcComm->SendRequestTCPData(NULL, NULL, JOB_MOTD, NULL);
+}
 
 // The linker merged this with COuterchangeDlg::Show at 0x47AB80.
 void CMotdDlg::Show() {

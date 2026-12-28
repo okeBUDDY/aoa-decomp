@@ -23,6 +23,10 @@ class CTurnMath {
                     float fMaxRate);  // 0x4E0E80
   // Turns pcShip towards pvDir.
   void TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir);  // 0x4E1030
+#if AOA_VERSION >= AOA_2_8_2
+  // Rolls pcShip until its upper side points where pcTarget's does.
+  void RollLike(CGameShip* pcShip, CGameShip* pcTarget);
+#endif
   // Turns a frame of a model (a turret) towards pvDir.
   void TurnFrame(CGfxObj* pcGfx, const CVector& rvMaxRates,
                  const D3DVECTOR* pvDir,
@@ -38,24 +42,40 @@ class CAutoPilot {
   float GetDist() const { return m_fDist; }
   void SetSpeed(float fSpeed) { m_fSpeed = fSpeed; }
   // the point to fly to, off the target (in its own axes)
-  void SetOffset(float fX, float fY, float fZ) {
-    m_vOffset.x = fX;
-    m_vOffset.y = fY;
-    m_vOffset.z = fZ;
-  }
+  void SetOffset(float fX, float fY, float fZ) { m_vOffset.Set(fX, fY, fZ); }
   void SetFromEdge(bool bOn) { m_bFromEdge = bOn; }
-  void SetRange(float fRange);          // 0x4E3F70
+#if AOA_VERSION >= AOA_2_8_2
+  void SetRollLikeTarget(bool bOn) { m_bRollLikeTarget = bOn; }
+#endif
+  void SetRange(float fRange);  // 0x4E3F70
+#if AOA_VERSION >= AOA_2_8_2
+  // false if it was the target already
+  bool SetTarget(CGameShip* pcTarget);
+  void CopyGoals(const CAutoPilot* pcFrom);
+#else
   void SetTarget(CGameShip* pcTarget);  // 0x4E3F80
+#endif
   // turn the pilot on or off for pcShip
   void SetActive(bool bOn, CGameShip* pcShip);  // 0x4E3FD0
-  void SetPos(float fX, float fY, float fZ);    // 0x4E4050 fly to a point
-  bool HasArrived(float fRange);                // 0x4E4100
+#if AOA_VERSION >= AOA_2_8_2
+  bool IsActive() const { return m_bOn; }
+#endif
+#if AOA_VERSION >= AOA_2_8_2
+  // fly to a point; false if it flew there already
+  bool SetPos(float fX, float fY, float fZ);
+#else
+  void SetPos(float fX, float fY, float fZ);  // 0x4E4050 fly to a point
+#endif
+  bool HasArrived(float fRange);  // 0x4E4100
   void Steer(CGfxObj* pcGfxObj, float fAccel,
              CGfxObj* pcTargetGfxObj);  // 0x4E4140
   void Update(CGameShip* pcShip);       // 0x4E4BB0
 
-  CGameShip* m_pcTarget;        // +0x00
-  float m_fRange;               // +0x04 how near it wants to get
+  CGameShip* m_pcTarget;  // +0x00
+  float m_fRange;         // +0x04 how near it wants to get
+#if AOA_VERSION >= AOA_2_8_2
+  bool m_bRollLikeTarget;  // +0x08 once it flies towards the target
+#endif
   bool m_bFromEdge;             // +0x08 m_fRange is between the hulls
   float m_fDist;                // +0x0C to the goal
   float m_fClosing;             // +0x10 speed at which m_fDist shrinks
@@ -85,5 +105,10 @@ class CAutoPilot {
   unsigned int m_uFirstRow;     // +0xA8 of m_pcWindow
   float m_fSpeed;               // +0xAC the most it may fly
 };
+#if AOA_VERSION >= AOA_2_9_2
+// The autopilot does nothing until the player flies in an arena, or in
+// training has asked for the help pages.
+extern bool g_bPilotAllowed;
+#endif
 
 #endif

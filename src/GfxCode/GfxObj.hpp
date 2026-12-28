@@ -28,6 +28,12 @@ class CGfxObj : public CGfxItemBase {
   void Clear();                        // 0x504260
   // a new mesh that copies cMesh
   CGfxMesh* AddMesh(const CGfxMesh& cMesh);  // 0x504410
+#if AOA_VERSION >= AOA_2_8_2
+  CGfxMat* AddMat(const CGfxMat& rcMat);
+  CGfxBoxItem* AddBox(const CGfxBoxItem& rcBox);
+  CGfxLight* AddLight(const CGfxLight& rcLight);
+  CGfxDummy* AddDummy(const CGfxDummy& rcDummy);  // 2.8.2: 0x505220
+#endif
   // the box around all meshes
   void UpdateBox();               // 0x504440
   void SetMargin(float fMargin);  // 0x504570
@@ -59,10 +65,8 @@ class CGfxObj : public CGfxItemBase {
   void UpdateParents();  // 0x506A20
 
   void SetParentOf(CGfxItemBase* pcItem) {
-    SetParentOf(pcItem, pcItem->m_cNode.m_eParentType,
-                pcItem->m_cNode.m_uParentId);
-  }
-  void SetParentOf(CGfxItemBase* pcItem, CGfxKtx::EType eType, uint32 uId) {
+    uint32 uId = pcItem->m_cNode.m_uParentId;
+    CGfxKtx::EType eType = pcItem->m_cNode.m_eParentType;
     CGfxItemBase* pcParent = FindNode(eType, uId);
     if (pcParent)
       pcItem->SetParent(pcParent);

@@ -10,6 +10,9 @@
 
 #define IDD_SQUAD_ROSTER 0xBC
 #define IDC_ROSTER_LIST 0x45C
+#define ROSTER_HANDLE_LEN 60
+#define ROSTERCOL_HANDLE 0
+#define ROSTERCOL_RANK 1
 
 // What the pages of the Squads window share.
 #define IDC_SQUADS_SKIN 0x504            // ActiveSkin form control
@@ -34,10 +37,18 @@ class CSquadRosterDlg : public CDialog,
                         public IChatListener {
  public:
   CSquadRosterDlg(CWnd* pcParent);
+#if AOA_VERSION >= AOA_2_9_2
+  virtual ~CSquadRosterDlg();
+#endif
   // Destructor is compiler-generated (0x403DD0).
 
   virtual void DoDataExchange(CDataExchange* pDX);  // 0x4010F0 (folded)
   virtual BOOL OnInitDialog();                      // 0x4041A0
+#if AOA_VERSION >= AOA_2_8_2
+  virtual void OnRosterArrived(SSquadRosterHeader* psSquad,
+                               SSquadRosterRecord* psMembers,
+                               unsigned int uCount);
+#endif
 
   // Click events of the skin buttons 0x552-0x558. Each acts on the member
   // selected in the list, if our own rank allows it.
@@ -51,11 +62,33 @@ class CSquadRosterDlg : public CDialog,
 
   void ShowSquad(CString strSquad);  // 0x403E30 fill the list with its members
   void SetRank(int iRank);           // 0x404B00
-  CStr GetRankName(BYTE bRank);      // 0x404B10
+#if AOA_VERSION >= AOA_2_8_2
+  void ClearList();
+  // The handle of the member that is selected in the list.
+  void GetSelectedHandle(char* pcHandle) {
+    if (pcHandle) {
+      CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_ROSTER_LIST);
+      int iItem = pList->GetSelectionMark();
+      LVITEM sItem;
+      memset(&sItem, 0, sizeof(sItem));
+      sItem.mask = LVIF_TEXT;
+      sItem.iItem = iItem;
+      sItem.iSubItem = ROSTERCOL_HANDLE;
+      sItem.cchTextMax = ROSTER_HANDLE_LEN;
+      sItem.pszText = pcHandle;
+      pList->GetItem(&sItem);
+    }
+  }
+#endif
+  CStr GetRankName(BYTE bRank);  // 0x404B10
 
   CSquadMgr* m_pcSquadMgr;  // +0x68
-  CString m_strSquad;       // +0x6C
-  int m_iRank;              // +0x70 our rank in the squad (ESquadRank)
+#if AOA_VERSION >= AOA_2_8_2
+  char m_acSquad[OBJECT_NAME_LEN];  // +0x6C
+#else
+  CString m_strSquad;  // +0x6C
+#endif
+  int m_iRank;  // +0x70 (2.8.2: +0xAC) our rank in the squad (ESquadRank)
 
   DECLARE_MESSAGE_MAP()
   DECLARE_EVENTSINK_MAP()

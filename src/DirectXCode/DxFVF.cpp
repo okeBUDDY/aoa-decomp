@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxFVF.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "Z:\\src\\Dx7Api\\DxFVF.cpp"
+#endif
 // the headers below need these first
 #include "Dx7Api.hpp"
 #include "Str.hpp"
@@ -13,16 +16,70 @@
 // comes out right; no caller uses another.
 #define TEX_COORD_BYTES (2 * sizeof(float))
 #define FRAME_INDICES 18  // six triangles
-#define NEW_GRID_COLOR 0xB42D4D81u
+#if AOA_VERSION >= AOA_2_9_2
+#define NEW_GRID_COLOR MakeARGB(45u, 77u, 129u, 180u)
+#else
+#define NEW_GRID_COLOR 0xB42D4D81u  // the same
+#endif
+#define LINE_GRID_COLOR 0xFF1E1E1Eu
+#define FLOOR_GRID_COLOR 0xFF338500u
+#define FLOOR_SPOT_COLOR 0x89FF0000u
+#define INDICES_PER_LINE 2u
+#define RHW_INDEX 3  // behind the position
 
 // GLOBAL: AOA_2_8_0 0x60781C
 DWORD g_dwFrameTriangles = 0u;  // triangles drawn this frame
 // GLOBAL: AOA_2_8_0 0x607820
 DWORD g_dwFrameVertices = 0u;  // vertices
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5603E0
+// ?SetDefaults@STexCoordSet@@QAEXXZ
+void STexCoordSet::SetDefaults() {
+  m_uIndex = 0u;
+  m_uFloats = 2u;
+  m_eKind = eTexCoord2;
+}
+
+// FUNCTION: AOA_2_9_2 0x560400
+// ?MakeTexFlags@CGfxList@@QAEKI@Z
+DWORD CGfxList::MakeTexFlags(unsigned int uCount) {
+  DWORD dwFlags = uCount << D3DFVF_TEXCOUNT_SHIFT;
+  for (unsigned int i = 0u; i < uCount; i++) {
+    switch (m_cTexCoordSets[i].m_eKind) {
+      case eTexCoord1:
+        dwFlags |= D3DFVF_TEXCOORDSIZE1(i);
+        m_cTexCoordSets[i].m_uFloats = 1u;
+        break;
+      case eTexCoord2:
+        dwFlags |= D3DFVF_TEXCOORDSIZE2(i);
+        m_cTexCoordSets[i].m_uFloats = 2u;
+        break;
+      case eTexCoord3:
+        dwFlags |= D3DFVF_TEXCOORDSIZE3(i);
+        m_cTexCoordSets[i].m_uFloats = 3u;
+        break;
+      case eTexCoord4:
+        dwFlags |= D3DFVF_TEXCOORDSIZE4(i);
+        m_cTexCoordSets[i].m_uFloats = 4u;
+        break;
+    }
+  }
+  return dwFlags;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x52A5F0
 // ??0CGfxList@@QAE@XZ
+#if AOA_VERSION >= AOA_2_9_2
+CGfxList::CGfxList()
+    : m_cDataArray(true),
+      m_cIndices(true),
+      m_cCenters(true),
+      m_cTexCoordSets(true) {
+#else
 CGfxList::CGfxList() : m_cDataArray(true), m_cIndices(true), m_cCenters(true) {
+#endif
   m_cDataArray.SetGrowBy(LISTS_STEP);
   m_cIndices.SetGrowBy(LISTS_STEP);
   m_uFlags = 0u;
@@ -37,6 +94,9 @@ CGfxList::CGfxList() : m_cDataArray(true), m_cIndices(true), m_cCenters(true) {
   m_dwBuiltFVF = 0u;
   m_uVertexUVCount = 0u;
   m_bUnused = true;
+#if AOA_VERSION >= AOA_2_9_2
+  m_cTexCoordSets.SetSize(D3DDP_MAXTEXCOORD);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x52A660
@@ -57,21 +117,66 @@ void CGfxList::operator=(const CGfxList& rcOther) {
   m_uVertexUVCount = rcOther.m_uVertexUVCount;
   m_bUnused = rcOther.m_bUnused;
   m_cCenters = rcOther.m_cCenters;
+#if AOA_VERSION >= AOA_2_9_2
+  m_cTexCoordSets = rcOther.m_cTexCoordSets;
+#endif
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: "m_uStride" of an
-// assert and this file's name stand in front of the texts of SetVertices. Made
-// up: the rest. The class only lends the three guesses in this file the members
-// that their asserts name.
-class CGfxListChecks : public CGfxList {
+// The four functions of 2.7.1 below that are not in this exe. They were members
+// of CGfxList; declared there they would turn functions of other files a few
+// bytes off, so they stand in a class of their own here.
+class CGfxListUncalled : public CGfxList {
  public:
-  bool HasStride();
-  bool HasData();
-  bool HasVertices();
+  void ConvertFrom(CGfxList& rcOther);  // a copy in this list's own format
+  WORD AddLineGrid(float fStep, int iLines);
+  WORD AddFloorGrid(float fStep, int iLines);
+  void ShiftTexture(float fU, float fV);
 };
-bool CGfxListChecks::HasStride() {
-  AOA_ASSERT(m_uStride);
-  return m_uStride != 0u;
+
+// Not in the exe, the linker dropped it, as nothing calls it. Written after the
+// build of September 2001 (2.7.1), which still has it (docs/guesses.md); the
+// name is ours. Here it shows by the "m_uStride" of AddVertices, which stands
+// in front of the texts of MakeFVF.
+void CGfxListUncalled::ConvertFrom(CGfxList& rcOther) {
+  Rebuild();
+  Reset();
+  AddVertices(rcOther.GetVertexCount(), false);
+  AddIndices(rcOther.m_cIndices.GetCount(), false);
+  m_cIndices = rcOther.m_cIndices;
+
+  float* pfFrom = rcOther.GetVertex(0u);
+  float* pfTo = GetVertex(0u);
+  float* pfNormal = GetNormal(0u);
+  DWORD* pdwDiffuse = GetDiffuse(0u);
+  DWORD* pdwSpecular = GetSpecular(0u);
+  float* pfUV = GetUV(0u);
+  int iCount = GetVertexCount();
+  for (int i = 0; i < iCount; i++) {
+    *(CVector*)pfTo = *(CVector*)pfFrom;
+    if (m_uFlags & rcOther.m_uFlags & D3DFVF_XYZRHW)
+      pfTo[RHW_INDEX] = pfFrom[RHW_INDEX];
+    if (m_uFlags & rcOther.m_uFlags & D3DFVF_NORMAL)
+      *(CVector*)pfNormal = *(CVector*)&pfFrom[rcOther.m_uNormalIndex];
+    // the original takes the colors for floats here
+    if (m_uFlags & rcOther.m_uFlags & D3DFVF_DIFFUSE)
+      *pdwDiffuse = (DWORD)pfFrom[rcOther.m_uDiffuseIndex];
+    if (m_uFlags & rcOther.m_uFlags & D3DFVF_SPECULAR)
+      *pdwSpecular = (DWORD)pfFrom[rcOther.m_uSpecularIndex];
+    if ((m_uFlags | rcOther.m_uFlags) & D3DFVF_TEXCOUNT_MASK) {
+      unsigned int uTexCount =
+          (m_uFlags & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+      unsigned int uOtherCount =
+          (rcOther.m_uFlags & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+      memcpy(pfUV, &pfFrom[rcOther.m_uTex1Index],
+             __min(uTexCount, uOtherCount) * TEX_COORD_BYTES);
+    }
+    pfFrom += rcOther.m_uStride;
+    pfTo += m_uStride;
+    pfNormal += m_uStride;
+    pdwDiffuse += m_uStride;
+    pdwSpecular += m_uStride;
+    pfUV += m_uStride;
+  }
 }
 
 // FUNCTION: AOA_2_8_0 0x52A760
@@ -94,6 +199,9 @@ DWORD CGfxList::MakeFVF(bool bRHW, bool bDiffuse, bool bNormal, bool bSpecular,
 // ?SetFVF@CGfxList@@QAEXK@Z
 void CGfxList::SetFVF(DWORD dwFVF) {
   m_uFlags = dwFVF;
+#if AOA_VERSION >= AOA_2_9_2
+  m_uVertexUVCount = (m_uFlags & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+#endif
   Rebuild();
 }
 
@@ -125,7 +233,12 @@ void CGfxList::SetupStrip(bool bRHW, bool bDiffuse, bool bNormal,
 // ?SetupLines@CGfxList@@QAEX_N0@Z
 void CGfxList::SetupLines(bool bStrip, bool bRHW) {
   m_ePrimType = bStrip ? D3DPT_LINESTRIP : D3DPT_LINELIST;
+#if AOA_VERSION >= AOA_2_9_2
+  m_uFlags = bRHW ? D3DFVF_XYZRHW : D3DFVF_XYZ;
+  SetDiffuse(true);
+#else
   m_uFlags = (bRHW ? D3DFVF_XYZRHW : D3DFVF_XYZ) | D3DFVF_DIFFUSE;
+#endif
   Rebuild();
 }
 
@@ -182,7 +295,12 @@ void CGfxList::SetTexCount(unsigned int uCount) {
 #line 270
   AOA_ASSERT(uCount <= 3);
   m_uVertexUVCount = uCount;
+#if AOA_VERSION >= AOA_2_9_2
+  m_uFlags |= MakeTexFlags(uCount);
+  Rebuild();
+#else
   m_uFlags |= uCount << D3DFVF_TEXCOUNT_SHIFT;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x52AA60
@@ -230,9 +348,18 @@ void CGfxList::Rebuild() {
     m_uStride += sizeof(DWORD);
     m_uTex1Index += sizeof(DWORD);
   }
+#if AOA_VERSION >= AOA_2_9_2
+  unsigned int uTexSize = 0u;
+  for (unsigned int i = 0u; i < m_uVertexUVCount; i++) {
+    m_cTexCoordSets[i].m_uIndex = (m_uTex1Index + uTexSize) / sizeof(float);
+    uTexSize += m_cTexCoordSets[i].m_uFloats * sizeof(float);
+  }
+  m_uStride += uTexSize;
+#else
   m_uVertexUVCount = (m_uFlags & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
   m_uTexSize = m_uVertexUVCount * 2u * sizeof(float);
   m_uStride += m_uTexSize;
+#endif
   // clang-format off: the text is compiled
 #line 341
   AOA_ASSERT(m_uStride % sizeof( float ) == 0);
@@ -242,7 +369,9 @@ void CGfxList::Rebuild() {
   m_uDiffuseIndex /= sizeof(float);
   m_uSpecularIndex /= sizeof(float);
   m_uTex1Index /= sizeof(float);
+#if AOA_VERSION < AOA_2_9_2
   m_uTexSize /= sizeof(float);
+#endif
   m_dwBuiltFVF = m_uFlags;
 }
 
@@ -479,13 +608,147 @@ void CGfxList::SetFramePosition(int iVertex, const SRect* prc, float fBevel,
   *pfPos = fBottom;
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from:
-// "m_cDataArray.GetCount() > 0" of an assert stands between the texts of the
-// functions around it. Made up: the rest.
-bool CGfxListChecks::HasData() {
-  AOA_ASSERT(m_cDataArray.GetCount() > 0);
-  return m_cDataArray.GetCount() > 0u;
+// The next two are not in the exe, as nothing calls them. Written after 2.7.1
+// (docs/guesses.md); the names are ours. Here they show by the assert of
+// SetVertex, which stands in front of the texts of AddGrid.
+
+// a square grid of lines around 0, 0 in the plane of the screen, with iLines
+// lines between its borders, fStep apart
+WORD CGfxListUncalled::AddLineGrid(float fStep, int iLines) {
+  unsigned int uCells = iLines + 1;
+  unsigned int uPoints = iLines + 2;
+  unsigned int uIndices = uCells * uPoints * 2u * INDICES_PER_LINE;
+#line 780
+  AOA_ASSERT(m_uStride);
+  WORD wFirst = m_cDataArray.Add(m_uStride * uPoints * uPoints, NULL);
+  wFirst = wFirst / (int)m_uStride;
+  SetColor(wFirst, uPoints * uPoints, LINE_GRID_COLOR);
+
+  float fHalf = (float)uCells * fStep * 0.5f;
+  int iVertex = wFirst;
+  float fY = fHalf;
+  unsigned int uRow, i;
+  for (uRow = 0u; uRow < uPoints; uRow++) {
+    float fX = -fHalf;
+    for (i = 0u; i < uPoints; i++) {
+      SetVertex(iVertex + i, fX, fY, 0);
+      fX += fStep;
+    }
+    fY -= fStep;
+    iVertex += uPoints;
+  }
+
+  int iIndex = m_cIndices.Add(uIndices, NULL);
+  unsigned int uEnds = uCells * INDICES_PER_LINE;
+  for (uRow = 0u; uRow < uPoints; uRow++) {
+    for (i = 0u; i < uEnds; i++)
+      m_cIndices[iIndex + uRow * uEnds + i] =
+          uRow * uPoints + (i >> 1) + (i & 1u);
+  }
+  iIndex += uIndices >> 1;
+  for (uRow = 0u; uRow < uPoints; uRow++) {
+    for (i = 0u; i < uEnds; i++)
+      m_cIndices[iIndex + uRow * uEnds + i] =
+          ((i >> 1) + (i & 1u)) * uPoints + uRow;
+  }
+  return wFirst;
 }
+
+// a square floor around 0, 0 in the plane of x and z; every other vertex of
+// every other row gets another color
+WORD CGfxListUncalled::AddFloorGrid(float fStep, int iLines) {
+  unsigned int uCells = iLines + 1;
+  unsigned int uPoints = iLines + 2;
+#line 850
+  AOA_ASSERT(m_uStride);
+  WORD wFirst = m_cDataArray.Add(m_uStride * uPoints * uPoints, NULL);
+  wFirst = wFirst / (int)m_uStride;
+  SetColor(wFirst, uPoints * uPoints, FLOOR_GRID_COLOR);
+
+  float fHalf = (float)uCells * fStep * 0.5f;
+  int iVertex = wFirst;
+  float fZ = fHalf;
+  unsigned int uRow;
+  for (uRow = 0u; uRow < uPoints; uRow++) {
+    float fX = -fHalf;
+    for (unsigned int i = 0u; i < uPoints; i++) {
+      SetVertex(iVertex + i, fX, 0, fZ);
+      fX += fStep;
+    }
+    fZ -= fStep;
+    iVertex += uPoints;
+  }
+
+  int iIndex = m_cIndices.Add(
+      (uPoints * INDICES_PER_RECT - INDICES_PER_RECT) * uCells, NULL);
+  for (uRow = 0u; uRow < uCells; uRow++) {
+    WORD wRow = uRow * uPoints;
+    for (WORD wVertex = wRow; wVertex < wRow - 1 + uPoints; wVertex++) {
+      m_cIndices[iIndex++] = wVertex;
+      m_cIndices[iIndex++] = wVertex + 1;
+      m_cIndices[iIndex++] = wVertex + uPoints + 1;
+      m_cIndices[iIndex++] = wVertex;
+      m_cIndices[iIndex++] = wVertex + uPoints + 1;
+      m_cIndices[iIndex++] = wVertex + uPoints;
+      if (wVertex % 2 && uRow % 2) SetVertexColor(wVertex, FLOOR_SPOT_COLOR);
+    }
+  }
+  return wFirst;
+}
+
+#if AOA_VERSION >= AOA_2_9_2
+// The same grid of lines as above, but in the plane of x and z.
+// FUNCTION: AOA_2_9_2 0x561470
+// ?AddLineGrid@CGfxList@@QAEGMI@Z
+WORD CGfxList::AddLineGrid(float fStep, unsigned int uLines) {
+  unsigned int uPoints = uLines + 2u;
+  unsigned int uCells = uLines + 1u;
+  unsigned int uIndices = uCells * uPoints * 2u * INDICES_PER_LINE;
+  unsigned int uVertices = uPoints * uPoints;
+  WORD wFirst = m_cDataArray.Add(m_uStride * uVertices, NULL);
+  int iFirst = wFirst;
+  iFirst /= (int)m_uStride;
+  SetColor(iFirst, uVertices, FLOOR_GRID_COLOR);
+
+  float fHalf = (float)uCells * fStep * 0.5f;
+  int iVertex = iFirst;
+  float fZ = fHalf;
+  unsigned int uRow, i;
+  for (uRow = 0u; uRow < uPoints; uRow++) {
+    float fX = -fHalf;
+    for (i = 0u; i < uPoints; i++) {
+      SetVertex(iVertex + i, fX, 0, fZ);
+      fX += fStep;
+    }
+    fZ -= fStep;
+    iVertex += uPoints;
+  }
+
+  // the lines along x, then the ones along z
+  int iIndex = m_cIndices.Add(uIndices, NULL);
+  unsigned int uEnds = uCells * INDICES_PER_LINE;
+  for (uRow = 0u; uRow < uPoints; uRow++) {
+    for (i = 0u; i < uEnds; i++)
+      m_cIndices.GetList()[iIndex + uRow * uEnds + i] =
+          uRow * uPoints + (i >> 1) + (i & 1u);
+  }
+  iIndex += uIndices >> 1;
+  for (uRow = 0u; uRow < uPoints; uRow++) {
+    for (i = 0u; i < uEnds; i++)
+      m_cIndices.GetList()[iIndex + uRow * uEnds + i] =
+          ((i >> 1) + (i & 1u)) * uPoints + uRow;
+  }
+  return iFirst;
+}
+#endif
+
+#if AOA_VERSION >= AOA_2_9_2
+inline DWORD MakeARGB(BYTE ucRed, BYTE ucGreen, BYTE ucBlue, BYTE ucAlpha) {
+  SGfxColor sColor;
+  sColor.Set(ucRed, ucGreen, ucBlue, ucAlpha);
+  return sColor.GetARGB();
+}
+#endif
 
 // a rectangle of cSegments quads around rvCenter, wound so that the
 // diagonals make a star
@@ -496,14 +759,29 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
                        const SDxTexSize& cSegments) {
 #line 891
   AOA_ASSERT(cSegments.lx >= 1 && cSegments.ly >= 1);
+#if AOA_VERSION >= AOA_2_9_2
+  unsigned int uVertices = (cSegments.ly + 1) * (cSegments.lx + 1);
+#else
   int iVertices = (cSegments.ly + 1) * (cSegments.lx + 1);
+#endif
 #line 896
   AOA_ASSERT(m_uStride);
+#if AOA_VERSION >= AOA_2_9_2
+  unsigned int uAdded = uVertices * m_uStride;
+  WORD wFirst = m_cDataArray.Add(uAdded, NULL);
+  int iFirst = wFirst;
+  iFirst /= (int)m_uStride;
+#else
   CVarArray<DWORD>& rcData = m_cDataArray;
   WORD wFirst = rcData.Add(m_uStride * iVertices, NULL);
   int iFirst = wFirst / (int)m_uStride;
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+  SetColor(iFirst, uVertices, NEW_GRID_COLOR);
+#else
   DWORD dwColor = NEW_GRID_COLOR;
   SetColor(iFirst, iVertices, dwColor);
+#endif
 
   // the upper left corner, and the steps to the next vertex
   SFVFUV sPart = rsSize;
@@ -518,10 +796,14 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   // the vertices, row by row
   unsigned int uColumns = cSegments.lx + 1;
   int uStride = m_uStride;
+#if AOA_VERSION >= AOA_2_9_2
+  float* pfRow = (float*)(m_cDataArray.m_pacList + iFirst * uStride);
+#else
   DWORD* pdwRow = &rcData[iFirst * uStride];
   float* pfRow = (float*)pdwRow;
+#endif
   int uRow = m_uStride * uColumns;
-  int iRow;
+  int iRow = 0;
   for (iRow = 0; iRow <= cSegments.ly; iRow++) {
     float* pfPos = &pfRow[iRow * uRow];
     float fRow = (float)iRow;
@@ -649,8 +931,13 @@ void CGfxList::SetTexRect(int iVertex, int iStage, const SRect* prc,
   float fRight = (prc->right + 1.0f) / fWidth;
   float fTop = prc->top / fHeight;
   float fBottom = (prc->bottom + 1.0f) / fHeight;
+#if AOA_VERSION >= AOA_2_9_2
+  float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex +
+                                      m_cTexCoordSets[iStage].m_uIndex];
+#else
   float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex + m_uTex1Index +
                                       iStage * TEX_COORD_BYTES];
+#endif
   unsigned int uSkip = m_uStride - 1u;
   *pfUV++ = fLeft;
   *pfUV = fTop;
@@ -676,8 +963,13 @@ void CGfxList::SetTexCoords(int iVertex, int iStage, const float* pfMin,
   float fTop = pfMin[1];
   float fRight = pfMax[0];
   float fBottom = pfMax[1];
+#if AOA_VERSION >= AOA_2_9_2
+  float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex +
+                                      m_cTexCoordSets[iStage].m_uIndex];
+#else
   float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex + m_uTex1Index +
                                       iStage * TEX_COORD_BYTES];
+#endif
   unsigned int uSkip = m_uStride - 1u;
   *pfUV++ = fLeft;
   *pfUV = fTop;
@@ -692,12 +984,23 @@ void CGfxList::SetTexCoords(int iVertex, int iStage, const float* pfMin,
   *pfUV = fBottom;
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: "GetStride() > 0"
-// of an assert stands between the texts of the functions around it. Made up:
-// the rest.
-bool CGfxListChecks::HasVertices() {
+// Not in the exe, as nothing calls it. Written after 2.7.1 (docs/guesses.md);
+// the name is ours. Here it shows by "GetStride() > 0" between the texts of the
+// functions around it.
+void CGfxListUncalled::ShiftTexture(float fU, float fV) {
+#line 1138
+  AOA_ASSERT(GetVertexCount() > 0);
+#line 1118
   AOA_ASSERT(GetStride() > 0);
-  return GetStride() > 0u;
+  if (HasTex()) {
+    float* pfUV = GetUV(0u);
+    int iCount = GetVertexCount();
+    for (int i = 0; i < iCount; i++) {
+      pfUV[0] += fU;
+      pfUV[1] += fV;
+      pfUV += m_uStride;
+    }
+  }
 }
 
 // FUNCTION: AOA_2_8_0 0x52C220
@@ -713,8 +1016,12 @@ void CGfxList::SetVertexColor(int iVertex, DWORD dwColor) {
 // FUNCTION: AOA_2_8_0 0x52C2A0
 // ?SetColor@CGfxList@@QAEXHHK@Z
 void CGfxList::SetColor(int iVertex, int iCount, DWORD dwColor) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (!(m_uFlags & D3DFVF_DIFFUSE)) return;
+#else
 #line 1167
   AOA_ASSERT(m_uFlags & D3DFVF_DIFFUSE);
+#endif
 #line 1170
   AOA_ASSERT(m_cDataArray.GetCount() > 0);
   DWORD* pdwColor = &m_cDataArray[m_uStride * iVertex + m_uDiffuseIndex];
@@ -727,8 +1034,12 @@ void CGfxList::SetColor(int iVertex, int iCount, DWORD dwColor) {
 // FUNCTION: AOA_2_8_0 0x52C340
 // ?SetAllColors@CGfxList@@QAEXABUSGfxColor@@@Z
 void CGfxList::SetAllColors(const SGfxColor& rsColor) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (!(m_uFlags & D3DFVF_DIFFUSE)) return;
+#else
 #line 1186
   AOA_ASSERT(m_uFlags & D3DFVF_DIFFUSE);
+#endif
   int iCount = GetVertexCount();
   SetColor(0, iCount, rsColor.GetARGB());
 }
@@ -799,7 +1110,7 @@ void CGfxList::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags) {
   }
   g_dwFrameVertices += iVertices;
   if (hr != D3D_OK)
-#line 1304
+#line LINE_IN(1304, 1304, 1362)
     DxReportError(hr, "(Error) FVF DrawPrimitive failed.", __FILE__, __LINE__);
 }
 
@@ -826,8 +1137,12 @@ void CGfxList::DrawCount(IDirect3DDevice7* piDevice, int iVertices,
   }
   g_dwFrameVertices += iVertices;
   if (hr != D3D_OK)
-#line 1345
+#line LINE_IN(1345, 1345, 1403)
     DxReportError(hr, "(Error) FVF DrawPrimitive failed.", __FILE__, __LINE__);
 }
 // TEMPLATE: AOA_2_8_0 0x502C70
 // ?Add@?$CVarArray@G@@QAEIIPBG@Z
+
+// only in 2.9.2 at a place of their own
+// TEMPLATE: AOA_2_9_2 0x5623E0
+// ?Add@?$CVarArray@USTexCoordSet@@@@QAEIIPBUSTexCoordSet@@@Z

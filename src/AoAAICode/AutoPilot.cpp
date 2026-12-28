@@ -29,6 +29,7 @@ float SolveQuadratic(float fA, float fB, float fC);  // SolveQuadratic.cpp
 
 // how near to its target it wants to get
 #define AUTOPILOT_DEFAULT_RANGE 1000.0f
+#define ROLL_LIKE_ANGLE DEGREE  // it flies towards the target then
 #define TURN_LEAST_SPEED 50.0f  // so slow it does not turn the way it flies
 
 // FUNCTION: AOA_2_8_0 0x4E3E90
@@ -47,6 +48,9 @@ CAutoPilot::CAutoPilot() : m_cGoals(true) {
   m_fTargetSize = 0;
   m_bOn = false;
   m_fDistLeft = 0;
+#if AOA_VERSION >= AOA_2_8_2
+  m_bRollLikeTarget = false;
+#endif
   m_uFirstRow = 0u;
   m_fLastTargetSpeed = 0;
   m_bBrake = false;
@@ -76,8 +80,17 @@ inline float GetRadius(CGfxItemBase* pcGfx) { return pcGfx->m_fRadius; }
 
 // FUNCTION: AOA_2_8_0 0x4E3F80
 // ?SetTarget@CAutoPilot@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_9_2 0x4E35F0
+// ?SetTarget@CAutoPilot@@QAE_NPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_2 0x4E4BA0
+// ?SetTarget@CAutoPilot@@QAE_NPAVCGameShip@@@Z
+#if AOA_VERSION >= AOA_2_8_2
+bool CAutoPilot::SetTarget(CGameShip* pcTarget) {
+  if (m_pcTarget == pcTarget) return false;
+#else
 void CAutoPilot::SetTarget(CGameShip* pcTarget) {
   if (m_pcTarget == pcTarget) return;
+#endif
   m_pcTarget = pcTarget;
   CGfxItemBase* pcGfx =
       (CGfxItemBase*)(pcTarget ? pcTarget->GetGfxObj() : NULL);
@@ -88,7 +101,22 @@ void CAutoPilot::SetTarget(CGameShip* pcTarget) {
   m_bOn = pcTarget != NULL;
   m_dwTime = 0u;
   m_fLastTargetSpeed = 0;
+#if AOA_VERSION >= AOA_2_8_2
+  return true;
+#endif
 }
+
+#if AOA_VERSION >= AOA_2_8_2
+// Takes over the points that another pilot flies to.
+// FUNCTION: AOA_2_9_2 0x4E3650
+// ?CopyGoals@CAutoPilot@@QAEXPBV1@@Z
+// FUNCTION: AOA_2_8_2 0x4E4C00
+// ?CopyGoals@CAutoPilot@@QAEXPBV1@@Z
+void CAutoPilot::CopyGoals(const CAutoPilot* pcFrom) {
+  m_cGoals = pcFrom->m_cGoals;
+  m_iGoal = pcFrom->m_iGoal;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4E3FD0
 // ?SetActive@CAutoPilot@@QAEX_NPAVCGameShip@@@Z
@@ -111,6 +139,34 @@ void CAutoPilot::SetActive(bool bOn, CGameShip* pcShip) {
 
 // FUNCTION: AOA_2_8_0 0x4E4050
 // ?SetPos@CAutoPilot@@QAEXMMM@Z
+// FUNCTION: AOA_2_9_2 0x4E3730
+// ?SetPos@CAutoPilot@@QAE_NMMM@Z
+// FUNCTION: AOA_2_8_2 0x4E4CF0
+// ?SetPos@CAutoPilot@@QAE_NMMM@Z
+#if AOA_VERSION >= AOA_2_8_2
+bool CAutoPilot::SetPos(float fX, float fY, float fZ) {
+  bool bNew = false;
+  if (m_vGoal.x != fX || m_vGoal.y != fY || m_vGoal.z != fZ) {
+    m_pcTarget = NULL;
+    m_vGoal.Set(fX, fY, fZ);
+    m_fTargetSize = 0;
+    m_fLastTargetSpeed = 0;
+    m_dwTime = 0u;
+    m_cGoals.SetSize(1u);
+    m_cGoals.m_pacList[0] = m_vGoal;
+    m_iGoal = 0;
+    bNew = true;
+  } else {
+    if (!m_cGoals.GetCount()) {
+      m_cGoals.SetSize(1u);
+      m_cGoals.m_pacList[0] = m_vGoal;
+      m_iGoal = 0;
+    }
+  }
+  m_bOn = true;
+  return bNew;
+}
+#else
 void CAutoPilot::SetPos(float fX, float fY, float fZ) {
   if (m_vGoal.x == fX && m_vGoal.y == fY && m_vGoal.z == fZ) return;
   m_pcTarget = NULL;
@@ -123,6 +179,7 @@ void CAutoPilot::SetPos(float fX, float fY, float fZ) {
   m_cGoals.m_pacList[0] = m_vGoal;
   m_iGoal = 0;
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4E4100
 // ?HasArrived@CAutoPilot@@QAE_NM@Z
@@ -349,10 +406,19 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
   m_fLastTargetSpeed = fTargetSpeed;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// GLOBAL: AOA_2_9_2 0x5E7CAC
+bool g_bPilotAllowed = false;
+#endif
+
 // FUNCTION: AOA_2_8_0 0x4E4BB0
 // ?Update@CAutoPilot@@QAEXPAVCGameShip@@@Z
 void CAutoPilot::Update(CGameShip* pcShip) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (!m_bOn || !g_bPilotAllowed) return;
+#else
   if (!m_bOn) return;
+#endif
   CGfxObj* pcGfx = pcShip->m_pcGfxObj;
   CGfxObj* pcTargetGfx = m_pcTarget ? m_pcTarget->m_pcGfxObj : NULL;
   if (!pcGfx) return;
@@ -360,6 +426,10 @@ void CAutoPilot::Update(CGameShip* pcShip) {
         pcShip->m_sState.m_sLimits.m_usAccel * pcShip->m_sState.m_fEnginePower,
         pcTargetGfx);
   m_cTurn.TurnShip(pcShip, &m_vDir);
+#if AOA_VERSION >= AOA_2_8_2
+  if (m_bRollLikeTarget && m_pcTarget && m_cTurn.m_fAngle < ROLL_LIKE_ANGLE)
+    m_cTurn.RollLike(pcShip, m_pcTarget);
+#endif
   if (!m_bMatch && m_bAccelerate && !m_bBrake) {
     CVector vDir = m_vDir;
     float fLen = vDir.GetLenDot();

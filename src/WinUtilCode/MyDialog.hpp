@@ -96,13 +96,17 @@ class CMyDialog : public CDialog {
   afx_msg void OnDrawItem(int nIDCtl,
                           LPDRAWITEMSTRUCT lpDrawItemStruct);  // 0x568370
 
-  int m_iId;                        // +0x60 unique per dialog
-  UINT m_uDialogId;                 // +0x64
-  CRect m_rcWindow;                 // +0x68 screen coordinates
+  int m_iId;         // +0x60 unique per dialog
+  UINT m_uDialogId;  // +0x64
+  CRect m_rcWindow;  // +0x68 screen coordinates
+#if AOA_VERSION >= AOA_2_9_2
+  CLinkIDList<SEditInfo> m_cStrings;  // +0x78
+#else
   CLinkList<SEditInfo> m_cStrings;  // +0x78
-  bool m_bUnusedA;                  // +0x8C
-  bool m_bUnusedB;                  // +0x8D
-  int m_iUnusedC;                   // +0x90
+#endif
+  bool m_bUnusedA;     // +0x8C
+  bool m_bUnusedB;     // +0x8D
+  int m_iUnusedC;      // +0x90
   CRect m_rcInParent;  // +0x94 the same in coordinates of the parent
   SEditInfo m_sEdit;   // +0xA4
   CPtrDList<CMyDlgNode> m_cNodes;  // +0xB0

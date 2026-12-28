@@ -37,6 +37,11 @@ struct SPlayerMark {
 
 #define JOY_CURVE_DEFAULT 0.5f
 
+// CPlayerLoginInfo::m_uReticle, CAOAGfx::m_dwReticle
+#define RETICLE_DOT 0u  // and CDxCenterAim
+#define RETICLE_CROSSHAIR 1u
+#define RETICLE_KINDS 2u
+
 // When to play the sound for a player that comes online
 #define NOTIFY_NEVER 0u
 #define NOTIFY_STATION 1u   // in the station

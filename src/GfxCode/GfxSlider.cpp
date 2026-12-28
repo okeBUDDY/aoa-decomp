@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxSlider.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\GfxCode\\GfxSlider.cpp"
+#endif
 // Scroll bar / slider window (original: D:\dv\aoa\src\GfxCode\GfxSlider.cpp).
 
 // the headers below need these first

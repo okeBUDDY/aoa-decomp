@@ -13,10 +13,10 @@ usage: tools/check.py [-v] [src files...]   (default: every file under src/)
 """
 import sys, os, re, shutil, subprocess, glob, json
 from concurrent.futures import ThreadPoolExecutor
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from coff import Obj
-import objdiff, marks
+import objdiff, marks, version
 
 EXE = os.path.join(ROOT, 'orig', 'AoAClient.exe')
 BUILD = os.path.join(ROOT, 'build', 'obj')
@@ -28,8 +28,9 @@ def file_flags(src):
         for i, l in enumerate(f):
             if i > 20: break
             m = re.match(r'\s*//\s*FLAGS:\s*(.*)', l)
-            if m: return ['/nologo', '/c'] + m.group(1).split()
-    return FLAGS
+            if m: return ['/nologo', '/c'] + m.group(1).split() + version.defines(src)
+    more = version.defines(src)
+    return [f for f in FLAGS if not (f == '/Ob2' and '/Ob1' in more)] + more
 
 SRCDIRS = 'AoAAICode AoAClientCode AoADBaseCode AoAIncludeCode DirectXCode GfxCode UtilCode WinUtilCode'.split()
 
@@ -92,7 +93,7 @@ def orig_size(addr):
     global _sizes
     if _sizes is None:
         _sizes = {}
-        for l in open(os.path.join(ROOT, 'docs', 'versions', '2.8.0', 'functions.txt')):
+        for l in open(os.path.join(ROOT, 'docs', 'functions.txt')):
             p = l.split()
             _sizes[int(p[0], 16)] = int(p[1], 16)
     return _sizes.get(addr)
@@ -135,6 +136,8 @@ def check_file(src, verbose):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('-')]
     verbose = '-v' in sys.argv
+    # a path given from elsewhere, such as src/... for build/v2.8.2/tools/check.py, means the file under this folder's src/
+    args = [os.path.join(ROOT, 'src', os.path.relpath(os.path.realpath(a), os.path.realpath(os.path.join(ROOT, 'src')))) for a in args]
     files = args or sorted(glob.glob(os.path.join(ROOT, 'src', '**', '*.c*'), recursive=True))
     total = ok = errs = 0; report = []; bad_files = []
     for f in files:

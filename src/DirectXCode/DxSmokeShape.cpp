@@ -15,7 +15,11 @@
 #define SHAPE_VER_NAME 2u
 #define SHAPE_VER_FALLOFF 3u
 #define SHAPE_VER_KEYS 4u
+#if AOA_VERSION >= AOA_2_9_2
+static CRandom s_cRandom;
+#else
 extern CRandom* g_pcRandom;  // 0x5E34EC
+#endif
 // GLOBAL: AOA_2_8_0 0x5DE434
 unsigned int CFxShapeList::s_uNextShape = 1u;
 
@@ -55,7 +59,11 @@ void CFxShape::operator=(const CFxShape& rcOther) {
   const CVector& rvDir = rcOther.m_vDir;
   m_vDir = rvDir;
   m_cKeys = rcOther.m_cKeys;
+#if AOA_VERSION >= AOA_2_9_2
+  SetMatrix(&m_cMatrix);
+#else
   UpdateWorld();
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x546B70
@@ -80,8 +88,13 @@ static inline float GetConeDist(float fX, float fY, float fAngle) {
 // FUNCTION: AOA_2_8_0 0x546C50
 // ?Spread@CFxShape@@QAEXPAUSFxParticle@@M@Z
 void CFxShape::Spread(SFxParticle* psParticle, float fAngle) {
+#if AOA_VERSION >= AOA_2_9_2
+  float fAside = s_cRandom.Ran1() - 0.5f;
+  float fUpward = s_cRandom.Ran1() - 0.5f;
+#else
   float fAside = g_pcRandom->Ran1() - 0.5f;
   float fUpward = g_pcRandom->Ran1() - 0.5f;
+#endif
   CVector& rvDir = psParticle->m_vDir;
   float fDist = GetConeDist(fUpward, fAside, fAngle);
   CVector vSide(-m_vWorldDir.x, m_vWorldDir.z, m_vWorldDir.y);
@@ -100,7 +113,11 @@ bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle,
       (m_vInner.x > m_vOuter.x || m_vInner.y > m_vOuter.y ||
        m_vInner.z > m_vOuter.z))
     return false;
+#if AOA_VERSION >= AOA_2_9_2
+  s_cRandom.Ran1();
+#else
   g_pcRandom->Ran1();
+#endif
   // full strength in the inner box, then less and less up to the outer one
   float fDistX = ABS(psParticle->m_vPos.x - m_vWorldPos.x);
   float fDistY = ABS(psParticle->m_vPos.y - m_vWorldPos.y);
@@ -142,6 +159,54 @@ bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle,
   return true;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x57C360
+// ?PushAway@CFxShape@@QAE_NKMPAUSFxParticle@@M@Z
+bool CFxShape::PushAway(DWORD dwTime, float fAt, SFxParticle* psParticle,
+                        float fDrag) {
+  m_fStrength = GetKeyValue(m_cKeys, fAt, 0.0f);
+  if (m_fStrength == 0.0f ||
+      (m_vInner.x > m_vOuter.x || m_vInner.y > m_vOuter.y ||
+       m_vInner.z > m_vOuter.z))
+    return false;
+  s_cRandom.Ran1();
+  // full strength in the inner box, then less and less up to the outer one
+  float fDistX = ABS(psParticle->m_vPos.x - m_vWorldPos.x);
+  float fDistY = ABS(psParticle->m_vPos.y - m_vWorldPos.y);
+  float fDistZ = ABS(psParticle->m_vPos.z - m_vWorldPos.z);
+  float fX = 1.0f;
+  float fY = 1.0f;
+  float fZ = 1.0f;
+  if (m_vFalloff.x != 0.0f && fDistX >= m_vInner.x)
+    fX =
+        1.0f - (fDistX - m_vInner.x) * m_vFalloff.x / (m_vOuter.x - m_vInner.x);
+  if (m_vFalloff.y != 0.0f && fDistY >= m_vInner.y)
+    fY =
+        1.0f - (fDistY - m_vInner.y) * m_vFalloff.y / (m_vOuter.y - m_vInner.y);
+  if (m_vFalloff.z != 0.0f && fDistZ >= m_vInner.z)
+    fZ =
+        1.0f - (fDistZ - m_vInner.z) * m_vFalloff.z / (m_vOuter.z - m_vInner.z);
+  if (fX < 0.0f) fX = 0.0f;
+  if (fY < 0.0f) fY = 0.0f;
+  if (fZ < 0.0f) fZ = 0.0f;
+  // it has to be inside along all three axes
+  float fOldX = fX;
+  float fOldY = fY;
+  fX *= fZ * fY;
+  fY *= fOldX * fZ;
+  fZ *= fOldY * fOldX;
+  if (fX == 0.0f && fY == 0.0f && fZ == 0.0f) return false;
+  CVector vPush = m_vWorldDir;
+  float fScale = dwTime * m_fStrength / MS_PER_SECOND_F;
+  fScale *= fDrag;
+  vPush.x *= fScale * fX;
+  vPush.y *= fScale * fY;
+  vPush.z *= fScale * fZ;
+  if (dwTime) psParticle->m_vPos += vPush;
+  return true;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x5472C0
 // ?SetPos@CFxShape@@QAEXMMM@Z
 void CFxShape::SetPos(float fX, float fY, float fZ) {
@@ -150,6 +215,9 @@ void CFxShape::SetPos(float fX, float fY, float fZ) {
   CFxMatrix& rcMatrix = m_cMatrix;
   CVector& rvPos = m_vPos;
   rvPos.Set(fX, fY, fZ);
+#if AOA_VERSION >= AOA_2_9_2
+  SetMatrix(&m_cMatrix);
+#else
 
   // the steps of UpdateWorld
   rvWorldPos = m_vPos;
@@ -162,6 +230,7 @@ void CFxShape::SetPos(float fX, float fY, float fZ) {
     CVector* pvAxis = (CVector*)&((SMatrixRow*)&m_cWorld)[i].m_vAxis;
     m_cMatrix.TransformAxis(pvAxis, false);
   }
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x547480
@@ -169,7 +238,14 @@ void CFxShape::SetPos(float fX, float fY, float fZ) {
 void CFxShape::SetDir(float fX, float fY, float fZ) {
   m_vDir.Set(fX, fY, fZ);
   m_vDir.Normalize();
+#if AOA_VERSION >= AOA_2_9_2
+  m_cFrame.m_vUp = m_vDir;
+  ((CVector&)m_cFrame.m_vDir).Set(-m_vDir.x, m_vDir.z, m_vDir.y);
+  ((CVector&)m_cFrame.m_vRight).Cross(m_cFrame.m_vUp, m_cFrame.m_vDir);
+  SetMatrix(&m_cMatrix);
+#else
   UpdateWorld();
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x5475F0
@@ -179,7 +255,11 @@ void CFxShape::Turn(CMatrix& rcMatrix) {
   for (int i = 0; i < ceFrameAxes; i++)
     ((CFxMatrix&)rcMatrix)
         .TurnAxis((CVector*)&((SMatrixRow*)&m_cFrame)[i].m_vAxis);
+#if AOA_VERSION >= AOA_2_9_2
+  SetMatrix(&m_cMatrix);
+#else
   UpdateWorld();
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x547770
@@ -205,10 +285,15 @@ bool CFxShape::Read(CDataStream* pcStream) {
   }
   unsigned int uVersion;
   pcStream->Read(uVersion);
+#if AOA_VERSION >= AOA_2_9_2
+  if (VERSION_MAJOR(uVersion) != FX_SHAPE_VERSION)
+    return ReadOther(pcStream, uVersion);
+#else
   if (VERSION_MAJOR(uVersion) != FX_SHAPE_VERSION) {
     pcStream->SkipBlock();
     return false;
   }
+#endif
   unsigned int uSize;
   pcStream->Read(uSize);
   pcStream->Read((CXYZ_f&)m_vPos);
@@ -244,9 +329,18 @@ bool CFxShape::Read(CDataStream* pcStream) {
   return true;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// Folded with CFxShapeList's in the exe.
+bool CFxShape::ReadOther(CDataStream* pcStream, unsigned int uVersion) {
+  pcStream->SkipBlock();
+  return false;
+}
+
+#endif
 // FUNCTION: AOA_2_8_0 0x547D60
 // ?Read@CDataStream@@QAEXAAUCXYZ_f@@@Z
 
+#if AOA_VERSION < AOA_2_9_2
 // reads the version; skips the rest of the block if it isn't ours
 static inline bool ReadVersion(CDataStream* pcStream, unsigned int& ruVersion) {
   pcStream->Read(ruVersion);
@@ -256,6 +350,7 @@ static inline bool ReadVersion(CDataStream* pcStream, unsigned int& ruVersion) {
   }
   return true;
 }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x547DF0
 // ?Read@CFxShapeList@@QAE_NPAVCDataStream@@@Z
@@ -267,7 +362,13 @@ bool CFxShapeList::Read(CDataStream* pcStream) {
     return false;
   }
   unsigned int uVersion;
+#if AOA_VERSION >= AOA_2_9_2
+  pcStream->Read(uVersion);
+  if (VERSION_MAJOR(uVersion) != FX_SHAPE_VERSION)
+    return ReadOther(pcStream, uVersion);
+#else
   if (!ReadVersion(pcStream, uVersion)) return false;
+#endif
   unsigned int uSize;
   pcStream->Read(uSize);
   unsigned int uCount;
@@ -278,6 +379,15 @@ bool CFxShapeList::Read(CDataStream* pcStream) {
   }
   return true;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x57CDE0
+// ?ReadOther@CFxShapeList@@QAE_NPAVCDataStream@@I@Z
+bool CFxShapeList::ReadOther(CDataStream* pcStream, unsigned int uVersion) {
+  pcStream->SkipBlock();
+  return false;
+}
+#endif
 
 // TEMPLATE: AOA_2_8_0 0x5480F0
 // ?AddNode@?$CLinkIDList@VCFxShape@@I@@QAEPAV?$CLinkIDNode@VCFxShape@@I@@XZ
@@ -295,3 +405,15 @@ bool CFxShapeList::Read(CDataStream* pcStream) {
 
 // Folded with 0x5386C0 in the exe.
 CFxShapeList::CFxShapeList() { m_pcCurrent = NULL; }
+
+#if AOA_VERSION >= AOA_2_9_2
+// Folded with 0x5691D0, CDxObjMgr's, in the exe.
+void CFxShapeList::RemoveAll() {
+  CLinkIDList<CFxShape, unsigned int>::RemoveAll();
+  m_pcCurrent = NULL;
+}
+#endif
+
+// only in 2.9.2 at a place of their own
+// FUNCTION: AOA_2_9_2 0x57C710
+// ?SetPos@CFxShape@@QAEXMMM@Z

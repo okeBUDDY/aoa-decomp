@@ -92,6 +92,13 @@ class CResMgr : public CLifeLinker {
   class CShipSystem* FindSystem(const char* pcName);  // 0x4CF670
   class CShipSystem* FindSystem(unsigned int uId);    // 0x4CF8D0
 
+#if AOA_VERSION >= AOA_2_9_2
+  // step through the object types; NULL behind the last one
+  CSceneObj* GetFirstObjType();
+  CSceneObj* GetNextObjType();
+  void LoadDataFile(const char* pcFile);  // called by nothing
+#endif
+
   // find or make a record; bCreate also makes its object
   SOdbRecord* AddRecord(bool bCreate, int iType, unsigned int uSysType,
                         const char* pcName);  // 0x4CE660
@@ -142,8 +149,13 @@ class CResMgr : public CLifeLinker {
   CLinkIDList<SOdbRecord, unsigned int> m_cRecords;  // +0x20
   CVarArray<IOdbListener*> m_cListeners;             // +0x30
   CPtrIDList<class CDataHandler, CStr>
-      m_cHandlers;             // +0x44 the open data files, by name
-  DWORD m_dwUnused;            // +0x54
+      m_cHandlers;  // +0x44 the open data files, by name
+#if AOA_VERSION >= AOA_2_9_2
+  CLinkIDNode<SOdbRecord, unsigned int>*
+      m_pcObjTypeNode;  // where GetNextObjType goes on
+#else
+  DWORD m_dwUnused;  // +0x54
+#endif
   int m_iUnused;               // +0x58
   bool m_bClosing;             // +0x5C no notices while the records go
   unsigned int m_uIndexCount;  // +0x60

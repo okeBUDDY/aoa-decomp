@@ -53,18 +53,32 @@ CDxDropList::CDxDropList() : m_cBlock(0) {
 // SYNTHETIC: AOA_2_8_0 0x5240E0
 // ??_GCDxDropList@@UAEPAXI@Z
 
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4F47D0
+// ?Setup@CDxDropList@@QAEXKPBUSRect@@PBUSWinPoint@@@Z
+void CDxDropList::Setup(unsigned long dwTexture, const SRect* psTex,
+                        const SWinPoint* psTexSize) {
+  if (!g_pcGfx) return;
+  m_dwTexture = dwTexture;
+  m_cTable.Setup(&g_pcGfx->m_c3DSurface);
+#else
 // FUNCTION: AOA_2_8_0 0x524100
 // ?Setup@CDxDropList@@QAEXPAVCDx7Api@@KPBUSRect@@PBUSWinPoint@@@Z
 void CDxDropList::Setup(CDx7Api* pcApi, unsigned long dwTexture,
                         const SRect* psTex, const SWinPoint* psTexSize) {
   m_dwTexture = dwTexture;
   m_cTable.Setup(&pcApi->m_c3DSurface);
+#endif
   m_cTable.SetBack(m_dwTexture, psTex, psTexSize,
                    &SWinColor(WINDOW_BACK_COLOR));
   m_bShowBack = m_dwTexture != 0u;
   m_cTable.SetColumnColor(0u, &SWinColor(TABLE_TEXT_COLOR));
 
+#if AOA_VERSION >= AOA_2_9_2
+  m_cEdit.Setup(g_pcGfx, m_dwTexture, psTex, psTexSize);
+#else
   m_cEdit.Setup(pcApi, m_dwTexture, psTex, psTexSize);
+#endif
   m_cEdit.SetColors(&SWinColor(DROP_EDIT_TEXT_COLOR), &SWinColor(0u, 0u, 0u));
   m_cEdit.SetText(m_sRef.m_cName.Str());
 

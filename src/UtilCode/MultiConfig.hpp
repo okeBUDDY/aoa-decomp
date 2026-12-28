@@ -139,7 +139,15 @@ SMultiConfig<T, ID>* CMultiConfig<T, ID>::GetNamedConfig(int iConfig) {
 
 template <class T, class ID>
 void CMultiConfig<T, ID>::StoreConfig(int iConfig) {
+#if AOA_VERSION >= AOA_2_8_2
+  int idConfig;
+  if (iConfig < 0)
+    idConfig = m_idCurConfig;
+  else
+    idConfig = iConfig;
+#else
   int idConfig = iConfig < 0 ? m_idCurConfig : iConfig;
+#endif
   m_idCurConfig = idConfig;
   SaveConfig(GetOrMakeConfig(idConfig), idConfig);
 }

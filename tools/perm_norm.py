@@ -12,7 +12,7 @@ scores 0:
 """
 import os, sys, subprocess, tempfile, struct
 import capstone, pefile
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT
 EXE = os.path.join(ROOT, 'orig', 'AoAClient.exe')
 
 def normalise(code, relocs, base=None):
@@ -97,7 +97,7 @@ def _exe():
 
 def orig_extent(addr):
     """Ghidra's size, extended over switch tables that follow the code"""
-    rows = [l.split() for l in open(os.path.join(ROOT, 'docs', 'versions', '2.8.0', 'functions.txt'))]
+    rows = [l.split() for l in open(os.path.join(ROOT, 'docs', 'functions.txt'))]
     starts = sorted(int(r[0], 16) for r in rows)
     size = {int(r[0], 16): int(r[1], 16) for r in rows}.get(addr)
     nxt = [s for s in starts if s > addr]

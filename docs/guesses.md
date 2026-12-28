@@ -8,17 +8,37 @@ Each such function has a comment `// GUESS:` above it that says what it is known
 simplest ones that leave the traces. None of them is in the linked exe, and no function that the game runs contains a guess of this kind.
 A guess stays only if every other function still matches and the order of the exe's texts, numbers, functions or imports gets closer to the original's.
 
+## No longer guesses: written after the build of 2001-09-15 (2.7.1)
+
+That build was linked so that it kept the functions that nothing calls. It still has the real ones behind the traces below, and ours are written
+after its code. "Equal" says how much of the instruction sequence (registers, offsets and addresses aside) our function compiled for 2.8.0 shares with it. Only their names are ours.
+2.8.0 may have had a slightly later text of them; what counts here is that they leave its traces.
+
+| File | Function | In 2.7.1 | Equal | Trace in 2.8.0 |
+|---|---|---|---|---|
+| `DirectXCode/DxBillboard.cpp` | `CDxBillboardMgr::Remove` | 0x5AD130 | all | the file's name in front of the texts of Update |
+| `DirectXCode/DxErrorString.cpp` | `DxSurfaceString`, `DxCapsString` for the older structures | 0x5FE460, 0x5FEF00 | 98%, all but one | "ZBuffer(%d)" and the words of dwCaps in front of others |
+| `DirectXCode/DxErrorString.cpp` | `DxCardString` | 0x600940 | all but one | "%s %s\n" behind the texts of DxCapsString |
+| `DirectXCode/DxFVF.cpp` | `CGfxListUncalled::ConvertFrom` | 0x5B95C0 | 72% | "m_uStride", the assert of AddVertices, in front of the texts of MakeFVF |
+| `DirectXCode/DxFVF.cpp` | `CGfxListUncalled::AddLineGrid`, `AddFloorGrid` | 0x5BAA50, 0x5BAEB0 | 84%, 85% | "m_cDataArray.GetCount() > 0", the assert of SetVertex, in front of the texts of AddGrid |
+| `DirectXCode/DxFVF.cpp` | `CGfxListUncalled::ShiftTexture` | 0x5BC290 | 89% | the assert "GetStride() > 0" |
+| `DirectXCode/DxStageStates.cpp` | `GetTextureArgName` and eight more that name states | 0x5ECF80 to 0x5ED830 | not counted for those with a table of jumps; the three filters all | "TEXTURE" in this file's place |
+| `AoADBaseCode/AoA_ObjDBase.cpp` | `CResMgr::LoadDataFile` (from 2.9.2 on) | 0x534320 | not counted | GetFighterNames of 2.9.2 has one clean-up state less than ours without it: something above needed ~CDataStream |
+| `GfxCode/GfxBox.cpp` | `HitBoxUnfinished` | 0x56C700 | all | the file's name in front of the texts of HitEllipsoid. It holds only `AOA_ASSERT(false)`, so nothing else about it is known |
+
 ## Known by their texts, numbers or an assert
 
 | File | Function | Trace |
 |---|---|---|
-| `AoAClientCode/AoA_KeyWin.cpp` | `GetKeyColumnName` | "pcKeyMgr" of an assert, "unable to create comm win frame", "Description", "General" |
+| `AoAClientCode/AoA_KeyWin.cpp` | `GetKeyColumnName` | "pcKeyMgr" of an assert, "unable to create comm win frame", "Description", "General", and ~CKeyInfo (0x414150) among the functions; ~CKeyView in front of its deleting destructor shows that the constructor of `CKeyWin` did something, too |
 | `AoAClientCode/AoA_StationDlg.cpp` | `ClearListWnd` | the file's name in front of the texts of Activate, so an assert came first |
 | `AoAClientCode/AoA_UsrLstWin.cpp` | `CheckRow` | "false" of an assert |
 | `AoAClientCode/AoA_Scene.cpp` | `STextureHolder::HasTexture` | "m_pcTexture" of an assert in front of the texts of the constructor |
-| `AoAClientCode/HumanNames.cpp` | `AttachRobot` | "scripts.aoa", "robot_ai.scr", "WARNING CAOAWorld::AddAI bad b", the number 3000 |
+| `AoAClientCode/HyBattle.cpp` | `AttachRobot` | "scripts.aoa", "robot_ai.scr", "WARNING CAOAWorld::AddAI bad b", the number 3000; the exe's copy of CRandomGen::Ran1 (0x46A2D0) stands here, and the 4 bytes of Random.hpp's s_lSeedCount |
 | `AoAClientCode/LoginProc.cpp` | `FillAccountLists` | "Other", "Pentium II", "Pentium III", "Friend" |
 | `AoAClientCode/PracticeDrones.cpp` | `AddWingmen` | "eagle", "Phantom", "Wraith" |
+| `AoAClientCode/PracticeDrones.cpp` | `EnableAI` (from 2.8.2 on) | "robot_ai.scr" between the texts of Reset and OnObjectRemoved; 2.7.1 has the function at 0x4CCCB0 and calls it `CWingman::EnableAI` in a log text |
+| `AoAAICode/ScriptElement.cpp` | `WarnDamageMode` (from 2.8.2 on) | "Unhandled case in OnObjDamaged" in front of the file's texts; 2.7.1 has a second fighter AI there whose `OnObjDamaged` (0x551370) ends with it |
 | `AoAClientCode/MentorGoal.cpp` | `IsNearGoal` | the number 600; may have stood in PlayerLoginInfo.cpp or PointProjection.cpp in front of it |
 | `AoAIncludeCode/AoA_World.cpp` | `HitOffline` | "::CollideMissile Offline collision" |
 | `AoAIncludeCode/AoA_World.cpp` | `AddGuards` | "Mkulat", "Kafic" |
@@ -29,12 +49,6 @@ A guess stays only if every other function still matches and the order of the ex
 | `AoADBaseCode/AoA_ShipSystem.cpp` | `SetECMName` | "ECM" behind the texts of DoDamage |
 | `AoADBaseCode/AoA_ObjDBase.cpp` | `SOdbRecord::Write` | "Sco", "Gob", "Shs", "Msn" in front of the texts of Read |
 | `AoADBaseCode/AoA_SceneObj.cpp`, `AoA_ShipSystem.cpp` | `CSceneObj::Write`, `CShipSystemManager::Write` | only by the function above, which has to call something like them |
-| `DirectXCode/DxBillboard.cpp` | `HideBillboard` | the file's name in front of the texts of Restore |
-| `DirectXCode/DxStageStates.cpp` | `GetStageArgName` | "TEXTURE" in this file's place |
-| `DirectXCode/DxFVF.cpp` | `CGfxListChecks::HasStride`, `HasData`, `HasVertices` | the asserts "m_uStride", "m_cDataArray.GetCount() > 0", "GetStride() > 0" |
-| `DirectXCode/DxErrorString.cpp` | `DxSurfaceString`, `DxCapsString` for the older structures | "ZBuffer(%d)" and the words of dwCaps in front of others |
-| `DirectXCode/DxErrorString.cpp` | `AddDxLine` | "%s %s\n" behind the texts of DxCapsString |
-| `GfxCode/GfxBox.cpp` | `GetBoxCenter` | the file's name in front of the texts of HitEllipsoid |
 | `GfxCode/FaceInfo.cpp` | `AddPieceFace` | "pcNewFace", the assert of a face's SetVertex, the numbers -18, 18 and 22, all as in CExplosionHdlr::Break |
 | `GfxCode/TgaReader.cpp` | `CheckTextureMat` | "Texture" and "pcMat"; may have stood at the start of GfxDummy.cpp |
 | `UtilCode/LogFile.cpp` | `WriteLogStart` | the header line of a new log in front of the text of Close; probably a constructor that took a file name |
@@ -70,13 +84,13 @@ counts as many imports (413) and objects without a stamp (9) as the original's. 
 | `AoAClientCode/AoA_StationDlg.cpp` | `MakeSquadMgrWnd` | CreateDialogParamA, between DestroyWindows and InitControls |
 | `AoAClientCode/OCHangerDlg.cpp` | `SetListColors` | SetBkColor; from the end of AoA_StationDlg.cpp to here |
 | `AoAIncludeCode/AoAComm.cpp` | `ReadInterval` | atof; may have stood up to PingStats.cpp |
-| `AoAIncludeCode/Params.cpp` | `GetFirstWord` | strchr, and one more of MSVCRT.dll that may have stood elsewhere, from MotdDlg.cpp to DxEffectMgr.cpp |
+| `AoAIncludeCode/Params.cpp` | `GetFirstWord` | strchr, and one more of MSVCRT.dll that may have stood elsewhere, behind strchr up to DxEffectMgr.cpp (2.8.2 shows that; 2.8.0 alone allows any place from MotdDlg.cpp on) |
 | `UtilCode/Comm.cpp` | `EndSend`, `SetSendRoom`, `Listen`, `Accept`, `GetLocalAddr`, `HasData` | the exe imports listen, accept, getsockname, select and WSAGetLastError, which it never calls, in this order between the imports of the functions around them, and two more of WSOCK32.dll around WSAGetLastError |
 
 ## Files that left nothing but a count
 
-The tool stamp ("Rich header") of the exe counts the object files that the linker read, by compiler. It has 14 C++ files and one
+The tool stamp ("Rich header") of the exe counts the object files that the linker read, by compiler. It has 15 C++ files and one
 C file more than we could recover. No code, data, text or import of them is in the exe, so all their functions were never called,
-or they were empty like the `StdAfx.cpp` that Visual C++ makes for a project. `src/Unrecovered/` holds 15 files with only a comment
+or they were empty like the `StdAfx.cpp` that Visual C++ makes for a project. `src/Unrecovered/` holds 16 files with only a comment
 in their place. The count is proven. Names, contents and places are not, except that the C file can't be the first of the project,
 since the import tables would then have another order. If another build of the game shows what they were, they should be replaced.

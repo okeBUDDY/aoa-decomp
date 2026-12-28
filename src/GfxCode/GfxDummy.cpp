@@ -1,6 +1,9 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxDummy.cpp"
 // Placeholder items (original: D:\dv\aoa\src\GfxCode\GfxDummy.cpp).
 #include "GfxDummy.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include <new>  // its operator delete can't throw
+#endif
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
@@ -12,6 +15,7 @@
 #define DUMMY_VER_KIND 1u
 #define DUMMY_VER_IMAGE 2u
 #define DUMMY_VER_SCALE 3u
+#define DUMMY_VER_VALUES 4u
 
 // Lists of states copy with memcpy from the start (compare SquadMgr.hpp).
 inline CVarArray<SDummyState>::CVarArray() {
@@ -24,14 +28,20 @@ inline CVarArray<SDummyState>::CVarArray() {
 
 // Mark and version of the stored form.
 #define GFXDUMMY_DATAID 0x56356887u
+#if AOA_VERSION >= AOA_2_9_2
+#define GFXDUMMY_VERSION 0x10004u
+#else
 #define GFXDUMMY_VERSION 0x10003u
+#endif
 
 // FUNCTION: AOA_2_8_0 0x50ED30
 // ??0CGfxDummy@@QAE@ABVCStr@@@Z
 CGfxDummy::CGfxDummy(const CStr& rcName) : m_cStates(true) {
   SetType(ceTypeDummy);
+#if AOA_VERSION < AOA_2_9_2
   m_dwKind = 1u;
   m_dwVariant = 0u;
+#endif
   memset(&m_sFlags, 0, sizeof(m_sFlags));
   m_dwScale = 0u;
   m_dwShape = ceShapeBox;
@@ -48,6 +58,11 @@ CGfxDummy::CGfxDummy(const CStr& rcName) : m_cStates(true) {
 // FUNCTION: AOA_2_8_0 0x50EEC0
 // ??1CGfxDummy@@UAE@XZ
 
+// FUNCTION: AOA_2_9_2 0x54E520
+// ?SetValue@CNamedValues@@QAEXPBDK@Z
+// FUNCTION: AOA_2_9_2 0x54E5D0
+// ?Read@CNamedValues@@QAEXAAVCDataStream@@@Z
+
 // FUNCTION: AOA_2_8_0 0x50EF60
 // ?Copy@CGfxDummy@@QAEXABV1@@Z
 void CGfxDummy::Copy(const CGfxDummy& rcOther) {
@@ -58,8 +73,12 @@ void CGfxDummy::Copy(const CGfxDummy& rcOther) {
 // FUNCTION: AOA_2_8_0 0x50EF80
 // ?CopyData@CGfxDummy@@QAEXABV1@@Z
 void CGfxDummy::CopyData(const CGfxDummy& rcOther) {
+#if AOA_VERSION >= AOA_2_9_2
+  *(CNamedValues*)this = rcOther;
+#else
   m_dwKind = rcOther.m_dwKind;
   m_dwVariant = rcOther.m_dwVariant;
+#endif
   m_sFlags = rcOther.m_sFlags;
   m_cObjName = rcOther.m_cObjName;
   m_cImage = rcOther.m_cImage;
@@ -79,8 +98,14 @@ void CGfxDummy::Write(CDataStream& rcStream) {
   CGfxItemBase::Write(rcStream);
   rcStream.Write((uint32)GFXDUMMY_DATAID);
   rcStream.Write((uint32)GFXDUMMY_VERSION);
+#if AOA_VERSION >= AOA_2_9_2
+  // the category and the variant stood here
+  rcStream.Write((uint32)0u);
+  rcStream.Write((uint32)0u);
+#else
   rcStream.Write((uint32)m_dwKind);
   rcStream.Write((uint32)m_dwVariant);
+#endif
   rcStream.WriteData(&m_sFlags, sizeof(m_sFlags));
   rcStream.Write(m_cObjName);
   rcStream.Write(m_cImage);
@@ -90,12 +115,14 @@ void CGfxDummy::Write(CDataStream& rcStream) {
   rcStream.Write(m_uPart);
   uint32 uCount = m_cStageStates.GetCount();
   rcStream.Write(uCount);
-  for (uint32 i = 0u; i < uCount; i++) {
-    uint32 uStates = m_cStageStates[i].GetCount();
-    rcStream.Write(uStates);
-    if (uStates)
-      rcStream.WriteData(m_cStageStates[i].GetList(),
-                         m_cStageStates[i].GetCount() * sizeof(SDummyState));
+  if (uCount > 0u) {
+    for (uint32 i = 0u; i < uCount; i++) {
+      uint32 uStates = m_cStageStates[i].GetCount();
+      rcStream.Write(uStates);
+      if (uStates)
+        rcStream.WriteData(m_cStageStates[i].GetList(),
+                           m_cStageStates[i].GetCount() * sizeof(SDummyState));
+    }
   }
   uCount = m_cStates.GetCount();
   rcStream.Write(uCount);
@@ -103,6 +130,9 @@ void CGfxDummy::Write(CDataStream& rcStream) {
     rcStream.WriteData(m_cStates.GetList(),
                        m_cStates.GetCount() * sizeof(SDummyState));
   rcStream.Write((uint32)m_dwScale);
+#if AOA_VERSION >= AOA_2_9_2
+  CNamedValues::Write(rcStream);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x50F4E0
@@ -126,8 +156,13 @@ void CGfxDummy::Read(CDataStream& rcStream) {
   if (uMinor >= DUMMY_VER_KIND) {
     uint32 uKind;
     rcStream.Read(uKind);
+#if AOA_VERSION >= AOA_2_9_2
+    SetValue(DUMMY_CATEGORY, uKind);
+    rcStream.Skip(sizeof(uint32));  // a turret's variant
+#else
     m_dwKind = uKind;
     rcStream.Read((uint32&)m_dwVariant);
+#endif
     rcStream.ReadData(&m_sFlags, sizeof(m_sFlags));
   }
   if (uMinor >= DUMMY_VER_IMAGE) {
@@ -152,8 +187,12 @@ void CGfxDummy::Read(CDataStream& rcStream) {
     }
     rcStream.Read(uCount);
     uint32 uStates = uCount;
+#if AOA_VERSION >= AOA_2_9_2
+    m_cStates.SetSize(uStates);
+#else
     m_cStates.RemoveAll();
     m_cStates.AddNew(uStates);
+#endif
     if (uCount)
       rcStream.ReadData(m_cStates.GetList(),
                         m_cStates.GetCount() * sizeof(SDummyState));
@@ -163,6 +202,9 @@ void CGfxDummy::Read(CDataStream& rcStream) {
     rcStream.Read(uScale);
     m_dwScale = uScale;
   }
+#if AOA_VERSION >= AOA_2_9_2
+  if (uMinor >= DUMMY_VER_VALUES) CNamedValues::Read(rcStream);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x50FA50
@@ -254,3 +296,25 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir,
 // ?Add@?$CVarArray@V?$CVarArray@USDummyState@@@@@@QAEIIPBV?$CVarArray@USDummyState@@@@@Z
 // SYNTHETIC: AOA_2_8_0 0x5101C0
 // ??_E?$CVarArray@USDummyState@@@@QAEPAXI@Z
+
+// only in 2.9.2 at a place of their own
+// TEMPLATE: AOA_2_9_2 0x54E240
+// ??0?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAE@ABU?$less@VCStr@@@1@_NABV?$allocator@K@1@@Z
+// TEMPLATE: AOA_2_9_2 0x54E3A0
+// ?_Copy@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@IAEXABV12@@Z
+// TEMPLATE: AOA_2_9_2 0x54E490
+// ?_Copy@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@IAEPAU_Node@12@PAU312@0@Z
+// TEMPLATE: AOA_2_9_2 0x54E6D0
+// ?_Construct@std@@YAXPAU?$pair@$$CBVCStr@@K@1@ABU21@@Z
+// TEMPLATE: AOA_2_9_2 0x54E730
+// ?insert@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAE?AU?$pair@Viterator@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@_N@2@ABU?$pair@$$CBVCStr@@K@2@@Z
+// TEMPLATE: AOA_2_9_2 0x54E9D0
+// ?_Lrotate@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@IAEXPAU_Node@12@@Z
+// TEMPLATE: AOA_2_9_2 0x54EA30
+// ?_Rrotate@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@IAEXPAU_Node@12@@Z
+// TEMPLATE: AOA_2_9_2 0x54EA90
+// ?_Buynode@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@IAEPAU_Node@12@PAU312@W4_Redbl@12@@Z
+// TEMPLATE: AOA_2_9_2 0x54EAB0
+// ?_Insert@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@IAE?AViterator@12@PAU_Node@12@0ABU?$pair@$$CBVCStr@@K@2@@Z
+// TEMPLATE: AOA_2_9_2 0x54ED10
+// ?_Dec@const_iterator@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAEXXZ

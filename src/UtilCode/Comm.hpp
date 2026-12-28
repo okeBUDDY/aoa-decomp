@@ -45,18 +45,36 @@ class CComm {
   void SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody);
   bool RecvPacket(SOCKET s, CSockAddr* pcPacket);
 
-  CCompress* m_pcCompress;       // +0x004
-  CCipher* m_pcCipher;           // +0x008
-  BYTE* m_pbUnusedByte;          // +0x00C 1-byte allocation
-  bool m_bStarted;               // +0x010 WSAStartup succeeded
-  BYTE m_abSavedBody[0x203];     // +0x011 SendPacket keeps the body here
-  unsigned int m_uSavedSize;     // +0x214
-  char m_acLocalHost[17];        // +0x218 "127.0.0.1"
-  bool m_bUnused;                // +0x229
-  BYTE m_abPadding[0x102];       // +0x22A
-  unsigned long m_ulLocalAddr;   // +0x32C
+#if AOA_VERSION >= AOA_2_9_2
+  char m_acLocalHost[17];       // +0x004 "127.0.0.1"
+  bool m_bUnused;               // +0x015
+  BYTE m_abPadding[0x102];      // +0x016
+  unsigned long m_ulLocalAddr;  // +0x118
+  CCompress* m_pcCompress;      // +0x11C
+  CCipher* m_pcCipher;          // +0x120
+  BYTE* m_pbUnusedByte;         // +0x124 1-byte allocation
+  bool m_bStarted;              // +0x128 WSAStartup succeeded
+  BYTE m_abSavedBody[0x203];    // +0x129 SendPacket keeps the body here
+  unsigned int m_uSavedSize;    // +0x32C
+#else
+  CCompress* m_pcCompress;      // +0x004
+  CCipher* m_pcCipher;          // +0x008
+  BYTE* m_pbUnusedByte;         // +0x00C 1-byte allocation
+  bool m_bStarted;              // +0x010 WSAStartup succeeded
+  BYTE m_abSavedBody[0x203];    // +0x011 SendPacket keeps the body here
+  unsigned int m_uSavedSize;    // +0x214
+  char m_acLocalHost[17];       // +0x218 "127.0.0.1"
+  bool m_bUnused;               // +0x229
+  BYTE m_abPadding[0x102];      // +0x22A
+  unsigned long m_ulLocalAddr;  // +0x32C
+#endif
   unsigned int m_uLastRecvSize;  // +0x330
   unsigned int m_uLastSentSize;  // +0x334
 };
+
+#if AOA_VERSION >= AOA_2_9_2
+// Sends all of it, in as many calls as it takes.
+bool SendAll(SOCKET s, const char* pcData, int iLen);
+#endif
 
 #endif

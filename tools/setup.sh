@@ -31,22 +31,6 @@ CFV=${CLANG_FORMAT_VENV:-$EXT/cf-venv}
 if [ ! -x "$CFV/bin/clang-format" ]; then
   mkdir -p "$(dirname "$CFV")" && python3 -m venv "$CFV" && "$CFV/bin/pip" install -q clang-format==23.1.8
 fi
-mkdir -p "$ROOT/orig"
-for f in AoAClient.exe ActiveSkin.ocx; do
-  [ -e "$ROOT/orig/$f" ] || cp "$LIBRARY/games/ace-of-angels-2.8.0/$f" "$ROOT/orig/"
-done
-# The Xaudio SDK's headers and its C++ wrapper, which src/Xaudio/XaudioPlayer.cpp includes; they may not be copied into the repo (docs/XAUDIO.md)
-if [ ! -e "$ROOT/orig/xaudio/XaudioPlayer.cpp" ]; then
-  python3 -I - "${XAUDIO_SDK:-$LIBRARY/toolchain/xaudio/xasdk328.zip}" "$ROOT/orig/xaudio" <<'EOF'
-import os, sys, zipfile
-sdk, folder = sys.argv[1:]
-os.makedirs(folder, exist_ok=True)
-with zipfile.ZipFile(sdk) as z:
-    for name in z.namelist():
-        where, file = os.path.split(name)
-        if file and where in ('xasdk-3.2.8/include', 'xasdk-3.2.8/lib/cpp'):
-            with open(os.path.join(folder, file), 'wb') as f: f.write(z.read(name))
-EOF
-fi
-echo "c76236f5a60b63410fedb551e244b8ecec8a1f75  $ROOT/orig/AoAClient.exe" | sha1sum -c -
+"$ROOT/tools/newversion.sh" 2.8.0
+echo "c76236f5a60b63410fedb551e244b8ecec8a1f75  $ROOT/build/v2.8.0/orig/AoAClient.exe" | sha1sum -c -
 echo "Now: export PATH=$TC/vc6sp4/bin:\$PATH"

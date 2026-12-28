@@ -9,6 +9,9 @@
 #include "WinTypes.hpp"
 
 #include "AoA_Notify.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#include "DataFile.hpp"
+#endif
 #include "DxImageInfo.hpp"
 #include "DxImageMgr.hpp"
 #include "GfxMesh.hpp"
@@ -70,21 +73,47 @@ CDxImageMgr::CDxImageMgr()
   m_dwTextSurface = 0u;
 }
 
+#if AOA_VERSION < AOA_2_9_2
 inline void CDxImageMgr::RemoveTextures() {
   for (unsigned int i = 1u; i < m_cTexList.GetCount(); i++)
     if (m_cTexList[i]) delete m_cTexList[i];
   m_cTexList.Remove(1, -1);
   m_cFreeTextures.RemoveAll();
 }
+#endif
 
 // SYNTHETIC: AOA_2_8_0 0x533190
 // ??_GCDxImageMgr@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x5331B0
 // ??1CDxImageMgr@@UAE@XZ
 CDxImageMgr::~CDxImageMgr() {
+#if AOA_VERSION < AOA_2_9_2
   m_cStages.SetBytes();
+#endif
   RemoveTextures();
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x564F30
+// ?RemoveTextures@CDxImageMgr@@QAEXXZ
+void CDxImageMgr::RemoveTextures() {
+  ClearStages();
+  for (unsigned int i = 1u; i < m_cTexList.GetCount(); i++)
+    if (m_cTexList[i]) delete m_cTexList[i];
+  // keeps the empty first one and the buffer
+  unsigned int uRest = m_cTexList.m_uCount - 1u;
+  m_cTexList.m_uCount = 1u;
+  m_cTexList.m_uFree += uRest;
+  m_cFreeTextures.RemoveAll();
+}
+#endif
+
+// 2.9.2 also asks whether there is a view at all
+#if AOA_VERSION >= AOA_2_9_2
+#define HAS_VIEW(pcView) (pcView) &&
+#else
+#define HAS_VIEW(pcView)
+#endif
 
 // whether a texture was given a size
 static inline bool HasSize(CDxTexView* pcTex) {
@@ -149,14 +178,14 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTexView* pcTexView, int cx, int cy,
     SDxTexSize cSize;
     cSize.lx = cx;
     cSize.ly = cy;
-    if (HasSize(pcTexView))
+    if (HAS_VIEW(pcTexView) HasSize(pcTexView))
       cSize = pcTexView->m_cSize;
     else if (!bNew) {
       cSize.lx = min(cMaxSize.lx, MAX_PAGE_SIZE);
       cSize.ly = min(cMaxSize.ly, MAX_PAGE_SIZE);
     }
     bool bOK;
-    if (pcTexView->m_pcSurface)
+    if (HAS_VIEW(pcTexView) pcTexView->m_pcSurface)
       bOK = pcTex->AllocCompatibleTexture(
           cSize.lx, cSize.ly,
           pcTexView->m_pcSurface->m_cSurfaceList[0u].piDxSurface, 0);
@@ -164,8 +193,13 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTexView* pcTexView, int cx, int cy,
       bOK = pcTex->AllocTexture(cSize.lx, cSize.ly, iBits,
                                 pcTexView->m_uAlphaBits, false,
                                 pcTexView->m_b3DDevice, false);
-    pcTex->m_pcSurface->m_dwKind = pcTexView->m_dwKind;
-    pcTexView->OnFrameMade(pcTex);
+#if AOA_VERSION >= AOA_2_9_2
+    if (pcTexView)
+#endif
+    {
+      pcTex->m_pcSurface->m_dwKind = pcTexView->m_dwKind;
+      pcTexView->OnFrameMade(pcTex);
+    }
     sBlock.Reset();
     bOK = pcTex->FindBlock(cx, cy, &sBlock);
     // if it came out smaller, then all of it
@@ -227,7 +261,7 @@ CDxTex* CDxImageMgr::LoadTexture(const char* pcName, const char* pcData,
   if (!psInfo && pcData) {
     CLinkIDNode<SDxImageInfo, CStr>* pcNode = m_cImages.AddNode();
     pcNode->SetNodeID(CStr(pcName));
-    psInfo = pcNode->m_pcItem;
+    psInfo = pcNode->GetItem();
   }
   if (psInfo && pcData) {
     psInfo->Free();
@@ -302,7 +336,12 @@ void CDxImageMgr::RemoveTexture(CDxTex* pcTex) {
   Unbind(pcTex);
   unsigned int uSlot = pcTex->m_dwHandle;
   if (uSlot < m_cTexList.m_uCount) {
+#if AOA_VERSION >= AOA_2_9_2
+    for (unsigned int i = 0u; i < m_cStages.GetCount(); i++)
+      if (m_cStages[i] == pcTex) m_cStages[i] = NULL;
+#else
     Unbind(pcTex);
+#endif
     delete pcTex;
     m_cTexList[uSlot] = NULL;
     m_cFreeTextures.Add(uSlot);
@@ -322,7 +361,7 @@ void CDxImageMgr::Select(const char* szFilename) {
   fclose(pFile);
   CLinkIDNode<CDataHandler, CStr>* pcNode = m_cArchives.AddNode();
   pcNode->SetNodeID(cName);
-  CDataHandler* pcArchive = pcNode->m_pcItem;
+  CDataHandler* pcArchive = pcNode->GetItem();
   pcArchive->SetCaseSensitive(false);
   pcArchive->ReadIn(szFilename, false);
 }
@@ -331,18 +370,31 @@ void CDxImageMgr::Select(const char* szFilename) {
 // ?GetImageInfo@CDxImageMgr@@QAEPAUSDxImageInfo@@PBD@Z
 SDxImageInfo* CDxImageMgr::GetImageInfo(const char* pcName) {
   SDxImageInfo* psInfo = FindImage(m_cImages, pcName);
-  if (!psInfo) {
-    for (CLinkIDNode<CDataHandler, CStr>* pcArchive = m_cArchives.m_pcFirstNode;
-         pcArchive; pcArchive = pcArchive->m_pcNext) {
-      char* pcData = pcArchive->m_pcItem->GetEntry(pcName, NULL);
-      if (pcData) {
-        CLinkIDNode<SDxImageInfo, CStr>* pcNode = m_cImages.AddNode();
-        pcNode->SetNodeID(CStr(pcName));
-        psInfo = pcNode->m_pcItem;
-        psInfo->cTgaInfo.Load(psInfo->m_pcPixels, pcData);
-        delete[] pcData;
-        break;
-      }
+  if (psInfo) return psInfo;
+#if AOA_VERSION >= AOA_2_9_2
+  // a file of its own comes before the archives
+  CDataFile cFile(pcName, FILE_READ | FILE_BINARY | FILE_LOAD);
+  if (cFile.IsLoaded()) {
+    const char* pcData = cFile.GetText();
+    if (pcData) {
+      CLinkIDNode<SDxImageInfo, CStr>* pcNode = m_cImages.AddNode();
+      pcNode->SetNodeID(CStr(pcName));
+      psInfo = pcNode->GetItem();
+      psInfo->cTgaInfo.Load(psInfo->m_pcPixels, pcData);
+      return psInfo;
+    }
+  }
+#endif
+  for (CLinkIDNode<CDataHandler, CStr>* pcArchive = m_cArchives.m_pcFirstNode;
+       pcArchive; pcArchive = pcArchive->m_pcNext) {
+    char* pcData = pcArchive->m_pcItem->GetEntry(pcName, NULL);
+    if (pcData) {
+      CLinkIDNode<SDxImageInfo, CStr>* pcNode = m_cImages.AddNode();
+      pcNode->SetNodeID(CStr(pcName));
+      psInfo = pcNode->GetItem();
+      psInfo->cTgaInfo.Load(psInfo->m_pcPixels, pcData);
+      delete[] pcData;
+      break;
     }
   }
   return psInfo;
@@ -459,8 +511,17 @@ DWORD CDxImageMgr::LoadPlainImage(const char* pcFile, bool bReload,
   AOA_ASSERT(piCompatibleSurface);
   g_cLog.Printf("CDxImageMgr::LoadPlainImage Trying to load[%s]", pcFile);
   SDxImageInfo* psImageData = GetImageInfo(pcFile);
+#if AOA_VERSION >= AOA_2_8_2
+  if (!psImageData) {
+    g_cLog.Printf(
+        "WARNING (CDxImageMgr::LoadPlainImage) unable to find texture (%s)",
+        pcFile);
+    return 0u;
+  }
+#else
 #line 601
   AOA_ASSERT(psImageData);
+#endif
   CDxSurface* pcSurface = GetSurface(0u, pcFile);
   if (!bReload && pcSurface) return pcSurface->m_dwId;
   pcSurface = AddSurface(this, pcFile);
@@ -509,7 +570,7 @@ CDxSurface* CDxImageMgr::GetTextureSurface(DWORD dwHandle, const char* pcName) {
 // FUNCTION: AOA_2_8_0 0x5349C0
 // ?MustNotCall@CDxImageMgr@@UAEHXZ
 int CDxImageMgr::MustNotCall() {
-#line 681
+#line LINE_IN(681, 685, 685)
   AOA_ASSERT(false);
   return 0;
 }

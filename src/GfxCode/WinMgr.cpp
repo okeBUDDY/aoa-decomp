@@ -1,4 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinMgr.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\GfxCode\\WinMgr.cpp"
+#endif
 // Window manager for 2D windows. Original: D:\dv\aoa\src\GfxCode\WinMgr.cpp.
 
 // the headers below need these first

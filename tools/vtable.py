@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Dump an MFC class vtable and its message map: vtable.py VTABLE_ADDR [NSLOTS]"""
 import sys, os, struct, pefile
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from version import ROOT
 pe = pefile.PE(os.path.join(ROOT, 'orig', 'AoAClient.exe')); img = pe.get_memory_mapped_image(); B = 0x400000
 names = {}
-for l in open(os.path.join(ROOT, 'docs', 'versions', '2.8.0', 'functions.txt')):
+for l in open(os.path.join(ROOT, 'docs', 'functions.txt')):
     a, s, n = l.split(None, 2); names[int(a, 16)] = n.strip()
 def dw(a): return struct.unpack_from('<I', img, a - B)[0]
 WM = {0x1: 'WM_CREATE', 0x2: 'WM_DESTROY', 0x5: 'WM_SIZE', 0x7: 'WM_SETFOCUS', 0xf: 'WM_PAINT', 0x10: 'WM_CLOSE', 0x14: 'WM_ERASEBKGND',

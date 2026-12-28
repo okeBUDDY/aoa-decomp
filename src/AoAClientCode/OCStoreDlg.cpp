@@ -1,6 +1,15 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\OCStoreDlg.cpp"
+#if AOA_VERSION >= AOA_2_9_2
+#line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\OCStoreDlg.cpp"
+#endif
 // D:\dv\aoa\src\AoAClientCode\OCStoreDlg.cpp: the Outerchange store page.
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>  // 2.8.2 has a header of the C++ library here
+#endif
 // clang-format off: the headers need each other in this order
+#if AOA_VERSION == AOA_2_8_2
+#include <malloc.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #include "StdAfx.h"
 #include "ClientComm.h"
 #include "AoAGame.h"
@@ -10,7 +19,9 @@
 #include "KeyMgr.hpp"
 // clang-format on
 
-#define LOW_STOCK_PART 4u  // a store that has less than this part pays more
+#define LOW_STOCK_PART 4u   // a store that has less than this part pays more
+#define LOW_STOCK_PRICE 2u  // times the normal price, which is then the highest
+#define FULL_STOCK_PRICE 0.5f  // and more the lower the stock is
 #define IDC_OC_QUANTITY 0x473
 #define IDC_OC_DESCRIPTION 0x474
 #define IDC_STORE_CREDITS 0x475
@@ -243,9 +254,9 @@ void COCStoreDlg::OnOwned(char* pcData, unsigned int uSize) {
     DWORD dwPrice = psItems[i].m_dwPrice;
     DWORD dwFullStock = psItems[i].m_dwFullStock;
     if (dwStock == 0u)
-      fDiscount = fDiscount * 2;
+      fDiscount = fDiscount * LOW_STOCK_PRICE;
     else if (dwFullStock / dwStock > LOW_STOCK_PART)
-      fDiscount = fDiscount * 2;
+      fDiscount = fDiscount * LOW_STOCK_PRICE;
     else
       fDiscount = dwFullStock * fDiscount / (dwStock * 2u);
     LVITEM sItem;
@@ -291,10 +302,10 @@ void COCStoreDlg::OnStoreShips(char* pcData, unsigned int uSize) {
       int iPrice;
       if (dwStock != 0u) {
         if (dwFullStock / dwStock > LOW_STOCK_PART)
-          iPrice = dwPrice * 2u;
+          iPrice = dwPrice * LOW_STOCK_PRICE;
         else
-          iPrice =
-              (int)(dwPrice * ((float)dwFullStock / (float)dwStock * 0.5f));
+          iPrice = (int)(dwPrice * ((float)dwFullStock / (float)dwStock *
+                                    FULL_STOCK_PRICE));
       } else
         iPrice = 0;
       LVITEM sItem;
@@ -337,10 +348,10 @@ void COCStoreDlg::OnStoreMissiles(char* pcData, unsigned int uSize) {
       int iPrice;
       if (dwStock != 0u) {
         if (dwFullStock / dwStock > LOW_STOCK_PART)
-          iPrice = dwPrice * 2u;
+          iPrice = dwPrice * LOW_STOCK_PRICE;
         else
-          iPrice =
-              (int)(dwPrice * ((float)dwFullStock / (float)dwStock * 0.5f));
+          iPrice = (int)(dwPrice * ((float)dwFullStock / (float)dwStock *
+                                    FULL_STOCK_PRICE));
       } else
         iPrice = 0;
       SOCItem* psNew = new SOCItem;
@@ -387,10 +398,10 @@ void COCStoreDlg::OnStorePods(char* pcData, unsigned int uSize) {
       int iPrice;
       if (dwStock != 0u) {
         if (dwFullStock / dwStock > LOW_STOCK_PART)
-          iPrice = dwPrice * 2u;
+          iPrice = dwPrice * LOW_STOCK_PRICE;
         else
-          iPrice =
-              (int)(dwPrice * ((float)dwFullStock / (float)dwStock * 0.5f));
+          iPrice = (int)(dwPrice * ((float)dwFullStock / (float)dwStock *
+                                    FULL_STOCK_PRICE));
       } else
         iPrice = 0;
       SOCItem* psNew = new SOCItem;
@@ -438,10 +449,10 @@ void COCStoreDlg::OnStoreGuns(char* pcData, unsigned int uSize) {
       int iPrice;
       if (dwStock != 0u) {
         if (dwFullStock / dwStock > LOW_STOCK_PART)
-          iPrice = dwPrice * 2u;
+          iPrice = dwPrice * LOW_STOCK_PRICE;
         else
-          iPrice =
-              (int)(dwPrice * ((float)dwFullStock / (float)dwStock * 0.5f));
+          iPrice = (int)(dwPrice * ((float)dwFullStock / (float)dwStock *
+                                    FULL_STOCK_PRICE));
       } else
         iPrice = 0;
       SOCItem* psNew = new SOCItem;

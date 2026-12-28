@@ -28,7 +28,11 @@ bool CMatrix::s_bTables = false;
 // FUNCTION: AOA_2_8_0 0x50AF10
 // ??0CMatrix@@QAE@_N@Z
 CMatrix::CMatrix(bool bIdentity) {
+#if AOA_VERSION >= AOA_2_9_2
+  if (bIdentity) SetIdentity();
+#else
   if (bIdentity) memcpy(this, s_aafIdentity, sizeof(s_aafIdentity));
+#endif
   if (!s_bTables) InitTables();
 }
 
@@ -37,6 +41,12 @@ CMatrix::CMatrix(bool bIdentity) {
 void CMatrix::SetIdentity() {
   memcpy(this, s_aafIdentity, sizeof(s_aafIdentity));
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5450B0
+// ?SetZero@CMatrix@@QAEXXZ
+void CMatrix::SetZero() { memset(this, 0, sizeof(s_aafIdentity)); }
+#endif
 
 // FUNCTION: AOA_2_8_0 0x50AF70
 // ?InitTables@CMatrix@@QAEXXZ
@@ -77,7 +87,11 @@ void CMatrix::Apply(CMatrix* pcMatrix) {
       (const float (*)[MATRIX_SIZE]) & m_vRight;
   float (*pafDst)[MATRIX_SIZE] = (float (*)[MATRIX_SIZE]) & pcMatrix->m_vRight;
   memcpy(aafSrc, pcMatrix, sizeof(aafSrc));
+#if AOA_VERSION >= AOA_2_9_2
+  pcMatrix->SetZero();
+#else
   memset(pcMatrix, 0, sizeof(aafSrc));
+#endif
   for (int i = 0; i < MATRIX_SIZE; i++)
     for (int j = 0; j < MATRIX_SIZE; j++)
       for (int k = 0; k < MATRIX_SIZE; k++)
@@ -177,3 +191,37 @@ void CMatrix::RotateDir(float fAngle) {
   m_vUp = vNew;
   rvRight.Cross(vNew, rvDir);
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x5458C0
+// ?RotateAbout@CMatrix@@QAEXABU_D3DVECTOR@@M@Z
+// turns the axes about any axis of length 1, by an angle in radians
+void CMatrix::RotateAbout(const D3DVECTOR& rvAxis, float fAngle) {
+  float fCos = (float)cos(fAngle);
+  float fSin = (float)sin(fAngle);
+  D3DVECTOR& rvRight = m_vRight;
+  D3DVECTOR& rvUp = m_vUp;
+  D3DVECTOR& rvDir = m_vDir;
+  D3DVECTOR vRight = rvRight;
+  D3DVECTOR vUp = rvUp;
+  D3DVECTOR vDir = rvDir;
+  float fXX = ((1.0f - fCos) * rvAxis.x * rvAxis.x) + fCos;
+  float fXY = (1.0f - fCos) * rvAxis.x * rvAxis.y - rvAxis.z * fSin;
+  float fXZ = (1.0f - fCos) * rvAxis.x * rvAxis.z + rvAxis.y * fSin;
+  float fYX = (1.0f - fCos) * rvAxis.x * rvAxis.y + rvAxis.z * fSin;
+  float fYY = ((1.0f - fCos) * rvAxis.y * rvAxis.y) + fCos;
+  float fYZ = (1.0f - fCos) * rvAxis.y * rvAxis.z - rvAxis.x * fSin;
+  float fZX = (1.0f - fCos) * rvAxis.x * rvAxis.z - rvAxis.y * fSin;
+  float fZY = (1.0f - fCos) * rvAxis.y * rvAxis.z + rvAxis.x * fSin;
+  float fZZ = ((1.0f - fCos) * rvAxis.z * rvAxis.z) + fCos;
+  rvRight.x = vRight.x * fXX + vRight.y * fXY + (vRight.z * fXZ);
+  rvRight.y = vRight.x * fYX + vRight.y * fYY + (vRight.z * fYZ);
+  rvRight.z = vRight.x * fZX + vRight.y * fZY + (vRight.z * fZZ);
+  rvUp.x = vUp.x * fXX + vUp.y * fXY + (vUp.z * fXZ);
+  rvUp.y = vUp.x * fYX + vUp.y * fYY + (vUp.z * fYZ);
+  rvUp.z = vUp.x * fZX + vUp.y * fZY + (vUp.z * fZZ);
+  rvDir.x = vDir.x * fXX + vDir.y * fXY + (vDir.z * fXZ);
+  rvDir.y = vDir.x * fYX + vDir.y * fYY + (vDir.z * fYZ);
+  rvDir.z = vDir.x * fZX + vDir.y * fZY + (vDir.z * fZZ);
+}
+#endif

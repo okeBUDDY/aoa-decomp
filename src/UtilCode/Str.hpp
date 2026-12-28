@@ -21,8 +21,13 @@ class CStr {
   }
   CStr(const CStr& rcStr) {
     m_pcStr = 0;
+#if AOA_VERSION >= AOA_2_9_2
+    m_uAlloc = 0u;
+    Copy(rcStr);
+#else
     m_uAlloc = 0u;
     if (this != &rcStr) Set(rcStr.m_pcStr);
+#endif
   }
   // preallocated empty string; Reserve stays out of line here (nested inline)
   CStr(unsigned int uReserve) {
@@ -61,7 +66,11 @@ class CStr {
   void Set(const char* pcStr);
   bool Compare(const char* pcStr, bool bCaseSensitive);
   bool CompareWild(const char* pcStr, bool bCaseSensitive);
+#if AOA_VERSION >= AOA_2_9_2
+  bool Contains(const char* pcStr) const;  // AOA_2_9_2 0x5271E0
+#else
   int Find(const char* pcStr);
+#endif
   const char* Format(const char* pcFormat, ...);
 
   // make the string empty without freeing the buffer

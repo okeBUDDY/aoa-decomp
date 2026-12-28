@@ -6,6 +6,9 @@
 #include "AoAComm.h"
 #include "ChatListener.h"
 #include "ServerEntry.h"
+#if AOA_VERSION >= AOA_2_9_2
+#include "Character.hpp"
+#endif
 #include "Str.hpp"
 
 #define IP_TEXT_LEN 0x12  // of an address
@@ -171,6 +174,12 @@ class CDataFileNames {
   SNameEntry* m_psFirst;  // +0x08
 };
 class COCHdlr;  // Outerchange requests (OCHdlr.hpp)
+#if AOA_VERSION >= AOA_2_8_2
+struct SSquadRosterHeader;  // (SquadMgr.hpp)
+struct SSquadRosterRecord;
+struct SSquadListRecord;
+struct SSquadMessageRecord;
+#endif
 
 // A chain of records the client comm frees on shutdown.
 struct SClientCommRec {
@@ -199,7 +208,11 @@ class CRemoteMsgQueue {
 struct STreatyRec {
   char m_acOwnSquad[OBJECT_NAME_LEN];    // +0x00
   char m_acOtherSquad[OBJECT_NAME_LEN];  // +0x40
-  char m_cKind;                          // +0x80 1 War .. 5 Alliance
+#if AOA_VERSION >= AOA_2_9_2
+  BYTE m_cKind;  // +0x80 1 War .. 5 Alliance
+#else
+  char m_cKind;  // +0x80 1 War .. 5 Alliance
+#endif
 };
 #pragma pack(pop)
 
@@ -282,7 +295,11 @@ struct STargetWindow {
 };
 
 // A ship plays a sound for everyone in range (handler 0x435A40).
+#if AOA_VERSION >= AOA_2_9_2
+#define EMIT_SOUND_MAX 0x3Bu
+#else
 #define EMIT_SOUND_MAX 0x3Au
+#endif
 #pragma pack(push, 1)
 struct SEmitSound {
   DWORD m_dwNetId;           // +0x00 the emitting ship
@@ -291,7 +308,11 @@ struct SEmitSound {
 #pragma pack(pop)
 
 // Enables or disables a dock or resupply object (handler 0x435740).
+#if AOA_VERSION >= AOA_2_9_2
+#define DISABLE_OBJECT_MAX_ID 1000u
+#else
 #define DISABLE_OBJECT_MAX_ID 0x400u
+#endif
 #pragma pack(push, 1)
 struct SDisableObject {
   unsigned short m_usId;  // +0x00
@@ -308,9 +329,16 @@ struct SMotdMessage {
 
 // 0x88 SquadList: a player's squads.
 struct SSquadList {
-  DWORD m_dwPlayerId;    // +0x00
-  int m_iCount;          // +0x04
+  DWORD m_dwPlayerId;  // +0x00
+  int m_iCount;        // +0x04
+#if AOA_VERSION >= AOA_2_8_2
+  DWORD m_adwSquads[0x40];          // +0x08
+  char m_acSquad[OBJECT_NAME_LEN];  // +0x108 the active squad
+  DWORD m_dwSquad;                  // +0x148
+  bool m_bLeader;                   // +0x14C
+#else
   DWORD m_adwSquads[1];  // +0x08 bit 31 marks the active squad
+#endif
 };
 
 // An invitation or solicitation from the server, one of a numbered series
@@ -361,7 +389,6 @@ struct SSquadRequest {
 };
 #pragma pack(pop)
 
-#define SQUAD_MESSAGE_LEN 0x104
 #define SQUAD_MESSAGE_SQUAD_LEN 0x3E
 // 0x89: a message for the squad manager's list of requests.
 struct SSquadMessage {
@@ -394,12 +421,11 @@ struct SAckConnect {
 
 // A player who is online (0x54 bytes).
 struct SOnlinePlayer {
-  char m_acName[NAME_LEN];  // +0x00
-  DWORD m_dwId;             // +0x20
-  int m_iOwnSquad;          // +0x24
-  char m_acUnused[0x1C];    // +0x28
-  int m_iSquad;             // +0x44
-  BYTE m_byArena;           // +0x48
+  char m_acName[NAME_LEN];   // +0x00
+  DWORD m_dwId;              // +0x20
+  char m_acSquad[NAME_LEN];  // +0x24 the squad's name
+  int m_iSquad;              // +0x44
+  BYTE m_byArena;            // +0x48
   BYTE m_abPaddingA[3];
   unsigned short m_usMinutesOnline;  // +0x4C
   BYTE m_abPaddingB[2];
@@ -426,7 +452,10 @@ class CClientComm : public CAOAComm {
   CClientComm();                               // 0x432AF0
   virtual ~CClientComm();                      // 0x432C50
   static void __cdecl PingThread(void* pArg);  // 0x432E70
-  void SendPings();       // the work of PingThread, expanded there
+  void SendPings();  // the work of PingThread, expanded there
+#if AOA_VERSION >= AOA_2_9_2
+  void KeepAliveThread();  // the same there; the name is in a log text
+#endif
   void Init(WORD wPort);  // 0x432F30
   virtual void Poll();    // 0x437110
   virtual void RequestTreatiesTo(
@@ -434,8 +463,13 @@ class CClientComm : public CAOAComm {
   virtual void RequestTreatiesFrom(
       const char* pcSquad);  // 0x4333F0 station request 9
   virtual void RequestTreatiesWith(
-      const char* pcSquad);              // 0x433410 station request 10
+      const char* pcSquad);  // 0x433410 station request 10
+#if AOA_VERSION >= AOA_2_8_2
+  // Ask for a squad's roster.
+  void SendGetSquadRoster(const char* pcSquad);
+#else
   virtual void SetSquad(DWORD dwSquad);  // 0x433430 slot 6
+#endif
   virtual bool IsPlayerKnown(const char* pcName, DWORD* pdwId);  // 0x434D20
   virtual BYTE GetWhoSentServer(CSockAddr* pcFrom);              // 0x434DE0
   void SendRequestPassword(const char* pcEmail);                 // 0x438A00
@@ -453,8 +487,19 @@ class CClientComm : public CAOAComm {
   void ReceiveEnterPrivMode();                    // 0x436B00
   void ReceiveSquadMgrActive();                   // 0x436D20
   void ReceiveSetKinetics();                      // 0x436D40
-  void ReceiveSquad();                            // 0x438420
-  void RequestGameServers();                      // 0x4389F0
+#if AOA_VERSION >= AOA_2_8_2
+  void ReceivePlayerAliases();
+  void ReceiveRefreshSquadRoster();
+  void ReceiveTCPSquadList(SSquadListRecord* psSquads, unsigned int uCount);
+  void ReceiveTCPSquadMessages(SSquadMessageRecord* psMessages,
+                               unsigned int uCount);
+  void ReceiveTCPSquadRoster(SSquadRosterHeader* psSquad,
+                             SSquadRosterRecord* psMembers,
+                             unsigned int uCount);
+#else
+  void ReceiveSquad();  // 0x438420
+#endif
+  void RequestGameServers();   // 0x4389F0
   void ReceiveRunUpdate();     // 0x436B20 deletes the notify and execchk files
   void ReceiveRestart();       // 0x436FD0
   void ReceiveSquadList();     // 0x436C40 (0x88)
@@ -479,8 +524,15 @@ class CClientComm : public CAOAComm {
   int ConnectToStation(CGamePlayer* pLogin, int iId, char cWithAccount);
   int RequestGameserverConnect(int iServer);
   int GetState(char* pcParamA, char* pcParamB, char* pcParamB2);
-  void Send(const char* pcName, const char* pcPassword, BYTE byType,
-            const SOCRequest* pcData);  // 0x433ED0
+  // 0x433ED0, named in a log text of 2.9.2
+#if AOA_VERSION >= AOA_2_9_2
+  void SendRequestTCPData(const char* pcName, const char* pcPassword, int iType,
+                          const SOCRequest* pcData, const void* pvExtra = NULL,
+                          unsigned int uExtra = 0u);
+#else
+  void SendRequestTCPData(const char* pcName, const char* pcPassword,
+                          BYTE byType, const SOCRequest* pcData);
+#endif
   void SendReportLogData(const char* pcText, unsigned int uLen,
                          DWORD dwKind);  // 0x433E00
   void ReceiveYouDie();                  // 0x4352A0
@@ -556,12 +608,30 @@ class CClientComm : public CAOAComm {
   void HousekeepResourceSync();        // expanded in Poll
   bool NeedsDownload(const char* pcFile, const char* pcName, DWORD dwCrc,
                      DWORD* pdwSize,
-                     WORD* pwOldCrc);        // 0x438AC0
-  void TCPConnect(SOCKET hSocket);           // 0x438EC0
-  void TCPRead(SOCKET hSocket);              // 0x438FB0
+                     WORD* pwOldCrc);  // 0x438AC0
+  void TCPConnect(SOCKET hSocket);     // 0x438EC0
+  void TCPRead(SOCKET hSocket);        // 0x438FB0
+#if AOA_VERSION >= AOA_2_9_2
+  void RequestWarpTargets(const char* pcGate);
+  // our own character, or NULL
+  void SetCharacter(SCharacter* psCharacter);
+  SCharacter* GetCharacter();
+  void TCPClose(SOCKET hSocket);
+  void ReceiveLoadMission();
+  // inline handlers of messages and of station jobs
+  void ReceiveEnterMissionGroup();
+  void ReceiveUnloadMission();
+  void ReceiveFlagStatus();
+  void ReceivePlayerArena();
+  void ReceiveCharacter(SCharacter* psCharacter);
+  void ReceiveCharacterList(SCharacterEntry* psEntries, unsigned int uCount);
+#endif
   void ShutdownTCPBySocket(SOCKET hSocket);  // 0x4397C0
 
   SStationRequest* FindStationReq(SOCKET hSocket) {
+#if AOA_VERSION >= AOA_2_9_2
+    if (hSocket == m_sTransfer.m_hSocket) return &m_sTransfer;
+#endif
     for (SStationRequest* psReq = m_cStationReqs.GetFirst(); psReq != NULL;
          psReq = m_cStationReqs.GetNext()) {
       if (psReq->m_hSocket == hSocket) return psReq;
@@ -653,6 +723,11 @@ class CClientComm : public CAOAComm {
   char m_acDownloadHost[DOWNLOAD_HOST_LEN];  // +0x1228
   int m_iDownload;  // +0x12A8 index into m_cDownloads, counting down
   CVarArray<SDownload> m_cDownloads;  // +0x12AC
+#if AOA_VERSION >= AOA_2_9_2
+  // The station's jobs share one connection, so only one runs at a time.
+  SStationRequest m_sTransfer;  // +0x12C4
+  CMutex m_cUnusedMutex;        // +0x1464
+#endif
 };
 
 extern CClientComm* g_pcComm;  // 0x5E3500

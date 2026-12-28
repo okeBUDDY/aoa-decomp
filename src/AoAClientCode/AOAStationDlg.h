@@ -37,7 +37,19 @@ class ISquadListener {
   virtual void OnUnusedSquadEvent11() {}
   virtual void OnUnusedSquadEvent12() {}
   virtual void OnRequestsChanged() {}
+#if AOA_VERSION >= AOA_2_8_2
+  // What the station sent over TCP: the own squads, one squad's roster, the
+  // squad messages.
+  virtual void OnSquadListArrived(unsigned int uCount,
+                                  struct SSquadListRecord* psSquads) {}
+  virtual void OnRosterArrived(struct SSquadRosterHeader* psSquad,
+                               struct SSquadRosterRecord* psMembers,
+                               unsigned int uCount) {}
+  virtual void OnMessagesArrived(unsigned int uCount,
+                                 struct SSquadMessageRecord* psMessages) {}
+#else
   virtual void OnActiveSquad(int iSquadId) {}  // 4
+#endif
   virtual void OnLeaderChanged() {}
   virtual void OnSquadChanged(struct SSquadData* psSquad) {}  // 4
   // Treaty state changes; bNotify shows a message box.
@@ -53,6 +65,10 @@ class ISquadListener {
   virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList) {}  // slot 22
   virtual void OnRankChanged(const char* pcHandle, const char* pcSquad,
                              DWORD dwRank) {}
+#if AOA_VERSION >= AOA_2_8_2
+  virtual void OnInviteAccepted() {}
+  virtual void OnSolicitationAccepted() {}
+#endif
 };
 
 // A message from the station server carrying text (packed: the type is at +2).
@@ -160,11 +176,14 @@ class CAOAStationDlg : public INotifyListener,
                        public ISquadListener,
                        public IChatListener {
  public:
-  int GetPlayerId();         // 0x45FB50 (read from the game's player object)
-  CSquadMgr* GetSquadMgr();  // 0x45FB70
-  CAOAStationDlg();          // 0x4572A0
-  ~CAOAStationDlg();         // 0x4574B0
-  void DestroyWindows();     // 0x457610
+  int GetPlayerId();  // 0x45FB50 (read from the game's player object)
+#if AOA_VERSION >= AOA_2_8_2
+  const char* GetPlayerName();
+#endif
+  CSquadMgr* GetSquadMgr();              // 0x45FB70
+  CAOAStationDlg();                      // 0x4572A0
+  ~CAOAStationDlg();                     // 0x4574B0
+  void DestroyWindows();                 // 0x457610
   void SetSquadMgrActive(bool bActive);  // 0x457680
   void Shutdown();                       // 0x4576E0
   void Activate();                       // 0x457770

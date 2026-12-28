@@ -5,6 +5,7 @@
 
 // The groups that an action belongs to (CKeyMgr::SetNotify). The controls
 // window shows KEYGROUP_DISPLAY and KEYGROUP_OTHER together as "Other".
+#define KEYGROUP_GENERAL 0x00u
 #define KEYGROUP_MOVEMENT 0x01u
 #define KEYGROUP_DISPLAY 0x02u
 #define KEYGROUP_TARGETING 0x04u
