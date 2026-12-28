@@ -134,7 +134,10 @@ The folders are the original's own; asserts and log texts in the exe hold the pa
 - [docs/BOOT.md](docs/BOOT.md) and [docs/AUTOLOGIN.md](docs/AUTOLOGIN.md): how the program starts, and how to start it quickly
 - `docs/versions/2.8.0/functions.txt`, `docs/versions/2.8.0/source_files.txt`, `docs/versions/2.8.0/library_functions.txt`: addresses of all functions, source files and library functions
 
-## Legal
+## License
 
-This repo holds no files of the game and none of the compiler or the SDKs; you need your own copies. Ace of Angels and the other names belong to their owners,
-who have nothing to do with this project.
+Our own work in this repo (the scripts, the pages, and what is ours in the source) is under the [MIT License](LICENSE). It gives no rights to the game itself:
+Ace of Angels, its code and its data belong to their owners. The compiler, the SDKs and the other tools that the scripts use have licenses of their own.
+
+This repo holds no files of the game and none of the compiler or the SDKs; you need your own copies. The owners of Ace of Angels and
+of the other names have nothing to do with this project.
