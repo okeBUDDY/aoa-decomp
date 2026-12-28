@@ -211,8 +211,8 @@ class IChatListener {
 #endif
   virtual void OnRequestFailed(BYTE byType) {
   }  // slot 6: a station request got no full answer
-  virtual void OnUnusedEvent(DWORD dwUnused) {
-  }  // slot 7: empty everywhere, nothing calls it
+  // slot 7: nothing calls it; the name is in the log text of CFighterAI's own
+  virtual void OnObjDamaged(DWORD dwObject) {}
 #if AOA_VERSION >= AOA_2_9_2
   // slot 8: the name is in a log text
   virtual void OnCharacterListReturned(SCharacterEntry* psEntries,

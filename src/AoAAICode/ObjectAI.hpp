@@ -175,9 +175,13 @@ class CObjectAI  // 0x2B8 bytes, 0x59E714
   CShipSystem* m_pcSystem;  // +0x060 the system it controls, NULL for the ship
   DWORD m_dwScanTime;       // +0x064 when to look for a target again
   int m_iTargetDist;        // +0x068
-  DWORD m_dwUnusedA;        // +0x06C
-  DWORD m_dwUnusedB;        // +0x070
-  DWORD m_dwUnusedC;        // +0x074
+  // A way of several waypoints. Only 2.7.1 still flies one, in MODE_WAYPOINT
+  // (0x555770 there): the next one once it gets farther away from this one
+  // again within m_fWaypointRange, idle after the last. This build only clears
+  // them.
+  SAIWaypoint* m_pasWay;        // +0x06C
+  unsigned int m_uWayCount;     // +0x070
+  unsigned int m_uWayPlace;     // +0x074
   CTargetingAI* m_pcTargeting;  // +0x078
   // +0x07C (never set from 2.9.2 on, where the ship has the autopilot)
   CAutoPilot* m_pcPilot;
@@ -196,11 +200,11 @@ class CObjectAI  // 0x2B8 bytes, 0x59E714
   float m_fCruiseSpeed;    // +0x0C0
   float m_fWaypointRange;  // +0x0C4 DISTANCETOWAYPOINTENGINEHAPPY
   CVector m_vGuess;        // +0x0C8 off the target's position
-  DWORD m_dwUnusedE;       // +0x0D4
-  DWORD m_dwUnusedF;       // +0x0D8
-  bool m_bRemove;          // +0x0DC
-  bool m_bUnusedA;         // +0x0DD
-  SShipState m_sState;     // +0x0E0
+  DWORD m_dwWayTime;  // +0x0D4 when to look at the distance again, see m_pasWay
+  DWORD m_dwWayDist;  // +0x0D8 the last distance to the waypoint
+  bool m_bRemove;     // +0x0DC
+  bool m_bUnusedA;    // +0x0DD
+  SShipState m_sState;             // +0x0E0
   char m_szName[OBJECT_NAME_LEN];  // +0x248
   bool m_bUnusedB;                 // +0x288
   bool m_bUnusedC;                 // +0x289

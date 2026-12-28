@@ -73,10 +73,11 @@ extern CResMgr g_cResMgr;
 #define BEEP_TIME 100u  // ms
 #define SECONDS_PER_HOUR 3600u
 
-// Controls of the login dialog (IDC_NAME, IDC_LOGIN and IDC_SERVER are looked
-// for in the station window, where the last two are Play and Bug Report).
+// Controls of the login dialog (IDC_NAME, IDC_LOGIN_BUTTON and IDC_SERVER are
+// looked for in the station window, where the last two are Play and Bug
+// Report).
 #define IDC_NAME 0x3F1
-#define IDC_LOGIN 0x3F4
+#define IDC_LOGIN_BUTTON 0x3F4
 #define IDC_SERVER 0x3F5
 #define IDC_STATUS 0x3F8
 // ms that the server gets for its first packet, on top of the usual ones
@@ -544,6 +545,11 @@ void CAOAStationDlg::FillDisplayCombos() {
     ComboBox_SetCurSel(hMode, 0);
 }
 
+#define IDLE_SCRIPT "gen_idle.scr"  // of the ships in the offline arena
+// The dialog that AoA_LoginDlg.cpp shows by its number, 0x9F. No resource has
+// this name, so here the player never sees it.
+#define LOGIN_ERR_DIALOG "IDD_LOGIN_ERR"
+
 // FUNCTION: AOA_2_8_0 0x458150
 // ?LoginArena@CAOAStationDlg@@QAE_N_N@Z
 bool CAOAStationDlg::LoginArena(bool bFullScreen) {
@@ -629,7 +635,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     g_pcWorld->ChangeObjectVessel(pcWing1, "Zkole", OBJECT_DATABASE_FILE);
     pcWing1->m_sState.SetPos(0, 1000.0f, 0);
     CFighterAI* pcWingAI1 = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-        pcWing1, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+        pcWing1, NULL, new CFighterAI, IDLE_SCRIPT, SCRIPT_FILE);
     pcWing1->m_iOwnTeamSlot = DISPSLOT_ALLIED;
     pcWing1->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
     // not Wing1: a slip of the original
@@ -639,7 +645,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     g_pcWorld->ChangeObjectVessel(pcWing2, "Zkole", OBJECT_DATABASE_FILE);
     pcWing2->m_sState.SetPos(0, 2000.0f, 0);
     CFighterAI* pcWingAI2 = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-        pcWing2, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+        pcWing2, NULL, new CFighterAI, IDLE_SCRIPT, SCRIPT_FILE);
     pcWing2->m_bAITarget = true;
     pcWing2->m_iOwnTeamSlot = DISPSLOT_ALLIED;
     pcWing2->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
@@ -651,7 +657,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     g_pcWorld->ChangeObjectVessel(pcWing3, "Zkole", OBJECT_DATABASE_FILE);
     pcWing3->m_sState.SetPos(0, 3000.0f, 0);
     CFighterAI* pcWingAI3 = (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-        pcWing3, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+        pcWing3, NULL, new CFighterAI, IDLE_SCRIPT, SCRIPT_FILE);
     pcWing3->m_bAITarget = true;
     pcWing3->m_iOwnTeamSlot = DISPSLOT_ALLIED;
     pcWing3->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
@@ -663,7 +669,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcHostile1->m_bAITarget = true;
     CFighterAI* pcHostileAI1 =
         (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-            pcHostile1, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+            pcHostile1, NULL, new CFighterAI, IDLE_SCRIPT, SCRIPT_FILE);
     pcHostileAI1->SetPrey(pcWing1);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile1, pcBadTeam);
     pcWingAI1->SetPrey(pcHostile1);
@@ -674,7 +680,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcHostile2->m_sState.SetPos(4249.0f, 13748.0f, 164095.0f);
     CFighterAI* pcHostileAI2 =
         (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-            pcHostile2, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+            pcHostile2, NULL, new CFighterAI, IDLE_SCRIPT, SCRIPT_FILE);
     pcHostileAI2->SetPrey(pcWing2);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile2, pcBadTeam);
     pcWingAI2->SetPrey(pcHostile2);
@@ -685,7 +691,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcHostile3->m_sState.SetPos(4249.0f, 13748.0f, 162095.0f);
     CFighterAI* pcHostileAI3 =
         (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-            pcHostile3, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+            pcHostile3, NULL, new CFighterAI, IDLE_SCRIPT, SCRIPT_FILE);
     pcHostileAI3->SetPrey(pcWing3);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile3, pcBadTeam);
     pcWingAI3->SetPrey(pcHostile3);
@@ -696,7 +702,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcHostile4->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
     CFighterAI* pcHostileAI4 =
         (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-            pcHostile4, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+            pcHostile4, NULL, new CFighterAI, IDLE_SCRIPT, SCRIPT_FILE);
     pcHostileAI4->SetPrey(pcWing1);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile4, pcBadTeam);
     CPlayer* pcHostile5 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
@@ -706,7 +712,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcHostile5->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
     CFighterAI* pcHostileAI5 =
         (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-            pcHostile5, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+            pcHostile5, NULL, new CFighterAI, IDLE_SCRIPT, SCRIPT_FILE);
     pcHostileAI5->SetPrey(pcWing2);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile5, pcBadTeam);
     CPlayer* pcHostile6 = g_pcWorld->AllocNewPlayer(ANY_FREE_PLACE, 0u);
@@ -716,7 +722,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
     pcHostile6->m_sState.SetPos(15660.0f, -17378.0f, -144133.0f);
     CFighterAI* pcHostileAI6 =
         (CFighterAI*)g_pcWorld->GetAIScripts()->ObjectToAI(
-            pcHostile6, NULL, new CFighterAI, "gen_idle.scr", SCRIPT_FILE);
+            pcHostile6, NULL, new CFighterAI, IDLE_SCRIPT, SCRIPT_FILE);
     pcHostileAI6->SetPrey(pcWing3);
     g_pcWorld->GetTeamHdlr()->ObjectToTeam(pcHostile6, pcBadTeam);
     pObj =
@@ -749,7 +755,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
       }
       int iResult = g_pcComm->RequestGameserverConnect(m_iServer);
       while (iResult == CONNECT_PENDING) {
-        g_pcComm->Poll();
+        g_pcComm->CheckEvents();
         iResult = g_pcComm->GetState(NULL, NULL, NULL);
       }
       switch (iResult) {
@@ -764,16 +770,16 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
           // fall through
         case CONNECT_REFUSED:
           if (m_hWnd != NULL) ShowWindow(m_hWnd, SW_HIDE);
-          DialogBoxParam(g_hInstance, "IDD_LOGIN_ERR", g_hMain, LoginErrDlgProc,
-                         CONNECT_REFUSED);
+          DialogBoxParam(g_hInstance, LOGIN_ERR_DIALOG, g_hMain,
+                         LoginErrDlgProc, CONNECT_REFUSED);
           if (m_hWnd != NULL) ShowWindow(m_hWnd, SW_SHOW);
-          SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN));
+          SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN_BUTTON));
           SetDlgItemText(m_hWnd, IDC_STATUS, "Please retry again...");
           return false;
         case CONNECT_BAD_LOGIN:
           if (m_hWnd != NULL) ShowWindow(m_hWnd, SW_HIDE);
-          DialogBoxParam(g_hInstance, "IDD_LOGIN_ERR", g_hMain, LoginErrDlgProc,
-                         CONNECT_BAD_LOGIN);
+          DialogBoxParam(g_hInstance, LOGIN_ERR_DIALOG, g_hMain,
+                         LoginErrDlgProc, CONNECT_BAD_LOGIN);
           if (m_hWnd != NULL) ShowWindow(m_hWnd, SW_SHOW);
           SetFocus(GetDlgItem(m_hWnd, IDC_NAME));
           SetDlgItemText(m_hWnd, IDC_STATUS, "Enter login information.");
@@ -782,16 +788,16 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
         case CONNECT_BAD_IP:
           SetDlgItemText(m_hWnd, IDC_STATUS, "Connection timeout.");
           if (m_hWnd != NULL) ShowWindow(m_hWnd, SW_HIDE);
-          DialogBoxParam(g_hInstance, "IDD_LOGIN_ERR", g_hMain, LoginErrDlgProc,
-                         CONNECT_TIMEOUT);
+          DialogBoxParam(g_hInstance, LOGIN_ERR_DIALOG, g_hMain,
+                         LoginErrDlgProc, CONNECT_TIMEOUT);
           if (m_hWnd != NULL) ShowWindow(m_hWnd, SW_SHOW);
           SetFocus(GetDlgItem(m_hWnd, IDC_SERVER));
           SetDlgItemText(m_hWnd, IDC_STATUS, "Invalid server IP.");
           return false;
         case CONNECT_BAD_VERSION:
           if (m_hWnd != NULL) ShowWindow(m_hWnd, SW_HIDE);
-          DialogBoxParam(g_hInstance, "IDD_LOGIN_ERR", g_hMain, LoginErrDlgProc,
-                         CONNECT_BAD_VERSION);
+          DialogBoxParam(g_hInstance, LOGIN_ERR_DIALOG, g_hMain,
+                         LoginErrDlgProc, CONNECT_BAD_VERSION);
           if (m_hWnd != NULL) ShowWindow(m_hWnd, SW_SHOW);
           return false;
         case CONNECT_NO_USER:
@@ -801,8 +807,8 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen) {
           // fall through
         case CONNECT_BAD_EMAIL:
           if (m_hWnd != NULL) ShowWindow(m_hWnd, SW_HIDE);
-          DialogBoxParam(g_hInstance, "IDD_LOGIN_ERR", g_hMain, LoginErrDlgProc,
-                         CONNECT_BAD_EMAIL);
+          DialogBoxParam(g_hInstance, LOGIN_ERR_DIALOG, g_hMain,
+                         LoginErrDlgProc, CONNECT_BAD_EMAIL);
           if (m_hWnd != NULL) ShowWindow(m_hWnd, SW_SHOW);
           return false;
         case CONNECT_PENDING:
@@ -1277,14 +1283,13 @@ void CAOAStationDlg::OnDataReceived(int iUnused, const void* pvData,
   if (iType == JOB_MOTD) {
     g_cLog.Printf(
         "CAOAStationDlg::OnDataReceived, Message Received continuing");
-    if (uSize > 0u)
-      MessageBox(NULL, "You've got Messages", "Ace of Angels", MB_OK);
+    if (uSize > 0u) MessageBox(NULL, "You've got Messages", GAME_TITLE, MB_OK);
     g_cLog.Printf(
         "CAOAStationDlg::OnDataReceived, Messages contained within "
         "counting...");
     unsigned int uCount = uSize / sizeof(SSavedMotd);
     CStr cPath;
-    cPath.Format("%s\\%s.motd", g_cLoginInfo.GetName(), g_cLoginInfo.GetName());
+    cPath.Format(MOTD_PATH, g_cLoginInfo.GetName(), g_cLoginInfo.GetName());
     g_cLog.Printf("CAOAStationDlg::OnDataReceived, Creating/Opening File");
     FILE* pFile = fopen(cPath.Str(), "a+");
     g_cLog.Printf("CAOAStationDlg::OnDataReceived, Writing to File");
@@ -1350,7 +1355,6 @@ void CAOAStationDlg::OnDataReceived(int iUnused, const void* pvData,
 #define IDD_ST_PLAYER_INFO 0x8A
 #define IDD_ST_OPTIONS 0x8B
 #define IDD_ST_ADD_HANDLE 0x93
-#define IDD_ACCOUNT_INFO 0x67
 
 BOOL CALLBACK BugReportDlgProc(HWND, UINT, WPARAM, LPARAM);    // 0x45B4C0
 BOOL CALLBACK UserInfoDlgProc(HWND, UINT, WPARAM, LPARAM);     // 0x45EB30
@@ -3555,10 +3559,8 @@ int CPlayerLoginInfo::FindNotify(DWORD dwId, bool bAdd) {
   return iIndex;
 }
 
-#define IDC_ACCOUNT_CANCEL 0x443
 #define IDC_ACCOUNT_FIRST_NAME 0x473
 #define IDC_ACCOUNT_LAST_NAME 0x474
-#define IDC_NEW_ACCOUNT_EMAIL 0x475
 #define IDC_ACCOUNT_CPU 0x4F7
 #define IDC_ACCOUNT_NOTIFY_UPDATES 0x4F8
 #define IDC_ACCOUNT_NOTIFY_EVENTS 0x4F9

@@ -8,15 +8,6 @@
 #include "ClientComm.h"
 #include "LoginDlg.h"
 
-// Buttons behind the skin's named objects (see LoginDlgProc, AoA_LoginDlg.cpp).
-#define IDC_PLAY_ONLINE 0x3F4     // "PlayOnlineButton"
-#define IDC_PLAY_OFFLINE 0x3F6    // "PlayOfflineButton"
-#define IDC_TUTORIAL_MODE 0x3F7   // "TutorialModeButton"
-#define IDC_SEND_PASSWORD 0x3F8   // "SendPasswordButton"
-#define IDC_CREATE_ACCOUNT 0x43E  // "CreateAccountButton"
-
-#define DISPID_SKIN_CLICK 5  // _ISkinFormEvents::Click
-
 #define VERSION_TEXT_LEN 0x20
 
 #define LOGIN_WIDTH 290
@@ -119,8 +110,7 @@ void CLoginDlg::OnClickSkin(LPDISPATCH SkinObject) {
     SendDlgItemMessage(IDC_SEND_PASSWORD, BM_CLICK, 0u, 0);
   if (SkinObject == pPlayOffline)
     SendDlgItemMessage(IDC_PLAY_OFFLINE, BM_CLICK, 0u, 0);
-  if (SkinObject == pPlayOnline)
-    SendDlgItemMessage(IDC_PLAY_ONLINE, BM_CLICK, 0u, 0);
+  if (SkinObject == pPlayOnline) SendDlgItemMessage(IDC_LOGIN, BM_CLICK, 0u, 0);
   if (SkinObject == pTutorialMode)
     SendDlgItemMessage(IDC_TUTORIAL_MODE, BM_CLICK, 0u, 0);
 }

@@ -59,7 +59,6 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
 }
 
 #define IDC_STATION_SKIN 0x504  // ActiveSkin form control
-#define DISPID_SKIN_CLICK 5     // _ISkinFormEvents::Click
 
 // ActiveSkin buttons (SkinButton controls) drawn over the classic push buttons
 // of the dialog template (IDC_ST_.. in AOAStationDlg.h).
@@ -201,7 +200,7 @@ void CStationDlg::OnClickSkin(LPDISPATCH SkinObject) {
     }
   }
   if (SkinObject == pMissions)
-    MessageBox("Missions not yet implemented", "Ace of Angels");
+    MessageBox("Missions not yet implemented", GAME_TITLE);
   if (SkinObject == pMessages)
     SendDlgItemMessage(IDC_ST_MESSAGES, BM_CLICK, 0, 0);
   if (SkinObject == pChat) m_pcChatDlg->ShowWindow(SW_SHOW);
@@ -416,6 +415,8 @@ HBRUSH CStationDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor) {
   return CDialog::OnCtlColor(pDC, pWnd, nCtlColor);
 }
 
+// Shows or hides the controls of the page with the arenas and their
+// players.
 // FUNCTION: AOA_2_8_0 0x40A860
 void CStationDlg::ShowServersPage(int nCmdShow) {
   CWnd* pWnd;
@@ -455,6 +456,8 @@ void CStationDlg::ShowServersPage(int nCmdShow) {
   pWnd->ShowWindow(nCmdShow);
 }
 
+// Shows or hides the controls of the page with the graphics, sound and
+// flight options.
 // FUNCTION: AOA_2_8_0 0x40A9C0
 void CStationDlg::ShowOptionsPage(int nCmdShow) {
   CWnd* pWnd;
@@ -524,6 +527,8 @@ void CStationDlg::ShowOptionsPage(int nCmdShow) {
   pWnd->ShowWindow(nCmdShow);
 }
 
+// Shows or hides the controls of the page with the handles and the
+// password.
 // FUNCTION: AOA_2_8_0 0x40AC50
 void CStationDlg::ShowProfilePage(int nCmdShow) {
   CWnd* pWnd;
@@ -568,7 +573,7 @@ void CStationDlg::OnClickAddHandle() {
   if (!g_cLoginInfo.IsOffline())
     SendDlgItemMessage(IDC_ST_ADD_HANDLE, BM_CLICK, 0, 0);
   else
-    MessageBox("Not Available Offline", "Ace of Angels");
+    MessageBox("Not Available Offline", GAME_TITLE);
 }
 
 // FUNCTION: AOA_2_8_0 0x40ADC0

@@ -639,11 +639,7 @@ bool CDxSurface::CreateFrom(const char* pcPixels, int iWidth, int iHeight,
   if (iBits == ALPHA_COLOR_BITS)
     SetFormat(iWidth, iHeight, iBits, b3DDevice);
   else
-#if AOA_VERSION >= AOA_2_9_2
     SetFormat(iWidth, iHeight, g_pcGfx->m_sRows.m_uBitCount, b3DDevice);
-#else
-    SetFormat(iWidth, iHeight, g_pcGfx->m_uBitCount, b3DDevice);
-#endif
   bool bOK = Allocate(1u, bSystem, true);
   if (bOK) {
     SRect rcImage;

@@ -725,15 +725,9 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
   pcPrimary->SetCurrent(iSurfaces - 1);
   m_uWidth = m_cPrimary.GetSurfWidth();
   m_uHeight = m_cPrimary.GetSurfHeight();
-#if AOA_VERSION >= AOA_2_9_2
   m_sRows.m_dwPitch = pcPrimary->m_cSurfaceList[0u].sDDSD.lPitch;
   m_sRows.m_uBitCount = m_cPrimary.GetPixelBits();
   m_sRows.m_uBytesPerPixel = m_cPrimary.GetPixelBytes();
-#else
-  m_dwPitch = pcPrimary->m_cSurfaceList[0u].sDDSD.lPitch;
-  m_uBitCount = m_cPrimary.GetPixelBits();
-  m_uBytesPerPixel = m_cPrimary.GetPixelBytes();
-#endif
   m_rcClip.SetPos(0, 0);
   m_rcClip.SetSize(GetWidth(), GetHeight());
   SetPoint(m_ptCenter, m_rcClip.right >> 1, m_rcClip.bottom >> 1);
@@ -756,7 +750,7 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
 #if AOA_VERSION >= AOA_2_9_2
     SetRowWidth(m_sRows, m_uWidth);
 #else
-    m_dwPitch = m_uWidth * m_uBytesPerPixel;
+    m_sRows.m_dwPitch = m_uWidth * m_sRows.m_uBytesPerPixel;
 #endif
     m_rcClip = rc;
     pcPrimary->SetArea(&rc);
@@ -896,11 +890,7 @@ static inline unsigned int CountBits(DWORD dwMask) {
 
 // the display's bits per pixel
 static inline unsigned int GetDisplayBits(const CDx7Api* pcApi) {
-#if AOA_VERSION >= AOA_2_9_2
   return pcApi->m_sRows.m_uBitCount;
-#else
-  return pcApi->m_uBitCount;
-#endif
 }
 
 // Tries out what the drivers do not tell about their textures.
@@ -910,11 +900,7 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice) {
   HRESULT hr;
   CDxSurface cSurface;
   cSurface.SetName("GfxCapsTestSurface");
-#if AOA_VERSION >= AOA_2_9_2
   cSurface.SetFormat(TEST_TEXTURE_SIZE, m_sRows.m_uBitCount, false);
-#else
-  cSurface.SetFormat(TEST_TEXTURE_SIZE, m_uBitCount, false);
-#endif
   bool bVideo = cSurface.Allocate(1u, false, true);
   if (bVideo) {
     g_cLog.Printf("(Status) Texture Caps test surface created.");

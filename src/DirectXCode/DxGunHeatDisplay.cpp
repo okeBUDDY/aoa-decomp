@@ -68,8 +68,16 @@ void CDxGunHeatDisplay::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
   m_cGauges.RemoveAll();
 }
 
+// FUNCTION: AOA_2_8_0 0x530110
+// ?MoveBy@CDxGunHeatDisplay@@UAE_NHH_N@Z
+bool CDxGunHeatDisplay::MoveBy(int iX, int iY, bool bForce) {
+  bool bMoved = CGfxWinBase::MoveBy(iX, iY, bForce);
+  if (bMoved) PlaceGauges();
+  return bMoved;
+}
+
 // one below the other from the top left of the window
-inline void CDxGunHeatDisplay::PlaceGauges() {
+void CDxGunHeatDisplay::PlaceGauges() {
   CVector vPos;
   vPos = CVector((float)m_rcWin.left, (float)m_rcWin.top, 0.0f);
   for (CLinkIDNode<CDxGunHeat, unsigned int>* pcNode = m_cGauges.m_pcFirstNode;
@@ -79,17 +87,7 @@ inline void CDxGunHeatDisplay::PlaceGauges() {
     pcGauge->SetPos(vPos.x + fRadius, vPos.y + fRadius);
     vPos.y += fRadius * GAUGE_STEP;
   }
-}
-
-// FUNCTION: AOA_2_8_0 0x530110
-// ?MoveBy@CDxGunHeatDisplay@@UAE_NHH_N@Z
-bool CDxGunHeatDisplay::MoveBy(int iX, int iY, bool bForce) {
-  bool bMoved = CGfxWinBase::MoveBy(iX, iY, bForce);
-  if (bMoved) {
-    PlaceGauges();
-    UpdateGauges();
-  }
-  return bMoved;
+  UpdateGauges();
 }
 
 bool CDxGunHeatDisplay::DrawBackground() {
@@ -117,7 +115,6 @@ void CDxGunHeatDisplay::SetSystems(CShipSystemManager* pcSceneObj) {
   }
   SetSize(GAUGE_WIDTH, iHeight ? iHeight : EMPTY_HEIGHT, true);
   PlaceGauges();
-  UpdateGauges();
 }
 
 // FUNCTION: AOA_2_8_0 0x530500

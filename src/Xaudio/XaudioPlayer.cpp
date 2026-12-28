@@ -14,6 +14,9 @@
 
 // VTABLE: AOA_2_8_0 0x595F08
 // class XaudioPlayer
+// VTABLE: AOA_2_8_0 0x596004
+// class XA_Player
+
 // FUNCTION: AOA_2_8_0 0x486730
 // ?XaudioMessageHandler@@YGJPAUHWND__@@IIJ@Z
 // FUNCTION: AOA_2_8_0 0x4867C0

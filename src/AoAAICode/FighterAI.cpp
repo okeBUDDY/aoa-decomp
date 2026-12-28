@@ -29,9 +29,24 @@ extern CRandom* g_pcRandom;   // 0x5E34EC
 #define THINK_WAIT 20u           // ms
 #define ACQUIRE_RANGE_SQ 1.0E7f  // squared
 // How often it goes on with what it does instead of dodging
-#define STAY_ATTACKING_PERCENT 40u
-#define STAY_CHASING_PERCENT 30u
-#define STAY_RETREATING_PERCENT 95u
+#define STAY_CHASING_PERCENT 40u
+#define STAY_BACKING_OFF_PERCENT 30u
+#define STAY_ATTACKING_PERCENT 95u
+// Only build 2.7.1 still uses these, see FighterAI.hpp
+#define PILOT_DIST 60000u
+#define CLOSE_DIST 5000u
+#define CATCH_UP_SPEED 1000u
+#define FALL_BACK_SPEED 1000u
+#define FIRE_DIST 30000u
+#define JOUST_SPEED 5000u
+#define SLOW_ATTACK_SPEED 1500u
+#define BACK_OFF_DIST 30000u
+#define BACK_OFF_SPEED 500u  // more or less than the prey
+#define JOUST_DODGE_DIST 30000u
+#define MODE_CHANGE_WAIT 100000u  // ms
+#define FIRE_TOLERANCE 0.01f
+#define MOVE_ASIDE_WAIT 4000u  // ms
+#define MOVE_ASIDE_UP 1u
 #define PATH_MIN_BEND 0.52359878f  // 30 degrees
 #define PATH_MAX_SPAN 99999999u
 #define PATH_MIN_LINE_LEN 20.0f
@@ -73,42 +88,42 @@ extern CRandom* g_pcRandom;   // 0x5E34EC
 // FUNCTION: AOA_2_9_2 0x4E2B60
 // ??1CFighterAI@@UAE@XZ
 CFighterAI::CFighterAI() {
-  m_bUnusedB = false;
-  m_bUnusedC = false;
-  m_adwUnusedA[0] = 0u;
-  m_adwUnusedA[1] = 0u;
-  m_adwUnusedA[2] = 0u;
-  m_adwUnusedE[0] = 0u;
-  m_adwUnusedE[1] = 0u;
-  m_adwUnusedE[2] = 0u;
+  m_bGoTo = false;
+  m_bFollow = false;
+  m_vGoTo.x = 0.0f;
+  m_vGoTo.y = 0.0f;
+  m_vGoTo.z = 0.0f;
+  m_vPilotOffset.x = 0.0f;
+  m_vPilotOffset.y = 0.0f;
+  m_vPilotOffset.z = 0.0f;
   m_sParams.m_fMaxAcquireRangeSq = ACQUIRE_RANGE_SQ;
-  m_cMode = FIGHTER_CHASE;
-  m_dwUnusedTimeA = 60000u;
-  m_dwUnusedTimeB = 5000u;
-  m_dwUnusedTimeC = 1000u;
-  m_dwUnusedTimeD = 1000u;
-  m_dwUnusedTimeE = 30000u;
-  m_dwUnusedTimeF = 5000u;
-  m_dwUnusedTimeG = 1500u;
-  m_dwUnusedTimeH = 30000u;
-  m_dwUnusedTimeI = 500u;
-  m_dwUnusedTimeJ = 500u;
-  m_dwUnusedTimeK = 30000u;
+  m_cMode = FIGHTER_BACK_OFF;
+  m_dwPilotDist = PILOT_DIST;
+  m_dwCloseDist = CLOSE_DIST;
+  m_dwCatchUpSpeed = CATCH_UP_SPEED;
+  m_dwFallBackSpeed = FALL_BACK_SPEED;
+  m_dwFireDist = FIRE_DIST;
+  m_dwJoustSpeed = JOUST_SPEED;
+  m_dwAttackSpeed = SLOW_ATTACK_SPEED;
+  m_dwBackOffDist = BACK_OFF_DIST;
+  m_dwBackOffSlower = BACK_OFF_SPEED;
+  m_dwBackOffFaster = BACK_OFF_SPEED;
+  m_dwJoustDodgeDist = JOUST_DODGE_DIST;
   m_dwThinkTime = 0u;
-  m_dwUnusedL = 0u;
+  m_dwModeTime = 0u;
   m_dwThinkWait = THINK_WAIT;
-  m_adwUnusedM[0] = 100000u;
-  m_adwUnusedM[1] = 100000u;
-  m_adwUnusedM[2] = 100000u;
-  m_adwUnusedM[3] = 100000u;
-  m_dwUnusedF = 300000u;
-  m_fUnusedN = 0.01f;
-  m_dwStayAttacking = STAY_ATTACKING_PERCENT;
+  m_adwModeLimits[0] = MODE_CHANGE_WAIT;
+  m_adwModeLimits[1] = MODE_CHANGE_WAIT;
+  m_adwModeLimits[2] = MODE_CHANGE_WAIT;
+  m_adwModeLimits[3] = MODE_CHANGE_WAIT;
+  m_dwUnusedA = 300000u;
+  m_fFireTolerance = FIRE_TOLERANCE;
   m_dwStayChasing = STAY_CHASING_PERCENT;
-  m_dwStayRetreating = STAY_RETREATING_PERCENT;
-  m_dwUnusedP = 0u;
-  m_dwUnusedR = 4000u;
-  m_dwUnusedQ = 1u;
+  m_dwStayBackingOff = STAY_BACKING_OFF_PERCENT;
+  m_dwStayAttacking = STAY_ATTACKING_PERCENT;
+  m_dwMoveAsideTime = 0u;
+  m_dwMoveAsideWait = MOVE_ASIDE_WAIT;
+  m_dwMoveAside = MOVE_ASIDE_UP;
   m_cPath.SetMaxAge(PATH_MAX_AGE);
   m_cPath.SetLimits(PATH_MIN_BEND, PATH_MAX_SPAN);
   m_cPath.SetLineLengths(PATH_MIN_LINE_LEN, PATH_MAX_LINE_LEN);
@@ -252,23 +267,23 @@ void CFighterAI::SetPrey(CGameShip* pcPrey) {
 }
 
 // When its own ship is hit it may give up what it was doing. Nothing calls this
-// or acts on the mode. log text: "OnObjDamaged"
+// or acts on the mode, which 2.7.1 did. log text: "OnObjDamaged"
 // FUNCTION: AOA_2_8_2 0x4E47F0
 // FUNCTION: AOA_2_9_2 0x4E3240
-// ?OnUnusedEvent@CFighterAI@@UAEXK@Z
-void CFighterAI::OnUnusedEvent(DWORD dwUnused) {
-  if ((CGameShip*)dwUnused != m_pcObjControlling) return;
+// ?OnObjDamaged@CFighterAI@@UAEXK@Z
+void CFighterAI::OnObjDamaged(DWORD dwObject) {
+  if ((CGameShip*)dwObject != m_pcObjControlling) return;
   switch (m_cMode) {
-    case FIGHTER_ATTACK:
-      if ((DWORD)g_pcRandom->RandRange(0, FULL_PERCENT) > m_dwStayAttacking)
-        m_cMode = FIGHTER_DODGE;
-      break;
     case FIGHTER_CHASE:
       if ((DWORD)g_pcRandom->RandRange(0, FULL_PERCENT) > m_dwStayChasing)
         m_cMode = FIGHTER_DODGE;
       break;
-    case FIGHTER_RETREAT:
-      if ((DWORD)g_pcRandom->RandRange(0, FULL_PERCENT) > m_dwStayRetreating)
+    case FIGHTER_BACK_OFF:
+      if ((DWORD)g_pcRandom->RandRange(0, FULL_PERCENT) > m_dwStayBackingOff)
+        m_cMode = FIGHTER_DODGE;
+      break;
+    case FIGHTER_ATTACK:
+      if ((DWORD)g_pcRandom->RandRange(0, FULL_PERCENT) > m_dwStayAttacking)
         m_cMode = FIGHTER_DODGE;
       break;
     case FIGHTER_DODGE:

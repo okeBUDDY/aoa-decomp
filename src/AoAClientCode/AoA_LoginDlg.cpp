@@ -35,15 +35,10 @@
 #define IDC_LOGIN_EMAIL 0x3F1
 #define IDC_SAVE_PASSWORD 0x3F2
 #define IDC_SAVE_LOGIN 0x3F3
-#define IDC_LOGIN 0x3F4
 #define IDC_SERVER 0x3F5
-#define IDC_PLAY_OFFLINE 0x3F6
-#define IDC_TUTORIAL_MODE 0x3F7  // "Tutorial Mode": offline too
-#define IDC_SEND_PASSWORD 0x3F8
 #define IDC_PASSWORD 0x3F9
 #define IDC_QUIT 0x432
 #define IDC_LOGIN_STATUS 0x434
-#define IDC_CREATE_ACCOUNT 0x43E  // "CreateAccountButton"
 #define IDD_ACCOUNT 0x89
 #define SIGNUP_URL_LEN 128  // room for the address of the sign-up page
 // The password-reminder control's text also serves as the connect status line.
@@ -51,7 +46,6 @@
 
 // Dialogs opened while logging in.
 #define IDD_RELOGIN 0x65
-#define IDD_ACCOUNT_INFO 0x67
 #define IDD_HANDLE 0x9B
 #define IDD_UPDATE 0x9D
 #define IDD_LOGIN_ERR 0x9F
@@ -67,13 +61,11 @@
 #define IDC_HANDLE_YES 0x40D
 
 // Buttons shared by the relogin and new account dialogs.
-#define IDC_ACCOUNT_CANCEL 0x443
 #define IDC_ACCOUNT_OK 0x4A7
 
 // Controls of the relogin, new account and account dialogs.
 #define IDC_RELOGIN_EMAIL 0x3F3
 #define IDC_NEW_ACCOUNT_FOCUS 0x473
-#define IDC_NEW_ACCOUNT_EMAIL 0x475
 #define IDC_ACCOUNT_EMAIL 0x43F
 #define IDC_FORM_FIRST_NAME 0x41B
 
@@ -318,7 +310,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
       g_cLog.Printf("STATUS [AoA_Main.cpp]: Requesting a connection.");
       int iResult = g_pcComm->ConnectToStation(&cLogin, iServer, cWithAccount);
       while (iResult == CONNECT_PENDING) {
-        g_pcComm->Poll();
+        g_pcComm->CheckEvents();
         iResult = g_pcComm->GetState(NULL, NULL, NULL);
         Sleep(LOGIN_SLEEP);
       }

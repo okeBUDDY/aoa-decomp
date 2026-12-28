@@ -83,7 +83,7 @@ the linked exe doesn't show where a later build differs from that; the object fi
   `CPlayer::IsOnline`, `CGameShip::IsPlayer` and `IsOnline`, the constructor of `CVector` from a `D3DVECTOR`,
   `CKeyInfo::operator=` and `CKeyList::FindKeyById` (2.9.2). The original may have had them in the class; in our headers that
   changes the number of declarations and turns functions in other files.
-- Joined with an equal function, whose copy the linker kept: `CAOAStationDlg::OnUnusedSquadEvent12` (2.8.2 and 2.9.2) is the
+- Joined with an equal function, whose copy the linker kept: `CAOAStationDlg::OnOwnSquadChanged` (2.8.2 and 2.9.2) is the
   same as `OnRequestsChanged`, and `CEntityListView::OnSelfAdded` (2.9.2) comes in front of `OnObjectAllocated`, which has two
   equals behind it. In 2.11.1 the exe holds the copy of `CSquadPopupWin::OnDrawCell` for `CSquadListWin::OnDrawCell` (41CAA0),
   in 2.9.2 the other one. The linker joins ordinary functions only with ordinary ones and inline only with inline ones.

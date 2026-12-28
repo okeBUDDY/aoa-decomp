@@ -146,9 +146,4 @@ class CGfxMat : public CGfxNamed {
   CVarArray<CGfxMatStage> m_cStages;  // +0x30
 };
 
-#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
-typedef char CGfxMatSizeCheck
-    [sizeof(CGfxMat) == 0x44u && sizeof(CGfxMatStage) == 0x3Cu ? 1 : -1];
-#endif
-
 #endif

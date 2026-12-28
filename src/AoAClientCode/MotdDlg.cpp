@@ -60,7 +60,7 @@ CMotdDlg::~CMotdDlg() {
 void CMotdDlg::ShowMessage(int iUnused) {
   SSavedMotd sMotd;
   CStr cPath;
-  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
+  cPath.Format(MOTD_PATH, g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
                g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName);
   FILE* pFile = fopen(cPath.Str(), "r");
   int iSel = ListView_GetSelectionMark(GetDlgItem(m_hWnd, IDC_MOTD_MESSAGES));
@@ -90,7 +90,7 @@ void CMotdDlg::DeleteMessage() {
   iAfter -= iSel;
 
   CStr cPath;
-  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
+  cPath.Format(MOTD_PATH, g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
                g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName);
   FILE* pFile = fopen(cPath.Str(), "r");
   if (iSel > 1) {
@@ -102,7 +102,7 @@ void CMotdDlg::DeleteMessage() {
   iAfter = fread(pcAfter, sizeof(SSavedMotd), iAfter, pFile);
   fclose(pFile);
 
-  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
+  cPath.Format(MOTD_PATH, g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
                g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName);
   pFile = fopen(cPath.Str(), "w");
   if (iSel > 1) fwrite(pcBefore, sizeof(SSavedMotd), iBefore, pFile);
@@ -116,7 +116,7 @@ void CMotdDlg::DeleteMessage() {
 void CMotdDlg::ListMessages() {
   SSavedMotd asMotds[MAX_SAVED_MOTDS];
   CStr cPath;
-  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
+  cPath.Format(MOTD_PATH, g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
                g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName);
   FILE* pFile = fopen(cPath.Str(), "r");
   if (pFile == NULL) return;

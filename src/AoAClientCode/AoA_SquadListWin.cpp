@@ -90,6 +90,8 @@
 #define POPUP_BOTTOM_HEIGHT 7
 #define POPUP_NAME_INDENT 5  // where the line under the name begins
 
+// The table with its columns and the buttons that show or hide them. The
+// three rows are the author's test squads.
 // FUNCTION: AOA_2_8_0 0x417110
 // ??0CSquadListWin@@QAE@XZ
 CSquadListWin::CSquadListWin() {
@@ -178,6 +180,8 @@ void CSquadListWin::SetSurface(unsigned long dwSurface) {
 #endif
 }
 
+// Loads the window's picture and lays out the parts and buttons cut from
+// it.
 // FUNCTION: AOA_2_8_0 0x4179A0
 // ?SetGfxEngine@CSquadListWin@@UAEXPAX@Z
 void CSquadListWin::SetGfxEngine(void* pcGfxEngine) {
@@ -342,6 +346,8 @@ void CSquadListWin::ScrollToEnd() {
   if (!m_cTable.m_bScrolled) m_bScrolled = false;
 }
 
+// Draws the frame: its four corners from the picture, and the edges between
+// them stretched to the window's size.
 // FUNCTION: AOA_2_8_0 0x418280
 // ?DrawBackground@CSquadListWin@@UAE_NXZ
 bool CSquadListWin::DrawBackground() {
@@ -422,6 +428,8 @@ void CSquadListWin::OnRelease(unsigned long dwTag) {
   if (dwTag <= ceNumColumns) HideColumn(dwTag);
 }
 
+// A double click on a squad opens its own window, or brings it to the
+// front.
 // FUNCTION: AOA_2_8_0 0x418760
 // ?OnClick@CSquadListWin@@UAEXKHHPAVCGameWndMgr@@@Z
 void CSquadListWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
@@ -524,6 +532,8 @@ void CSquadPopupWin::SetText(const char* pcText) {
   }
 }
 
+// Lays out the parts of the window and its close button, all cut from the
+// picture of the squad list.
 // FUNCTION: AOA_2_8_0 0x419010
 // ?SetGfxEngine@CSquadPopupWin@@UAEXPAX@Z
 void CSquadPopupWin::SetGfxEngine(void* pcGfxEngine) {
@@ -581,6 +591,7 @@ void CSquadPopupWin::SetSurface(unsigned long dwSurface) {
   SetText(m_cText.Str());
 }
 
+// A double click on the squad's name opens a private chat with the squad.
 // FUNCTION: AOA_2_8_0 0x4194D0
 // ?MouseHit@CSquadPopupWin@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CSquadPopupWin::MouseHit(CGameWndMgr* pcMouse) {
@@ -629,6 +640,7 @@ bool CSquadPopupWin::SetSize(int iWidth, int iHeight, bool bForce) {
 
 inline void SetX(POINT& rpt, int iX) { rpt.x = iX; }
 
+// Draws the frame as CSquadListWin does, and the squad's name.
 // FUNCTION: AOA_2_8_0 0x419720
 // ?DrawBackground@CSquadPopupWin@@UAE_NXZ
 bool CSquadPopupWin::DrawBackground() {

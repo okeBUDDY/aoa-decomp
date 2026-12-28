@@ -37,7 +37,6 @@
 #define IDC_BREAK_TREATY 0x545   // "Break"
 #define IDC_REFUSE_TREATY 0x546  // beside "YES", without a caption
 #define IDC_ACCEPT_TREATY 0x547  // "YES"
-#define DISPID_SKIN_DBLCLICK 6   // _ISkinFormEvents::DblClick
 #define TREATY_NAME_LEN 60
 #define IDR_TREATY_PROPOSE_MENU 0xBC
 #define IDR_TREATY_CANCEL_MENU 0xBD
@@ -49,6 +48,14 @@
 // of the treaty, the second is called "Treaty" and holds the other squad.
 #define TREATYCOL_KIND 0
 #define TREATYCOL_SQUAD 1
+
+// The kinds of treaty as the list shows them. The menu commands and buttons
+// read them back from there.
+#define TEXT_WAR "War"
+#define TEXT_NON_AGGRESSION "Non-Aggression"
+#define TEXT_NEUTRALITY "Neutrality Pact"
+#define TEXT_STRATEGIC_PARTNER "Strategic Partner"
+#define TEXT_ALLIANCE "Alliance"
 
 // Context menu commands. The original has the numbers of "Non-Aggression" and
 // "Neutrality Pact" the wrong way round, here and in the two buttons.
@@ -229,19 +236,19 @@ void CSquadTreatyDlg::OnTreatiesTo(CVarArray<STreaty>* pcList) {
     char* pcKind;
     switch (pcList->m_pacList[i].m_iKind) {
       case TREATY_WAR:
-        pcKind = "War";
+        pcKind = TEXT_WAR;
         break;
       case TREATY_NON_AGGRESSION:
-        pcKind = "Non-Aggression";
+        pcKind = TEXT_NON_AGGRESSION;
         break;
       case TREATY_NEUTRALITY:
-        pcKind = "Neutrality Pact";
+        pcKind = TEXT_NEUTRALITY;
         break;
       case TREATY_STRATEGIC_PARTNER:
-        pcKind = "Strategic Partner";
+        pcKind = TEXT_STRATEGIC_PARTNER;
         break;
       case TREATY_ALLIANCE:
-        pcKind = "Alliance";
+        pcKind = TEXT_ALLIANCE;
         break;
       default:
         pcKind = "";
@@ -275,19 +282,19 @@ void CSquadTreatyDlg::OnTreatiesFrom(CVarArray<STreaty>* pcList) {
     char* pcKind;
     switch (pcList->m_pacList[i].m_iKind) {
       case TREATY_WAR:
-        pcKind = "War";
+        pcKind = TEXT_WAR;
         break;
       case TREATY_NON_AGGRESSION:
-        pcKind = "Non-Aggression";
+        pcKind = TEXT_NON_AGGRESSION;
         break;
       case TREATY_NEUTRALITY:
-        pcKind = "Neutrality Pact";
+        pcKind = TEXT_NEUTRALITY;
         break;
       case TREATY_STRATEGIC_PARTNER:
-        pcKind = "Strategic Partner";
+        pcKind = TEXT_STRATEGIC_PARTNER;
         break;
       case TREATY_ALLIANCE:
-        pcKind = "Alliance";
+        pcKind = TEXT_ALLIANCE;
         break;
       default:
         pcKind = "";
@@ -321,19 +328,19 @@ void CSquadTreatyDlg::OnTreatiesWith(CVarArray<STreaty>* pcList) {
     char* pcKind;
     switch (pcList->m_pacList[i].m_iKind) {
       case TREATY_WAR:
-        pcKind = "War";
+        pcKind = TEXT_WAR;
         break;
       case TREATY_NON_AGGRESSION:
-        pcKind = "Non-Aggression";
+        pcKind = TEXT_NON_AGGRESSION;
         break;
       case TREATY_NEUTRALITY:
-        pcKind = "Neutrality Pact";
+        pcKind = TEXT_NEUTRALITY;
         break;
       case TREATY_STRATEGIC_PARTNER:
-        pcKind = "Strategic Partner";
+        pcKind = TEXT_STRATEGIC_PARTNER;
         break;
       case TREATY_ALLIANCE:
-        pcKind = "Alliance";
+        pcKind = TEXT_ALLIANCE;
         break;
       default:
         pcKind = "";
@@ -466,16 +473,16 @@ void CSquadTreatyDlg::OnMenuCancelTreaty() {
   pList->GetItem(&sItem);
 
   int iKind;
-  if (!strcmp(acKind, "War"))
+  if (!strcmp(acKind, TEXT_WAR))
     iKind = TREATY_WAR;
-  else if (!strcmp(acKind, "Non-Aggression"))
+  else if (!strcmp(acKind, TEXT_NON_AGGRESSION))
     iKind = TREATY_NON_AGGRESSION;
-  else if (!strcmp(acKind, "Neutrality Pact"))
+  else if (!strcmp(acKind, TEXT_NEUTRALITY))
     iKind = TREATY_NEUTRALITY;
-  else if (!strcmp(acKind, "Strategic Partner"))
+  else if (!strcmp(acKind, TEXT_STRATEGIC_PARTNER))
     iKind = TREATY_STRATEGIC_PARTNER;
   else
-    iKind = strcmp(acKind, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
+    iKind = strcmp(acKind, TEXT_ALLIANCE) ? TREATY_NONE : TREATY_ALLIANCE;
 
   sItem.iSubItem = TREATYCOL_SQUAD;
   sItem.pszText = acSquad;
@@ -591,23 +598,23 @@ void CSquadTreatyDlg::OnAcceptTreaty() {
     pList->GetItem(&sItem);
 
     int iKind;
-    if (!strcmp(acKind, "War"))
+    if (!strcmp(acKind, TEXT_WAR))
       iKind = TREATY_WAR;
-    else if (!strcmp(acKind, "Non-Aggression"))
+    else if (!strcmp(acKind, TEXT_NON_AGGRESSION))
       iKind = TREATY_NON_AGGRESSION;
-    else if (!strcmp(acKind, "Neutrality Pact"))
+    else if (!strcmp(acKind, TEXT_NEUTRALITY))
       iKind = TREATY_NEUTRALITY;
-    else if (!strcmp(acKind, "Strategic Partner"))
+    else if (!strcmp(acKind, TEXT_STRATEGIC_PARTNER))
       iKind = TREATY_STRATEGIC_PARTNER;
     else
-      iKind = strcmp(acKind, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
+      iKind = strcmp(acKind, TEXT_ALLIANCE) ? TREATY_NONE : TREATY_ALLIANCE;
 
     sItem.iSubItem = TREATYCOL_SQUAD;
     sItem.pszText = acSquad;
     pList->GetItem(&sItem);
     if (iKind) m_pcSquadMgr->AcceptTreaty(m_strSquad, acSquad, iKind);
   } else
-    MessageBox("Only Squad Leaders may perform this function");
+    MessageBox(LEADERS_ONLY_TEXT);
 }
 
 // FUNCTION: AOA_2_8_0 0x402A60
@@ -627,23 +634,23 @@ void CSquadTreatyDlg::OnBreakTreaty() {
     pList->GetItem(&sItem);
 
     int iKind;
-    if (!strcmp(acKind, "War"))
+    if (!strcmp(acKind, TEXT_WAR))
       iKind = TREATY_WAR;
-    else if (!strcmp(acKind, "Non-Aggression"))
+    else if (!strcmp(acKind, TEXT_NON_AGGRESSION))
       iKind = TREATY_NON_AGGRESSION;
-    else if (!strcmp(acKind, "Neutrality Pact"))
+    else if (!strcmp(acKind, TEXT_NEUTRALITY))
       iKind = TREATY_NEUTRALITY;
-    else if (!strcmp(acKind, "Strategic Partner"))
+    else if (!strcmp(acKind, TEXT_STRATEGIC_PARTNER))
       iKind = TREATY_STRATEGIC_PARTNER;
     else
-      iKind = strcmp(acKind, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
+      iKind = strcmp(acKind, TEXT_ALLIANCE) ? TREATY_NONE : TREATY_ALLIANCE;
 
     sItem.iSubItem = TREATYCOL_SQUAD;
     sItem.pszText = acSquad;
     pList->GetItem(&sItem);
     if (iKind) m_pcSquadMgr->CancelTreaty(m_strSquad, acSquad, iKind);
   } else
-    MessageBox("Only Squad Leaders may perform this function");
+    MessageBox(LEADERS_ONLY_TEXT);
 }
 
 // FUNCTION: AOA_2_8_0 0x402C70
@@ -662,7 +669,7 @@ void CSquadTreatyDlg::OnAlliance() {
     pList->GetItem(&sItem);
     m_pcSquadMgr->ProposeTreaty(m_strSquad, acName, TREATY_ALLIANCE);
   } else
-    MessageBox("Only Squad Leaders may perform this function");
+    MessageBox(LEADERS_ONLY_TEXT);
 }
 
 // FUNCTION: AOA_2_8_0 0x402D10
@@ -681,7 +688,7 @@ void CSquadTreatyDlg::OnNeutrality() {
     pList->GetItem(&sItem);
     m_pcSquadMgr->ProposeTreaty(m_strSquad, acName, TREATY_NON_AGGRESSION);
   } else
-    MessageBox("Only Squad Leaders may perform this function");
+    MessageBox(LEADERS_ONLY_TEXT);
 }
 
 // FUNCTION: AOA_2_8_0 0x402DB0
@@ -700,7 +707,7 @@ void CSquadTreatyDlg::OnNonAggression() {
     pList->GetItem(&sItem);
     m_pcSquadMgr->ProposeTreaty(m_strSquad, acName, TREATY_NEUTRALITY);
   } else
-    MessageBox("Only Squad Leaders may perform this function");
+    MessageBox(LEADERS_ONLY_TEXT);
 }
 
 // FUNCTION: AOA_2_8_0 0x402E50
@@ -719,7 +726,7 @@ void CSquadTreatyDlg::OnPartnership() {
     pList->GetItem(&sItem);
     m_pcSquadMgr->ProposeTreaty(m_strSquad, acName, TREATY_STRATEGIC_PARTNER);
   } else
-    MessageBox("Only Squad Leaders may perform this function");
+    MessageBox(LEADERS_ONLY_TEXT);
 }
 
 // FUNCTION: AOA_2_8_0 0x402EF0
@@ -740,23 +747,23 @@ void CSquadTreatyDlg::OnRefuseTreaty() {
     pList->GetItem(&sItem);
 
     int iKind;
-    if (!strcmp(acKind, "War"))
+    if (!strcmp(acKind, TEXT_WAR))
       iKind = TREATY_WAR;
-    else if (!strcmp(acKind, "Non-Aggression"))
+    else if (!strcmp(acKind, TEXT_NON_AGGRESSION))
       iKind = TREATY_NON_AGGRESSION;
-    else if (!strcmp(acKind, "Neutrality Pact"))
+    else if (!strcmp(acKind, TEXT_NEUTRALITY))
       iKind = TREATY_NEUTRALITY;
-    else if (!strcmp(acKind, "Strategic Partner"))
+    else if (!strcmp(acKind, TEXT_STRATEGIC_PARTNER))
       iKind = TREATY_STRATEGIC_PARTNER;
     else
-      iKind = strcmp(acKind, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
+      iKind = strcmp(acKind, TEXT_ALLIANCE) ? TREATY_NONE : TREATY_ALLIANCE;
 
     sItem.iSubItem = TREATYCOL_SQUAD;
     sItem.pszText = acSquad;
     pList->GetItem(&sItem);
     if (iKind) m_pcSquadMgr->CancelTreaty(m_strSquad, acSquad, iKind);
   } else
-    MessageBox("Only Squad Leaders may perform this function");
+    MessageBox(LEADERS_ONLY_TEXT);
 }
 
 // FUNCTION: AOA_2_8_0 0x403100
@@ -775,7 +782,7 @@ void CSquadTreatyDlg::OnDeclareWar() {
     pList->GetItem(&sItem);
     m_pcSquadMgr->ProposeTreaty(m_strSquad, acName, TREATY_WAR);
   } else
-    MessageBox("Only Squad Leaders may perform this function");
+    MessageBox(LEADERS_ONLY_TEXT);
 }
 
 // FUNCTION: AOA_2_8_0 0x4031A0

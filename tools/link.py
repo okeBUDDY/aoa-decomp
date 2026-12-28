@@ -3,7 +3,7 @@
 
 usage: tools/link.py [--strict] [--plain]
 Objects are taken from build/obj and compiled where they are missing or old. The order of the objects is tools/link_order.txt (2.9.2: docs/versions/2.9.2/link_order.txt).
-The resources come out of orig/AoAClient.exe and xaudio.lib out of the folder library
+The resources come out of orig/AoAClient.exe and xaudio.lib and, from 2.9.2 on, dxguid.lib out of the folder library
 beside the clone (or LIBRARY=...). Nothing of that goes into the repo.
 The functions, those of the libraries too, are put in the original's order (tools/linkorder.py) if build/check_full.log is there, unless --plain is given.
 Without --strict the linker writes an exe even if symbols are missing (/FORCE).
@@ -19,12 +19,11 @@ ROOT = check.ROOT
 OUT = os.path.join(ROOT, 'build', 'link')
 LIBRARY = os.environ.get('LIBRARY') or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), 'library')
 XAUDIO = ('toolchain/xaudio/xasdk328c.zip', 'xasdk-3.2.8c/lib/static/mt/xaudio.lib')
+DIRECTX_9 = 'toolchain/dxsdk9/dxguid.lib'
 OPTIONS = ['/nologo', '/subsystem:windows', '/machine:I386', '/incremental:no', '/release', '/opt:ref', '/opt:icf',
            '/nodefaultlib:libc', '/nodefaultlib:libcmt']
 # further libraries come from the /DEFAULTLIB entries in the objects
 LIBS = version.libraries()
-ALIGN_MASK, ALIGN_4, ALIGN_8 = 0xF00000, 0x300000, 0x400000     # of a section's flags
-LATER_GUID_STAMP = 0x1D << 16 | 9178                            # kind of tool and its build
 
 def tool(name, args):
     """run a tool of the toolchain; the one next to cl, since plain "link" may be the one of coreutils"""
@@ -83,28 +82,9 @@ def old_import_library(name):
     with open(out, 'rb') as f: data = f.read()
     with open(out, 'wb') as f: f.write(re.sub(rb'(@comp\.id)....', rb'\1\0\0\0\0', data, flags=re.S))
 
-def later_guid_library(name):
-    """make build/link/NAME, a stand-in for the dxguid.lib of a DirectX SDK later than 7, which we don't have. The exe shows what was
-    different in its one object: a stamp of compiler 1D build 9178, which 7's lacks, and ids aligned to 4 bytes, not 8. The ids that
-    the game takes from it are the same."""
-    out = os.path.join(OUT, name)
-    if os.path.exists(out): return
-    with open(os.path.join(os.path.dirname(os.path.dirname(shutil.which('cl'))), 'dx7sdk', 'lib', name), 'rb') as f: data = f.read()
-    pos = 8
-    while data[pos:pos + 2] in (b'/ ', b'//'):              # the library's own tables
-        size = int(data[pos + 48:pos + 58]); pos += 60 + size + size % 2
-    size = int(data[pos + 48:pos + 58]); body = bytearray(data[pos + 60:pos + 60 + size])
-    if data[pos + 60 + size + size % 2:]: sys.exit('%s has more than one object' % name)
-    sections, symbols, count, option_size = struct.unpack_from('<2xH4xIIH', body)
-    for i in range(sections):
-        flags = 20 + option_size + 40 * i + 36
-        value, = struct.unpack_from('<I', body, flags)
-        if value & ALIGN_MASK == ALIGN_8: struct.pack_into('<I', body, flags, value & ~ALIGN_MASK | ALIGN_4)
-    end = symbols + 18 * count
-    body[end:end] = struct.pack('<8sIhHBB', b'@comp.id', LATER_GUID_STAMP, -1, 0, 3, 0)     # an absolute, static symbol
-    struct.pack_into('<I', body, 12, count + 1)
-    header = data[pos:pos + 48] + b'%-10d' % len(body) + data[pos + 58:pos + 60]
-    with open(out, 'wb') as f: f.write(data[:pos] + header + body + b'\n' * (len(body) % 2))
+def later_guid_library():
+    """copy the dxguid.lib of the DirectX 9.0 SDK Update to build/link, in front of that of DirectX 7 in the toolchain"""
+    shutil.copyfile(os.path.join(LIBRARY, DIRECTX_9), os.path.join(OUT, 'dxguid.lib'))
 
 def stamp(path):
     """give the exe the original's build time (2002-01-03 09:53:12 UTC) and the checksum that goes with it"""
@@ -152,7 +132,7 @@ def main():
     opts = OPTIONS + ['/map:build\\link\\AoAClient.map', '/out:build\\link\\AoAClient.exe']
     if '--strict' not in sys.argv: opts.append('/force')
     for name in version.old_libraries(): old_import_library(name); opts.append('/libpath:build\\link')
-    if version.later_guid_library(): later_guid_library('dxguid.lib')
+    if version.later_guid_library(): later_guid_library()
     log = libraries(libs, 'link')
     log += tool('link', opts + objs + LIBS + ['build/link/AoAClient.res'])
     with open(os.path.join(OUT, 'link.log'), 'w') as f: f.write(log)

@@ -359,7 +359,7 @@ void CAoA_Roster_mfc::OnTransferLeader() {
   }
   char acQuestion[LINE_LEN];
   sprintf(acQuestion, "Give ownership of squad to %s are you sure?", acHandle);
-  if (MessageBox(acQuestion, "Ace of Angels", MB_OKCANCEL) != IDCANCEL) {
+  if (MessageBox(acQuestion, GAME_TITLE, MB_OKCANCEL) != IDCANCEL) {
     g_cLog.Printf("making [%s] a wingleader", acHandle);
     g_pcComm->SetSquadLeader(acHandle, m_acSquad);
   }

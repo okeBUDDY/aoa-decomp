@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Make the folder in which one build of the game is worked on (tools/version.py): build/v2.8.2 for 2.8.2.
-# usage: tools/newversion.sh 2.8.2        LIBRARY=... as for tools/setup.sh
+# usage: tools/newversion.sh 2.8.2        LIBRARY=... as for tools/setup.sh; XAUDIO_SDK=... for another copy of xasdk328.zip
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LIBRARY=${LIBRARY:-$(dirname "$ROOT")/library}

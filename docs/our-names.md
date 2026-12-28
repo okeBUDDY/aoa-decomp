@@ -763,7 +763,6 @@ DirectXCode/Dx7Api.hpp
 - SDxFrameUse
 - SDxBlockReq
 - SDxBlockReq::fFit
-- SDxTexKind
 - CDxTexView::OnFrameAlloc()
 - CDxTexView::RemoveFrames() 0x54EE40
 - CDxTexView::AddFrame() 0x54EDA0
@@ -801,6 +800,8 @@ DirectXCode/DxBox.cpp
 DirectXCode/DxCapShipMesh.hpp
 
 - CDxCapShipMesh::ceDummyShield
+- CDxCapShipMesh::SPart
+- CopyMeshToList() (DxCapShipMesh.cpp, not in the exe)
 
 DirectXCode/DxDynamicMeshMgr.cpp
 
@@ -850,6 +851,7 @@ DirectXCode/DxSurface.hpp
 
 DirectXCode/DxTex.cpp
 
+- CDxTexUncalled::LoadTexMat() (not in the exe)
 - g_cDxTexSurface 0x607900
 - DetachAll() 0x54F4C0
 
@@ -886,6 +888,7 @@ DirectXCode/DxWin.hpp
 
 GfxCode/GfxMeshMdlr.cpp
 
+- BreakIntoSegments(), SetCorners() (not in the exe)
 - GetIndex()
 
 GfxCode/GameWndMgr.hpp
@@ -898,7 +901,7 @@ GfxCode/GdiFont.hpp
 
 GfxCode/GfxColor.hpp
 
-- CColor::ScaleRGB() (2.8.2, 2.9.2)
+- SGfxColor::ScaleRGB() (2.8.2, 2.9.2)
 
 GfxCode/GfxDummy.cpp
 
@@ -928,6 +931,7 @@ GfxCode/GfxMatrix.hpp
 
 GfxCode/GfxMesh.cpp
 
+- CMeshGroup::Read(), CGfxMesh::AddFaces(), SMeshFace::MeasureSides() (not in the exe)
 - g_dwUnused2 0x5E41F0
 - GFXMESH_DATAID
 
@@ -938,6 +942,7 @@ GfxCode/GfxMesh.hpp
 
 GfxCode/GfxObj.cpp
 
+- AddNamedMesh() (not in the exe)
 - MESH_TEST_SIZE
 - CopyItem()
 

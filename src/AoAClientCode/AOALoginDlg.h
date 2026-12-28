@@ -48,6 +48,11 @@ extern bool g_bUpdateTranslating;
 extern bool g_bUpdateAborted;  // 0x5E2EAC set by the comm code when the
                                // download fails
 
+// The dialog for a new account
+#define IDD_ACCOUNT_INFO 0x67
+#define IDC_ACCOUNT_CANCEL 0x443  // the relogin dialog has it too
+#define IDC_NEW_ACCOUNT_EMAIL 0x475
+
 #define EDIT_TEXT_MAX 250  // read from an edit field
 
 // Steps of the resource update dialog.
@@ -72,7 +77,7 @@ struct SDlgAccount {
 };
 extern SDlgAccount g_sDlgAccount;  // 0x5E34A0
 
-#define WM_HOSTLOOKUP 0x800Bu  // async host lookup finished
+#define WM_HOSTLOOKUP (WM_APP + 0xB)  // async host lookup finished
 
 BOOL CALLBACK AccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                              LPARAM lParam);  // 0x447C90

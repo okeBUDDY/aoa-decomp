@@ -2966,11 +2966,7 @@ void CAOAGfx::CaptureScreenImage(const char* pcFile) {
   sHeader.m_wY = 0u;
   sHeader.m_wWidth = (WORD)pcScreen->GetSurfWidth();
   sHeader.m_wHeight = (WORD)pcScreen->GetSurfHeight();
-#if AOA_VERSION >= AOA_2_9_2
   unsigned int uBits = m_sRows.m_uBitCount;
-#else
-  unsigned int uBits = m_uBitCount;
-#endif
   sHeader.m_byBits = (BYTE)uBits;
   sHeader.m_byFlags = TGA_TOP_ROW_FIRST;
   CDataFile cFile(pcFile, FILE_BINARY | FILE_WRITE);

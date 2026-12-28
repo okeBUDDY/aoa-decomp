@@ -6,6 +6,8 @@
 
 #import "ActiveSkin.ocx" no_namespace
 
-#define DISPID_BUTTON_CLICK 1  // _ISkinButtonEvents::Click
+#define DISPID_BUTTON_CLICK 1   // _ISkinButtonEvents::Click
+#define DISPID_SKIN_CLICK 5     // _ISkinFormEvents::Click
+#define DISPID_SKIN_DBLCLICK 6  // _ISkinFormEvents::DblClick
 
 #endif

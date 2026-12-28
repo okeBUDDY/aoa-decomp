@@ -83,10 +83,12 @@ inline CMeshStates& ToMeshStates(CDummyStates& rcStates) {
   return (CMeshStates&)rcStates;
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: the clean-up states
-// of the destructor 0x521240 show that a function above it needed ~CGfxList.
-// Made up: that it was this one.
-CDxCapShipMesh::SPart::SPart() { m_cList.Setup(false, true, false, 1u); }
+// Not in the exe, the linker dropped it: nothing makes such a part. Written
+// after build 2.7.1, which has it at the same place (0x5B13F0, with two lists
+// of numbers more, whose use nothing shows). The clean-up states of the
+// destructor 0x521240 show that 2.8.0 still had it: a function above it needed
+// ~CGfxList, as this one does if its second list can't be made.
+CDxCapShipMesh::SPart::SPart() : m_vUnused(0.0f, 0.0f, 0.0f) {}
 
 // FUNCTION: AOA_2_8_0 0x5210F0
 // ??0CDxCapShipMesh@@QAE@XZ
@@ -237,14 +239,35 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos,
   pcMesh->m_bOn = true;
 }
 
-#if AOA_VERSION >= AOA_2_9_2
-// GUESS: not in the exe, the linker dropped it. Known from: the
-// assert of SetVertex or GetVertex (GfxMesh.hpp) stands here in .data.
-// Made up: the rest.
-void SetFaceCorner(SMeshFace* psFace, unsigned int uCorner, WORD wVertex) {
-  psFace->SetVertex(uCorner, wVertex);
+// Copies a mesh to a list for drawing, with those parts of a vertex that are
+// asked for. Not in the exe, the linker dropped it: nothing calls it. Written
+// after build 2.7.1, which has it at the same place (0x5B1CC0).
+void CopyMeshToList(CGfxList* pcList, CGfxMesh* pcMesh, bool bDiffuse,
+                    bool bNormal, unsigned int uTexCount) {
+  pcList->Setup(false, bDiffuse, bNormal, uTexCount);
+  unsigned int uVertices = pcMesh->m_cVertices.GetCount();
+  pcList->AddVertices(uVertices, false);
+  DWORD* pdwVertex = pcList->m_cDataArray.GetList();
+  unsigned int uStride = pcList->m_uStride;
+  unsigned int uDiffuse = pcList->m_uDiffuseIndex;
+  unsigned int uNormal = pcList->m_uNormalIndex;
+  unsigned int uUV = pcList->m_uTex1Index;
+  for (WORD wVertex = 0u; wVertex < uVertices; wVertex++) {
+    const SMeshVertex& rsVertex = pcMesh->m_cVertices[wVertex];
+    *(CVector*)pdwVertex = rsVertex.m_vPos;
+    if (bDiffuse) pdwVertex[uDiffuse] = COLOR_WHITE;
+    if (bNormal) *(CVector*)&pdwVertex[uNormal] = rsVertex.m_vNormal;
+    if (uTexCount > 0u) *(SMeshUV*)&pdwVertex[uUV] = rsVertex.m_asUV[0];
+    pdwVertex += uStride;
+  }
+  pcList->AddIndices(pcMesh->m_cFaces.GetCount() * MESH_FACE_CORNERS, false);
+  WORD* pwIndex = pcList->m_cIndices.GetList();
+  for (WORD wFace = 0u; wFace < pcMesh->m_cFaces.GetCount(); wFace++) {
+    const SMeshFace& rsFace = pcMesh->m_cFaces[wFace];
+    for (unsigned int uCorner = 0u; uCorner < MESH_FACE_CORNERS; uCorner++)
+      *pwIndex++ = rsFace.GetVertex(uCorner);
+  }
 }
-#endif
 
 // FUNCTION: AOA_2_8_0 0x521CA0
 // ?SetShip@CDxCapShipMesh@@QAEXPAVCSceneObj@@PAVCGfxObj@@@Z

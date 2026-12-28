@@ -74,6 +74,9 @@ enum {
   CONNECT_BAD_PASSWORD = 20
 };
 
+#define GAME_TITLE "Ace of Angels"  // over the message boxes
+#define LEADERS_ONLY_TEXT "Only Squad Leaders may perform this function"
+
 // Window message for the station request sockets (CClientComm::DoWMCommand).
 #define WM_STATION_SOCKET (WM_APP + 0xA)
 // Steps the dialog that updates the resource files (g_hResDlg).
@@ -465,8 +468,8 @@ class CClientComm : public CAOAComm {
 #if AOA_VERSION >= AOA_2_9_2
   void KeepAliveThread();  // the same there; the name is in a log text
 #endif
-  void Init(WORD wPort);  // 0x432F30
-  virtual void Poll();    // 0x437110
+  void Init(WORD wPort);       // 0x432F30
+  virtual void CheckEvents();  // 0x437110
   virtual void RequestTreatiesTo(
       const char* pcSquad);  // 0x4333D0 station request 8
   virtual void RequestTreatiesFrom(
@@ -547,7 +550,7 @@ class CClientComm : public CAOAComm {
                          DWORD dwKind);  // 0x433E00
   void ReceiveYouDie();                  // 0x4352A0
   bool DoWMCommand(UINT uMsg, WPARAM wParam,
-                   LPARAM lParam);  // 0x433760 (WM_USER 0x800A)
+                   LPARAM lParam);  // 0x433760 (WM_STATION_SOCKET)
   void DownloadFile(const char* pcFile, const char* pcHost, const char* pcName,
                     DWORD dwSize, WORD wPort);  // 0x433470
   int ReceiveAckConnect();                      // 0x434F00
@@ -615,7 +618,7 @@ class CClientComm : public CAOAComm {
   void ReceiveLoadPlayer();            // 0x438300
   void TranslateDownloadedResource();  // 0x438430
   void SendPositionUpdate();           // 0x437DC0
-  void HousekeepResourceSync();        // expanded in Poll
+  void HousekeepResourceSync();        // expanded in CheckEvents
   bool NeedsDownload(const char* pcFile, const char* pcName, DWORD dwCrc,
                      DWORD* pdwSize,
                      WORD* pwOldCrc);  // 0x438AC0

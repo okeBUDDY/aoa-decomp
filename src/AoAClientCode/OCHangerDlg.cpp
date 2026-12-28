@@ -20,8 +20,6 @@
 
 // the hanger page
 #define IDC_OC_SAVE 0x443
-#define IDC_OC_SHIPS 0x49B
-#define IDC_OC_PAGE_FRAME 0x49E  // on the parent: where the page goes
 #define IDC_HANGER_TAB 0x4B2
 #define IDC_OC_CONFIG 0x4B4
 #define IDC_HANGER_PRICE 0x4B6
@@ -48,8 +46,6 @@
 #define MISSILE_COLUMN_WIDTH 85
 #define MOUNT_COLUMN_WIDTH 45
 #define SPACE_COLUMN_WIDTH 45
-#define ITEM_ICON_PLACE 1, 1  // inside its frame
-#define ITEM_ICON_SIZE 128, 128
 
 // GLOBAL: AOA_2_8_0 0x5E3834
 static COCHangerDlg* s_pHangerDlg;
@@ -358,7 +354,7 @@ void COCHangerDlg::SaveConfig() {
   if (strcmp(acName, OC_EMPTY_CONFIG) == 0) {
     MessageBox(NULL,
                "Please Enter a config name into the 'configuration' entry",
-               "Ace of Angels", MB_OK);
+               GAME_TITLE, MB_OK);
     return;
   }
   int iShip = ListView_GetSelectionMark(m_hShipList);
@@ -399,6 +395,8 @@ void COCHangerDlg::OnConfigItemAdded() {
   if (m_iPending == 0) g_pcComm->m_pcOCHdlr->NotifyChanged();
 }
 
+// Puts the missiles and guns of the chosen configuration on the ship's
+// mounts.
 // FUNCTION: AOA_2_8_0 0x473460
 // ?OnConfigChosen@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::OnConfigChosen() {
@@ -442,6 +440,7 @@ void COCHangerDlg::OnConfigChosen() {
   ShowPrice(0);
 }
 
+// Fills the list of a gun mount with the guns that are small enough for it.
 // FUNCTION: AOA_2_8_0 0x473610
 // ?FillGunCombo@COCHangerDlg@@QAEXH@Z
 void COCHangerDlg::FillGunCombo(int iGun) {
@@ -463,6 +462,7 @@ void COCHangerDlg::FillGunCombo(int iGun) {
   }
 }
 
+// Puts a missile on a rack.
 // FUNCTION: AOA_2_8_0 0x4736E0
 // ?LoadRack@COCHangerDlg@@QAEXHK@Z
 void COCHangerDlg::LoadRack(int iRack, DWORD dwItem) {
@@ -479,6 +479,8 @@ void COCHangerDlg::LoadRack(int iRack, DWORD dwItem) {
   }
 }
 
+// A ship was picked: shows its picture, its mounts and its saved
+// configurations.
 // FUNCTION: AOA_2_8_0 0x4737F0
 // ?ShowShip@COCHangerDlg@@QAEXH@Z
 void COCHangerDlg::ShowShip(int iShip) {
@@ -655,6 +657,7 @@ void COCHangerDlg::ShowRack() {
     ListBox_AddString(hList, m_asRacks[m_uRack - 1u].m_cMissiles[i].Str());
 }
 
+// Puts the selected missile on the shown rack if it isn't too big for it.
 // FUNCTION: AOA_2_8_0 0x473F50
 // ?AddMissile@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::AddMissile() {
@@ -674,9 +677,9 @@ void COCHangerDlg::AddMissile() {
     for (unsigned int i = 0u; i < m_uMissiles; i++) {
       if (psMissiles[i].m_dwId == dwItem) {
         if (m_asRacks[m_uRack - 1u].m_uSize < psMissiles[i].m_uSize)
-          MessageBox(NULL, "Too big for the Rack", "Ace of Angels", MB_OK);
+          MessageBox(NULL, "Too big for the Rack", GAME_TITLE, MB_OK);
         else if (m_asRacks[m_uRack - 1u].m_uSpaceLeft < psMissiles[i].m_uSpace)
-          MessageBox(NULL, "Not enough space left", "Ace of Angels", MB_OK);
+          MessageBox(NULL, "Not enough space left", GAME_TITLE, MB_OK);
         else {
           strcpy(acName, psMissiles[i].m_acName);
           m_asRacks[m_uRack - 1u].m_cMissiles.Add(acName);

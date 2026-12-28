@@ -97,7 +97,7 @@ def old_libraries():
     return ['wsock32.lib'] if since('2.9.2') else []
 
 def later_guid_library():
-    """whether the exe was linked with the dxguid.lib of a DirectX SDK later than 7 (tools/link.py makes a stand-in)"""
+    """whether the exe was linked with the dxguid.lib of DirectX 9 (tools/link.py)"""
     return since('2.9.2')
 
 def defines(src):

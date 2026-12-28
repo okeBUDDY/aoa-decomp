@@ -125,6 +125,18 @@ CGfxMat* CGfxObj::AddMat(const CGfxMat& rcMat) {
 
 #endif
 
+#if AOA_VERSION < AOA_2_9_2
+// Adds a mesh with that name to an object. Not in the exe, the linker dropped
+// it with BreakIntoSegments (GfxMeshMdlr.cpp), which calls it; written after
+// build 2.7.1, where it is a member of CGfxObj (0x57F650).
+CGfxMesh* AddNamedMesh(CGfxObj* pcObj, const char* szName) {
+  CGfxMesh* pcMesh = pcObj->m_cMeshes.AddNode()->m_pcItem;
+  pcMesh->m_cName.Set(szName);
+  pcMesh->SetParent(pcObj);
+  return pcMesh;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x504410
 // ?AddMesh@CGfxObj@@QAEPAVCGfxMesh@@ABV2@@Z
 #if AOA_VERSION >= AOA_2_8_2

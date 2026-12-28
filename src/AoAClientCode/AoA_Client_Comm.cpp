@@ -646,8 +646,8 @@ int CClientComm::SetLoginServer(const char* pcHost, unsigned short usPort) {
   return m_psServers->m_iId;
 }
 
-// The first request to a station; Poll repeats it until there is an answer or
-// the time is up.
+// The first request to a station; CheckEvents repeats it until there is an
+// answer or the time is up.
 // FUNCTION: AOA_2_8_0 0x433BD0
 // ?ConnectToStation@CClientComm@@QAEHPAVCGamePlayer@@HD@Z
 int CClientComm::ConnectToStation(CGamePlayer* pLogin, int iId,
@@ -1257,6 +1257,8 @@ inline void CClientComm::ReceivePlayerArena() {
 }
 #endif
 
+// Hands a packet that CAOAComm::CheckEvents doesn't know to the function
+// for its type.
 // FUNCTION: AOA_2_8_0 0x434080
 // ?ReceiveExtraPacket@CClientComm@@UAEXXZ
 void CClientComm::ReceiveExtraPacket() {
@@ -1730,6 +1732,8 @@ extern const char* g_apcPowerUpDatabase[];
 extern const char* g_apcPowerUpVessel[];
 extern const char* g_apcPowerUpName[];
 
+// A powerup appears in space. While the arena still loads, this also puts off
+// the time at which the flight starts without the server (CheckEvents).
 // FUNCTION: AOA_2_8_0 0x4355D0
 // ?ReceiveSpawnPowerup@CClientComm@@QAEXXZ
 void CClientComm::ReceiveSpawnPowerup() {
@@ -1782,6 +1786,8 @@ inline void CClientComm::ReceiveCollision() {
   g_pcWorld->DeflectSelf(K->m_dwId, &vVelocity);
 }
 
+// A ship is put to sleep for a time or for good, or wakes up; the pilot is
+// told.
 // FUNCTION: AOA_2_8_0 0x435740
 // ?ReceiveDisableObject@CClientComm@@QAEXXZ
 void CClientComm::ReceiveDisableObject() {
@@ -2335,8 +2341,8 @@ void CClientComm::ReceivePrivateChat() {
   g_pcScene->MessageFrom(0, &cFilter, m_acChatText);
 }
 
-// (the texts of this one lie in front of Poll's: in 2.8 it had a copy of its
-// own, which the linker dropped) Keeps the download of the station's files
+// (the texts of this one lie in front of CheckEvents's: in 2.8 it had a copy of
+// its own, which the linker dropped) Keeps the download of the station's files
 // going.
 #if AOA_VERSION >= AOA_2_9_2
 inline
@@ -2368,17 +2374,21 @@ inline
 
 #if AOA_VERSION >= AOA_2_9_2
 // GUESS: not in the exe, the linker dropped it. Known from: the
-// texts of HousekeepResourceSync stand in front of Poll's. Made up: the rest.
+// texts of HousekeepResourceSync stand in front of CheckEvents's. Made up: the
+// rest.
 void SyncResources(CClientComm* pcComm) { pcComm->HousekeepResourceSync(); }
 #endif
 
+// Handles the packets that have come in and does everything that is due at
+// fixed times. While a connection is being made it only repeats the
+// request.
 // FUNCTION: AOA_2_8_0 0x437110
-// ?Poll@CClientComm@@UAEXXZ
-void CClientComm::Poll() {
+// ?CheckEvents@CClientComm@@UAEXXZ
+void CClientComm::CheckEvents() {
   unsigned short j;
   DWORD dwNow = g_pcTime->Now();
   HousekeepResourceSync();
-  CAOAComm::Poll();
+  CAOAComm::CheckEvents();
   if (m_bConnecting) {
     CSockAddr* pAddr = &g_pcWorld->GetSelf()->GetPeer()->m_cServer;
     m_iState = SendConnectRequest(m_pcStationLogin, pAddr, m_cWithAccount);

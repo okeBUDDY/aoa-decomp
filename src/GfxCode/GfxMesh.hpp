@@ -84,10 +84,8 @@ struct SMeshFace {
   void Shift(int iFrom, short sDelta);  // 0x4FDED0
   void Flip();                          // 0x4FDF00
 
-#if AOA_VERSION >= AOA_2_9_2
   // works out the lengths of the sides, given the corners; the longest side
   int MeasureSides(const CVector& rvA, const CVector& rvB, const CVector& rvC);
-#endif
   // the corner that uses vertex iVertex, or FACE_NO_CORNER
   int FindCorner(int iVertex) const;  // 0x503230 (GfxMeshMdlr.cpp)
   // the indices are checked (asserts in FaceInfo.hpp)
@@ -225,9 +223,7 @@ class CMeshNamed {
 // A named list of triangles in the oldest files (dtor 0x500550).
 class CMeshGroup : public CMeshNamed {
  public:
-#if AOA_VERSION >= AOA_2_9_2
   void Read(CDataStream& rcStream);
-#endif
   CSimpleVarArray<WORD> m_cFaces;  // +0x0C
 };
 
@@ -291,6 +287,12 @@ class CGfxMesh : public CGfxItemBase {
   // the plane of a triangle, and its normal
   CVector UpdatePlane(WORD wFace);  // 0x5005C0
 
+#if AOA_VERSION < AOA_2_9_2
+  // Adds wCount triangles, copies of pacFaces or new ones if that is NULL, and
+  // returns the first. Nothing in the game calls it, 2.7.1 has it.
+  SMeshFace* AddFaces(WORD wCount, const SMeshFace* pacFaces);
+#endif
+
   bool ReadOld(CDataStream& rcStream, uint32 uVersion);  // 0x4FFDF0
 #if AOA_VERSION >= AOA_2_9_2
   void SetAxes(const CMatrix3& rcAxes);
@@ -339,15 +341,5 @@ class CGfxMesh : public CGfxItemBase {
   bool m_bTiled;  // +0x295 some texture place is outside 0 to 1
   bool m_bDiffuse;
 };
-
-#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
-typedef char CGfxMeshSizeCheck[sizeof(CGfxMesh) == 0x298u &&
-                                       sizeof(SMeshVertex) == 0x40u &&
-                                       sizeof(SMeshFace) == 0x24u &&
-                                       sizeof(SMeshPlane) == 0x54u &&
-                                       sizeof(CMeshRenderConfig) == 0x78u
-                                   ? 1
-                                   : -1];
-#endif
 
 #endif

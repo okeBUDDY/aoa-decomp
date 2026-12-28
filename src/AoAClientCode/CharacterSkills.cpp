@@ -357,6 +357,8 @@ void CCharacterSkills::OnDecreaseBackground() {
   ShowBackgrounds();
 }
 
+// Raises a skill by one level, or gives it to the character at level 1.
+// Returns the new level, 0 if there is no room for it.
 // FUNCTION: AOA_2_9_2 0x40CAB0
 // ?SetSkillLevel@CCharacterSkills@@QAEMPBUSTraitEntry@@@Z
 float CCharacterSkills::SetSkillLevel(const STraitEntry* psSkill) {
@@ -391,6 +393,7 @@ float CCharacterSkills::SetSkillLevel(const STraitEntry* psSkill) {
   return 0.0f;
 }
 
+// The same for a perk.
 // FUNCTION: AOA_2_9_2 0x40CC20
 // ?SetPerkLevel@CCharacterSkills@@QAEMPBUSTraitEntry@@@Z
 float CCharacterSkills::SetPerkLevel(const STraitEntry* psPerk) {
@@ -425,6 +428,7 @@ float CCharacterSkills::SetPerkLevel(const STraitEntry* psPerk) {
   return 0.0f;
 }
 
+// The same for a background.
 // FUNCTION: AOA_2_9_2 0x40CD90
 // ?SetBackLevel@CCharacterSkills@@QAEMPBUSTraitEntry@@@Z
 float CCharacterSkills::SetBackLevel(const STraitEntry* psBackground) {

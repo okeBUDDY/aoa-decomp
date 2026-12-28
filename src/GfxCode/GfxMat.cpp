@@ -290,9 +290,7 @@ bool CGfxMatStage::ReadOld(CDataStream& rcStream, uint32 uVersion) {
 // FUNCTION: AOA_2_8_0 0x4FDEC0
 // ??_FCGfxMatStage@@QAEXXZ
 
-#if AOA_VERSION >= AOA_2_9_2
 // here and not in the header, where one more name turns functions of other
 // files
 typedef char CGfxMatSizeCheck
     [sizeof(CGfxMat) == 0x44u && sizeof(CGfxMatStage) == 0x3Cu ? 1 : -1];
-#endif

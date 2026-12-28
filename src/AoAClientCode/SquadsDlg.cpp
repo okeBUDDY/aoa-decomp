@@ -304,6 +304,8 @@ void CAoA_Squad_mfc::OnActiveSquad(int iSquadId) {
 }
 #endif
 
+// Another squad was picked: the pages show it, with the player's rank in
+// it.
 // FUNCTION: AOA_2_8_0 0x4056F0
 void CAoA_Squad_mfc::OnSelChangeSquad() {
 #if AOA_VERSION >= AOA_2_8_2

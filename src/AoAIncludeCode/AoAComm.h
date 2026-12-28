@@ -103,7 +103,8 @@ struct SSquadQuery {
 #define SELF_NO_ONE 0xFFu  // the sender is unknown
 #define SELF_ALL 0xFFu     // the packet goes to every player
 
-// CAOAComm::SendKeepAlive. CClientComm::SendPings always sends NOT_FLYING.
+// CAOAComm::SendKeepAlive. CClientComm::SendPings always sends
+// ALIVE_NOT_FLYING.
 #define ALIVE_FLYING 0
 #define ALIVE_NOT_FLYING 1
 #define ALIVE_KINDS 2
@@ -113,10 +114,10 @@ class CAOAComm : public CComm {
  public:
   class CRemoteMsgQueue* GetMsgQueue() { return m_pcMsgQueue; }
   class CAOANotify* GetAOANotify() { return m_pcNotify; }
-  CAOAComm();               // 0x486F90
-  virtual ~CAOAComm();      // 0x487240
-  void Init(WORD wPort);    // 0x4876A0
-  virtual void Poll() = 0;  // slot 2, body 0x488E40
+  CAOAComm();                      // 0x486F90
+  virtual ~CAOAComm();             // 0x487240
+  void Init(WORD wPort);           // 0x4876A0
+  virtual void CheckEvents() = 0;  // slot 2, body 0x488E40
   virtual void RequestTreatiesTo(const char* pcSquad) {}    // slot 3
   virtual void RequestTreatiesFrom(const char* pcSquad) {}  // slot 4
   virtual void RequestTreatiesWith(const char* pcSquad) {}  // slot 5
@@ -161,7 +162,7 @@ class CAOAComm : public CComm {
   void ZeroOutOfRange();  // 0x489860
 
   SPacketRetry* GetRetries() { return m_psRetries; }
-  // expanded in Poll
+  // expanded in CheckEvents
   void SendConfirm(CSockAddr* pcPacket, DWORD dwId);
   void SendConfirm(DWORD dwId);
   void ReceiveRatings();

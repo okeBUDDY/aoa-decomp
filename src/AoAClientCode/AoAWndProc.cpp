@@ -36,8 +36,6 @@
 #define IDC_GAME_ARROW 102
 #define IDC_GAME_CROSS 103
 
-#define WM_AOA_SOCKET 0x800Au  // async socket notification for the client comm
-
 // GLOBAL: AOA_2_8_0 0x5E34D4
 HWND g_hMain;
 // GLOBAL: AOA_2_8_0 0x5E34D8
@@ -229,8 +227,8 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
       g_pcScene->OnMouseButton(message);
       return 0;
 
-    case WM_AOA_SOCKET:
-      g_pcComm->DoWMCommand(WM_AOA_SOCKET, wParam, lParam);
+    case WM_STATION_SOCKET:
+      g_pcComm->DoWMCommand(WM_STATION_SOCKET, wParam, lParam);
       return 0;
 
     case WM_MOUSEWHEEL:

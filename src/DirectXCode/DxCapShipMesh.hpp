@@ -43,8 +43,9 @@ class CDxCapShipMesh : public CDxObj {
   struct SPart {
     SPart();
 
-    DWORD m_adwUnused[3];
+    CVector m_vUnused;
     CGfxList m_cList;  // +0x0C
+    CGfxList m_cUnusedList;
   };
 
   CDxCapShipMesh();                                 // 0x5210F0

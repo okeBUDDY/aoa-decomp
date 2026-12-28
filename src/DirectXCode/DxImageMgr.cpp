@@ -325,11 +325,7 @@ SDxFrameUse* CDxImageMgr::Alloc(CDxTexView* pcView, int cx, int cy,
   }
   if (dwFrame) pcView->RemoveFrames(dwFrame, true);
   unsigned int uBits = pcView->m_uBitCount;
-#if AOA_VERSION >= AOA_2_9_2
   if (!uBits) uBits = g_pcGfx->m_sRows.m_uBitCount;
-#else
-  if (!uBits) uBits = g_pcGfx->m_uBitCount;
-#endif
   return AddTex(pcView, cx, cy, uBits, bNew);
 }
 

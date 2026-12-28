@@ -35,13 +35,10 @@
 #define IDC_OC_QUANTITY 0x473
 #define IDC_OC_DESCRIPTION 0x474
 #define IDC_STORE_CREDITS 0x475
-#define IDC_OC_TAB 0x498
-#define IDC_OC_SHIPS 0x49B
 #define IDC_STORE_MISSILES 0x49C
 #define IDC_OC_PODS 0x49D
 #define IDC_OC_OWNED 0x49E
 #define IDC_OC_GUNS 0x49F
-#define IDC_OC_PAGE_FRAME 0x49E  // on the parent: where the page goes
 #define IDC_OC_BUY 0x4AA
 #define IDC_OC_SELL 0x4AB
 #define IDC_STORE_ICON 0x4AC
@@ -54,8 +51,6 @@
 #define STORECOL_QUANTITY 1
 #define STORECOL_PRICE 2
 #define STORE_FONT_HEIGHT 12
-#define ITEM_ICON_PLACE 1, 1  // inside its frame
-#define ITEM_ICON_SIZE 128, 128
 
 // GLOBAL: AOA_2_8_0 0x5E383C
 static COCStoreDlg* s_pStoreDlg;
@@ -523,6 +518,7 @@ void COCStoreDlg::DrawIcon() {
   }
 }
 
+// Shows an item's name, price, picture and description beside the lists.
 // FUNCTION: AOA_2_8_0 0x477070
 // ?ShowItem@COCStoreDlg@@QAEXHH@Z
 void COCStoreDlg::ShowItem(int iItem, int iTab) {

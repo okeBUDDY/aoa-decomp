@@ -22,7 +22,6 @@
 #define IDC_OC_AMOUNT 0x474
 #define IDC_OC_TRANSFER_TO 0x475
 #define IDC_OC_HISTORY 0x49B
-#define IDC_OC_PAGE_FRAME 0x49E  // on the parent: where the page goes
 #define IDC_BANK_CREDITS 0x4A1
 #define IDC_OC_TRANSFER 0x4A5
 #define IDC_OC_INVENTORY 0x4F2

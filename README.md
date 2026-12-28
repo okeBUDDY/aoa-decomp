@@ -44,6 +44,7 @@ The scripts look for them in the folder `library` beside the clone, or in the on
 | `games/ace-of-angels-2.8.0/` | `AoAClient.exe` and `ActiveSkin.ocx` of the build; a folder of the same kind for each other build |
 | `toolchain/vc6sp4-ready/vc6sp4.tar.gz` | Visual C++ 6.0 with Service Pack 4 and the headers and libraries of DirectX 7a, with scripts that run `cl`, `link` and `rc` under Wine |
 | `toolchain/vc6sp5-ready/vc6sp5.tar.gz` | The same with Service Pack 5, for 2.9.2 and later |
+| `toolchain/dxsdk9/dxguid.lib` | From the DirectX 9.0 SDK Update of 2003, for 2.9.2 and later |
 | `toolchain/xaudio/` | `xasdk328.zip` and `xasdk328c.zip`, the Xaudio SDKs 3.2.8 and 3.2.8c |
 
 In a new Linux container:

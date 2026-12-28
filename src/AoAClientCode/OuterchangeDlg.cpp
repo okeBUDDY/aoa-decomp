@@ -17,7 +17,6 @@
 #define OCTAB_STORE 1
 #define OCTAB_HANGER 2
 
-#define IDC_OC_TAB 0x498
 #define IDC_OC_PROGRESS 0x4F4
 #define IDC_OC_STOP 0x4F5
 #define IDC_OC_REFRESH 0x53C

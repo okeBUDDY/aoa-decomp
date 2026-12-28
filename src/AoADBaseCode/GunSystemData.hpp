@@ -177,7 +177,9 @@ class CGunSystemData : public CShipSystem {
   DWORD m_dwUnusedA;  // +0x10C
   DWORD m_dwUnusedB;  // +0x110
   DWORD m_dwUnusedC;  // +0x114
-  unsigned short m_usUnused;    // +0x118
+  // +0x118 from the table of grades; only 2.7.1 reads it (0x53D470 there), for
+  // the levels of a gun and a cannon
+  unsigned short m_usUnused;
   unsigned short m_usCracking;  // +0x11A damage per hit
   float m_fDeharm;              // +0x11C
 #if AOA_VERSION >= AOA_2_9_2
@@ -210,16 +212,16 @@ struct SGunGrade {
   int iCaliber;  // +0x00 250 to 850, not read: GetCaliber has its own
   unsigned short usMuzzleSpeed;  // +0x04
   unsigned short usShotLife;     // +0x06
-  unsigned short usUnused;    // +0x08 goes up with the damage, nothing reads it
-  unsigned short usCracking;  // +0x0A
-  float fDeharm;              // +0x0C
-  float fMaxChargePerSec;     // +0x10
-  float fMaxCharge;           // +0x14
-  short sHeatPerShot;         // +0x18
-  short sCooling;             // +0x1A
-  short sHeatWarm;            // +0x1C
-  short sHeatHigh;            // +0x1E
-  char cSound;                // +0x20 ceSound* of a shot
+  unsigned short usUnused;       // +0x08 goes up with the damage
+  unsigned short usCracking;     // +0x0A
+  float fDeharm;                 // +0x0C
+  float fMaxChargePerSec;        // +0x10
+  float fMaxCharge;              // +0x14
+  short sHeatPerShot;            // +0x18
+  short sCooling;                // +0x1A
+  short sHeatWarm;               // +0x1C
+  short sHeatHigh;               // +0x1E
+  char cSound;                   // +0x20 ceSound* of a shot
 };
 extern SGunGrade g_asGunGrades[];  // 0x5D6A20
 

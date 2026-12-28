@@ -173,7 +173,7 @@ void CAoA_SquadSearch_mfc::OnInvite() {
         if (cHandle != g_cLoginInfo.m_cName)
           m_pcSquadMgr->InviteToSquad(cHandle, m_strSquad);
       } else
-        MessageBox("Only Squad Leaders may perform this function");
+        MessageBox(LEADERS_ONLY_TEXT);
     }
   }
 #endif
@@ -223,6 +223,8 @@ void CAoA_SquadSearch_mfc::OnSearch() {
     m_pcSquadMgr->SearchSquadName(cName);
 }
 
+// Accepts the selected invitation or solicitation and takes it off the
+// list.
 // FUNCTION: AOA_2_8_0 0x406760
 // ?OnAcceptRequest@CAoA_SquadSearch_mfc@@QAEXXZ
 void CAoA_SquadSearch_mfc::OnAcceptRequest() {
@@ -283,7 +285,7 @@ void CAoA_SquadSearch_mfc::OnAcceptRequest() {
 // FUNCTION: AOA_2_8_0 0x4069C0
 void CAoA_SquadSearch_mfc::OnClearRequests() {
 #if AOA_VERSION >= AOA_2_8_2
-  if (MessageBox("Delete all messages, are you sure?", "Ace of Angels",
+  if (MessageBox("Delete all messages, are you sure?", GAME_TITLE,
                  MB_OKCANCEL) != IDCANCEL) {
     ((CListBox*)GetDlgItem(IDC_MESSAGES_REQUESTS))->ResetContent();
     g_pcComm->SendDeleteAllSquadMessages();

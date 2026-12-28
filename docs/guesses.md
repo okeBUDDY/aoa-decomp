@@ -17,14 +17,19 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 | File | Function | In 2.7.1 | Equal | Trace in 2.8.0 |
 |---|---|---|---|---|
 | `DirectXCode/DxBillboard.cpp` | `CDxBillboardMgr::Remove` | 0x5AD130 | all | the file's name in front of the texts of Update |
+| `DirectXCode/DxCapShipMesh.cpp` | the constructor of `SPart` | 0x5B13F0 | 56%; the part has two more lists of numbers there, whose use nothing shows | the clean-up states of the destructor 0x521240: something above it needed ~CGfxList |
+| `DirectXCode/DxCapShipMesh.cpp` | `CopyMeshToList` | 0x5B1CC0 | 99% | the assert of a face's GetVertex in front of the texts of SetShip (2.9.2) |
 | `DirectXCode/DxErrorString.cpp` | `DxSurfaceString`, `DxCapsString` for the older structures | 0x5FE460, 0x5FEF00 | 98%, all but one | "ZBuffer(%d)" and the words of dwCaps in front of others |
 | `DirectXCode/DxErrorString.cpp` | `DxCardString` | 0x600940 | all but one | "%s %s\n" behind the texts of DxCapsString |
 | `DirectXCode/DxFVF.cpp` | `CGfxListUncalled::ConvertFrom` | 0x5B95C0 | 72% | "m_uStride", the assert of AddVertices, in front of the texts of MakeFVF |
 | `DirectXCode/DxFVF.cpp` | `CGfxListUncalled::AddLineGrid`, `AddFloorGrid` | 0x5BAA50, 0x5BAEB0 | 84%, 85% | "m_cDataArray.GetCount() > 0", the assert of SetVertex, in front of the texts of AddGrid |
 | `DirectXCode/DxFVF.cpp` | `CGfxListUncalled::ShiftTexture` | 0x5BC290 | 89% | the assert "GetStride() > 0" |
 | `DirectXCode/DxStageStates.cpp` | `GetTextureArgName` and eight more that name states | 0x5ECF80 to 0x5ED830 | not counted for those with a table of jumps; the three filters all | "TEXTURE" in this file's place |
+| `DirectXCode/DxTex.cpp` | `CDxTexUncalled::LoadTexMat` | 0x5E9E00 | 96% | "Space4.tga" and "Space4-2.tga" in front of the texts of CreateContentFromRawData (2.9.2). Its argument also shows that a texture keeps the material's texture (CGfxMatStage) at +0x38 |
 | `AoADBaseCode/AoA_ObjDBase.cpp` | `CResMgr::LoadDataFile` (from 2.9.2 on) | 0x534320 | not counted | GetFighterNames of 2.9.2 has one clean-up state less than ours without it: something above needed ~CDataStream |
 | `GfxCode/GfxBox.cpp` | `HitBoxUnfinished` | 0x56C700 | all | the file's name in front of the texts of HitEllipsoid. It holds only `AOA_ASSERT(false)`, so nothing else about it is known |
+| `GfxCode/GfxMesh.cpp` | `CMeshGroup::Read`, `SMeshFace::MeasureSides`, `CGfxMesh::AddFaces` (the last up to 2.8.2 only) | 0x573DE0, 0x574000, 0x575F80 | all, 96%, all | the exe's copy of CVarArray<short>::Add (0x502C70) stands in this object between those for SMeshPlane and SMeshOldVertex; `CMeshGroup::Read` fills such a list |
+| `GfxCode/GfxMeshMdlr.cpp` | `BreakIntoSegments` | 0x57C6D0 | 71%; the same steps from start to end, but ours expands more small functions, and a vertex holds its color since 2.8.0 | "pcNewFace", the assert of a face's SetVertex, the numbers -18, 18 and 22 between those of GfxMesh.cpp and GfxObj.cpp |
 | `UtilCode/LogFile.cpp` | `RotateLogNames` | 0x60A1A0 | not counted | ".\%s\" in front of "%s%s*%s" |
 | `AoAClientCode/ChildView.cpp` | `CChildView::PreCreateWindow` | 0x41DFE0 | not counted | the import LoadCursorA |
 | `AoAClientCode/AoA_LoginDlg.cpp` | `AskLogin` | 0x473100 | not counted | the import DialogBoxParamA |
@@ -33,7 +38,7 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 | `AoAClientCode/AoAWndProc.cpp` | `InitGameWindow` | 0x4774F0 | not counted | the imports CreateWindowExA and RegisterClassA, the seven more of USER32.dll and the one of COMCTL32.dll that the import table counts, and three variables that nothing reads |
 | `UtilCode/Comm.cpp` | `SetSendRoom` to `WaitForData`, eight functions | 0x60DFC0 to 0x60E1F5 | not counted | the imports listen, accept, getsockname, select and WSAGetLastError, and the two more of WSOCK32.dll |
 | `DirectXCode/DxEffectMgr.cpp` | `GetRandomPart` | 0x5A7090 | not counted | rand is the one of MSVCRT.dll that the import table counts |
-| `GfxCode/3dsRdr.cpp` | the walk through a file of 3D Studio | 0x590470 to 0x598F00 | a small part of it | the import strchr |
+| `GfxCode/3dsRdr.cpp` | the walk through a file of 3D Studio, and the reader for the name of a material | 0x590470 to 0x598F00 | a small part of it | the import strchr; "pcMat" between the texts of TgaReader.cpp and GfxDummy.cpp, where 2.7.1 has this file |
 | `GfxCode/ImgFx.cpp` (2.9.2 only) | the whole class | 0x58EC10 to 0x58F8A5 | not counted | the graphics library |
 
 ## Known by their texts, numbers or an assert
@@ -58,8 +63,7 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 | `AoADBaseCode/AoA_ShipSystem.cpp`, in 2.9.2 `GunSystemData.cpp` | `SetECMName` | "ECM" behind the texts of DoDamage; in 2.9.2 among those of GunSystemData.cpp |
 | `AoADBaseCode/AoA_ObjDBase.cpp` | `SOdbRecord::Write` | "Sco", "Gob", "Shs", "Msn" in front of the texts of Read |
 | `AoADBaseCode/AoA_SceneObj.cpp`, `AoA_ShipSystem.cpp` | `CSceneObj::Write`, `CShipSystemManager::Write` | only by the function above, which has to call something like them |
-| `GfxCode/GfxMeshMdlr.cpp` | `AddPieceFace` | "pcNewFace", the assert of a face's SetVertex, the numbers -18, 18 and 22, all as in CExplosionHdlr::Break |
-| `GfxCode/TgaReader.cpp` | `CheckTextureMat` | "Texture" and "pcMat"; may have stood at the start of GfxDummy.cpp |
+| `GfxCode/3dsRdr.cpp` | `FindTextureMat` | "Texture" behind "pcMat"; 2.7.1 has no such text in this file. May have stood at the start of GfxDummy.cpp |
 | `UtilCode/LogFile.cpp` | `WriteLogStart` | the header line of a new log in front of the text of Close; probably a constructor that took a file name |
 | `WinUtilCode/MyDialog.cpp` | `SetListText` | the file's name in front of the texts of OnCtrlCommand |
 
@@ -67,13 +71,11 @@ Only in 2.9.2, where the texts of the linked exe were compared one by one:
 
 | File | Function | Trace |
 |---|---|---|
-| `AoAClientCode/AoA_Client_Comm.cpp` | `SyncResources` | the texts of HousekeepResourceSync in front of those of Poll, though only Poll runs it. It may as well have been HousekeepResourceSync itself: written a little shorter, the compiler expands it without the word `inline` and keeps a copy |
+| `AoAClientCode/AoA_Client_Comm.cpp` | `SyncResources` | the texts of HousekeepResourceSync in front of those of CheckEvents, though only CheckEvents runs it. It may as well have been HousekeepResourceSync itself: written a little shorter, the compiler expands it without the word `inline` and keeps a copy |
 | `AoAClientCode/NavDisplay.cpp` | `GetNavImageName` | "VBar", "Base", "NI_Fighter" in front of the texts of LoadImages |
 | `AoAClientCode/NavDisplay.cpp` | the constructor of `CNavItem` | its vtable stands in front of the one of CNavDisplay |
 | `AoAIncludeCode/AoA_World.cpp` | `SetObjectToBlueTeam` | "blue" behind the functions for "bot" and "red" |
-| `DirectXCode/DxCapShipMesh.cpp` | `SetFaceCorner` | the assert of a face's SetVertex |
 | `DirectXCode/DxDropList.cpp` | `CopyDropFont` | "pcTgtSurface" and "pcFontSurface" of two asserts |
-| `DirectXCode/DxTex.cpp` | `GetSpaceName` | "Space4.tga", "Space4-2.tga" |
 
 ## Known by the order of the library files
 
@@ -92,9 +94,7 @@ files in 2.9.2 shows two references that no function in the exe makes. Which fun
 | `AoAClientCode/AoA_Scene.cpp` | `TryDropLists` | the exe's copies of ~CDxDropList and of the four destructors under it (0x449D80 to 0x44A6E0) stand here, though nothing else in the file destroys a drop list. It brings .text to the original's size |
 | `AoAClientCode/ShipSysBarFrame.cpp` | a second constructor of `CShipSysBarFrame` | the order of the class's two vtables (0x594D34, 0x594DC0), and its deleting destructor in front of the constructor |
 | `AoAIncludeCode/AoA_World.cpp` | `ClearSquad` | ~CSquadInfo (0x4B1550) stands in front of UpdateSquadRoster, the first function that needs it |
-| `DirectXCode/DxCapShipMesh.cpp` | the constructor of `SPart` | the clean-up states of the destructor 0x521240: something above it needed ~CGfxList |
-| `DirectXCode/DxGunHeatDisplay.hpp` | `GetTextPos` | 0x441FB0 matches only with a member more in the class |
-| `GfxCode/GfxMesh.cpp` | `ListCorners` | the exe's copy of CVarArray<short>::Add (0x502C70) stands in this object between those for SMeshPlane and SMeshOldVertex, though nothing in it that runs calls it; something above Read filled a list of short |
+| `DirectXCode/DxGunHeatDisplay.hpp` | `GetTextPos` | 0x441FB0 matches only with a member more in the class. The functions of this file in 2.7.1 show none that is missing in ours |
 | `UtilCode/LinkList.hpp` | `CLinkIDList::MoveNode` | 0x4704F0, 0x4768A0, 0x4D1AA0, 0x4ED550, 0x508520, 0x52FE50 and 0x548F10 match only with a member more in the class |
 
 ## Known by the imports
@@ -130,7 +130,7 @@ comment in their place. The count is proven. Names, contents and places are not,
 import tables would then have another order. If another build of the game shows what they were, they should be replaced. That happened to some of the
 first ones: in 2.9.2 every file that included the header with the terrain types has its own copy of their names, which showed that the range display and
 three actions of the AI scripts were files of their own, and asserts in 2.7.1 name `ImgFx.cpp` and `3dsRdr.cpp`, whose functions the linker of 2.8.0 dropped.
-`3dsRdr.cpp` takes the place of one of them in 2.8.0 and 2.8.2; that it was still in the project then is likely, not proven. `ImgFx.cpp` can't have been
+`3dsRdr.cpp` takes the place of one of them in 2.8.0 and 2.8.2. That it was still in the project then is likely: the text "pcMat" stands at its place. `ImgFx.cpp` can't have been
 among the objects linked there as 2.7.1 has it: it refers to OffsetRect and SetRectEmpty, and the import tables count only seven more functions of
 USER32.dll, which `InitGameWindow` uses up. In 2.9.2 both would have been in the graphics library, from which nothing takes them.
 

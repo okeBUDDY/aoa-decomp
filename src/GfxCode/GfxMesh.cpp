@@ -5,12 +5,16 @@
 #include <new>  // its operator delete can't throw
 #endif
 #include <math.h>
+#if AOA_VERSION < AOA_2_9_2
+// not used here: it only sets how many names VC6 has seen (docs/pch.md)
+#include <memory.h>
+#endif
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
 #include "Random.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#line 140 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
+#line 144 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
 
 #define SIMPLE_STATES 3u  // of "SimpleTextured"
 #define SNAP_DIST 0.1f  // texture coordinates that near to a border go onto it
@@ -25,7 +29,6 @@
 #define GFXMESH_DATAID 0x3492DA7Au
 #define GFXMESH_VERSION 0x20005u
 
-#if AOA_VERSION >= AOA_2_9_2
 // FUNCTION: AOA_2_9_2 0x549CA0
 // ?Read@CMeshGroup@@QAEXAAVCDataStream@@@Z
 void CMeshGroup::Read(CDataStream& rcStream) {
@@ -33,11 +36,9 @@ void CMeshGroup::Read(CDataStream& rcStream) {
   uint32 uCount;
   rcStream.Read(uCount);
   m_cFaces.Set(uCount, NULL);
-  rcStream.ReadData(m_cFaces.m_pacList, m_cFaces.GetCount() * sizeof(WORD));
+  rcStream.ReadData(m_cFaces.GetList(), m_cFaces.GetCount() * sizeof(WORD));
 }
-#endif
 
-#if AOA_VERSION >= AOA_2_9_2
 // FUNCTION: AOA_2_9_2 0x549D00
 // ?MeasureSides@SMeshFace@@QAEHABVCVector@@00@Z
 int SMeshFace::MeasureSides(const CVector& rvA, const CVector& rvB,
@@ -51,7 +52,6 @@ int SMeshFace::MeasureSides(const CVector& rvA, const CVector& rvB,
   m_vUnusedNormal.Clear();
   return m_iLongest;
 }
-#endif
 
 // FUNCTION: AOA_2_8_0 0x4FDED0
 // ?Shift@SMeshFace@@QAEXHF@Z
@@ -314,26 +314,24 @@ void CGfxMesh::Update() {
   for (i = 0u; i < m_cFaces.m_uCount; i++) UpdatePlane(i);
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: the exe's copy of
-// CVarArray<short>::Add (0x502C70) stands in this object, between those for
-// SMeshPlane and SMeshOldVertex, though nothing here that the game runs calls
-// it. So a function above Read filled a list of short, the type that
-// CDxBox's lists of points have; with WORD it would stand further up. Made
-// up: the rest.
-void ListCorners(CVarArray<short>& rcCorners, const CGfxMesh& rcMesh) {
-  for (unsigned int i = 0u; i < rcMesh.m_cFaces.GetCount(); i++) {
-    const WORD* pwVertex = rcMesh.m_cFaces.m_pacList[i].m_awVertex;
-    rcCorners.Add((short)pwVertex[0]);
-    rcCorners.Add((short)pwVertex[1]);
-    rcCorners.Add((short)pwVertex[2]);
-  }
-}
-
 // the order of two sets of states, by name
 static inline int CompareNames(CMeshRenderConfig* pcConfigA,
                                CMeshRenderConfig* pcConfigB) {
   return strcmp(pcConfigA->m_cName.Str(), pcConfigB->m_cName.Str());
 }
+
+#if AOA_VERSION < AOA_2_9_2
+// Not in the exe, the linker dropped it with its caller, BreakIntoSegments
+// (GfxMeshMdlr.cpp); written after build 2.7.1 (0x575F80).
+SMeshFace* CGfxMesh::AddFaces(WORD wCount, const SMeshFace* pacFaces) {
+  m_cPlanes.Add(wCount, NULL);
+  int iFirst = m_cFaces.Add(wCount, pacFaces);
+  if (iFirst < 0) return NULL;
+  if (pacFaces)
+    for (int i = iFirst; i < iFirst + wCount; i++) UpdatePlane((WORD)i);
+  return &m_cFaces.m_pacList[iFirst];
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4FEF80
 // ?Write@CGfxMesh@@UAEXAAVCDataStream@@@Z
@@ -542,18 +540,6 @@ void CGfxMesh::Read(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4FFDC0
 // ??4SGfxColor@@QAEAAU0@K@Z
 
-// reads a named group of faces from a file
-#if AOA_VERSION < AOA_2_9_2
-static inline void ReadGroup(CMeshGroup& rcGroup, CDataStream& rcStream) {
-  rcGroup.m_cName.Read(rcStream);
-  uint32 uCount;
-  rcStream.Read(uCount);
-  rcGroup.m_cFaces.Set(uCount, NULL);
-  rcStream.ReadData(rcGroup.m_cFaces.m_pacList,
-                    rcGroup.m_cFaces.GetCount() * sizeof(WORD));
-}
-#endif
-
 // FUNCTION: AOA_2_8_0 0x4FFDF0
 // ?ReadOld@CGfxMesh@@QAE_NAAVCDataStream@@I@Z
 bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
@@ -575,11 +561,7 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
                       m_cFaces.GetCount() * sizeof(SMeshFace));
     for (uint32 i = 0u; i < uGroups; i++) {
       CMeshGroup cGroup;
-#if AOA_VERSION >= AOA_2_9_2
       cGroup.Read(rcStream);
-#else
-      ReadGroup(cGroup, rcStream);
-#endif
       if (i == 0u) m_cMatName = cGroup.m_cName;
     }
     CMatrix cMatrix(true);

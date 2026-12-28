@@ -401,6 +401,45 @@ void CAOAComm::RemoveChatListener(IChatListener* pListener) {
 #define INTERVAL(iTable, iRow, iColumn) \
   s_aaaiIntervals[iTable][0][(iRow) + (iColumn)]
 
+// Copies a row of s_aaaiIntervals, whose columns stand in another order.
+#define SET_INTERVALS(adwIntervals, paiRow)                               \
+  adwIntervals[UPDATE_TURN_Z] = paiRow[INTERVALCOL_TURN_Z];               \
+  adwIntervals[UPDATE_TURN_Y] = paiRow[INTERVALCOL_TURN_Y];               \
+  adwIntervals[UPDATE_TURN_X] = paiRow[INTERVALCOL_TURN_X];               \
+  adwIntervals[UPDATE_TURN_NOW_Z] = paiRow[INTERVALCOL_TURN_NOW_Z];       \
+  adwIntervals[UPDATE_TURN_NOW_Y] = paiRow[INTERVALCOL_TURN_NOW_Y];       \
+  adwIntervals[UPDATE_TURN_NOW_X] = paiRow[INTERVALCOL_TURN_NOW_X];       \
+  adwIntervals[UPDATE_TURN_ACCEL_Z] = paiRow[INTERVALCOL_TURN_ACCEL_Z];   \
+  adwIntervals[UPDATE_TURN_ACCEL_Y] = paiRow[INTERVALCOL_TURN_ACCEL_Y];   \
+  adwIntervals[UPDATE_TURN_ACCEL_X] = paiRow[INTERVALCOL_TURN_ACCEL_X];   \
+  adwIntervals[UPDATE_ALL] = paiRow[INTERVALCOL_ALL];                     \
+  adwIntervals[UPDATE_CONTROLS] = paiRow[INTERVALCOL_CONTROLS];           \
+  adwIntervals[UPDATE_WANT_VELOCITY] = paiRow[INTERVALCOL_WANT_VELOCITY]; \
+  adwIntervals[UPDATE_VELOCITY] = paiRow[INTERVALCOL_VELOCITY];           \
+  adwIntervals[UPDATE_ACCEL] = paiRow[INTERVALCOL_ACCEL];                 \
+  adwIntervals[UPDATE_POSITION] = paiRow[INTERVALCOL_POSITION];           \
+  adwIntervals[UPDATE_AXES] = paiRow[INTERVALCOL_AXES];                   \
+  adwIntervals[UPDATE_RIGHT] = paiRow[INTERVALCOL_RIGHT];                 \
+  adwIntervals[UPDATE_ANY] = paiRow[INTERVALCOL_ANY];                     \
+  adwIntervals[UPDATE_FULL] = paiRow[INTERVALCOL_FULL];                   \
+  adwIntervals[UPDATE_GUNS] = paiRow[INTERVALCOL_GUNS];                   \
+  adwIntervals[UPDATE_GUESS] = paiRow[INTERVALCOL_GUESS];                 \
+  adwIntervals[UPDATE_TARGETS] = paiRow[INTERVALCOL_TARGETS];             \
+  adwIntervals[UPDATE_THROTTLE] = paiRow[INTERVALCOL_THROTTLE];           \
+  adwIntervals[UPDATE_HITS] = paiRow[INTERVALCOL_HITS];                   \
+  adwIntervals[UPDATE_PING] = paiRow[INTERVALCOL_PING];                   \
+  adwIntervals[UPDATE_FPS] = paiRow[INTERVALCOL_FPS];                     \
+  adwIntervals[UPDATE_SHIELDS] = paiRow[INTERVALCOL_SHIELDS];             \
+  adwIntervals[UPDATE_DAMAGE] = paiRow[INTERVALCOL_DAMAGE];               \
+  adwIntervals[UPDATE_ECM] = paiRow[INTERVALCOL_ECM];                     \
+  adwIntervals[UPDATE_CHECKSUM] = paiRow[INTERVALCOL_CHECKSUM];           \
+  adwIntervals[UPDATE_SCORE] = paiRow[INTERVALCOL_SCORE];                 \
+  adwIntervals[UPDATE_STATS] = paiRow[INTERVALCOL_STATS];                 \
+  adwIntervals[UPDATE_HOSTILES] = paiRow[INTERVALCOL_HOSTILES];           \
+  adwIntervals[UPDATE_ALLIED] = paiRow[INTERVALCOL_ALLIED]
+
+// Opens the socket and sets up what this class holds: the lists, the times of
+// the events and how often each part of a ship's state is sent.
 // FUNCTION: AOA_2_8_0 0x4876A0
 // ?Init@CAOAComm@@QAEXG@Z
 void CAOAComm::Init(WORD wPort) {
@@ -444,164 +483,10 @@ void CAOAComm::Init(WORD wPort) {
     memset(m_apdwUnusedIntervalsA[i], 0, UPDATE_COUNT * sizeof(DWORD));
     memset(m_apdwUnusedIntervalsB[i], 0, UPDATE_COUNT * sizeof(DWORD));
     memset(m_apdwUnusedIntervalsC[i], 0, UPDATE_COUNT * sizeof(DWORD));
-    m_apdwIntervals[i][UPDATE_TURN_Z] = paiRow[INTERVALCOL_TURN_Z];
-    m_apdwIntervals[i][UPDATE_TURN_Y] = paiRow[INTERVALCOL_TURN_Y];
-    m_apdwIntervals[i][UPDATE_TURN_X] = paiRow[INTERVALCOL_TURN_X];
-    m_apdwIntervals[i][UPDATE_TURN_NOW_Z] = paiRow[INTERVALCOL_TURN_NOW_Z];
-    m_apdwIntervals[i][UPDATE_TURN_NOW_Y] = paiRow[INTERVALCOL_TURN_NOW_Y];
-    m_apdwIntervals[i][UPDATE_TURN_NOW_X] = paiRow[INTERVALCOL_TURN_NOW_X];
-    m_apdwIntervals[i][UPDATE_TURN_ACCEL_Z] = paiRow[INTERVALCOL_TURN_ACCEL_Z];
-    m_apdwIntervals[i][UPDATE_TURN_ACCEL_Y] = paiRow[INTERVALCOL_TURN_ACCEL_Y];
-    m_apdwIntervals[i][UPDATE_TURN_ACCEL_X] = paiRow[INTERVALCOL_TURN_ACCEL_X];
-    m_apdwIntervals[i][UPDATE_ALL] = paiRow[INTERVALCOL_ALL];
-    m_apdwIntervals[i][UPDATE_CONTROLS] = paiRow[INTERVALCOL_CONTROLS];
-    m_apdwIntervals[i][UPDATE_WANT_VELOCITY] =
-        paiRow[INTERVALCOL_WANT_VELOCITY];
-    m_apdwIntervals[i][UPDATE_VELOCITY] = paiRow[INTERVALCOL_VELOCITY];
-    m_apdwIntervals[i][UPDATE_ACCEL] = paiRow[INTERVALCOL_ACCEL];
-    m_apdwIntervals[i][UPDATE_POSITION] = paiRow[INTERVALCOL_POSITION];
-    m_apdwIntervals[i][UPDATE_AXES] = paiRow[INTERVALCOL_AXES];
-    m_apdwIntervals[i][UPDATE_RIGHT] = paiRow[INTERVALCOL_RIGHT];
-    m_apdwIntervals[i][UPDATE_ANY] = paiRow[INTERVALCOL_ANY];
-    m_apdwIntervals[i][UPDATE_FULL] = paiRow[INTERVALCOL_FULL];
-    m_apdwIntervals[i][UPDATE_GUNS] = paiRow[INTERVALCOL_GUNS];
-    m_apdwIntervals[i][UPDATE_GUESS] = paiRow[INTERVALCOL_GUESS];
-    m_apdwIntervals[i][UPDATE_TARGETS] = paiRow[INTERVALCOL_TARGETS];
-    m_apdwIntervals[i][UPDATE_THROTTLE] = paiRow[INTERVALCOL_THROTTLE];
-    m_apdwIntervals[i][UPDATE_HITS] = paiRow[INTERVALCOL_HITS];
-    m_apdwIntervals[i][UPDATE_PING] = paiRow[INTERVALCOL_PING];
-    m_apdwIntervals[i][UPDATE_FPS] = paiRow[INTERVALCOL_FPS];
-    m_apdwIntervals[i][UPDATE_SHIELDS] = paiRow[INTERVALCOL_SHIELDS];
-    m_apdwIntervals[i][UPDATE_DAMAGE] = paiRow[INTERVALCOL_DAMAGE];
-    m_apdwIntervals[i][UPDATE_ECM] = paiRow[INTERVALCOL_ECM];
-    m_apdwIntervals[i][UPDATE_CHECKSUM] = paiRow[INTERVALCOL_CHECKSUM];
-    m_apdwIntervals[i][UPDATE_SCORE] = paiRow[INTERVALCOL_SCORE];
-    m_apdwIntervals[i][UPDATE_STATS] = paiRow[INTERVALCOL_STATS];
-    m_apdwIntervals[i][UPDATE_HOSTILES] = paiRow[INTERVALCOL_HOSTILES];
-    m_apdwIntervals[i][UPDATE_ALLIED] = paiRow[INTERVALCOL_ALLIED];
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_Z] = paiRowA[INTERVALCOL_TURN_Z];
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_Y] = paiRowA[INTERVALCOL_TURN_Y];
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_X] = paiRowA[INTERVALCOL_TURN_X];
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_NOW_Z] =
-        paiRowA[INTERVALCOL_TURN_NOW_Z];
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_NOW_Y] =
-        paiRowA[INTERVALCOL_TURN_NOW_Y];
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_NOW_X] =
-        paiRowA[INTERVALCOL_TURN_NOW_X];
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_ACCEL_Z] =
-        paiRowA[INTERVALCOL_TURN_ACCEL_Z];
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_ACCEL_Y] =
-        paiRowA[INTERVALCOL_TURN_ACCEL_Y];
-    m_apdwUnusedIntervalsA[i][UPDATE_TURN_ACCEL_X] =
-        paiRowA[INTERVALCOL_TURN_ACCEL_X];
-    m_apdwUnusedIntervalsA[i][UPDATE_ALL] = paiRowA[INTERVALCOL_ALL];
-    m_apdwUnusedIntervalsA[i][UPDATE_CONTROLS] = paiRowA[INTERVALCOL_CONTROLS];
-    m_apdwUnusedIntervalsA[i][UPDATE_WANT_VELOCITY] =
-        paiRowA[INTERVALCOL_WANT_VELOCITY];
-    m_apdwUnusedIntervalsA[i][UPDATE_VELOCITY] = paiRowA[INTERVALCOL_VELOCITY];
-    m_apdwUnusedIntervalsA[i][UPDATE_ACCEL] = paiRowA[INTERVALCOL_ACCEL];
-    m_apdwUnusedIntervalsA[i][UPDATE_POSITION] = paiRowA[INTERVALCOL_POSITION];
-    m_apdwUnusedIntervalsA[i][UPDATE_AXES] = paiRowA[INTERVALCOL_AXES];
-    m_apdwUnusedIntervalsA[i][UPDATE_RIGHT] = paiRowA[INTERVALCOL_RIGHT];
-    m_apdwUnusedIntervalsA[i][UPDATE_ANY] = paiRowA[INTERVALCOL_ANY];
-    m_apdwUnusedIntervalsA[i][UPDATE_FULL] = paiRowA[INTERVALCOL_FULL];
-    m_apdwUnusedIntervalsA[i][UPDATE_GUNS] = paiRowA[INTERVALCOL_GUNS];
-    m_apdwUnusedIntervalsA[i][UPDATE_GUESS] = paiRowA[INTERVALCOL_GUESS];
-    m_apdwUnusedIntervalsA[i][UPDATE_TARGETS] = paiRowA[INTERVALCOL_TARGETS];
-    m_apdwUnusedIntervalsA[i][UPDATE_THROTTLE] = paiRowA[INTERVALCOL_THROTTLE];
-    m_apdwUnusedIntervalsA[i][UPDATE_HITS] = paiRowA[INTERVALCOL_HITS];
-    m_apdwUnusedIntervalsA[i][UPDATE_PING] = paiRowA[INTERVALCOL_PING];
-    m_apdwUnusedIntervalsA[i][UPDATE_FPS] = paiRowA[INTERVALCOL_FPS];
-    m_apdwUnusedIntervalsA[i][UPDATE_SHIELDS] = paiRowA[INTERVALCOL_SHIELDS];
-    m_apdwUnusedIntervalsA[i][UPDATE_DAMAGE] = paiRowA[INTERVALCOL_DAMAGE];
-    m_apdwUnusedIntervalsA[i][UPDATE_ECM] = paiRowA[INTERVALCOL_ECM];
-    m_apdwUnusedIntervalsA[i][UPDATE_CHECKSUM] = paiRowA[INTERVALCOL_CHECKSUM];
-    m_apdwUnusedIntervalsA[i][UPDATE_SCORE] = paiRowA[INTERVALCOL_SCORE];
-    m_apdwUnusedIntervalsA[i][UPDATE_STATS] = paiRowA[INTERVALCOL_STATS];
-    m_apdwUnusedIntervalsA[i][UPDATE_HOSTILES] = paiRowA[INTERVALCOL_HOSTILES];
-    m_apdwUnusedIntervalsA[i][UPDATE_ALLIED] = paiRowA[INTERVALCOL_ALLIED];
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_Z] = paiRowB[INTERVALCOL_TURN_Z];
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_Y] = paiRowB[INTERVALCOL_TURN_Y];
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_X] = paiRowB[INTERVALCOL_TURN_X];
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_NOW_Z] =
-        paiRowB[INTERVALCOL_TURN_NOW_Z];
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_NOW_Y] =
-        paiRowB[INTERVALCOL_TURN_NOW_Y];
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_NOW_X] =
-        paiRowB[INTERVALCOL_TURN_NOW_X];
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_ACCEL_Z] =
-        paiRowB[INTERVALCOL_TURN_ACCEL_Z];
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_ACCEL_Y] =
-        paiRowB[INTERVALCOL_TURN_ACCEL_Y];
-    m_apdwUnusedIntervalsB[i][UPDATE_TURN_ACCEL_X] =
-        paiRowB[INTERVALCOL_TURN_ACCEL_X];
-    m_apdwUnusedIntervalsB[i][UPDATE_ALL] = paiRowB[INTERVALCOL_ALL];
-    m_apdwUnusedIntervalsB[i][UPDATE_CONTROLS] = paiRowB[INTERVALCOL_CONTROLS];
-    m_apdwUnusedIntervalsB[i][UPDATE_WANT_VELOCITY] =
-        paiRowB[INTERVALCOL_WANT_VELOCITY];
-    m_apdwUnusedIntervalsB[i][UPDATE_VELOCITY] = paiRowB[INTERVALCOL_VELOCITY];
-    m_apdwUnusedIntervalsB[i][UPDATE_ACCEL] = paiRowB[INTERVALCOL_ACCEL];
-    m_apdwUnusedIntervalsB[i][UPDATE_POSITION] = paiRowB[INTERVALCOL_POSITION];
-    m_apdwUnusedIntervalsB[i][UPDATE_AXES] = paiRowB[INTERVALCOL_AXES];
-    m_apdwUnusedIntervalsB[i][UPDATE_RIGHT] = paiRowB[INTERVALCOL_RIGHT];
-    m_apdwUnusedIntervalsB[i][UPDATE_ANY] = paiRowB[INTERVALCOL_ANY];
-    m_apdwUnusedIntervalsB[i][UPDATE_FULL] = paiRowB[INTERVALCOL_FULL];
-    m_apdwUnusedIntervalsB[i][UPDATE_GUNS] = paiRowB[INTERVALCOL_GUNS];
-    m_apdwUnusedIntervalsB[i][UPDATE_GUESS] = paiRowB[INTERVALCOL_GUESS];
-    m_apdwUnusedIntervalsB[i][UPDATE_TARGETS] = paiRowB[INTERVALCOL_TARGETS];
-    m_apdwUnusedIntervalsB[i][UPDATE_THROTTLE] = paiRowB[INTERVALCOL_THROTTLE];
-    m_apdwUnusedIntervalsB[i][UPDATE_HITS] = paiRowB[INTERVALCOL_HITS];
-    m_apdwUnusedIntervalsB[i][UPDATE_PING] = paiRowB[INTERVALCOL_PING];
-    m_apdwUnusedIntervalsB[i][UPDATE_FPS] = paiRowB[INTERVALCOL_FPS];
-    m_apdwUnusedIntervalsB[i][UPDATE_SHIELDS] = paiRowB[INTERVALCOL_SHIELDS];
-    m_apdwUnusedIntervalsB[i][UPDATE_DAMAGE] = paiRowB[INTERVALCOL_DAMAGE];
-    m_apdwUnusedIntervalsB[i][UPDATE_ECM] = paiRowB[INTERVALCOL_ECM];
-    m_apdwUnusedIntervalsB[i][UPDATE_CHECKSUM] = paiRowB[INTERVALCOL_CHECKSUM];
-    m_apdwUnusedIntervalsB[i][UPDATE_SCORE] = paiRowB[INTERVALCOL_SCORE];
-    m_apdwUnusedIntervalsB[i][UPDATE_STATS] = paiRowB[INTERVALCOL_STATS];
-    m_apdwUnusedIntervalsB[i][UPDATE_HOSTILES] = paiRowB[INTERVALCOL_HOSTILES];
-    m_apdwUnusedIntervalsB[i][UPDATE_ALLIED] = paiRowB[INTERVALCOL_ALLIED];
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_Z] = paiRowC[INTERVALCOL_TURN_Z];
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_Y] = paiRowC[INTERVALCOL_TURN_Y];
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_X] = paiRowC[INTERVALCOL_TURN_X];
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_NOW_Z] =
-        paiRowC[INTERVALCOL_TURN_NOW_Z];
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_NOW_Y] =
-        paiRowC[INTERVALCOL_TURN_NOW_Y];
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_NOW_X] =
-        paiRowC[INTERVALCOL_TURN_NOW_X];
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_ACCEL_Z] =
-        paiRowC[INTERVALCOL_TURN_ACCEL_Z];
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_ACCEL_Y] =
-        paiRowC[INTERVALCOL_TURN_ACCEL_Y];
-    m_apdwUnusedIntervalsC[i][UPDATE_TURN_ACCEL_X] =
-        paiRowC[INTERVALCOL_TURN_ACCEL_X];
-    m_apdwUnusedIntervalsC[i][UPDATE_ALL] = paiRowC[INTERVALCOL_ALL];
-    m_apdwUnusedIntervalsC[i][UPDATE_CONTROLS] = paiRowC[INTERVALCOL_CONTROLS];
-    m_apdwUnusedIntervalsC[i][UPDATE_WANT_VELOCITY] =
-        paiRowC[INTERVALCOL_WANT_VELOCITY];
-    m_apdwUnusedIntervalsC[i][UPDATE_VELOCITY] = paiRowC[INTERVALCOL_VELOCITY];
-    m_apdwUnusedIntervalsC[i][UPDATE_ACCEL] = paiRowC[INTERVALCOL_ACCEL];
-    m_apdwUnusedIntervalsC[i][UPDATE_POSITION] = paiRowC[INTERVALCOL_POSITION];
-    m_apdwUnusedIntervalsC[i][UPDATE_AXES] = paiRowC[INTERVALCOL_AXES];
-    m_apdwUnusedIntervalsC[i][UPDATE_RIGHT] = paiRowC[INTERVALCOL_RIGHT];
-    m_apdwUnusedIntervalsC[i][UPDATE_ANY] = paiRowC[INTERVALCOL_ANY];
-    m_apdwUnusedIntervalsC[i][UPDATE_FULL] = paiRowC[INTERVALCOL_FULL];
-    m_apdwUnusedIntervalsC[i][UPDATE_GUNS] = paiRowC[INTERVALCOL_GUNS];
-    m_apdwUnusedIntervalsC[i][UPDATE_GUESS] = paiRowC[INTERVALCOL_GUESS];
-    m_apdwUnusedIntervalsC[i][UPDATE_TARGETS] = paiRowC[INTERVALCOL_TARGETS];
-    m_apdwUnusedIntervalsC[i][UPDATE_THROTTLE] = paiRowC[INTERVALCOL_THROTTLE];
-    m_apdwUnusedIntervalsC[i][UPDATE_HITS] = paiRowC[INTERVALCOL_HITS];
-    m_apdwUnusedIntervalsC[i][UPDATE_PING] = paiRowC[INTERVALCOL_PING];
-    m_apdwUnusedIntervalsC[i][UPDATE_FPS] = paiRowC[INTERVALCOL_FPS];
-    m_apdwUnusedIntervalsC[i][UPDATE_SHIELDS] = paiRowC[INTERVALCOL_SHIELDS];
-    m_apdwUnusedIntervalsC[i][UPDATE_DAMAGE] = paiRowC[INTERVALCOL_DAMAGE];
-    m_apdwUnusedIntervalsC[i][UPDATE_ECM] = paiRowC[INTERVALCOL_ECM];
-    m_apdwUnusedIntervalsC[i][UPDATE_CHECKSUM] = paiRowC[INTERVALCOL_CHECKSUM];
-    m_apdwUnusedIntervalsC[i][UPDATE_SCORE] = paiRowC[INTERVALCOL_SCORE];
-    m_apdwUnusedIntervalsC[i][UPDATE_STATS] = paiRowC[INTERVALCOL_STATS];
-    m_apdwUnusedIntervalsC[i][UPDATE_HOSTILES] = paiRowC[INTERVALCOL_HOSTILES];
-    m_apdwUnusedIntervalsC[i][UPDATE_ALLIED] = paiRowC[INTERVALCOL_ALLIED];
+    SET_INTERVALS(m_apdwIntervals[i], paiRow);
+    SET_INTERVALS(m_apdwUnusedIntervalsA[i], paiRowA);
+    SET_INTERVALS(m_apdwUnusedIntervalsB[i], paiRowB);
+    SET_INTERVALS(m_apdwUnusedIntervalsC[i], paiRowC);
   }
 #if AOA_VERSION >= AOA_2_9_2
   g_pcWorld->GetParams()->GetValue("MaxLoadRange", &m_iMaxLoadRange);
@@ -722,6 +607,9 @@ void CAOAComm::SendToPeer(CSockAddr* pcPacket, bool bKeepBody) {
   m_cSendMutex.Unlock();
 }
 
+// Sends a packet and keeps a copy, which RetryMessages sends again until
+// the other side has confirmed it. The packet's real type and a number for
+// the confirmation go behind its data.
 // FUNCTION: AOA_2_8_0 0x488450
 // ?SendRetry@CAOAComm@@QAEXPAVCSockAddr@@E_N@Z
 void CAOAComm::SendRetry(CSockAddr* pcPacket, BYTE ucSelf, bool bAlways) {
@@ -937,7 +825,7 @@ restart:
   m_cRetryMutex.Unlock();
 }
 
-// The messages that Poll handles itself.
+// The messages that CheckEvents handles itself.
 inline void CAOAComm::SendConfirm(CSockAddr* pcPacket, DWORD dwId) {
   *(DWORD*)pcPacket->m_abData = dwId;
   SendToPeer(pcPacket, sizeof(DWORD), cePacketMessageAck, false);
@@ -1087,9 +975,12 @@ inline void CAOAComm::ReceiveLoadTune() {
   g_pcWorld->LoadTune(pcFile);
 }
 
+// Reads all packets that have come in: confirms the ones that are repeated
+// until then, drops those that were here before and those of unknown
+// senders, and handles the rest.
 // FUNCTION: AOA_2_8_0 0x488E40
-// ?Poll@CAOAComm@@UAEXXZ
-void CAOAComm::Poll() {
+// ?CheckEvents@CAOAComm@@UAEXXZ
+void CAOAComm::CheckEvents() {
   m_cReceiveMutex.Unlock();
   m_cReceiveMutex.Lock();
   while (RecvPacket(m_hSocket, &m_cPeer)) {
@@ -2626,6 +2517,8 @@ void CAOAComm::ReceiveStationChat() {
   if (!psMsg->m_bStationOnly) ReceivePrivateChat();
 }
 
+// Tells a player to load an object, but not again before
+// m_lTimeBetweenObjLoads has passed. Returns whether it was sent.
 // FUNCTION: AOA_2_8_0 0x48CB40
 // ?SendLoadObject@CAOAComm@@QAE_NEPAVCGameShip@@E@Z
 bool CAOAComm::SendLoadObject(BYTE ucSelf, CGameShip* pcShip, BYTE bTarget) {
@@ -2713,6 +2606,7 @@ void CAOAComm::ChangePassword(DWORD dwId, const char* pcOld,
   }
 }
 
+// Tells every player who holds a flag, or where it lies.
 // FUNCTION: AOA_2_8_0 0x48CEA0
 void CAOAComm::SendTransferFlag(DWORD dwFlag, DWORD dwHolder, BYTE bShow,
                                 BYTE bToTeam, float fX, float fY, float fZ) {

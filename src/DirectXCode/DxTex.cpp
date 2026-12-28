@@ -5,6 +5,7 @@
 #include <new>  // its operator delete can't throw
 #endif
 #include "DxImageInfo.hpp"
+#include "GfxMat.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #line 11 "D:\\dv\\aoa\\Src\\DirectXCode\\DxTex.cpp"
@@ -12,6 +13,7 @@
 #define MAX_STAGES 4u
 #define SCRATCH_SIZE 512, 512
 #define DEFAULT_CELL_SIZE 16
+#define LARGE_BACKGROUND_SIZE 512
 #define ALPHA_BITS_4444 4u
 #define DDSCAPS_3DDEVICE_BIT 13  // the place of DDSCAPS_3DDEVICE
 
@@ -372,7 +374,7 @@ CDxTex::CDxTex() {
   m_dwHandle = 0u;
   m_pcMgr = NULL;
   m_pcSurface = NULL;
-  m_psKind = NULL;
+  m_pcTexMat = NULL;
   m_bBumpMap = false;
   m_iCellSize = DEFAULT_CELL_SIZE;
 }
@@ -668,14 +670,44 @@ bool CDxTex::AllocCompatibleTexture(int lWidth, int lHeight,
   return true;
 }
 
-#if AOA_VERSION >= AOA_2_9_2
-// GUESS: not in the exe, the linker dropped it. Known from: the names
-// of the large background and its stand-in stand here in .data.
-// Made up: the rest.
-const char* GetSpaceName(CStr& rcName) {
-  return rcName.Compare("Space4.tga", false) ? "Space4-2.tga" : NULL;
+// Not in the exe, the linker dropped it, as nothing calls it. Written after the
+// build of September 2001 (2.7.1), where CDxImageMgr calls it
+// (docs/guesses.md); the names of the function and the class are ours. It was a
+// member of CDxTex; declared there it would turn functions of other files. Here
+// it shows by the two "Space4" names, which stand in 2.9.2 in front of the
+// texts of CreateContentFromRawData.
+class CDxTexUncalled : public CDxTex {
+ public:
+  SDxFrameUse* LoadTexMat(CDxTexView* pcView, CGfxMatStage* pcTex);
+};
+
+// loads the picture of a material's texture
+SDxFrameUse* CDxTexUncalled::LoadTexMat(CDxTexView* pcView,
+                                        CGfxMatStage* pcTex) {
+#line 818
+  AOA_ASSERT(pcTex);
+  AOA_ASSERT(m_pcMgr);
+  m_pcTexMat = pcTex;
+  SDxImageInfo* psInfo = m_pcMgr->GetImageInfo(pcTex->m_cName.m_pcStr);
+  if (!psInfo) {
+    g_cLog.Printf("Unable to locate texture [%s]", pcTex->m_cName.Str());
+    return NULL;
+  }
+  // the large background has a smaller stand-in for cards that cannot hold it
+  if (pcTex->m_cName.Compare("Space4.tga", false) &&
+      g_cDxSettings.m_sMaxTexSize.IsSmaller(LARGE_BACKGROUND_SIZE)) {
+    pcTex->m_cName = "Space4-2.tga";
+    SetName(pcTex->m_cName.m_pcStr);
+    psInfo = m_pcMgr->GetImageInfo(pcTex->m_cName.m_pcStr);
+    if (!psInfo) {
+      g_cLog.Printf("Unable to locate texture [%s]", pcTex->m_cName.Str());
+      return NULL;
+    }
+  }
+  return CreateContentFromRawData(
+      psInfo->m_pcPixels, psInfo->cTgaInfo.m_iWidth, psInfo->cTgaInfo.m_iHeight,
+      psInfo->cTgaInfo.m_iBits, false, false, pcView);
 }
-#endif
 
 // FUNCTION: AOA_2_8_0 0x550300
 // ?CreateContentFromRawData@CDxTex@@QAEPAUSDxFrameUse@@PBDHHH_N1PAVCDxTexView@@@Z
@@ -688,7 +720,7 @@ SDxFrameUse* CDxTex::CreateContentFromRawData(const char* szRawData, int iWidth,
   DxLog(g_pcGfx,
         "(CDxTex::CreateContentFromRawData) Creating Texture [%s] ID(%d)",
         m_cName.Str(), GetTextureID());
-  if (m_psKind && m_psKind->m_iKind == TEX_KIND_BUMP_MAP) {
+  if (m_pcTexMat && m_pcTexMat->m_dwType == MATSTAGE_BUMP) {
     g_cLog.Printf("Converting to bump map dudv texture.");
     SetBumpMap(true);
   } else {

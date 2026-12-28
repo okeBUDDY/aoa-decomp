@@ -409,7 +409,7 @@ VOID CALLBACK WakeupTimerProc(HWND hWnd, UINT uMsg, UINT uTimer, DWORD dwTime) {
     return;
   }
   if (eAlive == ALIVE_NOT_FLYING) {
-    g_pcComm->Poll();
+    g_pcComm->CheckEvents();
     if (g_hResDlg) SendMessage(g_hResDlg, WM_UPDATE, 1u, 0);
     return;
   }
@@ -759,7 +759,7 @@ CAOAGfx* CAOAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive) {
     pcGfx->InitDevice(g_hMain, iDevice, GFXMODE_NORMAL);
   }
   g_cLog.Printf("(LoginTrace) setting display mode (%d)", iMode);
-  g_pcComm->Poll();
+  g_pcComm->CheckEvents();
   m_pcGfx->SetMode(iMode);
   g_cLog.Printf("Gfx Mode Set.");
 
@@ -895,20 +895,20 @@ CAOAGfx* CAOAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive) {
   g_pcWorld->RegisterWarningNotify(pcWarning);
 
   // Models that were loaded before the device was ready: objects, players and
-  // terrain. Poll() keeps the connection alive meanwhile
+  // terrain. CheckEvents() keeps the connection alive meanwhile
   for (i = 0u; i < g_pcWorld->m_usMaxObjects; i++) {
     CGameShip* pcShip = g_pcWorld->GetShip(i);
     if (pcShip->m_bActive && pcShip->m_pcGfxObj != NULL &&
         !pcShip->m_pcGfxObj->m_cName.IsEmpty())
       m_pcGfx->AddShipGfxObj(pcShip->m_pcSceneObj, pcShip->m_pcGfxObj);
-    g_pcComm->Poll();
+    g_pcComm->CheckEvents();
   }
   for (i = 0u; i < g_pcWorld->m_ucMaxPlayers; i++) {
     CGameShip* pcShip = &g_pcWorld->m_acSelf[i];
     if (pcShip->m_bActive && pcShip->m_pcGfxObj != NULL &&
         !pcShip->m_pcGfxObj->m_cName.IsEmpty())
       m_pcGfx->AddShipGfxObj(pcShip->m_pcSceneObj, pcShip->m_pcGfxObj);
-    g_pcComm->Poll();
+    g_pcComm->CheckEvents();
   }
   for (CGameShip* pcShip = g_pcWorld->m_pcTerrainObjects->m_pcFirst;
        pcShip != NULL; pcShip = pcShip->m_pcNext) {
@@ -916,7 +916,7 @@ CAOAGfx* CAOAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive) {
         !pcShip->m_pcGfxObj->m_cName.IsEmpty())
       m_pcGfx->AddShipGfxObj(pcShip->m_pcSceneObj, pcShip->m_pcGfxObj);
     if (pcShip == g_pcWorld->m_pcTerrainObjects->GetLast()) break;
-    g_pcComm->Poll();
+    g_pcComm->CheckEvents();
   }
 
   g_cLog.Printf("(LoginTrace) initializing interfaces");
@@ -1392,7 +1392,7 @@ inline void CAOAScene::UpdateActiveEntityList(CPlayer* pcSelf,
 // ?TickScene@CAOAScene@@IAE_NXZ
 bool CAOAScene::TickScene() {
   (this->*m_pfnMouse)();
-  g_pcComm->Poll();
+  g_pcComm->CheckEvents();
   m_dwSlotCount = 0u;
   memset(m_pacSlots, 0, SCENESLOTS_CLEARED);
 
