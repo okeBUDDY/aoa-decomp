@@ -12,9 +12,6 @@
 #include "TerrainNames.hpp"
 #include "Timer.hpp"
 
-extern CTimer* g_pcTime;     // 0x5E350C
-extern CRandom* g_pcRandom;  // 0x5E34EC
-
 #define MAX_HOME_DIST 40000.0f  // farther away than that a robot turns back
 #define ROBOT_FIRE_DIST 10000u
 // from GetThreat, a greater one makes the robot dodge

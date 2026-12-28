@@ -1,17 +1,14 @@
-// What the TERRAIN_* types are called (build 2.9.2). Nothing in the exe reads
-// the names, but 63 of its files have a table of them. In the original it must
-// have stood beside the types in a header; here a file that has the table
-// includes this one, since AoAGame.h goes to more files than the original's.
+// The table of terrain names together with the C++ library's header that came
+// along with it: from build 2.8.2 on, in nearly every file that has the table,
+// operator delete throws nothing, as <new> declares it. The files where it
+// doesn't include TerrainNameTable.hpp alone. In a few others <new> has to
+// stand first, which they do themselves.
 #ifndef TERRAINNAMES_HPP
 #define TERRAINNAMES_HPP
 
-#if AOA_VERSION >= AOA_2_9_2
-static const char* s_apcTerrainNames[] = {
-    "none",     "turret",        "safezone", "object",  "heatzone",
-    "radzone",  "powerupzone",   "warp",     "flag",    "captureflag",
-    "tfcflag",  "dock",          "dock2",    "syswarp", "arenawarp",
-    "navpoint", "prospectpoint", "last",     "",
-};
+#if AOA_VERSION >= AOA_2_8_2
+#include <new>
 #endif
+#include "TerrainNameTable.hpp"
 
 #endif

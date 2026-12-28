@@ -4,11 +4,8 @@
 #endif
 // The round heat gauges of the guns (original:
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52FD60-0x5316FB).
-#if AOA_VERSION >= AOA_2_8_2
-#include <time.h>  // not used here, it only sets the number of declarations (docs/pch.md)
-#endif
-#include <math.h>
 #include "DxGunHeatDisplay.hpp"
+#include <math.h>
 #if AOA_VERSION >= AOA_2_8_2
 #include <new>  // its operator delete can't throw
 #endif
@@ -156,8 +153,8 @@ void CDxGunHeatDisplay::DrawGauges(IDirect3DDevice7* piDevice) {
 // ??0CDxGunHeat@@QAE@XZ
 CDxGunHeat::CDxGunHeat()
     : m_cOuterEdge(true), m_cDiscEdge(true), m_cInnerEdge(true) {
-  m_cDisc.Setup(true, true, false, 0u);
-  m_cRing.SetupStrip(true, true, false, 0u);
+  m_cDisc.Setup(VERTEX_SCREEN_COLOR);
+  m_cRing.SetupStrip(VERTEX_SCREEN_COLOR);
   m_iHeat = -1;
   m_iCharge = -1;
   m_dwText = 0u;
@@ -177,6 +174,8 @@ CDxGunHeat::~CDxGunHeat() {
   m_dwText = 0u;
 }
 
+// Makes the disc and the ring around it, and works out a quarter of their
+// edges.
 // FUNCTION: AOA_2_8_0 0x5308B0
 // ?Build@CDxGunHeat@@QAEXXZ
 void CDxGunHeat::Build() {
@@ -210,11 +209,7 @@ void CDxGunHeat::Build() {
   m_cOuterEdge.SetSize(iPoints);
   float fRadius = GetRadius();
   float fAngle = 0.0f;
-#if AOA_VERSION >= AOA_2_9_2
-  for (i = 0u; i < m_cDiscEdge.m_uCount; i++) {
-#else
   for (i = 0u; i < m_cDiscEdge.GetCount(); i++) {
-#endif
     float fSin = (float)sin(fAngle);
     float fCos = (float)cos(fAngle);
     m_cDiscEdge[i].x = fSin * m_fInner;
@@ -231,14 +226,9 @@ void CDxGunHeat::Build() {
   WORD wDiscStride = m_cDisc.GetStride();
   WORD wRingStride = m_cRing.GetStride();
   for (i = 0u; i < iDiscVertices; i++) {
-#if AOA_VERSION >= AOA_2_9_2
     WORD wAt = i * wDiscStride;
     pfDisc[wAt + 2u] = 0.0f;
     pfDisc[wAt + POSITION_FLOATS] = 1.0f;
-#else
-    pfDisc[(WORD)(i * wDiscStride) + 2u] = 0.0f;
-    pfDisc[(WORD)(i * wDiscStride) + POSITION_FLOATS] = 1.0f;
-#endif
   }
   for (i = 0u; i < m_cRing.GetVertexCount(); i++) {
     pfRing[(WORD)(i * wRingStride) + 2u] = 0.0f;
@@ -252,6 +242,7 @@ static inline CVector& GetPoint(CVarArray<CVector>& rcEdge, int iPoint) {
   return rcEdge[uPoint];
 }
 
+// Moves the gauge: the edges are mirrored to all four quarters.
 // FUNCTION: AOA_2_8_0 0x530B60
 // ?SetPos@CDxGunHeat@@QAEXMM@Z
 void CDxGunHeat::SetPos(float fX, float fY) {
@@ -319,6 +310,7 @@ void CDxGunHeat::SetPos(float fX, float fY) {
   *pfRing = *pfDisc = m_vPos.y - m_fInner;
 }
 
+// Colors the gauge of a gun: the disc shows its heat, the ring its charge.
 // FUNCTION: AOA_2_8_0 0x530FB0
 // ?Update@CDxGunHeat@@QAEXPAVCGunSystemData@@@Z
 void CDxGunHeat::Update(CGunSystemData* pcGun) {
@@ -346,15 +338,9 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
 #endif
     m_dwText = g_pcGfx->GetTextMgr()->CreateText(
         cGrade.m_pcStr, GAUGE_TEXT_FONT, true, TEXT_LENGTH);
-#if AOA_VERSION >= AOA_2_8_2
-    POINT ptText;
-    ptText.x = (int)(GetRadius() + m_vPos.x + 2.0f);
-    ptText.y = (int)m_vPos.y - GAUGE_TEXT_RISE;
-#else
     int iTextX = (int)(GetRadius() + m_vPos.x + 2.0f);
     int iTextY = (int)m_vPos.y - GAUGE_TEXT_RISE;
     POINT ptText = {iTextX, iTextY};
-#endif
     g_pcGfx->GetTextMgr()->PlaceText(0, m_dwText, NULL, GAUGE_TEXT_COLOR,
                                      TEXT_SIZE_UNUSED, &ptText, false,
                                      DXTEXT_LEFT);
@@ -435,6 +421,7 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
       sDisc.peRed = iPart * HALF_HEAT_RED / iHalf;
     } else {
       iPart -= iHalf;
+      // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_8_2
       int iRest = iHigh - iHalf;
       sDisc.peBlue = HALF_HEAT_BLUE - iPart * HALF_HEAT_BLUE / iRest;

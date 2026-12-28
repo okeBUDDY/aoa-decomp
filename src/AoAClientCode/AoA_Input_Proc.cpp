@@ -38,12 +38,10 @@ int g_iJoyMode;  // JOYMODE_..
 #define CHASE_TURN_SPEED 0.8f  // radians
 #define CHASE_DIST_SPEED 720.0f
 
-#if AOA_VERSION >= AOA_2_9_2
 // A torpedo is armed while the fire key is held, and leaves when it is let go
 #define TORPEDO_ARM_TIME 10000  // ms
 #define TORPEDO_ARMED_TIME 999  // it is ready when no more than this is left
 #define TORPEDO_ARM_SECONDS 10  // for the countdown in CGameShip
-#endif
 
 // Remembers the disposition just given to the focus ship, if a player flies it.
 static inline void StoreFocusDisp(int iDisposition) {
@@ -112,6 +110,8 @@ CInputProc::CInputProc() {
   m_bMenuShown = false;
 }
 
+// Gives the actions of the flight their names and first keys and joystick
+// buttons.
 // FUNCTION: AOA_2_8_0 0x4440A0
 // ?AddKeys@CInputProc@@QAEXPAVCKeyMgr@@@Z
 void CInputProc::AddKeys(CKeyMgr* pcKeyMgr) {
@@ -251,6 +251,8 @@ void CInputProc::AddKeys(CKeyMgr* pcKeyMgr) {
                          JOYBTN(7), 0u, 0u);
 }
 
+// Asks the key manager to report the actions that this class carries out, with
+// the group in which the key window lists each.
 // FUNCTION: AOA_2_8_0 0x444690
 // ?SetNotifies@CInputProc@@QAEXPAVCKeyMgr@@@Z
 void CInputProc::SetNotifies(CKeyMgr* pcKeyMgr) {
@@ -333,6 +335,8 @@ void CInputProc::SetNotifies(CKeyMgr* pcKeyMgr) {
   pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_JOYSTICK_SKEW, this);
 }
 
+// Ends what a held key does; from 2.9.2 on it also launches the torpedo, or
+// gives up if it is not armed or the target too far or out of view.
 // FUNCTION: AOA_2_8_0 0x444A00
 // ?OnKeyUp@CInputProc@@UAEXPAVCKeyInfo@@@Z
 void CInputProc::OnKeyUp(CKeyInfo* pcKey) {
@@ -354,7 +358,7 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey) {
             g_pcWorld->GetSelf()->m_pcSceneObj->GetArmTime() <=
                 TORPEDO_ARMED_TIME) {
           ShowSceneMessage(g_pcLocale->GetText(LTEXT_TORPEDO_AWAY));
-          g_pcSound->Play(ceSoundTORPEDO_FIRE, false, true);
+          g_pcSound->Play(ceSoundTORPEDO_FIRE, SOUND_ONCE);
           g_pcWorld->LaunchTorpedo(
               g_pcWorld->GetSelf()->m_pcSceneObj->GetTorpedoMount());
           g_pcWorld->GetSelf()->m_pcSceneObj->m_bArming = false;
@@ -437,6 +441,8 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey) {
   }
 }
 
+// Carries out the action of a key, some only once for each press, the others as
+// long as it is held.
 // FUNCTION: AOA_2_8_0 0x444D40
 // ?OnKeyDown@CInputProc@@UAEXPAVCKeyInfo@@@Z
 void CInputProc::OnKeyDown(CKeyInfo* pcKey) {

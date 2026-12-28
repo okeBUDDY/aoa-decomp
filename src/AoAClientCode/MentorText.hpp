@@ -24,7 +24,7 @@ class CMentorGoal {
   virtual bool IsReached(CPlayer* pcSelf) = 0;
 
   bool m_bUnused;  // +0x04
-  int m_iUnused;   // +0x08 1
+  int m_iUnused;   // +0x08 always 1
 };
 
 // Come to a stop next to a point.

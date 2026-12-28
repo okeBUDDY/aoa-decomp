@@ -18,13 +18,10 @@
 #include "AoAGame.h"
 #include "AutoPilot.hpp"
 #include "FighterAI.hpp"
-#include "GfxItemBase.hpp"
+#include "GfxObj.hpp"
 #include "GunSystemData.hpp"
 #include "Random.hpp"
 #include "TerrainNames.hpp"
-
-extern CAOAWorld* g_pcWorld;  // 0x5E34F4
-extern CRandom* g_pcRandom;   // 0x5E34EC
 
 #define THINK_WAIT 20u           // ms
 #define ACQUIRE_RANGE_SQ 1.0E7f  // squared
@@ -134,6 +131,7 @@ CFighterAI::CFighterAI() {
 
 // a dot product, the height last
 static inline float GetDot(const CVector& rvA, const CVector& rvB) {
+// the same sums; the order of the terms shows in the compiled code
 #if AOA_VERSION >= AOA_2_9_2
   return rvA.y * rvB.y + (rvA.x * rvB.x + rvA.z * rvB.z);
 #else
@@ -149,13 +147,13 @@ void CFighterAI::DoTick() {
   CGameShip* pcShip = m_pcObjControlling;
   if (dwNow - m_dwThinkTime < m_dwThinkWait) return;
   if (!pcShip) return;
-  CGfxItemBase* pcGfx = (CGfxItemBase*)pcShip->GetGfxObj();
+  CGfxItemBase* pcGfx = pcShip->GetGfxObj();
 #if AOA_VERSION >= AOA_2_9_2
   if (m_pcPrey && m_pcPrey->m_bActive) {
 #else
   if (m_pcPrey) {
 #endif
-    CGfxItemBase* pcPreyGfx = (CGfxItemBase*)m_pcPrey->GetGfxObj();
+    CGfxItemBase* pcPreyGfx = m_pcPrey->GetGfxObj();
     m_sShot.Clear();
     float fSpeed = pcShip->GetSceneObj()->UpdateMuzzleSpeed();
     if (fSpeed == 0.0f) fSpeed = DEFAULT_SHOT_SPEED;
@@ -172,6 +170,7 @@ void CFighterAI::DoTick() {
     float fTime = NEVER;  // seconds to the prey
     CVector vPreySpeed = pcPreyGfx->m_cNode.m_vVelocity;
     CVector vSpeed = pcGfx->m_cNode.m_vVelocity;
+// the same sums; the order of the terms shows in the compiled code
 #if AOA_VERSION >= AOA_2_9_2
     float fClosing = vSpeed.Dot(vDir) - GetDot(vPreySpeed, vDir);
 #else
@@ -218,17 +217,15 @@ void CFighterAI::DoTick() {
         pcPilot->SetOffset(vAim.x, vAim.y, vAim.z);
         float fAngle =
             (float)acos(vDir.Dot((CVector&)pcGfx->m_cNode.m_cFrame.m_vDir));
-#if AOA_VERSION >= AOA_2_9_2
         // GUESS: something here takes about 40 temporaries and leaves no code
-        // (the order of the sums above shows it), like the logs that other
-        // files of this build have switched off. The text is ours.
+        // (the order of the sums above shows it in 2.9.2), like the logs that
+        // other files have switched off there. The text is ours.
         if (false)
           g_cLog.Printf(
               "Aim dist[%.2f] time[%.2f] closing[%.2f] angle[%.2f] "
               "at[%.2f,%.2f,%.2f] miss[%.2f,%.2f,%.2f] speed[%.2f]",
               fDist, fTime, fClosing, fAngle, vAim.x, vAim.y, vAim.z, m_vMiss.x,
               m_vMiss.y, m_vMiss.z, fSpeed);
-#endif
         float fNear = (NEAR_DIST - fDist) * (1.0f / NEAR_DIST);
         if (fNear < 0.0f) fNear = 0.0f;
         if (fAngle < fNear * NEAR_ANGLE + (FAR_ANGLE - fNear * FAR_ANGLE)) {

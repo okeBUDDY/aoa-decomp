@@ -192,18 +192,18 @@ class CKeyList : public CLinkIDList<CKeyInfo, BYTE> {
   }
   void Read(CDataStream& rcStream);  // 0x4BFC70
 
-// What changed for the views of the keyboard settings (CKeyMgr::UpdateView)
-#define KEYVIEW_ADDED 0u
-#define KEYVIEW_CHANGED 1u
-#define KEYVIEW_REMOVED 2u
-#define KEYVIEW_GROUP 3u
-
   CKeyNode* m_pcLastFound;    // +0x10
   class CKeyMgr* m_pcKeyMgr;  // +0x14
 };
 
 #include "ClassLinker.hpp"
 #include "MultiConfig.hpp"
+
+// What changed for the views of the keyboard settings (CKeyMgr::UpdateView)
+#define KEYVIEW_ADDED 0u
+#define KEYVIEW_CHANGED 1u
+#define KEYVIEW_REMOVED 2u
+#define KEYVIEW_GROUP 3u
 
 // A view on the key manager: told about the keys of the group on show.
 // VTABLE: AOA_2_8_0 0x593EE4
@@ -240,10 +240,10 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   CKeyInfo* FindById(int iId);  // 0x4BDDD0
   void SetNotify(DWORD dwGroups, unsigned short usAction,
                  IKeyNotify* pcNotify);  // 0x4BDC70
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   // tell pcListener about every key too
   void AddListener(IKeyNotify* pcListener);  // 2.9.2: 0x4B7D90
-#endif
+
   // names the action whose bit is set in dwMask
   void SetActionName(DWORD dwMask, const char* pcName);  // 0x4BDD40
   void SetJoyState(const SJoyState* psState);            // 0x4BA380

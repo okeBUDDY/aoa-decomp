@@ -1,7 +1,7 @@
 // The health display under the speed display, a copy of it (2.9.2 only,
 // 0x523A40-0x523DAF; the file's name is a guess from the window's name). The
-// linker joined Read and OnWinMoved with CHealthDisplay's, and kept that
-// class's Layout, OnWinSized and Draw.
+// linker joined the functions that are equal in both: it kept Read and
+// OnWinMoved from here and Layout, OnWinSized and Draw from CSpeedDisplay.
 #include "HealthDisplay.hpp"
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
@@ -43,7 +43,7 @@ CHealthDisplay::CHealthDisplay() : CGfxWin(NULL) {
   m_dwFrameColor = HEALTHWIN_FRAME_COLOR;
   m_dwBarColor = HEALTHWIN_BAR_COLOR;
   m_dwBackColor = HEALTHWIN_BACK_COLOR;
-  m_cList.Setup(true, true, false, 0u);
+  m_cList.Setup(VERTEX_SCREEN_COLOR);
   m_iFrame = m_cList.AddFrame(true);
   m_iBack = m_cList.AddRect(true);
   m_iBar = m_cList.AddRect(true);

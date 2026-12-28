@@ -1,8 +1,5 @@
 // Collisions between the game's ships, missiles, powerups and flags
 // (0x4B5B60-0x4B8D40, original file Z:\Src\AoAIncludeCode\Collisions.cpp).
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
 #include "Collisions.hpp"
 
 #include "AOAStationDlg.h"
@@ -34,9 +31,6 @@
 #if AOA_VERSION >= AOA_2_9_2
 #line 204 "C:\\dv\\aoa\\Src\\AoAIncludeCode\\Collisions.cpp"
 #endif
-
-extern CTimer* g_pcTime;     // 0x5E350C
-extern CRandom* g_pcRandom;  // 0x5E34EC
 
 // how fast a ship leaves a shield that it hit
 #define BOUNCE_LEAST_SPEED 580.0f  // straight out, when it would be slower
@@ -157,7 +151,7 @@ inline void CCollisions::CollideWithArenaWarp(CGameShip* pcObj,
   }
   g_pcComm->RequestWarpTargets(pcWarp->GetName());
   m_bWarpMenu = true;
-  g_pcSound->Play(ceSoundWARP1, false, true);
+  g_pcSound->Play(ceSoundWARP1, SOUND_ONCE);
   g_pcComm->SendEmitSound(0u, g_pcWorld->GetSelf()->GetNetId(), ceSoundWARP1);
 }
 
@@ -175,7 +169,7 @@ inline void CCollisions::CollideWithStopWarp(CGameShip* pcObj,
   g_pcComm->RequestWarpTargets(pcWarp->GetName());
   pcObj->m_sState.SetVelocity(0.0f, 0.0f, 0.0f);
   m_bWarpMenu = true;
-  g_pcSound->Play(ceSoundWARP1, false, true);
+  g_pcSound->Play(ceSoundWARP1, SOUND_ONCE);
   g_pcComm->SendEmitSound(0u, g_pcWorld->GetSelf()->GetNetId(), ceSoundWARP1);
 }
 
@@ -313,6 +307,8 @@ static inline float NormalizeVec(CVector& rvVec) {
   return fLen;
 }
 
+// Tests how far each missile has come since the last frame and what it hit or
+// passed near enough to go off.
 // FUNCTION: AOA_2_8_0 0x4B6610
 // ?UpdateMissiles@CCollisions@@QAEXXZ
 void CCollisions::UpdateMissiles() {
@@ -573,7 +569,7 @@ void CCollisions::ShakeShip(CGameShip* pcObj, CGameShip* pcOther, float fHit) {
   }
   if (g_pcSound->SetSoundByKinetics(ceSoundCOLLIDE2,
                                     &g_pcWorld->GetSelf()->m_sState, psState))
-    g_pcSound->Play(ceSoundCOLLIDE2, false, true);
+    g_pcSound->Play(ceSoundCOLLIDE2, SOUND_ONCE);
 }
 
 // How fast something with this velocity is.
@@ -584,6 +580,9 @@ static inline float GetSpeed(const CVector& rvVel) {
   return sqrtf(GetSpeedSq(rvVel));
 }
 
+// Two objects have touched: gives both new speeds, moves the first one out of
+// the other and takes the controls from it for a time that grows with the force
+// of the hit.
 // FUNCTION: AOA_2_8_0 0x4B7280
 // ?DoCollisionReflections@CCollisions@@QAEXPAVCGameShip@@0PAUSGfxTouch@@@Z
 void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
@@ -693,7 +692,7 @@ static inline CVector Subtract(const CVector& rvA, const CVector& rvB) {
 void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
                                      const CVector* pvNormal) {
   SShipState* psStateS = &pcObjS->m_sState;
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   SShipState* psStateT = &pcObjT->m_sState;
   CVector vVelS = GetVel(*psStateS);
   CVector vVelT = GetVel(*psStateT);
@@ -734,13 +733,9 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
   CVector vNewT;
   vNewT = (2 * fMassS) * vVelS - (fMassS - fMassT) * vVelT;
   vNewT /= fMassS + fMassT;
-#if AOA_VERSION >= AOA_2_9_2
-  vNewS = vVelT + vNewT - vVelS;
-#else
   vNewS = Subtract(vVelT + vNewT, vVelS);
-#endif
   vNewS *= BOUNCE_PART;
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   float fOldSpeed = GetSpeed(vVelS);
   float fSpeed = vNewS.GetLenRoot();
 #else
@@ -762,7 +757,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
   vNewS = vNormal - vNewS;
   // move the ship out of the shield, further when it was fast
   vNormal = *pvNormal;
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   float fPush = Ramp(fOldSpeed, PUSH_FULL_SPEED, PUSH_LEAST, PUSH_MOST);
   vNormal.x *= fPush;
   vNormal.y *= fPush;
@@ -778,6 +773,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
   ShakeShip(pcObjS, pcObjT, TOUCH_SHAKE);
 }
 
+// Takes a powerup and gives the ship what is in it.
 // FUNCTION: AOA_2_8_0 0x4B7F30
 // ?CollideWithPowerup@CCollisions@@QAEXPAVCGameShip@@0@Z
 void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup) {
@@ -795,7 +791,7 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup) {
                   pcPowerup->m_cPowerUp);
   // it vanishes, and the server is told
   pcPowerup->SetEnabled(false);
-  g_pcSound->Play(ceSoundSWITCH1, false, true);
+  g_pcSound->Play(ceSoundSWITCH1, SOUND_ONCE);
   g_pcComm->SendHitPowerup(pcPowerup->GetNetId());
   switch (pcPowerup->m_cPowerUp) {
     case POWERUP_MISSILE: {
@@ -903,10 +899,12 @@ void CCollisions::CollideWithWarp(CGameShip* pcObj, CGameShip* pcWarp) {
       rvVelocity.x / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vTargetPos.x,
       rvVelocity.y / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vTargetPos.y,
       rvVelocity.z / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vTargetPos.z);
-  g_pcSound->Play(ceSoundWARP1, false, true);
+  g_pcSound->Play(ceSoundWARP1, SOUND_ONCE);
   g_pcComm->SendEmitSound(0u, g_pcWorld->GetSelf()->GetNetId(), ceSoundWARP1);
 }
 
+// A ship touches a flag: offline it calls up the opponents of the practice
+// arena, online it is reported to the server.
 // FUNCTION: AOA_2_8_0 0x4B8310
 // ?CollideWithFlag@CCollisions@@QAEXPAVCGameShip@@0@Z
 void CCollisions::CollideWithFlag(CGameShip* pcObj, CGameShip* pcFlag) {

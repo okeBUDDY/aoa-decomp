@@ -80,7 +80,7 @@ CJoyCfgWin::CJoyCfgWin() : CGfxWin(NULL), m_cBlock(0) {
   SetMargins(WIN_MARGIN, WIN_MARGIN, WIN_MARGIN, WIN_MARGIN);
   m_bLoadSize = false;
   m_sGraph.SetAll(0, 0, 0, 0);
-  m_cBlock.Setup(true, true, false, 1u);
+  m_cBlock.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   m_cCurve.SetupLines(true, true);
   m_cSlider.SetHorizontal(true);
   m_cSlider.SetMinThumb(JOYCURVE_THUMB_SMALLEST);
@@ -106,6 +106,8 @@ CJoyCfgWin::CJoyCfgWin() : CGfxWin(NULL), m_cBlock(0) {
 // FUNCTION: AOA_2_8_0 0x46A5A0
 // ??1CJoyCfgWin@@UAE@XZ
 
+// Builds the window from the parts of the picture CtrlCfg1.tga and puts the
+// slider where the curve of the settings is.
 // FUNCTION: AOA_2_8_0 0x46A7A0
 // ?Setup@CJoyCfgWin@@QAEXXZ
 void CJoyCfgWin::Setup() {

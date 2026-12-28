@@ -36,7 +36,7 @@ class CHealthDisplay : public CGfxWin, public IWinNotify {
   CDx3DSurface* m_pc3D;
   CDxImageMgr* m_pcImages;
   CGfxList m_cList;
-  int m_iFrame;
+  int m_iFrame;  // first vertices in m_cList
   int m_iBack;
   int m_iBar;
   unsigned int m_uMax;
@@ -44,7 +44,7 @@ class CHealthDisplay : public CGfxWin, public IWinNotify {
   DWORD m_dwFrameColor;
   DWORD m_dwBarColor;
   DWORD m_dwBackColor;
-  DWORD m_dwMaxText;
+  DWORD m_dwMaxText;  // items of the text manager
   DWORD m_dwHealthText;
 };
 

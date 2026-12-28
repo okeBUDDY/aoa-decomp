@@ -1,8 +1,5 @@
 // 3D objects (original: D:\dv\aoa\Src\GfxCode\GfxObj.cpp).
 #include "GfxObj.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#include <new>  // its operator delete can't throw
-#endif
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
@@ -75,7 +72,7 @@ static inline void ClearName(CStr& rcName) { rcName.Set(NULL); }
 static inline void ClearLists(CGfxObj* pcObj) {
   pcObj->m_cMeshes.RemoveAll();
   pcObj->m_cDummies.RemoveAll();
-  pcObj->m_cBoxes.RemoveAll();
+  pcObj->m_cCams.RemoveAll();
   pcObj->m_cLights.RemoveAll();
   pcObj->m_cMats.RemoveAll();
 }
@@ -99,7 +96,7 @@ void CGfxObj::Clear() {
 void CGfxObj::ClearLists() {
   m_cMeshes.RemoveAll();
   m_cDummies.RemoveAll();
-  m_cBoxes.RemoveAll();
+  m_cCams.RemoveAll();
   m_cLights.RemoveAll();
   m_cMats.RemoveAll();
 }
@@ -168,18 +165,18 @@ CGfxLight* CGfxObj::AddLight(const CGfxLight& rcLight) {
   return pcLight;
 }
 // FUNCTION: AOA_2_9_2 0x546940
-// ?AddBox@CGfxObj@@QAEPAVCGfxBoxItem@@ABV2@@Z
-CGfxBoxItem* CGfxObj::AddBox(const CGfxBoxItem& rcBox) {
-  CGfxBoxItem* pcBox = m_cBoxes.AddNode()->GetItem();
-  *pcBox = rcBox;
-  uint32 uId = pcBox->m_cNode.m_uParentId;
-  CGfxKtx::EType eType = pcBox->m_cNode.m_eParentType;
+// ?AddCam@CGfxObj@@QAEPAVCGfxCam@@ABV2@@Z
+CGfxCam* CGfxObj::AddCam(const CGfxCam& rcCam) {
+  CGfxCam* pcCam = m_cCams.AddNode()->GetItem();
+  *pcCam = rcCam;
+  uint32 uId = pcCam->m_cNode.m_uParentId;
+  CGfxKtx::EType eType = pcCam->m_cNode.m_eParentType;
   CGfxItemBase* pcParent = FindNode(eType, uId);
   if (pcParent)
-    pcBox->SetParent(pcParent);
+    pcCam->SetParent(pcParent);
   else
-    pcBox->SetParent(this);
-  return pcBox;
+    pcCam->SetParent(this);
+  return pcCam;
 }
 
 // FUNCTION: AOA_2_9_2 0x546990
@@ -242,6 +239,8 @@ void CGfxObj::SetMargin(float fMargin) {
   m_cOuterBox.Inflate(fMargin, fMargin, fMargin);
 }
 
+// As for any item; besides which of its meshes fit its size, how fast it comes
+// nearer and when it would meet the viewer.
 // FUNCTION: AOA_2_8_0 0x5045D0
 // ?UpdateView@CGfxObj@@QAEXPAVCGfxKtx@@PAUSView@CDx7Api@@_N@Z
 void CGfxObj::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView,
@@ -388,6 +387,8 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle) {
   }
 }
 
+// Whether a ray hits one of the meshes or dummies, as pcTest wants it. The hits
+// stand in its list, the nearest first.
 // FUNCTION: AOA_2_8_0 0x504D30
 // ?HitTest@CGfxObj@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir,
@@ -666,6 +667,7 @@ bool CGfxObj::IsAhead(CGfxItemBase* pcItem, float fRange, float fRadius) {
   }
   if (fDist <= fRange) {
     if (fDist < fRadius) return true;
+    // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
     CVector vDir = (const CVector&)m_cNode.GetMatrix()->m_vDir;
     vDir.DivideBy(
@@ -678,6 +680,7 @@ bool CGfxObj::IsAhead(CGfxItemBase* pcItem, float fRange, float fRadius) {
     vTo.x = (float)(vTo.x / dLen);
     vTo.y = (float)(vTo.y / dLen);
     vTo.z = (float)(vTo.z / dLen);
+    // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
     float fDirX = vDir.x;
     float fDirY = vDir.y;
@@ -706,8 +709,8 @@ CGfxItemBase* CGfxObj::FindItem(EType eType, const char* szName) {
       return FindDummy(szName);
     case ceTypeLight:
       return FindLight(szName);
-    case ceTypeBox:
-      return FindBox(szName);
+    case ceTypeCam:
+      return FindCam(szName);
   }
   return NULL;
 }
@@ -757,6 +760,7 @@ static inline const CGfxMesh* GetNodeMesh(const CGfxMeshNode* pcNode) {
 }
 #endif
 
+// Copies everything that belongs to the other object, its meshes too.
 // FUNCTION: AOA_2_8_0 0x505B50
 // ?Copy@CGfxObj@@QAEXABV1@@Z
 void CGfxObj::Copy(const CGfxObj& rcOther) {
@@ -770,13 +774,13 @@ void CGfxObj::Copy(const CGfxObj& rcOther) {
 #else
     CopyItem(m_cMats.AddNode(), *pcMat->GetItem());
 #endif
-  m_cBoxes.RemoveAll();
-  for (CGfxBoxNode* pcBox = rcOther.m_cBoxes.m_pcFirstNode; pcBox;
-       pcBox = pcBox->GetNext())
+  m_cCams.RemoveAll();
+  for (CGfxCamNode* pcCam = rcOther.m_cCams.m_pcFirstNode; pcCam;
+       pcCam = pcCam->GetNext())
 #if AOA_VERSION >= AOA_2_8_2
-    AddBox(*pcBox->GetItem());
+    AddCam(*pcCam->GetItem());
 #else
-    AssignItem(m_cBoxes.AddNode(), *pcBox->GetItem());
+    AssignItem(m_cCams.AddNode(), *pcCam->GetItem());
 #endif
   m_cLights.RemoveAll();
   for (CGfxLightNode* pcLight = rcOther.m_cLights.m_pcFirstNode; pcLight;
@@ -800,11 +804,7 @@ void CGfxObj::Copy(const CGfxObj& rcOther) {
     SetOwner(pcNew, this);
 #endif
   }
-#if AOA_VERSION >= AOA_2_8_2
-  m_cDummies.RemoveAll();
-#else
   ClearList(m_cDummies);
-#endif
   for (CGfxDummyNode* pcDummy = rcOther.m_cDummies.m_pcFirstNode; pcDummy;
        pcDummy = pcDummy->GetNext()) {
 #if AOA_VERSION >= AOA_2_8_2
@@ -838,10 +838,10 @@ void CGfxObj::Write(CDataStream& rcStream) {
   for (CGfxLightNode* pcLight = m_cLights.m_pcFirstNode; pcLight;
        pcLight = pcLight->m_pcNext)
     if (pcLight->m_pcItem) pcLight->m_pcItem->Write(rcStream);
-  rcStream.Write(m_cBoxes.GetCount());
-  for (CGfxBoxNode* pcBox = m_cBoxes.m_pcFirstNode; pcBox;
-       pcBox = pcBox->m_pcNext)
-    if (pcBox->m_pcItem) pcBox->m_pcItem->Write(rcStream);
+  rcStream.Write(m_cCams.GetCount());
+  for (CGfxCamNode* pcCam = m_cCams.m_pcFirstNode; pcCam;
+       pcCam = pcCam->m_pcNext)
+    if (pcCam->m_pcItem) pcCam->m_pcItem->Write(rcStream);
   rcStream.Write(m_cDummies.GetCount());
   for (CGfxDummyNode* pcDummy = m_cDummies.m_pcFirstNode; pcDummy;
        pcDummy = pcDummy->m_pcNext)
@@ -911,11 +911,11 @@ bool CGfxObj::ReadVersion(CDataStream& rcStream, uint32 uVersion) {
       CGfxLightNode* pcNode = m_cLights.AddNode();
       ReadItem(pcNode->GetItem(), rcStream);
     }
-    // boxes
-    m_cBoxes.RemoveAll();
+    // cameras
+    m_cCams.RemoveAll();
     rcStream.Read(uCount);
     for (i = 0u; i < uCount; i++) {
-      CGfxBoxNode* pcNode = m_cBoxes.AddNode();
+      CGfxCamNode* pcNode = m_cCams.AddNode();
       ReadItem(pcNode->GetItem(), rcStream);
     }
     // dummies
@@ -956,10 +956,10 @@ CGfxItemBase* CGfxObj::FindNode(CGfxKtx::EType eType, uint32 uId) {
       CGfxLight* pcItem = pcNode->m_pcItem;
       if (pcItem->m_cNode.m_uId == uId) return pcItem;
     }
-  } else if (eType == CGfxKtx::ceNodeBox) {
-    for (CGfxBoxNode* pcNode = m_cBoxes.m_pcFirstNode; pcNode;
+  } else if (eType == CGfxKtx::ceNodeCam) {
+    for (CGfxCamNode* pcNode = m_cCams.m_pcFirstNode; pcNode;
          pcNode = pcNode->m_pcNext) {
-      CGfxBoxItem* pcItem = pcNode->m_pcItem;
+      CGfxCam* pcItem = pcNode->m_pcItem;
       if (pcItem->m_cNode.m_uId == uId) return pcItem;
     }
   }
@@ -978,16 +978,16 @@ void CGfxObj::UpdateParents() {
   for (CGfxLightNode* pcLight = m_cLights.m_pcFirstNode; pcLight;
        pcLight = pcLight->m_pcNext)
     SetParentOf(pcLight->m_pcItem);
-  for (CGfxBoxNode* pcBox = m_cBoxes.m_pcFirstNode; pcBox;
-       pcBox = pcBox->m_pcNext)
-    SetParentOf(pcBox->m_pcItem);
+  for (CGfxCamNode* pcCam = m_cCams.m_pcFirstNode; pcCam;
+       pcCam = pcCam->m_pcNext)
+    SetParentOf(pcCam->m_pcItem);
 }
 
 // Compiled from the headers (template members):
 // TEMPLATE: AOA_2_8_0 0x506B00
 // ?AddNode@?$CLinkIDList@VCGfxMat@@I@@QAEPAV?$CLinkIDNode@VCGfxMat@@I@@XZ
 // TEMPLATE: AOA_2_8_0 0x506C60
-// ?AddNode@?$CLinkIDList@VCGfxBoxItem@@I@@QAEPAV?$CLinkIDNode@VCGfxBoxItem@@I@@XZ
+// ?AddNode@?$CLinkIDList@VCGfxCam@@I@@QAEPAV?$CLinkIDNode@VCGfxCam@@I@@XZ
 // TEMPLATE: AOA_2_8_0 0x506E10
 // ?AddNode@?$CLinkIDList@VCGfxLight@@I@@QAEPAV?$CLinkIDNode@VCGfxLight@@I@@XZ
 // TEMPLATE: AOA_2_8_0 0x506FC0
@@ -1007,9 +1007,9 @@ void CGfxObj::UpdateParents() {
 // VTABLE: AOA_2_8_0 0x59ED80
 // class CLinkIDNode<CGfxLight, unsigned int>
 // SYNTHETIC: AOA_2_8_0 0x507660
-// ??_G?$CLinkIDNode@VCGfxBoxItem@@I@@UAEPAXI@Z
+// ??_G?$CLinkIDNode@VCGfxCam@@I@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59ED78
-// class CLinkIDNode<CGfxBoxItem, unsigned int>
+// class CLinkIDNode<CGfxCam, unsigned int>
 // SYNTHETIC: AOA_2_8_0 0x507790
 // ??_G?$CLinkIDNode@VCGfxDummy@@I@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59ED90
@@ -1017,4 +1017,4 @@ void CGfxObj::UpdateParents() {
 
 // only in 2.9.2 at a place of its own
 // TEMPLATE: AOA_2_9_2 0x548700
-// ??1?$CLinkIDList@VCGfxBoxItem@@I@@QAE@XZ
+// ??1?$CLinkIDList@VCGfxCam@@I@@QAE@XZ

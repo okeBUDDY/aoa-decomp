@@ -6,9 +6,6 @@
 #include "AoAComm.h"
 #include "ChatListener.h"
 #include "ServerEntry.h"
-#if AOA_VERSION >= AOA_2_9_2
-#include "Character.hpp"
-#endif
 #include "Str.hpp"
 
 #define IP_TEXT_LEN 0x12  // of an address
@@ -112,13 +109,13 @@ struct STargetSlots {
   DWORD m_adwDispSlots[1];  // +0x10 DISPSLOT_* by the player's index
 };
 struct SPositionData {
-  struct SShipState* m_psState;           // +0x00
-  STargetSlots* m_psTargets;              // +0x04
-  class CPerceivedDamage* m_pcHitLog;     // +0x08
-  SPositionStatus* m_psStatus;            // +0x0C
-  struct SShotStats* m_psStats;           // +0x10
-  class CGameShip* m_pcShip;              // +0x14
-  struct SSystemDamageList* m_pcEntries;  // +0x18
+  struct SShipState* m_psState;                // +0x00
+  STargetSlots* m_psTargets;                   // +0x04
+  class CPerceivedDamage* m_pcHitLog;          // +0x08
+  SPositionStatus* m_psStatus;                 // +0x0C
+  struct SShotStats* m_psStats;                // +0x10
+  class CGameShip* m_pcShip;                   // +0x14
+  struct SSystemDamageList* m_pcSystemDamage;  // +0x18
   BYTE* pubHostiles;    // +0x1C 1 for each player that is hostile (name from a
                         // log text)
   BYTE* pubAllied;      // +0x20 DISP_ALLIED for allies (name from a log text)
@@ -179,13 +176,11 @@ class CPackResourceList {
   int m_iCount;                  // +0x04
   SManifestEntry* m_psManifest;  // +0x08
 };
-class COCHdlr;  // Outerchange requests (OCHdlr.hpp)
-#if AOA_VERSION >= AOA_2_8_2
+class COCHdlr;              // Outerchange requests (OCHdlr.hpp)
 struct SSquadRosterHeader;  // (SquadMgr.hpp)
 struct SSquadRosterRecord;
 struct SSquadListRecord;
 struct SSquadMessageRecord;
-#endif
 
 // A chain of records the client comm frees on shutdown.
 struct SClientCommRec {
@@ -204,9 +199,8 @@ class CRemoteMsgQueue {
   CStr GetMessage(int iIndex);            // 0x4C3070
   void SetMessageHasArrived(CStr cText);  // 0x4C3170
   void Clear();
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   int GetTotal() const { return m_dwTotal; }
-#endif
 
   DWORD m_dwTotal;              // +0x00 -1 before the first
   CVarArray<CStr> m_cMessages;  // +0x04
@@ -229,7 +223,7 @@ struct STreatyRec {
 struct STreaty {
   CStr m_cOwnSquad;    // +0x00
   CStr m_cOtherSquad;  // +0x0C
-  int m_iKind;         // +0x18
+  int m_iKind;         // +0x18 TREATY_*
 };
 
 // A list of up to 28 names of 20 characters (handler 0x435C10).
@@ -464,11 +458,9 @@ class CClientComm : public CAOAComm {
   CClientComm();                               // 0x432AF0
   virtual ~CClientComm();                      // 0x432C50
   static void __cdecl PingThread(void* pArg);  // 0x432E70
-  void SendPings();  // the work of PingThread, expanded there
-#if AOA_VERSION >= AOA_2_9_2
-  void KeepAliveThread();  // the same there; the name is in a log text
-#endif
-  void Init(WORD wPort);       // 0x432F30
+  void SendPings();        // the work of PingThread, expanded there
+  void KeepAliveThread();  // the same from 2.9.2 on; the name is in a log text
+  void Init(WORD wPort);   // 0x432F30
   virtual void CheckEvents();  // 0x437110
   virtual void RequestTreatiesTo(
       const char* pcSquad);  // 0x4333D0 station request 8
@@ -624,7 +616,7 @@ class CClientComm : public CAOAComm {
                      WORD* pwOldCrc);  // 0x438AC0
   void TCPConnect(SOCKET hSocket);     // 0x438EC0
   void TCPRead(SOCKET hSocket);        // 0x438FB0
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   void RequestWarpTargets(const char* pcGate);
   // our own character, or NULL
   void SetCharacter(SCharacter* psCharacter);
@@ -638,7 +630,7 @@ class CClientComm : public CAOAComm {
   void ReceivePlayerArena();
   void ReceiveCharacter(SCharacter* psCharacter);
   void ReceiveCharacterList(SCharacterEntry* psEntries, unsigned int uCount);
-#endif
+
   void ShutdownTCPBySocket(SOCKET hSocket);  // 0x4397C0
 
   SStationRequest* FindStationReq(SOCKET hSocket) {

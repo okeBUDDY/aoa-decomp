@@ -54,7 +54,7 @@ class CDxCenterAim : public CDxTexView,
     POINT m_ptDest;         // +0x10 in the texture
     CGameShip* m_pcShip;    // +0x18 what it warns of
     DWORD m_dwTime;         // +0x1C
-    unsigned int m_uBlink;  // +0x20 it goes off once in 2 to the power of this
+    unsigned int m_uBlink;  // +0x20 lit for n of every 2^n steps
     bool m_bLit;            // +0x24
   };
 

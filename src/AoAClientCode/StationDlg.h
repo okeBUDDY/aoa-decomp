@@ -7,11 +7,6 @@
 #include "LoginDlg.h"
 #include "MyDialog.hpp"
 
-#define IDD_STATION 0x80
-
-// Child windows the station dialog owns. Both are deleted through vtable
-// slot 1 (their virtual destructor).
-
 // Lobby chat window (IDD 0xAB, StationChatDlg.cpp).
 #define IDD_STATION_CHAT 0xAB
 // VTABLE: AOA_2_8_0 0x5935F8 IChatListener
@@ -80,9 +75,7 @@ class CStationDlg : public CMyDialog, public CLoginUI {
   void ShowServersPage(int nCmdShow);  // 0x40A860
   void ShowOptionsPage(int nCmdShow);  // 0x40A9C0
   void ShowProfilePage(int nCmdShow);  // 0x40AC50
-#if AOA_VERSION >= AOA_2_9_2
-  afx_msg void OnClickCharacter();
-#endif
+  afx_msg void OnClickCharacter();     // from 2.9.2 on
 
   std::auto_ptr<CStationChatDlg> m_pcChatDlg;   // +0xDC
   std::auto_ptr<CAoA_Squad_mfc> m_pcSquadsDlg;  // +0xE4

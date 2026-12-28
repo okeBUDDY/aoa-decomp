@@ -12,7 +12,7 @@ _pe_cache = {}
 SHOW_BYTES = '-b' in sys.argv
 def exe_image(exe):
     if exe not in _pe_cache:
-        pe = pefile.PE(exe)
+        pe = pefile.PE(exe, fast_load=True)
         _pe_cache[exe] = (pe.get_memory_mapped_image(), pe.OPTIONAL_HEADER.ImageBase)
     return _pe_cache[exe]
 

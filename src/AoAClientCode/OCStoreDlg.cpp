@@ -3,17 +3,12 @@
 #line 2 "C:\\dv\\aoa\\src\\AoAClientCode\\OCStoreDlg.cpp"
 #endif
 // D:\dv\aoa\src\AoAClientCode\OCStoreDlg.cpp: the Outerchange store page.
-#if AOA_VERSION >= AOA_2_9_2
-#include <errno.h>  // not used here, it only sets the number of declarations (docs/pch.md)
-#endif
 #if AOA_VERSION >= AOA_2_8_2
 #include <new>  // 2.8.2 has a header of the C++ library here
 #endif
 // clang-format off: the headers need each other in this order
-#if AOA_VERSION == AOA_2_8_2
-#include <malloc.h>  // not used here, it only sets the number of declarations (docs/pch.md)
-#elif AOA_VERSION >= AOA_2_9_2
-#include <setjmp.h>  // the same
+#if AOA_VERSION < AOA_2_9_2
+#include <memory.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 #include "StdAfx.h"
 #include "ClientComm.h"
@@ -132,6 +127,7 @@ void COCStoreDlg::Create(HINSTANCE hInstance, HWND hParent, int iUnused) {
              sBottomRight.y - sTopLeft.y, TRUE);
 }
 
+// Sets up the tabs of the store and a list with three columns for each.
 // FUNCTION: AOA_2_8_0 0x475B20
 // ?OnInitDialog@COCStoreDlg@@QAEXPAUHWND__@@@Z
 void COCStoreDlg::OnInitDialog(HWND hWnd) {
@@ -240,6 +236,7 @@ void COCStoreDlg::OnCredits(char* pcData, unsigned int uSize) {
   SetDlgItemInt(m_hWnd, IDC_STORE_CREDITS, (UINT)*pfCredits, FALSE);
 }
 
+// Lists what the player owns and what the store pays for it.
 // FUNCTION: AOA_2_8_0 0x475F50
 // ?OnOwned@COCStoreDlg@@UAEXPADI@Z
 void COCStoreDlg::OnOwned(char* pcData, unsigned int uSize) {
@@ -285,6 +282,8 @@ void COCStoreDlg::OnOwned(char* pcData, unsigned int uSize) {
   }
 }
 
+// Lists the ships that are for sale. The fewer of them are left, the higher the
+// price.
 // FUNCTION: AOA_2_8_0 0x476260
 // ?OnStoreShips@COCStoreDlg@@UAEXPADI@Z
 void COCStoreDlg::OnStoreShips(char* pcData, unsigned int uSize) {

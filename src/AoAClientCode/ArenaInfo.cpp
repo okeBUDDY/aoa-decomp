@@ -1,8 +1,5 @@
 // The arena's target windows (CAOATarget). The obj sits between AoA_Notify.cpp
 // and AoA_World.cpp; no __FILE__ survives.
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // 2.8.2 has a header of the C++ library here
-#endif
 #include "AoAGame.h"
 #include "AoAScene.h"
 #include "AoA_DispMgr.hpp"
@@ -13,8 +10,6 @@
 #include "TerrainNames.hpp"
 #include "Timer.hpp"
 #include "WinTypes.hpp"
-
-extern CTimer* g_pcTime;  // 0x5E350C
 
 // how far away something can be targeted
 #define TARGET_PLAYER_RANGE 5000000.0f
@@ -112,6 +107,8 @@ float CAOATarget::GetPercentLock(BYTE ucWindow) {
   return m_pfWindowLock[ucIndex] * PERCENT_PER_WHOLE / m_fLockScale;
 }
 
+// Gives the ship of a window another disposition and makes it the last target
+// with that one.
 // FUNCTION: AOA_2_8_0 0x4A26D0
 void CAOATarget::MakeTarget(int iDisposition, BYTE ucWindow) {
   BYTE ucIndex = ucWindow;
@@ -131,6 +128,8 @@ void CAOATarget::MakeTarget(int iDisposition, BYTE ucWindow) {
   pcShip->m_bFollowsTeam = false;
 }
 
+// Takes the nearest ship of a disposition as the target of the current window.
+// With DISP_NONE it is the disposition of the target that is there now.
 // FUNCTION: AOA_2_8_0 0x4A2890
 // ?TargetNearest@CAOATarget@@QAEXH@Z
 void CAOATarget::TargetNearest(int iDisposition) {
@@ -174,6 +173,9 @@ void CAOATarget::TargetNearest(int iDisposition) {
   if (pcBest) SetWindowShip(m_cWindow, iFind, pcBest->m_dwNetId);
 }
 
+// Lets the lock on the target of each window grow; ECM of the target slows it
+// down. A lock that is complete stays, but gets weaker or stronger with the
+// ECM.
 // FUNCTION: AOA_2_8_0 0x4A2B50
 void CAOATarget::UpdateLocks() {
   float fNow = (float)g_pcTime->m_dwNow;
@@ -315,6 +317,8 @@ void CAOATarget::SetTarget(CGameShip* pcObj, BYTE ucWindow) {
   SetWindowShip(ucIndex, pcObj->m_iDisposition, pcObj->m_dwNetId);
 }
 
+// Finds a target for each window, a hostile one if there is any, then a neutral
+// one, and reads the parameters of the locks.
 // FUNCTION: AOA_2_8_0 0x4A3340
 void CAOATarget::ResetWindows() {
   for (int i = 0; i < m_ucEntries; i++) {
@@ -335,6 +339,8 @@ void CAOATarget::ResetWindows() {
   g_pcWorld->m_pcParams->GetValue("EWBaseLockOnLevel", &m_fEWBaseLockOnLevel);
 }
 
+// May this ship be a target? iDisposition 0 stands for any disposition;
+// missiles are only found that way.
 // FUNCTION: AOA_2_8_0 0x4A3430
 // ?IsTargetable@CAOATarget@@QAE_NPAVCGameShip@@H@Z
 bool CAOATarget::IsTargetable(CGameShip* pcShip, int iDisposition) {
@@ -394,6 +400,7 @@ void CAOATarget::SetWindowTarget(BYTE ucWindow, DWORD dwNetId) {
   }
 }
 
+// Puts a ship into a window; the lock on it starts from zero.
 // FUNCTION: AOA_2_8_0 0x4A36A0
 void CAOATarget::SetWindowShip(BYTE ucWindow, int iDisposition, DWORD dwNetId) {
   DWORD dwOld = m_pdwWindowTarget[ucWindow];
@@ -412,46 +419,46 @@ void CAOATarget::SetWindowShip(BYTE ucWindow, int iDisposition, DWORD dwNetId) {
   }
 }
 
+// The players and objects that the two searches below look at. From 2.9.2 on
+// one more of each.
+#if AOA_VERSION >= AOA_2_9_2
+#define IS_PLAYER_INDEX(i) ((i) <= g_pcWorld->m_ucMaxPlayers)
+#define IS_OBJECT_INDEX(i) ((i) <= g_pcWorld->m_usMaxObjects)
+#define LAST_PLAYER g_pcWorld->m_ucMaxPlayers
+#define LAST_OBJECT g_pcWorld->m_usMaxObjects
+#else
+#define IS_PLAYER_INDEX(i) ((i) < g_pcWorld->m_ucMaxPlayers)
+#define IS_OBJECT_INDEX(i) ((i) < g_pcWorld->m_usMaxObjects)
+#define LAST_PLAYER (g_pcWorld->m_ucMaxPlayers - 1u)
+#define LAST_OBJECT (g_pcWorld->m_usMaxObjects - 1u)
+#endif
+
+// The next target of a disposition behind the last one, first through the
+// players, then the other ships (or the other way round if the last one was a
+// ship), and at last from the start. Returns its network id, 0 for none.
 // FUNCTION: AOA_2_8_0 0x4A3850
 // ?FindTarget@CAOATarget@@QAEKH@Z
 DWORD CAOATarget::FindTarget(int iDisposition) {
   unsigned int i;
   if (!m_pdwDispTarget[iDisposition]) {
-#if AOA_VERSION >= AOA_2_9_2
-    for (i = 1u; i <= g_pcWorld->m_ucMaxPlayers; i++)
-#else
-    for (i = 1u; i < g_pcWorld->m_ucMaxPlayers; i++)
-#endif
+    for (i = 1u; IS_PLAYER_INDEX(i); i++)
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
-#if AOA_VERSION >= AOA_2_9_2
-    for (i = 0u; i <= g_pcWorld->m_usMaxObjects; i++)
-#else
-    for (i = 0u; i < g_pcWorld->m_usMaxObjects; i++)
-#endif
+    for (i = 0u; IS_OBJECT_INDEX(i); i++)
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
       }
   } else if (m_pdwDispTarget[iDisposition] & NETID_SELF) {
-#if AOA_VERSION >= AOA_2_9_2
     for (i = (m_pdwDispTarget[iDisposition] & NETID_PLAYER_MASK) + 1u;
-         i <= g_pcWorld->m_ucMaxPlayers; i++)
-#else
-    for (i = (m_pdwDispTarget[iDisposition] & NETID_PLAYER_MASK) + 1u;
-         i < g_pcWorld->m_ucMaxPlayers; i++)
-#endif
+         IS_PLAYER_INDEX(i); i++)
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
-#if AOA_VERSION >= AOA_2_9_2
-    for (i = 0u; i <= g_pcWorld->m_usMaxObjects; i++)
-#else
-    for (i = 0u; i < g_pcWorld->m_usMaxObjects; i++)
-#endif
+    for (i = 0u; IS_OBJECT_INDEX(i); i++)
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
@@ -462,26 +469,15 @@ DWORD CAOATarget::FindTarget(int iDisposition) {
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
     g_cLog.Printf("None found, returning 0 <1>");
-#if AOA_VERSION >= AOA_2_9_2
     return 0u;
-#endif
   } else {
-#if AOA_VERSION >= AOA_2_9_2
     for (i = (m_pdwDispTarget[iDisposition] & NETID_INDEX_MASK) + 1u;
-         i <= g_pcWorld->m_usMaxObjects; i++)
-#else
-    for (i = (m_pdwDispTarget[iDisposition] & NETID_INDEX_MASK) + 1u;
-         i < g_pcWorld->m_usMaxObjects; i++)
-#endif
+         IS_OBJECT_INDEX(i); i++)
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
       }
-#if AOA_VERSION >= AOA_2_9_2
-    for (i = 1u; i <= g_pcWorld->m_ucMaxPlayers; i++)
-#else
-    for (i = 1u; i < g_pcWorld->m_ucMaxPlayers; i++)
-#endif
+    for (i = 1u; IS_PLAYER_INDEX(i); i++)
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
@@ -500,26 +496,19 @@ DWORD CAOATarget::FindTarget(int iDisposition) {
   return 0u;
 }
 
+// As FindTarget, but backwards.
 // FUNCTION: AOA_2_8_0 0x4A3C40
 // ?FindPrevTarget@CAOATarget@@QAEKH@Z
 DWORD CAOATarget::FindPrevTarget(int iDisposition) {
   unsigned int i;
   if (!m_pdwDispTarget[iDisposition]) {
     // no target yet: the last player, else the last ship
-#if AOA_VERSION >= AOA_2_9_2
-    for (i = g_pcWorld->m_ucMaxPlayers; i > 0u; i--)
-#else
-    for (i = g_pcWorld->m_ucMaxPlayers - 1u; i > 0u; i--)
-#endif
+    for (i = LAST_PLAYER; i > 0u; i--)
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
-#if AOA_VERSION >= AOA_2_9_2
-    for (i = g_pcWorld->m_usMaxObjects; i < g_pcWorld->m_usMaxObjects; i--)
-#else
-    for (i = g_pcWorld->m_usMaxObjects - 1u; i < g_pcWorld->m_usMaxObjects; i--)
-#endif
+    for (i = LAST_OBJECT; i < g_pcWorld->m_usMaxObjects; i--)
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
@@ -533,22 +522,13 @@ DWORD CAOATarget::FindPrevTarget(int iDisposition) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
-#if AOA_VERSION >= AOA_2_9_2
-    for (i = g_pcWorld->m_usMaxObjects; i < g_pcWorld->m_usMaxObjects; i--)
-#else
-    for (i = g_pcWorld->m_usMaxObjects - 1u; i < g_pcWorld->m_usMaxObjects; i--)
-#endif
+    for (i = LAST_OBJECT; i < g_pcWorld->m_usMaxObjects; i--)
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
       }
-#if AOA_VERSION >= AOA_2_9_2
-    for (i = g_pcWorld->m_ucMaxPlayers;
+    for (i = LAST_PLAYER;
          i >= (m_pdwDispTarget[iDisposition] & NETID_PLAYER_MASK); i--)
-#else
-    for (i = g_pcWorld->m_ucMaxPlayers - 1u;
-         i >= (m_pdwDispTarget[iDisposition] & NETID_PLAYER_MASK); i--)
-#endif
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
@@ -564,22 +544,13 @@ DWORD CAOATarget::FindPrevTarget(int iDisposition) {
           return g_pcWorld->GetShip(i)->m_dwNetId;
         }
     }
-#if AOA_VERSION >= AOA_2_9_2
-    for (i = g_pcWorld->m_ucMaxPlayers; i > 0u; i--)
-#else
-    for (i = g_pcWorld->m_ucMaxPlayers - 1u; i > 0u; i--)
-#endif
+    for (i = LAST_PLAYER; i > 0u; i--)
       if (IsTargetable(&g_pcWorld->m_acSelf[i], iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->m_acSelf[i].m_dwNetId;
         return g_pcWorld->m_acSelf[i].m_dwNetId;
       }
-#if AOA_VERSION >= AOA_2_9_2
-    for (i = g_pcWorld->m_usMaxObjects;
+    for (i = LAST_OBJECT;
          i >= (m_pdwDispTarget[iDisposition] & NETID_INDEX_MASK); i--)
-#else
-    for (i = g_pcWorld->m_usMaxObjects - 1u;
-         i >= (m_pdwDispTarget[iDisposition] & NETID_INDEX_MASK); i--)
-#endif
       if (IsTargetable(g_pcWorld->GetShip(i), iDisposition)) {
         m_pdwDispTarget[iDisposition] = g_pcWorld->GetShip(i)->m_dwNetId;
         return g_pcWorld->GetShip(i)->m_dwNetId;
@@ -588,6 +559,9 @@ DWORD CAOATarget::FindPrevTarget(int iDisposition) {
   return 0u;
 }
 
+// Is this ship to be shown on the radar and among the marks? It has to be
+// within the range that the player has set and of a disposition that is shown;
+// turrets, powerups and flags also have to be near.
 // FUNCTION: AOA_2_8_0 0x4A40C0
 bool CAOATarget::IsVisible(CGameShip* pcShip) {
   if (pcShip && pcShip->m_bActive && pcShip->m_bEnabled &&

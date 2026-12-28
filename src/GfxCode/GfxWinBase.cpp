@@ -24,8 +24,6 @@
 #define DEFAULT_FONT "Verdana", 9, 6
 #define SNAP_MARGIN 5  // of a window at the screen's edge
 
-extern CTimer* g_pcTime;  // 0x5E350C
-
 // What Write puts in front of a window's data.
 #define GFXWIN_STREAM_ID 0x5F371800u
 #define GFXWIN_STREAM_VERSION 1u
@@ -113,6 +111,7 @@ void CGfxWinBase::SetSurface(unsigned long dwSurface) {
   m_pcChildMgr->SetSurface(dwSurface);
 }
 
+// Everything as in a new window.
 // FUNCTION: AOA_2_8_0 0x4EE530
 // ?Init@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::Init() {
@@ -145,9 +144,8 @@ void CGfxWinBase::Init() {
   m_sBorder.m_dwColor = PLAIN_WIN_BORDER_COLOR;
   m_sBorder.m_bOn = false;
   m_rcLimits.Set(0, 0, 0, 0);
-  SetPoint(
-      (POINT&)m_iOffX, 0,
-      0);  // as one point; two members in the class, see operator= 0x4104C0
+  // set as one point, though operator= (0x4104C0) copies two numbers
+  SetPoint((POINT&)m_iOffX, 0, 0);
   ClearBackColor();
   m_dwBackColor = PLAIN_WIN_BACK_COLOR;
   SetPadding(0, 0);
@@ -220,6 +218,8 @@ void CGfxWinBase::Update(bool bUnused) {
   }
 }
 
+// Draws the border, a line at the top if the window has the focus, and the
+// background.
 // FUNCTION: AOA_2_8_0 0x4EE870
 // ?DrawBackground@CGfxWinBase@@UAE_NXZ
 bool CGfxWinBase::DrawBackground() {
@@ -260,6 +260,8 @@ bool CGfxWinBase::DrawBackground() {
   return true;
 }
 
+// Gives the focus and drags the window with the mouse. Returns the window that
+// the mouse belongs to, one inside this one first; NULL for none.
 // FUNCTION: AOA_2_8_0 0x4EEA40
 // ?MouseHit@CGfxWinBase@@UAEPAV1@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxWinBase::MouseHit(CGameWndMgr* pcMouse) {
@@ -425,6 +427,8 @@ void CGfxWinBase::SetWinPos(int iX, int iY, bool bForce) {
   MoveBy(pt.x, pt.y, bForce);
 }
 
+// Moves the window as far as its limits allow; bForce also moves one that can't
+// be dragged. False if it stays.
 // FUNCTION: AOA_2_8_0 0x4EF220
 // ?MoveBy@CGfxWinBase@@UAE_NHH_N@Z
 bool CGfxWinBase::MoveBy(int iX, int iY, bool bForce) {
@@ -460,6 +464,8 @@ bool CGfxWinBase::MoveBy(int iX, int iY, bool bForce) {
   return true;
 }
 
+// Changes the size, not below the least one or above the screen's; bForce also
+// if the user can't change it.
 // FUNCTION: AOA_2_8_0 0x4EF400
 // ?SetSize@CGfxWinBase@@UAE_NHH_N@Z
 bool CGfxWinBase::SetSize(int iWidth, int iHeight, bool bForce) {
@@ -683,6 +689,8 @@ void CGfxWinBase::SetGfxEngine(void* pcGfxEngine) {
   m_bDirty = true;
 }
 
+// Makes the surface that the window draws on; a window inside another uses its
+// parent's.
 // FUNCTION: AOA_2_8_0 0x4EFB50
 // ?CreateSurface@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::CreateSurface() {
@@ -722,6 +730,7 @@ void CGfxWinBase::CreateSurface() {
   }
 }
 
+// Puts the window in its place after it or its parent was moved.
 // FUNCTION: AOA_2_8_0 0x4EFD90
 // ?UpdatePos@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::UpdatePos() {

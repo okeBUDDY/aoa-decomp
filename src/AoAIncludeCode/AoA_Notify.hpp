@@ -19,7 +19,7 @@ struct SNotifyKey {
   void SetId(DWORD dwId) { m_dwId = dwId; }
   void SetRank(BYTE byRank) { m_byRank = byRank; }
 
-  DWORD m_dwType;  // +0x00
+  DWORD m_dwType;  // +0x00 only stored and copied
   DWORD m_dwId;    // +0x04 matched by the lookup at 0x4A11B0
   CStr m_cName;    // +0x08
   BYTE m_byRank;   // +0x14 the player's squad rank (ESquadRank)

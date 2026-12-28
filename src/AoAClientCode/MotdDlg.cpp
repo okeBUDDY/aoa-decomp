@@ -1,9 +1,6 @@
 // The saved messages of the day. The obj starts at 0x4711C0.
 
 // the headers below need these first
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // 2.8.2 has a header of the C++ library here
-#endif
 #include "StdAfx.h"
 
 #include "AoAAssert.hpp"

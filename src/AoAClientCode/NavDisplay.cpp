@@ -74,6 +74,8 @@ CNavItem::CNavItem() {
 static inline CGfxKtx* GetNode(CGfxObj* pcObj) { return &pcObj->m_cNode; }
 static inline CFrame* GetFrame(CGfxKtx* pcNode) { return &pcNode->m_cFrame; }
 
+// Puts a ship on the map: a spot on the ground, a line up to its height and its
+// model there. Ships outside of the map are hidden.
 // FUNCTION: AOA_2_9_2 0x523E90
 // ?Update@CNavItem@@QAEXPAUSView@CDx7Api@@PAVCFrame@@@Z
 void CNavItem::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
@@ -147,7 +149,7 @@ CNavDisplay::CNavDisplay()
   m_pcTex = NULL;
   m_sImages.Clear();
   m_cScale->SetRange(NAVMAP_RANGE, NAVMAP_RADIUS);
-  m_cBlock.m_cVertices.Setup(true, true, false, 1u);
+  m_cBlock.m_cVertices.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   m_cCamera.Reset();
   m_cCamera.SetTarget(CVector(0, 0, 0));
   m_cCamera.SetDist(NAVMAP_CAMERA_DIST, true);
@@ -203,6 +205,8 @@ void CNavDisplay::OnRestore() {
   }
 }
 
+// Takes the camera of the map to this frame's time and updates all that is on
+// it.
 // FUNCTION: AOA_2_9_2 0x524C80
 // ?Update@CNavDisplay@@UAEXXZ
 void CNavDisplay::Update() {
@@ -233,6 +237,7 @@ void CNavDisplay::Update() {
                          GetFrame(GetNode(g_pcWorld->GetSelf()->GetGfxObj())));
 }
 
+// Draws the map into its part of the screen, with a view of its own.
 // FUNCTION: AOA_2_9_2 0x524E20
 // ?Draw@CNavDisplay@@UAEXXZ
 void CNavDisplay::Draw() {
@@ -301,6 +306,8 @@ void CNavDisplay::OnChanged(bool bMoved, bool bSized) {
   if (m_sBlocks.m_iInside) m_cBlock.SetRect(m_sBlocks.m_iInside, &sInside);
 }
 
+// Puts all pictures of the map into one texture, then fills the map with the
+// ships that are there.
 // FUNCTION: AOA_2_9_2 0x5251A0
 // ?LoadImages@CNavDisplay@@QAEXXZ
 void CNavDisplay::LoadImages() {
@@ -350,6 +357,7 @@ void CNavDisplay::LoadImages() {
   m_cEntities.Fill();
 }
 
+// Lays the grid of the map: thin quads along and across.
 // FUNCTION: AOA_2_9_2 0x5255F0
 // ?CreateGrid@CNavDisplay@@QAEXXZ
 void CNavDisplay::CreateGrid() {

@@ -8,6 +8,8 @@
 class CCompress;
 class CSockAddr;
 
+#define CIPHER_KEY_SIZE 256  // every value of a byte once, in some order
+
 // 256-byte key schedule loaded from "scrty.bin" (UtilCode, near the
 // compressor).
 class CCipher {
@@ -21,10 +23,10 @@ class CCipher {
   void Encrypt(BYTE* pbData, unsigned int uLen);  // 0x56D5D0
   void Decrypt(BYTE* pbData, unsigned int uLen);  // 0x56D5F0
 
-  BYTE m_abState[256];
+  BYTE m_abState[CIPHER_KEY_SIZE];
 };
 
-extern BYTE g_abCipherKey[256];  // 0x5E1548
+extern BYTE g_abCipherKey[CIPHER_KEY_SIZE];  // 0x5E1548
 
 // VTABLE: AOA_2_8_0 0x59FA64
 class CComm {
@@ -45,6 +47,7 @@ class CComm {
   void SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody);
   bool RecvPacket(SOCKET s, CSockAddr* pcPacket);
 
+// the same members, in another order
 #if AOA_VERSION >= AOA_2_9_2
   char m_acLocalHost[17];       // +0x004 "127.0.0.1"
   bool m_bUnused;               // +0x015

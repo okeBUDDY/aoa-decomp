@@ -46,7 +46,8 @@ class CRadarDisplay : public CGfxWinBase,
   int GetSideRadius() const { return m_iSideRadius; }
   int GetRingWidth() const { return m_iRingWidth; }
   void UpdateBtns();  // 0x414A60
-  void DrawShips();   // 0x415220
+  // the two halves and the mark of each ship, the target with a frame
+  void DrawShips();  // 0x415220
 
   CDxSurface* m_pcImgFrame;            // +0x134
   CVarArray<CGfxWinBtn*> m_apcBtns;    // +0x138

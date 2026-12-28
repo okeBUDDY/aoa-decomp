@@ -4,17 +4,6 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define GOAL_NEAR_DISTANCE 600.0f
-
-// GUESS: not in the exe, the linker dropped it. Known from: the number 600
-// stands in front of this file's tables, behind those of OuterchangeDlg.cpp.
-// Made up: the rest.
-bool IsNearGoal(const D3DVECTOR& rvPos, const D3DVECTOR& rvGoal) {
-  return rvPos.x - rvGoal.x < GOAL_NEAR_DISTANCE &&
-         rvPos.y - rvGoal.y < GOAL_NEAR_DISTANCE &&
-         rvPos.z - rvGoal.z < GOAL_NEAR_DISTANCE;
-}
-
 // FUNCTION: AOA_2_8_0 0x47C4D0
 // ??0CMentorStopGoal@@QAE@XZ
 CMentorStopGoal::CMentorStopGoal() { m_iUnused = 1; }

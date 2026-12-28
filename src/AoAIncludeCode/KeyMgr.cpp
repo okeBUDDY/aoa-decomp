@@ -32,8 +32,6 @@
 #define MAP_KEY_TO_CHAR 2u  // MapVirtualKey: from a key to its character
 #define BUTTON_TEXT_LEN 0x10u
 
-extern CTimer* g_pcTime;
-
 // whether a character is the virtual key code of its own key
 inline bool IsKeyChar(unsigned char c) {
   return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z');
@@ -156,6 +154,8 @@ void CKeyMgr::UpdateJoyKeys(bool bSame) {
   }
 }
 
+// Follows the keyboard messages of Windows: which modifiers are held and which
+// key was pressed last.
 // FUNCTION: AOA_2_8_0 0x4BA580
 // ?OnMessage@CKeyMgr@@QAEXIIJ@Z
 void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
@@ -456,7 +456,7 @@ void CKeyMgr::ListFireGroupKeys(CGfxWinTable* pcTable) {
   }
 }
 
-// Describe pcKey, or the keys held now if it is 0.
+// Describe pcKey, or the keys held now if it is NULL.
 // FUNCTION: AOA_2_8_0 0x4BBD70
 // ?KeyToText@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
 bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
@@ -716,6 +716,7 @@ static inline void MakeUpper(CStr& rcText) {
   if (rcText.m_pcStr != 0) strupr(rcText.m_pcStr);
 }
 
+// Reads a key from its text in the key file, such as "Ctrl+Num_5".
 // FUNCTION: AOA_2_8_0 0x4BD190
 // ?TextToKey@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
 bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
@@ -991,7 +992,7 @@ CKeyInfo* CKeyMgr::Find(const CKeyInfo& rcKey, int iFlags) {
     if (pcNode->m_pcItem->Compare(rcKey, (unsigned char)iFlags))
       return pcNode->m_pcItem;
   }
-  return 0;
+  return NULL;
 }
 
 #define KEYMAP_MAGIC 0x58F1D001u
@@ -1159,7 +1160,7 @@ void CKeyMgr::SetHelpBox(CWinTextBox* pcBox) {
 void CKeyMgr::ShowHeldKeys() {
   if (m_pcHelpWin || m_pcHelpBox) {
     CStr cText((unsigned int)LINE_LEN);
-    KeyToText(&cText, 0);
+    KeyToText(&cText, NULL);
     if (m_pcHelpWin) {
       m_pcHelpWin->ClearLastRow();
       m_pcHelpWin->Printf(cText.Str());
@@ -1339,7 +1340,7 @@ CKeyNode* CKeyList::FindMatch(const CKeyInfo& rcKey, int iFlags) {
       return pcNode;
     }
   }
-  return 0;
+  return NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x4BFB40
@@ -1353,7 +1354,7 @@ CKeyNode* CKeyList::FindNodeById(int iId) {
       return pcNode;
     }
   }
-  return 0;
+  return NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x4BFBA0

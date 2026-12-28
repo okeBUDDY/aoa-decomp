@@ -23,10 +23,8 @@ class CTurnMath {
                     float fMaxRate);  // 0x4E0E80
   // Turns pcShip towards pvDir.
   void TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir);  // 0x4E1030
-#if AOA_VERSION >= AOA_2_8_2
   // Rolls pcShip until its upper side points where pcTarget's does.
   void RollLike(CGameShip* pcShip, CGameShip* pcTarget);
-#endif
   // Turns a frame of a model (a turret) towards pvDir.
   void TurnFrame(CGfxObj* pcGfx, const CVector& rvMaxRates,
                  const D3DVECTOR* pvDir,
@@ -105,10 +103,8 @@ class CAutoPilot {
   unsigned int m_uFirstRow;     // +0xA8 of m_pcWindow
   float m_fSpeed;               // +0xAC the most it may fly
 };
-#if AOA_VERSION >= AOA_2_9_2
 // The autopilot does nothing until the player flies in an arena, or in
 // training has asked for the help pages.
 extern bool g_bPilotAllowed;
-#endif
 
 #endif

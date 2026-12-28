@@ -38,10 +38,10 @@
 #define ROW_BACK_CUT 12  // the first one ends in front of the column's end
 #define ROW_BUTTONS_WIDTH 68  // the third one and the border
 #define KEYS_LEFT 2
-#define KEYS_TOP 0x5E
-#define KEYS_RIGHT_SPACE 0x15   // for the slider
-#define KEYS_BORDERS 0x68       // the table's height without its rows
-#define KEYS_TOP_SPACE 0x56     // above the rows, when their number is counted
+#define KEYS_TOP 94
+#define KEYS_RIGHT_SPACE 21     // for the slider
+#define KEYS_BORDERS 104        // the table's height without its rows
+#define KEYS_TOP_SPACE 86       // above the rows, when their number is counted
 #define KEYS_END_SPACE 13       // and below them
 #define TRIGGER_RIGHT_SPACE 69  // right of the second column's text
 #define KEYS_BORDER 8
@@ -195,8 +195,8 @@ CCtrlCfgWin::CCtrlCfgWin()
   m_uRows = 0u;
   m_iFrame = 0;
   m_iRowBacks = m_iFrame;  // GUESS: as above
-  m_cBlock.Setup(true, true, false, 1u);
-  m_cBtnBlock.Setup(true, true, false, 1u);
+  m_cBlock.Setup(VERTEX_SCREEN_COLOR_PICTURE);
+  m_cBtnBlock.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   SetCanActivate(true);
   Attach(this);
   m_cKeys.SetName("Key Table");
@@ -220,7 +220,7 @@ CCtrlCfgWin::CCtrlCfgWin()
   m_cActions.SetSize(CTRLACTION_COUNT);
   CVarArray<SCtrlActionBtn>& rcActions = m_cActions;
   for (unsigned int i = 0u; i < rcActions.GetCount(); i++) {
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
     SCtrlActionBtn* psBtn = &rcActions[i];
 #else
     SCtrlActionBtn* psBtn = &m_cActions[i];
@@ -239,6 +239,8 @@ CCtrlCfgWin::CCtrlCfgWin()
 // ??1CCtrlCfgWin@@UAE@XZ
 CCtrlCfgWin::~CCtrlCfgWin() {}
 
+// Lights the button under the mouse and shows in the last row what the small
+// buttons in the list do.
 // FUNCTION: AOA_2_8_0 0x462810
 // ?OnWinHover@CCtrlCfgWin@@UAEXPAUSWinRef@@_N@Z
 void CCtrlCfgWin::OnWinHover(SWinRef* pcRef, bool bOn) {
@@ -321,6 +323,8 @@ void CCtrlCfgWin::WinChangedVisibile(SWinRef* pcRef, bool bOn) {
     m_pcKeyMgr->SetHelpBox(NULL);
 }
 
+// A button of a group shows its keys, one of the two actions saves the keys or
+// restores the defaults, and the ones in a row change the key of that row.
 // FUNCTION: AOA_2_8_0 0x462B80
 // ?OnPress@CCtrlCfgWin@@UAEXPAVCWinBtn@@_N1@Z
 void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
@@ -482,6 +486,8 @@ bool CCtrlCfgWin::OnKey(CKeyMgr* pcKeyMgr) {
   return bUsed;
 }
 
+// A new key was typed for an action. If other actions have the same key, they
+// are listed below; the key is taken in any case.
 // FUNCTION: AOA_2_8_0 0x463420
 // ?OnEnter@CCtrlCfgWin@@UAEXHPAVCStr@@@Z
 void CCtrlCfgWin::OnEnter(int iId, CStr* pcText) {
@@ -518,6 +524,8 @@ void CCtrlCfgWin::OnEnter(int iId, CStr* pcText) {
   }
 }
 
+// Shows the small buttons in the row under the mouse: duplicate and delete at
+// the action, unmap and default at its key.
 // FUNCTION: AOA_2_8_0 0x4636A0
 // ?OnHover@CCtrlCfgWin@@UAEXHHPAUSWinTableCell@@_N@Z
 void CCtrlCfgWin::OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn) {
@@ -584,6 +592,8 @@ void CCtrlCfgWin::OnClick(int iId, int iRow, SWinTableCell* pcCell,
   }
 }
 
+// Sets up the key table, the status table below it, the two action buttons and
+// the buttons of a row, sized after the screen.
 // FUNCTION: AOA_2_8_0 0x4639A0
 // ?Setup@CCtrlCfgWin@@QAEXPAVCDx3DSurface@@@Z
 void CCtrlCfgWin::Setup(CDx3DSurface* pc3D) {
@@ -781,7 +791,7 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D) {
 #line 1227
   AOA_ASSERT(pcKeyMgr);
   m_pcKeyMgr = pcKeyMgr;
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   m_pcKeyMgr->AddView(this);
 #else
   pcKeyMgr->AddView(this);
@@ -807,6 +817,8 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D) {
   }
 }
 
+// Adds a tab for a group of actions to the right of the others. The first one
+// is open.
 // FUNCTION: AOA_2_8_0 0x4648E0
 // ?AddGroup@CCtrlCfgWin@@QAEXPBDH@Z
 void CCtrlCfgWin::AddGroup(const char* pcText, int iGroup) {
@@ -894,6 +906,7 @@ void CCtrlCfgWin::PlaceRowButtons(int iRow) {
   }
 }
 
+// Adds a second line without a key for the same action.
 // FUNCTION: AOA_2_8_0 0x464D80
 // ?DuplicateKey@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::DuplicateKey(int iRow) {
@@ -920,6 +933,7 @@ void CCtrlCfgWin::DuplicateKey(int iRow) {
   m_cStatus.SetCell(STATUSROW_DETAILS, STATUSCOL_TEXT, NULL, 0u, &m_sDimColor);
 }
 
+// Deletes a line, unless it is the only one of its action.
 // FUNCTION: AOA_2_8_0 0x464F20
 // ?DeleteKey@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::DeleteKey(int iRow) {
@@ -993,6 +1007,7 @@ void CCtrlCfgWin::RestoreKey(int iRow) {
   }
 }
 
+// Puts the frame, the backgrounds of the rows and the slider where the list is.
 // FUNCTION: AOA_2_8_0 0x4653A0
 // ?Layout@CCtrlCfgWin@@QAEXXZ
 void CCtrlCfgWin::Layout() {
@@ -1036,6 +1051,8 @@ void CCtrlCfgWin::UpdateTables(CDx7Api::SView* pView) {
   m_cStatus.Update();
 }
 
+// One of the two tables has changed a cell: its text is made anew, moved or
+// recolored.
 // FUNCTION: AOA_2_8_0 0x465590
 // ?OnDrawCell@CCtrlCfgWin@@UAEXHPAUSWinTableDraw@@@Z
 void CCtrlCfgWin::OnDrawCell(int iId, SWinTableDraw* psDraw) {

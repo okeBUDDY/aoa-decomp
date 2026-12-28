@@ -5,9 +5,7 @@
 #define HYBATTLE_HPP
 
 #include "AoAGame.h"
-#if AOA_VERSION >= AOA_2_9_2
 #include "Formation.hpp"
-#endif
 #include "GameView.hpp"
 #include "GfxVector.hpp"
 #include "IndexList.hpp"
@@ -40,10 +38,10 @@ class CHyBattle : public CGameView {
       m_iLayout = iLayout;
       switch (iLayout) {
         case ceLayoutWedge:
-          m_vSpacing.Set(250.0f, 0.0f, 300.0f);
+          m_vSpacing.Set(WEDGE_SIDE, WEDGE_DOWN, WEDGE_BACK);
           break;
         default:
-          m_vSpacing.Set(800.0f, 500.0f, 800.0f);
+          m_vSpacing.Set(WIDE_SIDE, WIDE_DOWN, WIDE_BACK);
           break;
       }
       unsigned int uIndex = 1u;
@@ -95,7 +93,7 @@ class CHyBattle : public CGameView {
   struct SGroup : public CFormation {
     SGroup() : m_cMembers(true) {
       m_dwMissileTime = 0u;
-      m_iDisposition = 1;
+      m_iDisposition = DISP_FRIENDLY;
       m_dwUnusedA = 0u;
       m_bOnWay = true;
       m_dwUnusedB = 0u;

@@ -56,43 +56,46 @@ void SOdbRecord::Clear() {
   m_iType = 0;
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: its texts, in front
-// of those of Read; the type's name is written in one place behind the four
-// texts. Made up: the rest, as the counterpart of Read.
-void SOdbRecord::Write(CDataStream& rcStream) {
-  const char* pcType;
-
-  switch (m_iType) {
+// Not in the exe, the linker dropped it: the text is that of build 2.7.1
+// (0x532810), only the name is ours. The type's name in the data files.
+static const char* GetOdbExt(int iType) {
+  switch (iType) {
     case ODBTYPE_SCENEOBJ:
-      pcType = ODBEXT_SCENEOBJ;
-      break;
+      return ODBEXT_SCENEOBJ;
     case ODBTYPE_GFXOBJ:
-      pcType = ODBEXT_GFXOBJ;
-      break;
+      return ODBEXT_GFXOBJ;
     case ODBTYPE_SHIPSYSTEM:
-      pcType = ODBEXT_SHIPSYSTEM;
-      break;
+      return ODBEXT_SHIPSYSTEM;
     case ODBTYPE_MISSION:
-      pcType = ODBEXT_MISSION;
-      break;
-    default:
-      return;
+      return ODBEXT_MISSION;
   }
-  rcStream.WriteString(pcType);
+  return "";
+}
+
+// Not in the exe, the linker dropped it: the text is that of build 2.7.1
+// (0x5320D0), only the name is ours (docs/guesses.md).
+void SOdbRecord::Write(CDataStream& rcStream) {
+  if (!pcVoidUnionPtr || !m_iType) return;
+  rcStream.WriteString(GetOdbExt(m_iType));
   switch (m_iType) {
     case ODBTYPE_SCENEOBJ:
-      m_pcSceneObj->Write(rcStream);
+      if (m_pcSceneObj) m_pcSceneObj->Write(rcStream);
       break;
     case ODBTYPE_GFXOBJ:
-      m_pcGfxObj->Write(rcStream);
+      if (m_pcGfxObj) m_pcGfxObj->Write(rcStream);
       break;
     case ODBTYPE_SHIPSYSTEM:
-      rcStream.Write((uint32)m_pcSystem->m_iType);
-      m_pcSystem->Write(&rcStream);
+      if (m_pcSystem) {
+        rcStream.Write((uint32)m_pcSystem->m_iType);
+        m_pcSystem->Write(&rcStream);
+      }
       break;
     case ODBTYPE_MISSION:
-      m_pcMission->Write(rcStream);
-      break;
+      if (m_pcMission) m_pcMission->Write(rcStream);
+      // no break in 2.7.1 either
+    default:
+#line 155
+      AOA_ASSERT(false);
   }
 }
 

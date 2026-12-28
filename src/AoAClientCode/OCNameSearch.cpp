@@ -6,9 +6,6 @@
 // Outerchange bank page opens.
 
 // the headers below need these first
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // 2.8.2 has a header of the C++ library here
-#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 

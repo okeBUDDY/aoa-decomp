@@ -7,14 +7,14 @@
 // clang-format on
 #include "GfxKtx.hpp"
 #include "DataStream.hpp"
-#line 60 "D:\\dv\\aoa\\Src\\GfxCode\\GfxKtx.cpp"
+#line 64 "D:\\dv\\aoa\\Src\\GfxCode\\GfxKtx.cpp"
 
 // The first long of a node in a file; the low word of the second is the
 // version. Files older than version 1 have KTXOBJ_DATAID_OLD and no version.
 #define KTXOBJ_DATAID 0x8237u
 #define KTXOBJ_DATAID_OLD 0x8236u
 #define KTXOBJ_VERSION 0x10003u
-#define MAX_FRAME_RATE 30u  // 3D Studio's
+#define KEYS_PER_SECOND 30u  // 3D Studio's
 // what each version added to the file
 #define KTX_VER_KEYS 1u
 #define KTX_VER_MATRIX 3u
@@ -28,10 +28,10 @@ SGfxKey::SGfxKey() { memset(this, 0, sizeof(SGfxKey)); }
 // FUNCTION: AOA_2_8_0 0x4FAE70
 // ??0CGfxKtx@@QAE@W4EType@0@@Z
 CGfxKtx::CGfxKtx(EType eType) : m_eNodeType(eType) {
-  m_dwUnusedA = 0u;
-  m_dwUnusedB = 0u;
-  m_uReserved = 0u;
-  m_dwFramesPerSecond = MAX_FRAME_RATE;
+  m_dwEventStartTick = 0u;
+  m_dwUnused = 0u;
+  m_uLastEventKey = 0u;
+  m_dwKeysPerSecond = KEYS_PER_SECOND;
   m_uId = KTX_NO_NODE;
   m_uParentId = KTX_NO_NODE;
   m_eParentType = ceNodeNone;
@@ -69,12 +69,8 @@ void CGfxKtx::SetPos(float fX, float fY, float fZ) {
 // ?SetMatrix@CGfxKtx@@QAEXPAVCMatrix@@_N@Z
 void CGfxKtx::SetMatrix(CMatrix* pcMatrix, bool bPos) {
   m_cFrame.CopyAxes(*pcMatrix);
-#if AOA_VERSION >= AOA_2_9_2
   if (bPos)
     m_cFrame.PutPos(pcMatrix->m_vPos.x, pcMatrix->m_vPos.y, pcMatrix->m_vPos.z);
-#else
-  if (bPos) SetPos(pcMatrix->m_vPos.x, pcMatrix->m_vPos.y, pcMatrix->m_vPos.z);
-#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4FB010
@@ -93,10 +89,10 @@ void CGfxKtx::Copy(const CGfxKtx& rcOther) {
   m_uId = rcOther.m_uId;
   m_uParentId = rcOther.m_uParentId;
   m_eParentType = rcOther.m_eParentType;
-  m_uReserved = rcOther.m_uReserved;
+  m_uLastEventKey = rcOther.m_uLastEventKey;
   m_vPivot = rcOther.m_vPivot;
   m_cKeys = rcOther.m_cKeys;
-  m_dwFramesPerSecond = rcOther.m_dwFramesPerSecond;
+  m_dwKeysPerSecond = rcOther.m_dwKeysPerSecond;
   m_cFrame = rcOther.m_cFrame;
   m_vVelocity = rcOther.m_vVelocity;
 }
@@ -114,7 +110,7 @@ void CGfxKtx::Write(CDataStream& rcStream) {
     rcStream.Write(m_uParentId);
     rcStream.Write((uint32)m_eParentType);
   }
-  rcStream.Write(m_uReserved);
+  rcStream.Write(m_uLastEventKey);
   rcStream.Write((const CXYZ_f&)m_vPivot);
   rcStream.Write(m_cKeys.m_uCount);
   if (m_cKeys.m_uCount)
@@ -153,7 +149,7 @@ void CGfxKtx::Read(CDataStream& rcStream) {
   rcStream.Read(m_uParentId);
   rcStream.Read(uTemp);
   m_eParentType = (EType)uTemp;
-  rcStream.Read(m_uReserved);
+  rcStream.Read(m_uLastEventKey);
   rcStream.Read((CXYZ_f&)m_vPivot);
   rcStream.Read(uTemp);
   // its places in time; it begins at the first
@@ -200,7 +196,7 @@ void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion) {
   rcStream.Read(m_uParentId);
   rcStream.Read(uTemp);
   m_eParentType = (EType)uTemp;
-  rcStream.Read(m_uReserved);
+  rcStream.Read(m_uLastEventKey);
   rcStream.Read((CXYZ_f&)m_vPivot);
   m_vVelocity.x = 0;
   m_vVelocity.y = 0;
@@ -208,12 +204,7 @@ void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion) {
   m_cFrame.SetIdentity();
   rcStream.Read(uTemp);
   CVarArray<SGfxOldKey> cOldKeys(true);
-#if AOA_VERSION >= AOA_2_9_2
   cOldKeys.SetSize(uTemp);
-#else
-  cOldKeys.RemoveAll();
-  cOldKeys.AddNew(uTemp);
-#endif
   if (uTemp) {
     rcStream.ReadData(cOldKeys.m_pacList, uTemp * sizeof(SGfxOldKey));
     SetKeyCount(uTemp);
@@ -222,7 +213,7 @@ void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion) {
       m_cKeys.m_pacList[i].m_vPos = cOldKeys.m_pacList[i].m_vPos;
       m_cKeys.m_pacList[i].m_vScale = cOldKeys.m_pacList[i].m_vScale;
       m_cKeys.m_pacList[i].m_dwParts = cOldKeys.m_pacList[i].m_dwParts;
-      m_cKeys.m_pacList[i].m_dwUnused = cOldKeys.m_pacList[i].m_dwUnused;
+      m_cKeys.m_pacList[i].m_dwNumber = cOldKeys.m_pacList[i].m_dwNumber;
       m_cKeys.m_pacList[i].m_dwTime = cOldKeys.m_pacList[i].m_dwTime;
     }
 #if AOA_VERSION >= AOA_2_9_2

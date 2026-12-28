@@ -1,11 +1,8 @@
 // AoAClientCode\OptionsDisplay.cpp: the options window that Esc opens in
 // flight, with the pages for the controls and the fighters.
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // 2.8.2 has a header of the C++ library here
-#endif
+#include "OptionsDisplay.hpp"
 #include <math.h>
 #include "Dx3DSurface.hpp"
-#include "OptionsDisplay.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #pragma hdrstop
@@ -21,11 +18,6 @@
 #if AOA_VERSION >= AOA_2_9_2
 #line 127 "C:\\dv\\aoa\\src\\AoAClientCode\\OptionsDisplay.cpp"
 #endif
-
-extern CResMgr g_cResMgr;  // 0x5E4200
-extern CTimer* g_pcTime;   // 0x5E350C
-
-D3DMATRIX IdentityMatrix();  // 0x518260
 
 #define MSG_SHOW_TIME 3000  // ms
 #define MSG_TEXT_WIDTH 0x80
@@ -63,7 +55,7 @@ COptionsMsgWin::COptionsMsgWin() : CGfxWin(NULL) {
   m_pcTextMgr = NULL;
   m_dwText = 0u;
   m_iLayer = 0;
-  m_cFrame.Setup(true, true, false, 0u);
+  m_cFrame.Setup(VERTEX_SCREEN_COLOR);
   m_cFrame.AddFrame(true);
   m_cFrame.AddFrame(true);
   m_cFrame.SetColor(0, FRAME_VERTICES, OPTIONS_FRAME_COLOR);
@@ -154,7 +146,7 @@ COptionsDisplay::COptionsDisplay() : CGfxWin(NULL), m_cTexts(true) {
   m_fScale = 1.0f;
   m_adwUnusedB[0] = 0u;
   SetCanActivate(true);
-  m_cBack.Setup(true, true, false, 0u);
+  m_cBack.Setup(VERTEX_SCREEN_COLOR);
   m_iState = OPTIONS_HIDDEN;
   SetCanHover(false);
   SetDrag(false, false);
@@ -174,6 +166,8 @@ bool COptionsDisplay::Read(CDataStream* pcStream, bool bSize) {
   return false;
 }
 
+// The keys of the page: Esc and Q close it, C opens the controls, F the
+// fighters and G goes back to the page itself.
 // FUNCTION: AOA_2_8_0 0x478730
 // ?OnKey@COptionsDisplay@@UAE_NPAVCKeyMgr@@@Z
 bool COptionsDisplay::OnKey(CKeyMgr* pcKeyMgr) {
@@ -210,6 +204,7 @@ bool COptionsDisplay::OnKey(CKeyMgr* pcKeyMgr) {
   return bUsed;
 }
 
+// The rectangle on the screen that an object's box covers.
 // FUNCTION: AOA_2_8_0 0x4788C0
 // ?Project@COptionsDisplay@@QAEXPBVCGfxBox@@PAUSRect@@@Z
 void COptionsDisplay::Project(const CGfxBox* pcBox, SRect* psRect) {
@@ -217,8 +212,8 @@ void COptionsDisplay::Project(const CGfxBox* pcBox, SRect* psRect) {
   CDxSurface* pcTarget = m_pc3D->m_pcTarget;
   double fMiddleX = (float)((int)pcTarget->m_dwSurfWidth >> 1);
   float fDist = fMiddleX / (float)tan(RIGHT_ANGLE_RADIANS / 2);
-  CVector vMin = pcBox->m_vMin - *(CVector*)m_cView.m_pvPos;
-  CVector vMax = pcBox->m_vMax - *(CVector*)m_cView.m_pvPos;
+  CVector vMin = pcBox->m_vMin - m_cView.GetViewPos();
+  CVector vMax = pcBox->m_vMax - m_cView.GetViewPos();
   CFighterView* pcView = &m_cView;
   ToFrame(pcView, &vMin);
   ToFrame(pcView, &vMax);
@@ -249,13 +244,15 @@ void COptionsDisplay::Project(const CGfxBox* pcBox, SRect* psRect) {
   }
 }
 
-CGfxBoxItem* GetBox(CGfxObj* pcObj, unsigned int uIndex) {
-  CLinkIDNode<CGfxBoxItem, unsigned int>* pcNode =
-      pcObj->m_cBoxes.GetNode(uIndex);
+CGfxCam* GetCam(CGfxObj* pcObj, unsigned int uIndex) {
+  CLinkIDNode<CGfxCam, unsigned int>* pcNode = pcObj->m_cCams.GetNode(uIndex);
   if (pcNode) return pcNode->GetItem();
   return NULL;
 }
 
+// Sets up the two windows, the camera of the 3D object "optionsdisplay", an
+// item for each of its meshes (those called B_ are the buttons) and the message
+// windows.
 // FUNCTION: AOA_2_8_0 0x478AD0
 // ?Setup@COptionsDisplay@@QAEXPAVCDx3DSurface@@@Z
 void COptionsDisplay::Setup(CDx3DSurface* pc3D) {
@@ -278,7 +275,7 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D) {
 #line 384
   AOA_ASSERT(m_uTextTextureID);
   // the camera that the 3D object was made for
-  CGfxBoxItem* pcCamera = GetBox(pcGfxObj, 0u);
+  CGfxCam* pcCamera = GetCam(pcGfxObj, 0u);
   AOA_ASSERT(pcCamera);
   CVector vDir;
   vDir = pcCamera->m_sData.m_vTarget - pcCamera->GetPos();
@@ -306,11 +303,11 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D) {
     bool bBtn = pcMesh->m_cName.CompareWild("B_", false);
     if (bBtn) {
       pcMesh = m_cGfxObj.AddMesh(*pcMesh);
-      pcMesh->RemoveStageState(0, 0u);
+      pcMesh->RemoveStageState(0, ALL_STATE_TYPES);
       pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
       pcMesh->SetStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
       pcMesh->SetStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-      pcDxMesh->Setup(false, true, false, 1u);
+      pcDxMesh->Setup(VERTEX_WORLD_COLOR_PICTURE);
       pcDxMesh->SetName(pcMesh->m_cName);
       pcDxMesh->Build(pcMesh, false);
       CGfxList* pcList = pcDxMesh;
@@ -334,7 +331,7 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D) {
       }
     } else if (pcMesh->m_cName.Compare("NavBar", false)) {
       pcItem->m_iKind = COptionsItem::ceKindMesh;
-      pcDxMesh->Setup(false, true, false, 1u);
+      pcDxMesh->Setup(VERTEX_WORLD_COLOR_PICTURE);
       pcDxMesh->Build(pcMesh, false);
       CGfxList* pcList = pcDxMesh;
       pcList->SetAllColors(SGfxColor(BTN_COLOR));
@@ -419,6 +416,7 @@ void COptionsDisplay::WinChangedVisibile(SWinRef* pcRef, bool bOn) {
   }
 }
 
+// A button is held or let go: colors its mesh, and when let go opens its page.
 // FUNCTION: AOA_2_8_0 0x479720
 // ?OnPress@COptionsDisplay@@UAEXPAVCWinBtn@@_N1@Z
 void COptionsDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
@@ -513,6 +511,8 @@ void COptionsDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow,
     FindItem(dwTag);
 }
 
+// Draws the ground, the window on show, the meshes of the bar with its buttons
+// and the message windows on top.
 // FUNCTION: AOA_2_8_0 0x479C10
 // ?Render@COptionsDisplay@@QAEXPAUIDirect3DDevice7@@_N@Z
 void COptionsDisplay::Render(IDirect3DDevice7* piDevice, bool bScene) {
@@ -577,7 +577,7 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, bool bScene) {
 // TEMPLATE: AOA_2_8_0 0x469AB0
 // ??1?$CVarArray@VCDxMesh@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x47A040
-// ?GetNode@?$CLinkIDList@VCGfxBoxItem@@I@@QAEPAV?$CLinkIDNode@VCGfxBoxItem@@I@@I@Z
+// ?GetNode@?$CLinkIDList@VCGfxCam@@I@@QAEPAV?$CLinkIDNode@VCGfxCam@@I@@I@Z
 // TEMPLATE: AOA_2_8_0 0x47A0A0
 // ?AddNode@?$CLinkIDList@VCOptionsItem@@I@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@XZ
 // SYNTHETIC: AOA_2_8_0 0x47A240
@@ -588,3 +588,11 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, bool bScene) {
 // ?FindNode@COptionsDisplay@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@KPBD@Z
 // TEMPLATE: AOA_2_8_0 0x456650
 // ?Remove@?$CVarArray@USChaseMove@@@@QAEXJJ@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CheckOptionsDisplay[sizeof(COptionsDisplay) == 0x3F64u ? 1 : -1];
+typedef char CheckOptionsMsgWin[sizeof(COptionsMsgWin) == 0x19Cu ? 1 : -1];
+#else
+typedef char CheckOptionsDisplay[sizeof(COptionsDisplay) == 0x3F00u ? 1 : -1];
+typedef char CheckOptionsMsgWin[sizeof(COptionsMsgWin) == 0x188u ? 1 : -1];
+#endif

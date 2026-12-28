@@ -2,9 +2,6 @@
 // object (original: D:\dv\aoa\src\DirectXCode\DxPoster.cpp; its first assert
 // stands in line 382, so CDxQuad's 350 lines are from this file too).
 #include "DxPoster.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#include <new>  // its operator delete can't throw
-#endif
 #include <d3d.h>
 #include <math.h>
 #include "AoAAssert.hpp"
@@ -23,6 +20,14 @@
 #define PYRAMID_TOP 4u        // the last of them
 // more than 60 degrees beside the view is not drawn
 #define LEAST_VIEW_COS 0.5f
+
+// the shared vertex lists that the pictures are drawn from; 2.9.2 keeps a
+// pointer
+#if AOA_VERSION >= AOA_2_9_2
+#define VERTEX_LISTS m_cBlocks
+#else
+#define VERTEX_LISTS (&g_pcGfx->m_cQuadBlocks)
+#endif
 
 // FUNCTION: AOA_2_8_0 0x53CE70
 // ??0CDxQuad@@QAE@XZ
@@ -136,6 +141,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   // not when it is right at the camera
   m_vToQuad.SetDiff(vPos, psView->GetPos());
   m_fDist = m_vToQuad.GetLenRoot();
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   if (m_fDist < MIN_VIEW_DIST) {
 #else
@@ -146,6 +152,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
     return false;
   }
   m_vToQuad.DivideBy(m_fDist);
+  // 2.9.2 asks the view for its axes, since it knows which one is up
 #if AOA_VERSION >= AOA_2_9_2
   const CVector& rvDir = psView->GetDirAxis();
   const CVector& rvRight = psView->GetRightAxis();
@@ -227,6 +234,8 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   return true;
 }
 
+// Writes the picture's triangles into a vertex list, as a flat square or as a
+// pyramid. False if there is no room.
 // FUNCTION: AOA_2_8_0 0x53D690
 // ?TurnAxis@CFrame@@QAEXAAU_D3DVECTOR@@@Z
 // FUNCTION: AOA_2_8_0 0x53D6E0
@@ -422,14 +431,11 @@ CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture,
   CDxRenderStates::MakeList(&sLook.m_cStates, true, false, NO_ALPHA_TEST);
   sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_LIGHTING, FALSE));
   sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_ZENABLE, FALSE));
-#if AOA_VERSION >= AOA_2_9_2
-  pcQuad->m_uBlock = m_cBlocks->Add(sLook, 0, pcQuad);
-#else
-  pcQuad->m_uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
-#endif
+  pcQuad->m_uBlock = VERTEX_LISTS->Add(sLook, 0, pcQuad);
   return pcQuad;
 }
 
+// Adds the picture that a dummy of a model stands for.
 // FUNCTION: AOA_2_8_0 0x53E190
 // ?AddDummy@CDxPoster@@QAEPAVCDxQuad@@PAVCGfxDummy@@@Z
 // The named locals give VC6 the room to expand the last destructor.
@@ -453,17 +459,10 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   if (pcFrame != NULL) {
     SIZE sSize = pcFrame->GetSize();
     const SRect& rcSrc = pcDummy->m_sSrc;
-#if AOA_VERSION >= AOA_2_9_2
     pcQuad->SetUV(SFVFUV(rcSrc.left / (float)(int)sSize.cx,
                          rcSrc.top / (float)(int)sSize.cy),
                   SFVFUV((rcSrc.right + 1) / (float)(int)sSize.cx,
                          (rcSrc.bottom + 1) / (float)(int)sSize.cy));
-#else
-    pcQuad->SetPart(SFVFUV(rcSrc.left / (float)(int)sSize.cx,
-                           rcSrc.top / (float)(int)sSize.cy),
-                    SFVFUV((rcSrc.right + 1) / (float)(int)sSize.cx,
-                           (rcSrc.bottom + 1) / (float)(int)sSize.cy));
-#endif
   }
   bool bTurns = pcDummy->m_sFlags.m_bTurns;
   pcQuad->m_bTurns = bTurns;
@@ -485,11 +484,7 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   const CSimpleVarArray<SMeshState>& rcMore =
       (CSimpleVarArray<SMeshState>&)pcDummy->m_cStates;
   sLook.m_cStates = rcMore;
-#if AOA_VERSION >= AOA_2_9_2
-  unsigned int uBlock = m_cBlocks->Add(sLook, 0, pcQuad);
-#else
-  unsigned int uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
-#endif
+  unsigned int uBlock = VERTEX_LISTS->Add(sLook, 0, pcQuad);
   pcQuad->m_uBlock = uBlock;
   return pcQuad;
 }

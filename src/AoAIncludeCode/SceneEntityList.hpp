@@ -75,7 +75,6 @@ class CItemList {
 };
 
 // Written behind the class, as the order of the copies in the exe shows.
-#if AOA_VERSION >= AOA_2_9_2
 template <class T>
 void CItemList<T>::Update(CGameShip* pcShip) {
   for (unsigned int i = 0u; i < m_cItems.m_cEntries.GetCount(); i++)
@@ -99,7 +98,6 @@ bool CItemList<T>::Remove(CGameShip* pcShip) {
   }
   return false;
 }
-#endif
 
 template <class T>
 void CItemList<T>::RemoveAll() {
@@ -115,11 +113,11 @@ class CSceneEntityList : public CItemList<SEntityEntry> {
   virtual ~CSceneEntityList();             // slot 3 0x4C3DA0
   void SetRemovalCallback(PFN_ENTITYREMOVED pCallback,
                           void* pvArg);  // 0x4C3E60
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   // pCallback says which ships get into the list
   void SetValidateCallback(PFN_ENTITYFILTER pCallback,
                            void* pvArg);  // 2.9.2: 0x4C2E70
-#endif
+
   bool IsWanted(CGameShip* pcShip);  // 0x4C3EB0
   void Fill();                       // 0x4C3F40
 

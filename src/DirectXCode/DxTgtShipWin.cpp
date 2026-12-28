@@ -38,8 +38,6 @@
 #define SHIP_MARKS (&m_cMarks)
 #endif
 
-extern CResMgr g_cResMgr;  // 0x5E4200
-
 #define SHIP_ICON_TEXTURE "shiptgticons.tga"
 #define SUBTARGET_MARK_SIZE 32.0f  // of a system's mark
 #define MARK_SHOWN 16.0f           // the same on the screen, near and far
@@ -106,6 +104,8 @@ static inline void TurnBackAll(CFrame* pcFrame, CVector* pvVecs,
   }
 }
 
+// Moves the model along, and picks the system whose mark is nearest to the
+// middle of the screen.
 // FUNCTION: AOA_2_8_0 0x558050
 // ?Update@CDxTgtShipWin@@UAEXXZ
 void CDxTgtShipWin::Update() {
@@ -216,6 +216,7 @@ static inline void SetDummyColor(CGfxDummy* pcDummy, const SGfxColor& rsColor) {
   pcDummy->m_sColor = rsColor;
 }
 
+// Shows another ship, with marks for the systems that can be aimed at.
 // FUNCTION: AOA_2_8_0 0x558480
 // ?SetShip@CDxTgtShipWin@@QAEXPAVCShipSystemManager@@PAVCGfxObj@@_N@Z
 void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
@@ -250,6 +251,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
     m_cPlace = *pcWorld;
   } else
     m_fScale = SHOWN_SIZE / (fRadius + fRadius);
+  // 2.9.2 asks the view for its axes, since it knows which one is up
 #if AOA_VERSION >= AOA_2_9_2
   const CVector& rvDir = psView->GetDirAxis();
   m_vDir = rvDir;
@@ -263,11 +265,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   m_fDist = fScaled * fViewDist / (fHeight * VIEW_DIST_PART);
 
   // the ship, so that one can see through it
-#if AOA_VERSION >= AOA_2_9_2
-  CGfxDummy cDummy("");
-#else
   CGfxDummy cDummy;
-#endif
   CDxStageStates::MakePlainList(
       (CVarArray<SMeshState>*)&cDummy.m_cStageStates[0u], true);
   cDummy.SetState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);

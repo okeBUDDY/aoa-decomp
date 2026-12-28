@@ -212,10 +212,10 @@ class CAOAComm : public CComm {
   void ChangePassword(DWORD dwId, const char* pcOld,
                       const char* pcNew);  // 0x48CE00
   char* GetChatText();                     // 0x48D0F0
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   void SendWingCommand(BYTE byCommand, DWORD dwUnused, DWORD dwTarget);
   void SendChangeMyArena(DWORD dwArena);
-#endif
+
   void SendChatTextToStation(DWORD dwFrom, const char* pcText,
                              BYTE bStationOnly);  // 0x48CFA0
   // how far loading an arena is, LOADSTEP_* (empty)
@@ -258,17 +258,17 @@ class CAOAComm : public CComm {
 #else
   void SendRemoveObject(BYTE ucSelf, unsigned short usShip);  // 0x48B980
 #endif
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   // Has a client load or unload a mission.
   void SendLoadMission(BYTE ucSelf, const char* pcName);  // AOA_2_9_2 0x489970
   void SendUnloadMission(BYTE ucSelf,
                          const char* pcName);  // AOA_2_9_2 0x489A10
-#endif
+
   void SendFireMissile(SFireMissile* psMissile, BYTE ucSelf);  // 0x48BAB0
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   void SendFireTorpedo(BYTE ucSelf, CGameShip* pcFrom, CGameShip* pcTo,
                        int iUnused);  // AOA_2_9_2 0x4890B0
-#endif
+
   // Tells it which turrets work now, and for whom.
   void SendTurretStatus(BYTE ucSelf, DWORD* pdwTurrets, DWORD dwAwake,
                         CTeam* pcTeam);  // 0x48BB40
@@ -341,11 +341,9 @@ class CAOAComm : public CComm {
 #endif
   void SendRequestSearchOfSquadName(const char* pcName);  // 0x48AE90
   void SendDeleteSquadMessage(DWORD dwId);                // 0x48AF30
-#if AOA_VERSION >= AOA_2_8_2
-  void SendDeleteAllSquadMessages();
+  void SendDeleteAllSquadMessages();  // this and the next two from 2.8.2 on
   void SendActOnSquadMOTD(DWORD dwId, bool bAccept);
   void SendStationReady();
-#endif
   void SendRequestSquadListByPlayer();  // 0x48AF90
   // All three have the first one's name in their log text.
   void SendProposeSquadTreaty(const char* pcSquad, char* pcOther,

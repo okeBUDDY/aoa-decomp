@@ -41,7 +41,6 @@
 #define RELOAD_SPREAD 201.0f  // ms, 0 to 200 at random
 #define CHARGE_SLACK 0.8f     // energy that may be missing for a shot
 
-extern CTimer* g_pcTime;  // 0x5E350C
 // GLOBAL: AOA_2_8_0 0x5E4284
 DWORD g_dwGunsFiring;  // the own ship's gun groups that fire, a bit each
 #if AOA_VERSION >= AOA_2_9_2
@@ -266,7 +265,7 @@ void CGunSystemData::OnShot() {
 
 // FUNCTION: AOA_2_8_0 0x4DC330
 // ?IsReady@CGunSystemData@@QAE_NXZ
-// Enabled, and either charged or past its reload (within 500 ticks).
+// Enabled, and either charged or within READY_MARGIN of its reload.
 bool CGunSystemData::IsReady() {
   if (!m_bEnabled) return false;
   if (GetCurrentCharge() < GetMaxCharge()) {
@@ -436,12 +435,11 @@ void CGunSystemData::LoadGuns(const SGunSystemRec* pcRec) {
   m_usShotLife = pcRec->usShotLife;
 }
 
-extern CRandom* g_pcRandom;  // 0x5E34EC
-
 // FUNCTION: AOA_2_8_0 0x4DD100
 // ?RandomizeReload@CGunSystemData@@QAEXXZ
 // Ready again after ten reloads and up to 200 ms more at random.
 void CGunSystemData::RandomizeReload() {
+// 2.9.2 reads the time behind the random number
 #if AOA_VERSION < AOA_2_9_2
   DWORD dwNow = g_pcTime->m_dwNow;
 #endif
@@ -483,22 +481,11 @@ void CGunSystemData::GetDefinition(SShipSystemDef* pcDef) {
 // Enabled and past its reload; a next shot more than ten reloads ahead (a
 // clock change) is pulled back to one reload from now.
 bool CGunSystemData::IsReloaded() {
-#if AOA_VERSION >= AOA_2_9_2
   if (m_fRate == 0.0f) return false;
   float fReload = -MS_PER_SECOND_F / m_fRate;
   if (m_dwNextShot > g_pcTime->m_dwNow - (int)(fReload * MAX_RELOADS_AHEAD))
     m_dwNextShot = g_pcTime->m_dwNow - (int)fReload + 1u;
   return (m_bEnabled && m_dwNextShot < g_pcTime->m_dwNow) ? true : false;
-#else
-  if (m_fRate != 0.0f) {
-    float fReload = -MS_PER_SECOND_F / m_fRate;
-    DWORD dwNow = g_pcTime->m_dwNow;
-    if (m_dwNextShot > dwNow - (int)(fReload * MAX_RELOADS_AHEAD))
-      m_dwNextShot = dwNow - (int)fReload + 1u;
-    if (m_bEnabled && m_dwNextShot < g_pcTime->m_dwNow) return true;
-  }
-  return false;
-#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4DD370
@@ -522,11 +509,9 @@ bool CGunSystemData::CheckCharged() {
   return true;
 }
 
-#if AOA_VERSION >= AOA_2_9_2
 #define RELOAD_LARGE_SHIP_F 600.0f  // ms instead of 1000
 #define RELOAD_STATION_F 3000.0f
 #define SLOW_RELOAD 3.0f
-#endif
 
 // FUNCTION: AOA_2_8_0 0x4DD440
 // ?ResetReload@CGunSystemData@@QAEXXZ

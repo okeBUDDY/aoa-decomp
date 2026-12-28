@@ -42,10 +42,8 @@
 #include "Params.hpp"
 #include "Compress.hpp"
 #include "GunSystemData.hpp"
-#if AOA_VERSION >= AOA_2_9_2
 #include "Localization.hpp"
 #include "MissionProcessHdlr.hpp"
-#endif
 // clang-format on
 
 #define SQUAD_NUMBER_LEN 16  // of a squad's number as text
@@ -78,6 +76,7 @@
 #define PATCH_FILE_MARK '_'  // in front of a patch, with the old checksum
 #define LOOSE_FILE_MARK '~'  // as the data file: the file lies on its own
 #pragma hdrstop
+#include "StrUtil.hpp"
 #line 944 "Z:\\src\\AoAClientCode\\AoA_Client_Comm.cpp"
 #if AOA_VERSION >= AOA_2_8_2
 #line 944 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Client_Comm.cpp"
@@ -90,10 +89,8 @@
 // FUNCTION: AOA_2_8_0 0x436160
 // ??1SArenaInfo@@QAE@XZ
 
-extern HWND g_hResDlg;         // 0x5E3504 (the update dialog)
-void RefreshUpdateWnd();       // 0x445AB0
-long GetFileLength(FILE* pf);  // 0x56D650
-extern CTimer* g_pcTime;       // 0x5E350C
+extern HWND g_hResDlg;    // 0x5E3504 (the update dialog)
+void RefreshUpdateWnd();  // 0x445AB0
 
 // Layout checks.
 typedef char CheckServerEntry[sizeof(SServerEntry) == 0x574u ? 1 : -1];
@@ -120,7 +117,7 @@ struct SQueuedTransfer {
   char m_acName[OBJECT_NAME_LEN];      // +0x00
   char m_acPassword[OBJECT_NAME_LEN];  // +0x40
   int m_iType;                         // +0x80 JOB_.. or TRANSFER_FREE
-  SOCRequest m_cData;                  // +0x84
+  SOCRequest m_sOCRequest;             // +0x84
   char* m_pcExtra;                     // +0x174 sent along, or NULL
   unsigned int m_uExtra;               // +0x178 its size
 };
@@ -266,7 +263,7 @@ void CClientComm::KeepAliveThread() {
               s_asTransfers[i].m_acPassword[0] != '\0'
                   ? s_asTransfers[i].m_acPassword
                   : NULL,
-              s_asTransfers[i].m_iType, &s_asTransfers[i].m_cData,
+              s_asTransfers[i].m_iType, &s_asTransfers[i].m_sOCRequest,
               s_asTransfers[i].m_pcExtra, s_asTransfers[i].m_uExtra);
           s_asTransfers[i].m_iType = TRANSFER_FREE;
           break;
@@ -711,6 +708,7 @@ int CClientComm::GetState(char* pcParamA, char* pcParamB, char* pcParamB2) {
   return m_iState;
 }
 
+// Sends a piece of the log to the server.
 // FUNCTION: AOA_2_8_0 0x433E00
 // ?SendReportLogData@CClientComm@@QAEXPBDIK@Z
 void CClientComm::SendReportLogData(const char* pcText, unsigned int uLen,
@@ -764,10 +762,10 @@ void CClientComm::SendRequestTCPData(const char* pcName, const char* pcPassword,
           strcpy(s_asTransfers[i].m_acPassword, pcPassword);
         s_asTransfers[i].m_iType = iType;
         if (pcData != NULL)
-          s_asTransfers[i].m_cData = *pcData;
+          s_asTransfers[i].m_sOCRequest = *pcData;
         else
-          memset(&s_asTransfers[i].m_cData, 0,
-                 sizeof(s_asTransfers[i].m_cData));
+          memset(&s_asTransfers[i].m_sOCRequest, 0,
+                 sizeof(s_asTransfers[i].m_sOCRequest));
         if (pvExtra != NULL) {
           s_asTransfers[i].m_pcExtra = new char[uExtra];
           memcpy(s_asTransfers[i].m_pcExtra, pvExtra, uExtra);
@@ -792,7 +790,7 @@ void CClientComm::SendRequestTCPData(const char* pcName, const char* pcPassword,
   m_sTransfer.m_byType = (BYTE)iType;
   CGamePlayer* pcPlayer = g_pcWorld->GetSelf()->m_pcPlayer;
   m_sTransfer.m_dwPlayerId = pcPlayer->m_dwId;
-  if (pcData != NULL) m_sTransfer.m_cData = *pcData;
+  if (pcData != NULL) m_sTransfer.m_sOCRequest = *pcData;
   if (pvExtra != NULL) {
     CCompress cCompress;
     m_sTransfer.m_pcSendData = new char[uExtra];
@@ -841,7 +839,7 @@ void CClientComm::SendRequestTCPData(const char* pcName, const char* pcPassword,
     if (pcPassword != NULL) strcpy(cReq.m_acPassword, pcPassword);
     cReq.m_byType = byType;
     cReq.m_dwPlayerId = g_pcWorld->GetSelf()->m_pcPlayer->m_dwId;
-    if (pcData != NULL) cReq.m_cData = *pcData;
+    if (pcData != NULL) cReq.m_sOCRequest = *pcData;
     cReq.m_byType = byType;
     cReq.m_byPlayerAccess = (BYTE)g_pcWorld->GetSelf()->m_pcPlayer->m_dwAccess;
     if (pcName != NULL) strcpy(cReq.m_acName, pcName);
@@ -1120,7 +1118,7 @@ inline void CClientComm::ReceiveServerRequestConnectAck() {
 }
 
 inline void CClientComm::ReceiveSquadReturn() {
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   SSquadReturn* psMsg = (SSquadReturn*)m_cPeer.m_abData;
   g_pcWorld->GetSquadMgr()->ProcessReturnCommand(psMsg);
 #else
@@ -1747,7 +1745,7 @@ void CClientComm::ReceiveSpawnPowerup() {
                   psMsg->m_cType);
     return;
   }
-  g_pcWorld->GetAIScripts()->RemoveObject((CGameShip*)pcObj);
+  g_pcWorld->GetAIScripts()->RemoveObject(pcObj);
   g_pcWorld->ChangeObjectVessel(pcObj, g_apcPowerUpVessel[psMsg->m_cType],
                                 g_apcPowerUpDatabase[psMsg->m_cType]);
   pcObj->SetName(g_apcPowerUpName[psMsg->m_cType], SETNAME_TELL_VIEWS);
@@ -2341,9 +2339,9 @@ void CClientComm::ReceivePrivateChat() {
   g_pcScene->MessageFrom(0, &cFilter, m_acChatText);
 }
 
-// (the texts of this one lie in front of CheckEvents's: in 2.8 it had a copy of
-// its own, which the linker dropped) Keeps the download of the station's files
-// going.
+// Keeps the download of the station's files going. Its texts lie in front of
+// those of CheckEvents: in 2.8 it had a copy of its own, which the linker
+// dropped.
 #if AOA_VERSION >= AOA_2_9_2
 inline
 #endif
@@ -2373,15 +2371,13 @@ inline
 }
 
 #if AOA_VERSION >= AOA_2_9_2
-// GUESS: not in the exe, the linker dropped it. Known from: the
-// texts of HousekeepResourceSync stand in front of CheckEvents's. Made up: the
-// rest.
+// GUESS: not in the exe, the linker dropped it. Known from: the texts
+// of HousekeepResourceSync stand in front of CheckEvents's. Made up: the rest.
 void SyncResources(CClientComm* pcComm) { pcComm->HousekeepResourceSync(); }
 #endif
 
 // Handles the packets that have come in and does everything that is due at
-// fixed times. While a connection is being made it only repeats the
-// request.
+// fixed times. While a connection is being made it only repeats the request.
 // FUNCTION: AOA_2_8_0 0x437110
 // ?CheckEvents@CClientComm@@UAEXXZ
 void CClientComm::CheckEvents() {
@@ -2564,11 +2560,9 @@ bool g_bUpdateAborted = false;
 // in m_dwFlags, whose bits are the PACK_* of SystemPacker.cpp
 #define POSITION_HAS_PLACE 0x40u      // PACK_POSITION
 #define POSITION_HAS_AXES 0x7E00000u  // PACK_DIR and PACK_RIGHT in all forms
-#if AOA_VERSION >= AOA_2_9_2
-#define POSITION_HAS_VELOCITY 7u  // PACK_VELOCITY in all forms
-#define POSITION_MAX_PLAYER 50u   // the highest m_wId of a player
+#define POSITION_HAS_VELOCITY 7u      // PACK_VELOCITY in all forms
+#define POSITION_MAX_PLAYER 50u       // the highest m_wId of a player
 #define POSITION_MAX_OBJECT 1000u
-#endif
 struct SPosUpdateHeader {
   WORD m_wTime;      // +0x0 trip time, POSITION_SELF
   WORD m_wId;        // +0x2
@@ -2576,6 +2570,9 @@ struct SPosUpdateHeader {
   BYTE m_abData[1];  // +0x8
 };
 
+// Unpacks the positions of ships that a packet holds, one after the other, and
+// passes on what comes with them: damage, scores, ECM, shields. A ship that is
+// not known yet is asked for.
 // FUNCTION: AOA_2_8_0 0x437A00
 // ?ReceivePositionUpdate@CClientComm@@QAEXXZ
 void CClientComm::ReceivePositionUpdate() {
@@ -2653,7 +2650,7 @@ void CClientComm::ReceivePositionUpdate() {
     sData.m_psStatus = &sStatus;
     sData.m_psStats = &sStats;
     s_cSystemDamage.m_uCount = 0u;
-    sData.m_pcEntries = &s_cSystemDamage;
+    sData.m_pcSystemDamage = &s_cSystemDamage;
 #if AOA_VERSION >= AOA_2_9_2
     DWORD* pdwFlags = &psMsg->m_dwFlags;
     int iLen = m_pcPacker->Decode(psMsg->m_abData, &sData, *pdwFlags);
@@ -2731,6 +2728,8 @@ void CClientComm::ReceivePositionUpdate() {
   } while (uDone < m_cPeer.m_uSize);
 }
 
+// Sends the own ship's position, status and scores to the server; the packer
+// leaves out what has not changed since the last time.
 // FUNCTION: AOA_2_8_0 0x437DC0
 // ?SendPositionUpdate@CClientComm@@QAEXXZ
 void CClientComm::SendPositionUpdate() {
@@ -2760,7 +2759,7 @@ void CClientComm::SendPositionUpdate() {
   sData.m_sBounty = (short)pcSelf->m_fBounty;
   sData.m_bHasChecksum = false;
   CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
-  sData.m_pcEntries = &pcSelf->m_cSystemHits;
+  sData.m_pcSystemDamage = &pcSelf->m_cSystemHits;
   if (pcSelf->m_bInSafeZone) g_pcWorld->m_pcHitLog->Clear();
   SPosUpdateHeader* psMsg = (SPosUpdateHeader*)pcPacket->m_abData;
   m_pcPacker->PackSystemInfo(psMsg->m_abData, &dwLen, &psMsg->m_dwFlags, &sData,
@@ -3123,11 +3122,10 @@ bool CClientComm::NeedsDownload(const char* pcFile, const char* pcName,
   return false;
 }
 
-#if AOA_VERSION >= AOA_2_9_2
 // What the station gets of every request but those for the outerchange.
-#define STATION_REQUEST_SIZE \
-  (offsetof(SStationRequest, m_cData) - offsetof(SStationRequest, m_acName))
-#endif
+#define STATION_REQUEST_SIZE                 \
+  (offsetof(SStationRequest, m_sOCRequest) - \
+   offsetof(SStationRequest, m_acName))
 
 // The connection to the station or a web server stands: send the request.
 // FUNCTION: AOA_2_8_0 0x438EC0
@@ -3184,7 +3182,7 @@ void CClientComm::TCPConnect(SOCKET hSocket) {
              sizeof(SStationRequest) - offsetof(SStationRequest, m_acName), 0);
       else
         send(hSocket, psReq->m_acName,
-             offsetof(SStationRequest, m_cData) -
+             offsetof(SStationRequest, m_sOCRequest) -
                  offsetof(SStationRequest, m_acName),
              0);
       break;
@@ -3225,6 +3223,8 @@ inline void CClientComm::ReceiveCharacter(SCharacter* psCharacter) {
   }
 #endif
 
+// Reads what has arrived on a TCP socket: an answer of the station, which is
+// handed on when it is complete, or a part of a file from the web.
 // FUNCTION: AOA_2_8_0 0x438FB0
 // ?TCPRead@CClientComm@@QAEXI@Z
 void CClientComm::TCPRead(SOCKET hSocket) {

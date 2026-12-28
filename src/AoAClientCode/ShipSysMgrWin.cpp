@@ -232,7 +232,7 @@ void CShipSysOrderBtn::DrawUp() {
 // FUNCTION: AOA_2_8_0 0x42EEC0
 // ??0CShipSysMgrWin@@QAE@XZ
 CShipSysMgrWin::CShipSysMgrWin() {
-  m_pcObject = NULL;
+  m_pcShip = NULL;
   SetBorder(SYSWIN_SIDE_BORDER, ceTitleHeight, SYSWIN_SIDE_BORDER,
             BOTTOM_BORDER, &SGfxColor(0u, 0u, 0u));
   m_fMin = 0.0f;
@@ -336,6 +336,8 @@ int CShipSysMgrWin::GetNeededHeight() {
   return m_sBorder.top + m_sBorder.bottom + iHeight + BOTTOM_SPACE;
 }
 
+// Fits the power bar and the rows to the new size; rows that don't fit in are
+// hidden.
 // FUNCTION: AOA_2_8_0 0x42F830
 // ?SetSize@CShipSysMgrWin@@UAE_NHH_N@Z
 bool CShipSysMgrWin::SetSize(int iWidth, int iHeight, bool bForce) {
@@ -370,6 +372,8 @@ bool CShipSysMgrWin::SetSize(int iWidth, int iHeight, bool bForce) {
   return true;
 }
 
+// Gives the ship's systems the order of the rows and puts the rows below each
+// other.
 // FUNCTION: AOA_2_8_0 0x42F960
 // ?Layout@CShipSysMgrWin@@QAEXXZ
 void CShipSysMgrWin::Layout() {
@@ -448,7 +452,7 @@ bool CShipSysMgrWin::DrawBackground() {
   m_pcSurface->DrawVLineRGBA(iX - 3, 4, 2, m_cColors[SYSWIN_LIGHT].GetARGB());
   m_pcSurface->DrawVLineRGBA(iX, 2, 5, m_cColors[SYSWIN_FRAME].GetARGB());
   m_pcSurface->DrawVLineRGBA(iX - 1, 2, 5, m_cColors[SYSWIN_FRAME].GetARGB());
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   iWidth = m_rcFrame.right - m_rcFrame.left - iX + 1;
 #else
   iWidth = m_rcFrame.GetRange() - iX + 1;
@@ -460,12 +464,14 @@ bool CShipSysMgrWin::DrawBackground() {
   return true;
 }
 
+// Takes the systems of another ship: a bar for its power plant and a frame with
+// bars for each shield, scanner, ECM and gun.
 // FUNCTION: AOA_2_8_0 0x4300F0
 // ?LinkToObject@CShipSysMgrWin@@QAEXPAVCGameShip@@@Z
 void CShipSysMgrWin::LinkToObject(CGameShip* pcObject) {
 #line 510
   AOA_ASSERT(pcObject);
-  m_pcObject = pcObject;
+  m_pcShip = pcObject;
   ClearChildren();
   m_cFrames.RemoveAll();
   m_cFramesInShipOrder.RemoveAll();

@@ -26,13 +26,13 @@
 // A ship's name tag (m_cShipTags; CVarArray Remove 0x465D00).
 struct SShipNameTag {
   SShipNameTag() {
-    m_pcItem = NULL;
+    m_pcMark = NULL;
     m_dwShipId = 0u;
     m_dwNameText = 0u;
     m_dwTimeText = 0u;
     m_dwDistText = 0u;
   }
-  void SetItem(class CGfxLinkItem* pcItem) { m_pcItem = pcItem; }
+  void SetMark(class CGfxLinkItem* pcMark) { m_pcMark = pcMark; }
   void SetShipId(DWORD dwId) { m_dwShipId = dwId; }
   void SetText(DWORD dwTextId) { m_dwNameText = dwTextId; }
   void ClearOtherTexts() {
@@ -40,7 +40,7 @@ struct SShipNameTag {
     m_dwTimeText = 0u;
   }
 
-  class CGfxLinkItem* m_pcItem;  // +0x00
+  class CGfxLinkItem* m_pcMark;  // +0x00
   DWORD m_dwShipId;              // +0x04 the ship's net id
   DWORD m_dwNameText;            // +0x08 text item of the name
   DWORD m_dwTimeText;            // +0x0C of the time to meet it
@@ -103,7 +103,7 @@ class CGfxLinkItem  // 0x54 bytes
  public:
   CGfxLinkItem() {
     m_pcShip = NULL;
-    m_pcItem = NULL;
+    m_pcGfxObj = NULL;
     m_bMarked = false;
     m_bNamed = false;
     m_bShowDist = false;
@@ -118,7 +118,7 @@ class CGfxLinkItem  // 0x54 bytes
     m_iTimeLeft = 0;
   }
   class CGameShip* m_pcShip;  // +0x00
-  class CGfxObj* m_pcItem;    // +0x04
+  class CGfxObj* m_pcGfxObj;  // +0x04
   bool m_bMarked;             // +0x08 any of the next three
   bool m_bNamed;              // +0x09
   bool m_bShowDist;           // +0x0A
@@ -264,9 +264,9 @@ class CAOAGfx : public CAoAGfxBase {
   CVector m_vCamRight;                       // +0x26B8
   BYTE m_abPadding[0x10];                    // +0x26C4
   CVarArray<CGfxUnusedElem> m_cUnusedElems;  // +0x26D4
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   void SwitchToNewNebulae(const char* pcName);  // 2.9.2: 0x43C820
-#endif
+
   void SetNebulae(bool bOn) { m_bNebulae = bOn; }
   bool m_bNebulae;  // +0x26E8
   bool m_bShowGrid;
@@ -282,12 +282,12 @@ class CAOAGfx : public CAoAGfxBase {
   bool m_bShowHud;
   CVarArray<CGfxZone> m_aZones;            // +0x26F4
   CGfxList m_acLists[PRE_RENDER_WINDOWS];  // +0x2708
-  SGfxColor m_cColor;                      // +0x2840
+  SGfxColor m_sShieldColor;                // +0x2840 of the bar and its text
   DWORD m_dwCursorTexture;                 // +0x2844
   CGfxList m_cCursorQuad;                  // +0x2848
   CDxSurface m_cPreRenderZBuffer;          // +0x28B0
   CGfxList m_cSight;                       // +0x2A18
-  CGfxList m_cPicture;                     // +0x2A80
+  CGfxList m_cPicture;                     // +0x2A80 nothing draws it
   float m_fUnusedSizePercent;  // +0x2AE8 how much smaller than 800 the picture
                                // is, in percent
   DWORD m_uIconsTextureID;     // +0x2AEC (original name)
@@ -297,7 +297,7 @@ class CAOAGfx : public CAoAGfxBase {
   float m_afDepthRange[2];     // +0x2B2C DEPTH_NEAREST, DEPTH_FARTHEST
   DWORD m_dwPreRenderTexture;  // +0x2B34 the texture of all
   DWORD m_dwNextItemId;        // +0x2B38 the next number in m_cPreRenderItems
-  DWORD m_dwLight;             // +0x2B3C its number in m_pcLightMgr
+  DWORD m_dwSpotLight;         // +0x2B3C its number in m_pcLightMgr
   CGfxList m_cShieldBar;       // +0x2B40
   CGfxList m_cUnusedList;      // +0x2BA8
   CGridView m_cDustView;       // +0x2C10

@@ -4,6 +4,9 @@
 #endif
 // AoAClientCode\MentorDisplay.cpp: the window of the tutorial (CMentorDisplay).
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+#if AOA_VERSION < AOA_2_9_2
+#include <setjmp.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #include "DataStream.hpp"
 #include "AoAScene.h"
 #include "MentorDisplay.hpp"
@@ -13,13 +16,6 @@
 #include "PlayerLoginInfo.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-// Not used here: decides the order of two register reloads.
-#include "AoA_RadarDisp.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#include "Localization.hpp"  // not used here, it only sets the number of declarations
-#endif
-#endif
 // clang-format on
 
 #define HINT_MARGINS 3, 0, 3, 0
@@ -81,7 +77,7 @@ static const uint32 MENTORDATAVER = 0x10001u;
 CMentorDisplay::CMentorDisplay() : CGfxWin(NULL), m_cBlock(0) {
   SetName("Mentor Display");
   m_pc3D = NULL;
-  m_cBlock.Setup(true, true, false, 1u);
+  m_cBlock.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   m_sTexSize.Set(0, 0);
   m_dwTexture = 0u;
   m_iBorder = 0;
@@ -119,6 +115,8 @@ CMentorDisplay::CMentorDisplay() : CGfxWin(NULL), m_cBlock(0) {
 // ??1CMentorDisplay@@UAE@XZ
 CMentorDisplay::~CMentorDisplay() { SAFE_DELETE(m_pcText); }
 
+// Loads the mentor's picture and sets up its parts: head, border, foot,
+// buttons, the text and the list of topics.
 // FUNCTION: AOA_2_8_0 0x46F050
 // ?Setup@CMentorDisplay@@QAEXPAVCDx3DSurface@@@Z
 void CMentorDisplay::Setup(CDx3DSurface* pc3D) {
@@ -313,6 +311,8 @@ void CMentorDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
   }
 }
 
+// Places the parts of the frame, the text and the buttons for the size of the
+// window.
 // FUNCTION: AOA_2_8_0 0x46FBE0
 // ?Layout@CMentorDisplay@@QAEXXZ
 void CMentorDisplay::Layout() {

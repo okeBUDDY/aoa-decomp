@@ -79,26 +79,19 @@ inline SDxFVFLook* CDxFVFGroupMgr::GetLook(const SDxFVFLook& rsLook) {
        psLook = m_cLooks.GetNext())
     if (*psLook == rsLook) return psLook;
   unsigned int uLook = 0u;
-#if AOA_VERSION >= AOA_2_9_2
-  SDxFVFLook* psNew = m_cLooks.AddNew(&uLook);
-  *psNew = rsLook;
-  psNew->m_uNumber = uLook;
-  return psNew;
-#else
   psLook = m_cLooks.AddNew(&uLook);
   *psLook = rsLook;
   psLook->m_uNumber = uLook;
   return psLook;
-#endif
 }
 
 // the number of the list for a vertex format, made if there is none
 #if AOA_VERSION >= AOA_2_9_2
 // FUNCTION: AOA_2_9_2 0x56F530
-// ?GetItem@CDxFVFGroupMgr@@AAEIK_N@Z
-unsigned int CDxFVFGroupMgr::GetItem(DWORD dwFVF, bool bAdd) {
+// ?GetItemNumber@CDxFVFGroupMgr@@AAEIK_N@Z
+unsigned int CDxFVFGroupMgr::GetItemNumber(DWORD dwFVF, bool bAdd) {
 #else
-inline unsigned int CDxFVFGroupMgr::GetItem(DWORD dwFVF) {
+inline unsigned int CDxFVFGroupMgr::GetItemNumber(DWORD dwFVF) {
 #endif
   for (SDxFVFItem* psItem = m_cItems.GetFirst(); psItem;
        psItem = m_cItems.GetNext())
@@ -117,10 +110,10 @@ unsigned int CDxFVFGroupMgr::Add(const SDxFVFLook& rsLook, int iUnused,
                                  IDxFVFSource* pcSource) {
 #if AOA_VERSION >= AOA_2_9_2
   SDxFVFLook* psLook = GetLook(rsLook, true);
-  unsigned int uItem = GetItem(psLook->m_dwFVF, true);
+  unsigned int uItem = GetItemNumber(psLook->m_dwFVF, true);
 #else
   SDxFVFLook* psLook = GetLook(rsLook);
-  unsigned int uItem = GetItem(psLook->m_dwFVF);
+  unsigned int uItem = GetItemNumber(psLook->m_dwFVF);
 #endif
   SDxFVFItem* psItem = m_cItems.m_cPtrList[uItem];
 
@@ -219,6 +212,8 @@ void CDxFVFGroupMgr::SetGroupFrame(unsigned int uGroup, CMatrix* pcMatrix) {
   if (pcGroup && pcMatrix) *pcGroup = *pcMatrix;
 }
 
+// Copies the blocks into the list of their vertex format, sorted, and draws
+// those that look the same together.
 // FUNCTION: AOA_2_8_0 0x52EC20
 // ?UpdateAndRender@CDxFVFGroupMgr@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice) {
@@ -281,6 +276,7 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice) {
   }
 }
 
+// Draws a stretch of the list with the place, texture and states of a look.
 // FUNCTION: AOA_2_8_0 0x52EED0
 // ?Draw@CDxFVFGroupMgr@@AAEXIPAUSDxFVFItem@@GGGG@Z
 void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem,

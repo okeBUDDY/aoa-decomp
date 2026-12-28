@@ -24,12 +24,12 @@
 CDxTexShow::CDxTexShow() : CGfxWin(NULL), m_cBlock(0) {
   SetName("TextureShow");
   m_pcFrame = NULL;
-  m_cPicture.Setup(true, true, false, 1u);
+  m_cPicture.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   m_cPicture.AddRect(true);
   m_cPicture.SetAllColors(SGfxColor(PICTURE_COLOR));
   m_cPicture.SetTexCoords(0, 0, (const float*)&SFVFUV(0.0f, 0.0f),
                           (const float*)&SFVFUV(1.0f, 1.0f));
-  m_cBlock.Setup(true, true, false, 1u);
+  m_cBlock.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   m_iBorder = m_cBlock.AddFrame(FRAME_PARTS_SIDES, 0);
   m_uTexture = 1u;
   Show(false);
@@ -104,6 +104,7 @@ void CDxTexShow::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
   m_cInfo.SetText(cText);
 }
 
+// Makes the window's own texture with its frame and the two buttons.
 // FUNCTION: AOA_2_8_0 0x563240
 // ?OnRestore@CDxTexShow@@UAEXXZ
 void CDxTexShow::OnRestore() {

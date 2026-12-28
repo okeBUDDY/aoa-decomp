@@ -115,7 +115,7 @@ class CAoATgtWin : public CGfxWinBase,
   virtual void OnChange(unsigned long dwTag, int iPos);  // 0x565840 (folded)
 
   void SetIndex(int iWindow) { m_iWindow = iWindow; }
-  void Enable(bool bOn);                               // 0x41AB20 the 3D view
+  void ShowView(bool bOn);                             // 0x41AB20 the 3D view
   void UpdateView();                                   // 0x41AE50
   void DrawGraph();                                    // 0x41BF10
   void DrawLock();                                     // 0x41C1B0

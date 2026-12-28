@@ -86,7 +86,7 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
     ceTypeNone = 0,
     ceTypeMesh = 1,
     ceTypeDummy = 2,
-    ceTypeBox = 4,
+    ceTypeCam = 4,
     ceTypeLight = 8,
     ceTypeObj = 16
   };
@@ -221,20 +221,25 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
 typedef char CGfxItemBaseSizeCheck[sizeof(CGfxItemBase) == 0x204u ? 1 : -1];
 #endif
 
-// An item that is only a box (0x4F8A70-0x4F8C81).
+// A camera in a model, as 3D Studio saves it (0x4F8A70-0x4F8C81). The members
+// of SData are named after the words that build 2.7.1 writes for them when it
+// logs an object (0x581D60, "Camera Objects[%d]:"). The game uses only the
+// target.
 // VTABLE: AOA_2_8_0 0x59EC94
-class CGfxBoxItem : public CGfxItemBase {
+class CGfxCam : public CGfxItemBase {
  public:
   struct SData {
-    CVector m_vTarget;  // when it is a camera
-    DWORD m_adwUnused[4];
+    CVector m_vTarget;
+    // the bank angle, the focal length, the near and the far plane; one list,
+    // since each name more here turns functions in other files
+    float m_afLens[4];
   };
 
-  CGfxBoxItem(const CStr& rcName = CStr(""));          // 0x4F8A70
-  virtual ~CGfxBoxItem();                              // 0x4F8B10
-  CGfxBoxItem& operator=(const CGfxBoxItem& rcOther);  // 0x4F8B20
-  virtual void Write(CDataStream& rcStream);           // 0x4F8B50
-  virtual void Read(CDataStream& rcStream);            // 0x4F8BF0
+  CGfxCam(const CStr& rcName = CStr(""));      // 0x4F8A70
+  virtual ~CGfxCam();                          // 0x4F8B10
+  CGfxCam& operator=(const CGfxCam& rcOther);  // 0x4F8B20
+  virtual void Write(CDataStream& rcStream);   // 0x4F8B50
+  virtual void Read(CDataStream& rcStream);    // 0x4F8BF0
 
   SData m_sData;  // +0x204
 };

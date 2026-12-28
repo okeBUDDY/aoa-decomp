@@ -9,7 +9,7 @@ typedef unsigned char BYTE;
 typedef unsigned short WORD;
 
 // Trailer byte appended to a compressed buffer:
-//   low nibble = number of passes, high nibble = ratio,
+//   low two bits = number of passes, high nibble = ratio,
 //   COMP_SMALL: made with the table of 256 bytes, not that of 64 KB,
 //   COMP_HAS_CRC: a 16-bit CRC precedes the trailer byte.
 #define COMP_SMALL 0x04u

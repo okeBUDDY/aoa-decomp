@@ -41,7 +41,7 @@ int CTgaInfo::ReadHeader(const char* pcFile) {
   m_iBits = sHdr.m_ucBits;
   m_iWidth = sHdr.m_usWidth;
   m_iHeight = sHdr.m_usHeight;
-  m_iBytes = m_iBits >> 3;
+  m_iBytes = m_iBits >> TGA_BITS_TO_BYTES_SHIFT;
   m_iPitch = m_iWidth * m_iBytes;
   m_iSize = m_iPitch * m_iHeight;
   m_bHdrOk = true;
@@ -132,10 +132,3 @@ int CTgaInfo::Load(char*& rszTgaBuf, const char* pcFile) {
 // emitted here from headers
 // FUNCTION: AOA_2_8_0 0x448020
 // ??1CTgaInfo@@QAE@XZ
-
-#if AOA_VERSION >= AOA_2_9_2
-// here and not in the header, where one more name turns functions of other
-// files
-typedef char STgaHeaderSizeCheck[sizeof(STgaHeader) == 0x12u ? 1 : -1];
-typedef char CTgaInfoSizeCheck[sizeof(CTgaInfo) == 0x24u ? 1 : -1];
-#endif

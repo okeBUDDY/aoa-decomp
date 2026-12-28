@@ -74,6 +74,7 @@ Xaudio/XaudioPlayer.cpp
 AoAIncludeCode/AoAComm.cpp
 AoAIncludeCode/FlightEngine.cpp
 AoAIncludeCode/AoA_Gunshot.cpp
+AoAIncludeCode/TableReader.cpp
 AoAIncludeCode/aoa_sound.cpp
 AoAIncludeCode/ZoneHandler.cpp
 AoAIncludeCode/IgnoreList.cpp
@@ -207,7 +208,6 @@ Unrecovered/Unrecovered14.cpp
 Unrecovered/Unrecovered15.cpp
 Unrecovered/Unrecovered16.cpp
 Unrecovered/Unrecovered17.cpp
-Unrecovered/Unrecovered18.cpp
 [UtilCode.lib]
 UtilCode/LogFile.cpp
 UtilCode/Str.cpp
@@ -233,7 +233,7 @@ GfxCode/ChaseView.cpp
 GfxCode/GfxObj.cpp
 GfxCode/GfxKtx.cpp
 GfxCode/GfxFrame.cpp
-GfxCode/GfxBoxItem.cpp
+GfxCode/GfxCam.cpp
 GfxCode/GfxMesh.cpp
 GfxCode/3dsRdr.cpp
 GfxCode/GfxDummy.cpp

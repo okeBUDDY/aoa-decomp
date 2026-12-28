@@ -9,9 +9,6 @@
 
 #define INTERVAL_SPREAD_PART 4u  // the first wait varies by this part of it
 
-extern CRandom* g_pcRandom;  // 0x5E34EC
-extern CTimer* g_pcTime;     // 0x5E350C
-
 // FUNCTION: AOA_2_8_0 0x4C49D0
 // ??0CSpawnObjectHdlr@@QAE@XZ
 CSpawnObjectHdlr::CSpawnObjectHdlr() { m_pcFirst = NULL; }

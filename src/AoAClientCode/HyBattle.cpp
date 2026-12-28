@@ -1,9 +1,10 @@
-// An offline mission. 2.8.0 has only the names of players, 0x5C9DD4-0x5CA4C3,
-// for ships that the computer flies as it seems, between the data of
-// FighterSelectWin.cpp and JoyCfgWinDx.cpp: the linker dropped the functions of
-// this file, because nothing called them. 2.8.2 has a prototype of the mission
-// (0x469090-0x46AE10 there), whose asserts name the file. The variable name of
-// the table is a guess.
+// An offline mission. 2.8.0 has only the names of the players that its ships
+// get, 0x5C9DD4-0x5CA4C3, between the data of FighterSelectWin.cpp and
+// JoyCfgWinDx.cpp: the linker dropped the functions of this file, because
+// nothing called them. 2.7.1 still has them (0x4A4C60 to 0x4A6220 there), a
+// battle of wings. 2.8.2 has a prototype of another mission (0x469090-0x46AE10
+// there), whose asserts name the file. The variable name of the table is a
+// guess.
 
 // the headers below need these first
 #if AOA_VERSION >= AOA_2_8_2
@@ -26,7 +27,12 @@
 #include "GfxObj.hpp"
 #include "HyBattle.hpp"
 #include "TargetFilter.hpp"
+#else
+#include "AutoPilot.hpp"
+#include "GameView.hpp"
+#include "GfxObj.hpp"
 #endif
+#include "LinkList.hpp"
 #include "ObjectAI.hpp"
 #include "Random.hpp"
 
@@ -154,31 +160,177 @@ char* g_apcHumanNames[] =  // 0x5C9DD4
      "Bobcat",
      "Omega"};
 
-extern CRandom* g_pcRandom;  // 0x5E34EC
-
 #if AOA_VERSION < AOA_2_8_2
-#define ROBOT_START_AHEAD 3000.0f
-#define HUMAN_NAMES (sizeof(g_apcHumanNames) / sizeof(g_apcHumanNames[0]))
+// speed of a robot of a wing
+#define ROBOT_MAX_SPEED 800u
+// how far a robot's way goes to the side
+#define FIRST_TURN_SIDE 1000.0f
+#define SECOND_TURN_SIDE 3000.0f
+// how many missiles a robot gets anew
+#define NEW_MISSILES 3
 
-// GUESS: not in the exe, the linker dropped it. Known from: "scripts.aoa",
-// "robot_ai.scr" and the warning stand behind the names, as at the end of
-// CAOAWorld::AddAI, the number 3000 in this file's place, and the exe's copy of
-// CRandomGen::Ran1 (0x46A2D0) between the functions of FighterSelectWin.cpp and
-// JoyCfgWinDx.cpp. Made up: the rest.
-void AttachRobot(CAIScriptHdlr* pcScripts, CGameShip* pcShip, int iRange) {
-  CObjectAI* pcAI = new CRobotAI;
-  const D3DVECTOR& rvPos = pcShip->m_sState.m_vPos;
-  pcAI->m_vHome.x = rvPos.x + g_pcRandom->RandInt(-iRange, iRange);
-  pcAI->m_vHome.y = rvPos.y + g_pcRandom->RandInt(-iRange, iRange);
-  pcAI->m_vHome.z =
-      rvPos.z + g_pcRandom->RandInt(-iRange, iRange) + ROBOT_START_AHEAD;
-  pcShip->SetName(g_apcHumanNames[g_pcRandom->RandUpTo(HUMAN_NAMES - 1)],
-                  SETNAME_TELL_VIEWS);
-  if (!pcScripts->ObjectToAI(pcShip, NULL, pcAI, "robot_ai.scr",
-                             "scripts.aoa")) {
-    g_cLog.Printf("WARNING CAOAWorld::AddAI bad b");
-    delete pcAI;
+// GUESS: not in the exe, the linker dropped the whole class. Known from:
+// "scripts.aoa", "robot_ai.scr" and the warning stand behind the names, the
+// number 3000 stands in this file's place, and the exe's copy of
+// CRandomGen::Ran1 (0x46A2D0) stands between the functions of
+// FighterSelectWin.cpp and JoyCfgWinDx.cpp. The text is that of build 2.7.1
+// (0x4A57C0 to 0x4A6220 there), where a mission of three Hyrunian and four
+// Zethi wings used it. Left out: three functions that shape the wings and let
+// them fire (0x4A52D0, 0x4A5480, 0x4A56B0), which nothing in 2.8.0 shows. Made
+// up: the names, except psWing1, psWing2 and pcGfxObj of its asserts.
+class CHyBattle : public CGameView {
+ public:
+  struct SWing;
+  struct SWingShip {
+    int m_iMissiles;          // +0x00
+    CGameShip* m_pcShip;      // +0x04
+    CAutoPilot m_cAutoPilot;  // +0x08
+    SWing* m_psWing;          // +0xB8 in 2.7.1, the wing that it is in
+  };
+  struct SWing {
+    DWORD m_dwLastMissile;                 // +0x00
+    int m_iDisposition;                    // +0x04 EDisposition of its ships
+    int m_iUnknown;                        // +0x08
+    CLinkIDList<SWingShip, int> m_cShips;  // +0x0C
+    CStr m_cName;                          // +0x1C
+    bool m_bFormation;                     // +0x28
+    SWing* m_psEnemies;                    // +0x2C
+  };
+
+  SWing* FindWing(const char* pcName) {
+    for (CLinkIDNode<SWing, int>* pcNode = m_cWings.m_pcFirstNode; pcNode;
+         pcNode = pcNode->GetNext())
+      if (pcNode->GetItem()->m_cName.Compare(pcName, false))
+        return pcNode->GetItem();
+    return NULL;
   }
+
+  void SetEnemies(const char* pcWing1, const char* pcWing2);
+  void SetFirstWay(const char* pcWing, float fStep);
+  void AttachRobots(const char* pcWing);
+  void AddMissiles(const char* pcWing);
+  void ReplaceTarget(CGameShip* pcLost);
+  void NameShips();
+
+  DWORD m_dwLastUpdate;              // +0x10
+  CLinkIDList<SWing, int> m_cWings;  // +0x14
+};
+
+// Two wings fight each other: each ship gets a ship of the other one as target.
+void CHyBattle::SetEnemies(const char* pcWing1, const char* pcWing2) {
+  SWing* psWing1 = FindWing(pcWing1);
+#line 422
+  AOA_ASSERT(psWing1);
+  SWing* psWing2 = FindWing(pcWing2);
+  AOA_ASSERT(psWing2);
+  psWing1->m_psEnemies = psWing2;
+  psWing2->m_psEnemies = psWing1;
+  int iShips1 = psWing1->m_cShips.GetCount();
+  int iShips2 = psWing2->m_cShips.GetCount();
+  CLinkIDNode<SWingShip, int>* pcNode;
+  for (pcNode = psWing1->m_cShips.m_pcFirstNode; pcNode;
+       pcNode = pcNode->GetNext())
+    pcNode->GetItem()->m_pcShip->m_pcTargetShip =
+        (CPlayer*)psWing2->m_cShips
+            .GetItemAt(g_pcRandom->RandUpTo(iShips2 - 1))
+            ->m_pcShip;
+  for (pcNode = psWing2->m_cShips.m_pcFirstNode; pcNode;
+       pcNode = pcNode->GetNext())
+    pcNode->GetItem()->m_pcShip->m_pcTargetShip =
+        (CPlayer*)psWing1->m_cShips
+            .GetItemAt(g_pcRandom->RandUpTo(iShips1 - 1))
+            ->m_pcShip;
+}
+
+// Where the first ship of a wing flies: ahead, then to the side. 2.7.1's
+// autopilot keeps all three points, that of 2.8.0 only the last one.
+void CHyBattle::SetFirstWay(const char* pcWing, float fStep) {
+  SWing* psWing = FindWing(pcWing);
+  if (!psWing) return;
+  CLinkIDNode<SWingShip, int>* pcNode = psWing->m_cShips.m_pcFirstNode;
+  if (!pcNode) return;
+  SWingShip* psLeader = pcNode->GetItem();
+  CGfxObj* pcGfxObj = psLeader->m_pcShip->m_pcGfxObj;
+#line 464
+  AOA_ASSERT(pcGfxObj);
+  CVector vPos =
+      pcGfxObj->GetWorldDirRef() * fStep + pcGfxObj->GetWorldPosRef();
+  psLeader->m_cAutoPilot.SetPos(vPos.x, vPos.y, vPos.z);
+  vPos.x += FIRST_TURN_SIDE;
+  vPos.z += fStep;
+  psLeader->m_cAutoPilot.SetPos(vPos.x, vPos.y, vPos.z);
+  vPos.x += SECOND_TURN_SIDE;
+  vPos.z += fStep;
+  psLeader->m_cAutoPilot.SetPos(vPos.x, vPos.y, vPos.z);
+  psLeader->m_cAutoPilot.SetActive(false, NULL);
+}
+
+// The ships of a wing fly by themselves from now on.
+void CHyBattle::AttachRobots(const char* pcWing) {
+  SWing* psWing = FindWing(pcWing);
+  if (!psWing) return;
+  for (CLinkIDNode<SWingShip, int>* pcNode = psWing->m_cShips.m_pcFirstNode;
+       pcNode; pcNode = pcNode->GetNext()) {
+    SWingShip* psShip = pcNode->GetItem();
+    CGameShip* pcShip = psShip->m_pcShip;
+    psShip->m_cAutoPilot.SetActive(false, pcShip);
+    if (g_pcWorld->GetAIScripts()->FindParams(pcShip)) continue;
+    CObjectAI* pcAI = new CRobotAI;
+    CObjectAI* pcAttached = g_pcWorld->GetAIScripts()->ObjectToAI(
+        pcShip, NULL, pcAI, "robot_ai.scr", "scripts.aoa");
+    CVector vPos = pcShip->m_pcGfxObj->GetPos();
+    if (pcAttached) {
+      pcAI->m_vHome = vPos;
+      pcShip->m_dwDeathType = DEATH_DESTROYED;
+      pcShip->m_bAITarget = true;
+      pcShip->m_sState.m_sLimits.m_usMaxSpeed = ROBOT_MAX_SPEED;
+      pcShip->m_pcOwner = g_pcWorld->GetSelf();
+      g_pcWorld->SetObjectToBotTeam(pcShip);
+      pcShip->SetDisposition(psWing->m_iDisposition);
+    } else {
+      g_cLog.Printf("WARNING CAOAWorld::AddAI bad b");
+      if (pcAI) delete pcAI;
+    }
+  }
+}
+
+void CHyBattle::AddMissiles(const char* pcWing) {
+  SWing* psWing = FindWing(pcWing);
+  for (CLinkIDNode<SWingShip, int>* pcNode = psWing->m_cShips.m_pcFirstNode;
+       pcNode; pcNode = pcNode->GetNext())
+    pcNode->GetItem()->m_iMissiles += (int)(g_pcRandom->Rand1() * NEW_MISSILES);
+}
+
+// Ships that were after pcLost get another ship of the same wing. 2.7.1 hands
+// it to the ship's AI, which has a target of its own there.
+void CHyBattle::ReplaceTarget(CGameShip* pcLost) {
+  for (CLinkIDNode<SWing, int>* pcWing = m_cWings.m_pcFirstNode; pcWing;
+       pcWing = pcWing->GetNext()) {
+    for (CLinkIDNode<SWingShip, int>* pcNode =
+             pcWing->GetItem()->m_cShips.m_pcFirstNode;
+         pcNode; pcNode = pcNode->GetNext()) {
+      SWingShip* psShip = pcNode->GetItem();
+      if (psShip->m_pcShip->m_pcTargetShip != pcLost) continue;
+      SWing* psEnemies = psShip->m_psWing->m_psEnemies;
+      psShip->m_pcShip->m_pcTargetShip =
+          (CPlayer*)psEnemies->m_cShips
+              .GetItemAt(
+                  g_pcRandom->RandUpTo(psEnemies->m_cShips.GetCount() - 1))
+              ->m_pcShip;
+    }
+  }
+}
+
+// Each ship gets the next one of the names above.
+void CHyBattle::NameShips() {
+  int iName = 0;
+  for (CLinkIDNode<SWing, int>* pcWing = m_cWings.m_pcFirstNode; pcWing;
+       pcWing = pcWing->GetNext())
+    for (CLinkIDNode<SWingShip, int>* pcNode =
+             pcWing->GetItem()->m_cShips.m_pcFirstNode;
+         pcNode; pcNode = pcNode->GetNext())
+      pcNode->GetItem()->m_pcShip->SetName(g_apcHumanNames[iName++],
+                                           SETNAME_TELL_VIEWS);
 }
 
 #else
@@ -289,7 +441,7 @@ void SendChat(int iFrom, const char* pcFormat, ...) {
 // SkipFirst stands in front of the text of SetOffset.
 CHyBattle::CFormation::CFormation() {
   m_iLayout = ceLayoutWedge;
-  m_vSpacing.Set(500.0f, 350.0f, 800.0f);
+  m_vSpacing.Set(FORMATION_SIDE, FORMATION_DOWN, FORMATION_BACK);
   m_cPlaces.SkipFirst(true);
 }
 
@@ -306,7 +458,7 @@ void CHyBattle::CFormation::SetOffset(CVector* pvOut, unsigned int uIndex) {
     pvOut->x =
         0u == (uIndex & 1u) ? fRow * m_vSpacing.x : -(fRow * m_vSpacing.x);
   } else if (m_iLayout == ceLayoutFours) {
-    unsigned int uRow = (uIndex + 2u) / 4u;
+    unsigned int uRow = (uIndex + 2u) / FOURS_GROUP_SIZE;
     float fSideX = !(uIndex & 1u) ? 1.0f : -1.0f;
     float fSideY = !(uIndex & 2u) ? -1.0f : 1.0f;
     float fRow = (float)uRow;
@@ -342,6 +494,8 @@ CHyBattle::CHyBattle() {
 CHyBattle::~CHyBattle() {}
 
 #if AOA_VERSION < AOA_2_9_2
+// Adds ships to a group. The first one leads and flies to the goal of the
+// group; the others follow it, each at its place in the formation.
 // FUNCTION: AOA_2_8_2 0x469510
 // ?AddShips@CHyBattle@@QAEXPAUSGroup@1@PBDPBVCVector@@2HI1@Z
 void CHyBattle::AddShips(SGroup* psGroup, const char* pcName,
@@ -529,6 +683,8 @@ static inline float GetSpeed(CGameShip* pcShip) {
 
 int CHyBattle::s_iIntroduced = 0;  // 0x5E4050
 
+// Runs the mission every UPDATE_PERIOD: its messages, the meeting with the
+// escort, the attack of the enemy and the missiles.
 // FUNCTION: AOA_2_8_2 0x469EE0
 // ?Update@CHyBattle@@QAEXK@Z
 // FUNCTION: AOA_2_9_2 0x467640
@@ -632,7 +788,7 @@ void CHyBattle::Attack(const char* pcGroup) {
   SGroup* psGroup = FindGroup(pcGroup);
   if (psGroup == NULL) return;
   psGroup->m_bOnWay = false;
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   for (unsigned int i = 0u; i < psGroup->m_cMembers.GetCount(); i++) {
 #else
   for (unsigned int i = 0u; i < psGroup->m_cMembers.m_uCount; i++) {

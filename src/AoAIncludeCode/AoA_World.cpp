@@ -32,11 +32,9 @@
 #include "Timer.hpp"
 #include "ZoneHandler.hpp"
 #include "Localization.hpp"
-#if AOA_VERSION >= AOA_2_9_2
 #include "MissionProcessHdlr.hpp"
 #include "PlayerCharacter.hpp"
 #include "WingmanHdlr.hpp"
-#endif
 
 #define DEFAULT_SERVER_ADDR 0x423963D8u  // 216.99.57.66
 // clang-format on
@@ -46,14 +44,12 @@
 #define MISSION_CHECK_TIME 1500u  // ms between two looks at the mission's goals
 #define MAX_SYSTEM_ID 0x1000u
 #pragma hdrstop
+#include "StrUtil.hpp"
 #line 115 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_World.cpp"
 #if AOA_VERSION >= AOA_2_9_2
 #line 115 "C:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_World.cpp"
 #endif
 
-extern CResMgr g_cResMgr;    // 0x5E4200
-extern CTimer* g_pcTime;     // 0x5E350C
-extern CRandom* g_pcRandom;  // 0x5E34EC
 // the last one that LoadPlayer took
 // GLOBAL: AOA_2_8_0 0x5E3B60
 static SLoadPlayer s_sLastLoadPlayer;
@@ -218,7 +214,7 @@ CAOAWorld::CAOAWorld() {
   m_psQueuedState = NULL;
   m_pcIgnoreList = NULL;
   m_pcZones = NULL;
-  m_psFlight = 0;
+  m_psFlight = NULL;
   m_pcScripts = NULL;
   m_bServer = false;
   m_pcTargets = NULL;
@@ -331,6 +327,8 @@ bool CAOAWorld::IsNearSelf(const D3DVECTOR* pvPos) {
 #define IF_MISSING(pcHandler) if (!pcHandler)
 #endif
 
+// Reads the parameters of the game and the player's settings and makes the
+// handlers.
 // FUNCTION: AOA_2_8_0 0x4A4AD0
 // ?Init@CAOAWorld@@QAEXXZ
 void CAOAWorld::Init() {
@@ -445,7 +443,7 @@ void CAOAWorld::Init() {
     m_pcIgnoreList->ReadInIgnoreList("ignore.txt");
   }
   IF_MISSING(m_pcZones) m_pcZones = new CAOAZoneHandler;
-  m_psFlight = 0;
+  m_psFlight = NULL;
   if (!m_pcScripts) {
     m_pcScripts = new CAIScriptHdlr;
     m_pcScripts->m_pcGame = this;
@@ -948,6 +946,8 @@ static inline void MakeUnit(CVector& rvDir) {
   rvDir.z /= fLen;
 }
 
+// Makes a new object the missile or torpedo that a ship has fired, starting at
+// its mount, and gives it the AI that flies it.
 // FUNCTION: AOA_2_8_0 0x4A6BE0
 // ?ObjectToMissile@CAOAWorld@@QAEXPAVCGameShip@@PAUSFireMissile@@@Z
 void CAOAWorld::ObjectToMissile(CGameShip* pcObj, SFireMissile* psMissile) {
@@ -1119,12 +1119,42 @@ void CAOAWorld::ObjectToMissile(CGameShip* pcObj, SFireMissile* psMissile) {
   }
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: its text,
-// "::CollideMissile Offline collision". Made up: the rest.
-void HitOffline(CGameShip* pcObj, CGameShip* pcMissile) {
-  pcObj->SetAttacker(pcMissile->GetNetId());
-  g_cLog.Printf("::CollideMissile Offline collision");
-  pcMissile->m_bDead = true;
+// Not in the exe, the linker dropped it: the text is that of build 2.7.1
+// (0x4FD4A0), whose log texts give the names (docs/guesses.md). From 2.8.0 on
+// CCollisions does this.
+void CollideMissile(CAOAWorld* pcWorld, CGameShip* pcFrom, CGameShip* pcTo) {
+  if (!pcFrom) {
+    g_cLog.Printf("WARNING ::CollideMissile pcFrom was NULL");
+    return;
+  }
+  if (!pcFrom->GetOwner()) {
+    g_cLog.Printf("WARNING ::CollideMissile GetOwner was NULL");
+    return;
+  }
+  if (pcTo) {
+    if (pcTo->m_bZone) {
+      g_cLog.Printf("WARNING ::CollideMissile pcTo was a zone");
+      return;
+    }
+    if (pcTo == pcFrom->m_pcTargetShip) {
+      pcTo->SetAttacker(pcFrom->GetNetId());
+      CMissileSystemData* pcSys =
+          (CMissileSystemData*)pcFrom->m_pcSceneObj->Get(ceSystemMissile);
+      if (!pcSys) {
+        g_cLog.Printf("CAOAWorld::CollideMissile null pcSys [%s]->[%s]",
+                      pcFrom->GetName(), pcTo->GetName());
+        return;
+      }
+      if (pcTo->m_bSimpleDamage) pcTo->DoSimpleDamage(pcSys->GetCracking());
+      if (pcWorld->m_bOffline) {
+        g_cLog.Printf("::CollideMissile Offline collision");
+        pcFrom->DoMissileImpact(pcTo);
+        return;
+      }
+    }
+  }
+  g_pcComm->SendImpactMissile(SELF_ALL, pcFrom, pcTo, 0u);
+  pcFrom->m_bDead = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4A75A0
@@ -1181,7 +1211,7 @@ void CAOAWorld::DoHaveDiedTrivia(CGameShip* pcKilled, CGameShip* pcKiller) {
     if (fDist < EXPLOSION_HEARD_RANGE) {
       if (g_pcSound->SetSoundByKinetics(
               ceSoundSHIPEXPLODE, GetSelf()->GetState(), pcKilled->GetState()))
-        g_pcSound->Play(ceSoundSHIPEXPLODE, false, true);
+        g_pcSound->Play(ceSoundSHIPEXPLODE, SOUND_ONCE);
       if (fDist < EXPLOSION_FELT_RANGE)
         g_pcFlightEngine->StartShake(
             &GetSelf()->m_sState.m_sShake,
@@ -1251,6 +1281,8 @@ CGameShip* CAOAWorld::GetObject(DWORD dwId, bool bOnline) {
   return pcSelf;
 }
 
+// Takes a place for a new object, by its net id, at an index or a free one, and
+// announces it. An object that is still in the place is removed.
 // FUNCTION: AOA_2_8_0 0x4A7CD0
 // ?AllocNewObject@CAOAWorld@@QAEPAVCGameShip@@HJK@Z
 CGameShip* CAOAWorld::AllocNewObject(int iType, long lIndex, DWORD dwId) {
@@ -1501,6 +1533,8 @@ static inline void SetArena(CGameShip* pcShip, DWORD dwArena) {
 }
 #endif
 
+// Makes an object from the data of the server or of a mission. One that is here
+// already is returned as it is.
 // FUNCTION: AOA_2_8_0 0x4A8A80
 // ?LoadObject@CAOAWorld@@QAEPAVCGameShip@@PAUSLoadObject@@@Z
 CGameShip* CAOAWorld::LoadObject(SLoadObject* psObject) {
@@ -1827,7 +1861,7 @@ bool CAOAWorld::ChangeObjectGfx(CGameShip* pcShip, const char* pcName) {
     }
     NotifyViews(GAMEVIEW_OBJECT_GFX, (int)pcShip);
   } else {
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
     if (!pcGfx->GetMeshLink())
 #else
     if (!pcShip->GetGfxObj()->GetMeshLink())
@@ -1837,7 +1871,7 @@ bool CAOAWorld::ChangeObjectGfx(CGameShip* pcShip, const char* pcName) {
   pcShip->SyncModel(0u);
   pcGfx = pcShip->GetGfxObj();
   pcShip->GetSceneObj()->SetGfxObj(pcGfx);
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   if (pcShip->m_pcAI && pcGfx && pcShip->m_pcAI->GetTargeting())
     pcShip->m_pcAI->GetTargeting()->SetGfxObj(pcGfx);
 #else
@@ -1846,6 +1880,8 @@ bool CAOAWorld::ChangeObjectGfx(CGameShip* pcShip, const char* pcName) {
   return true;
 }
 
+// Gives a player the vessel that they fitted out in the station: the plain
+// vessel, then its systems and pods.
 // FUNCTION: AOA_2_8_0 0x4A9D60
 // ?ChangeObjectVesselCustom@CAOAWorld@@QAE_NPAVCPlayer@@PAUSSelfShipData@@@Z
 bool CAOAWorld::ChangeObjectVesselCustom(CPlayer* pcObject,
@@ -2381,7 +2417,7 @@ const char* g_apcPowerUpName[] = {"Missile Power Up", "Shield Power +5",
 // account's level.
 struct SAsCommand {
   char m_szName[NAME_LEN];  // +0x00
-  DWORD m_dwLevel;          // +0x20 ACCESS_*, 0: everybody
+  DWORD m_dwLevel;          // +0x20 ACCESS_*
 };
 enum {
   CMD_REMOTEPASSWORD,
@@ -2488,37 +2524,37 @@ static SAsCommand g_asCommands[] = {
     {"REMOTEPASSWORD", ACCESS_REF},
     {"RESETCOMM", ACCESS_REF},
     {"NODAM", ACCESS_REF},
-    {"ADAM", 0},
+    {"ADAM", ACCESS_PLAYER},
     {"EDITT", ACCESS_MOD},
-    {"APLAIN", 0},
-    {"READT", 0},
-    {"DELT", 0},
-    {"WRITET", 0},
-    {"ALIGNT", 0},
-    {"CLEART", 0},
-    {"QT", 0},
-    {"AGUN", 0},
-    {"CLEARGUN", 0},
-    {"ANAME", 0},
-    {"TURNT", 0},
-    {"ASAFE", 0},
-    {"ATURRET", 0},
-    {"AOBJ", 0},
-    {"DEATHT", 0},
-    {"AHEAT", 0},
-    {"ARAD", 0},
-    {"ST", 0},
-    {"RELT", 0},
-    {"MUTE", 0},
-    {"IGNORE", 0},
-    {"APOWERUP", 0},
-    {"AWARP", 0},
-    {"ALINK", 0},
-    {"AFLAG", 0},
+    {"APLAIN", ACCESS_PLAYER},
+    {"READT", ACCESS_PLAYER},
+    {"DELT", ACCESS_PLAYER},
+    {"WRITET", ACCESS_PLAYER},
+    {"ALIGNT", ACCESS_PLAYER},
+    {"CLEART", ACCESS_PLAYER},
+    {"QT", ACCESS_PLAYER},
+    {"AGUN", ACCESS_PLAYER},
+    {"CLEARGUN", ACCESS_PLAYER},
+    {"ANAME", ACCESS_PLAYER},
+    {"TURNT", ACCESS_PLAYER},
+    {"ASAFE", ACCESS_PLAYER},
+    {"ATURRET", ACCESS_PLAYER},
+    {"AOBJ", ACCESS_PLAYER},
+    {"DEATHT", ACCESS_PLAYER},
+    {"AHEAT", ACCESS_PLAYER},
+    {"ARAD", ACCESS_PLAYER},
+    {"ST", ACCESS_PLAYER},
+    {"RELT", ACCESS_PLAYER},
+    {"MUTE", ACCESS_PLAYER},
+    {"IGNORE", ACCESS_PLAYER},
+    {"APOWERUP", ACCESS_PLAYER},
+    {"AWARP", ACCESS_PLAYER},
+    {"ALINK", ACCESS_PLAYER},
+    {"AFLAG", ACCESS_PLAYER},
 #if AOA_VERSION >= AOA_2_8_2
     {"AUTO", ACCESS_SUPERMOD},
 #else
-    {"AUTO", 0},
+    {"AUTO", ACCESS_PLAYER},
 #endif
     {"SQUADCREATE", ACCESS_REF},
     {"SQUADINVITE", ACCESS_REF},
@@ -2543,11 +2579,11 @@ static SAsCommand g_asCommands[] = {
     {"MSET", ACCESS_MOD},
     {"SQUADJOIN", ACCESS_REF},
     {"SCTEST", ACCESS_SUPERMOD},
-    {"MOOD", 0},
-    {"MUSICVOL", 0},
-    {"LOCALAI", 0},
+    {"MOOD", ACCESS_PLAYER},
+    {"MUSICVOL", ACCESS_PLAYER},
+    {"LOCALAI", ACCESS_PLAYER},
     {"NOMOVE", ACCESS_MOD},
-    {"MOTD", 0},
+    {"MOTD", ACCESS_PLAYER},
     {"OBJAT", ACCESS_SUPERMOD},
     {"GETMOTDLIST", ACCESS_MOD},
     {"DELETEMOTD", ACCESS_MOD},
@@ -2559,9 +2595,9 @@ static SAsCommand g_asCommands[] = {
     {"SQUADRETIRE", ACCESS_COACH},
     {"SQUADPURGE", ACCESS_MOD},
     {"LOCALSTAT", ACCESS_REF},
-    {"MP3", 0},
+    {"MP3", ACCESS_PLAYER},
     {"CLIP", ACCESS_MOD},
-    {"DOCK", 0},
+    {"DOCK", ACCESS_PLAYER},
     {"SCENE", ACCESS_SUPERMOD},
     {"MDOCK", ACCESS_SUPERMOD},
     {"MWARP", ACCESS_SUPERMOD},
@@ -2573,21 +2609,21 @@ static SAsCommand g_asCommands[] = {
     {"NEWSCENE", ACCESS_SUPERMOD},
     {"GETROSTER", ACCESS_SUPERMOD},
 #if AOA_VERSION >= AOA_2_9_2
-    {"ARMTORPEDO", 0},
-    {"DISARMTORPEDO", 0},
-    {"UNARMTORPEDO", 0},
+    {"ARMTORPEDO", ACCESS_PLAYER},
+    {"DISARMTORPEDO", ACCESS_PLAYER},
+    {"UNARMTORPEDO", ACCESS_PLAYER},
     {"SETTRS", ACCESS_COACH},
-    {"DUMPOBJ", 0},
+    {"DUMPOBJ", ACCESS_PLAYER},
     {"LOADTEST", ACCESS_SUPERMOD},
     {"UNLOADTEST", ACCESS_SUPERMOD},
-    {"MARKPOINT", 0},
-    {"LOADCHASE", 0},
+    {"MARKPOINT", ACCESS_PLAYER},
+    {"LOADCHASE", ACCESS_PLAYER},
 #else
-    {"MISSIONJOIN", 0},
-    {"MISSIONLIST", 0},
-    {"MISSIONLOAD", 0},
+    {"MISSIONJOIN", ACCESS_PLAYER},
+    {"MISSIONLIST", ACCESS_PLAYER},
+    {"MISSIONLOAD", ACCESS_PLAYER},
 #endif
-    {"nul", 0},
+    {"nul", ACCESS_PLAYER},
 };
 
 // The names of the parameters with the passwords of the special ranks. Nothing
@@ -2603,9 +2639,7 @@ static char* s_apcRankPasswords[] = {"CommandPasswordCoach",
 // GLOBAL: AOA_2_8_0 0x5D2C7C
 static int s_iUnusedOne = 1;
 #endif
-char* GetWord(int iWord, const char* pcLine, char* pcWord,
-              unsigned int uMax);  // 0x56D690
-#define MUSIC_VOLUME_FULL 256      // of the sound buffer for the music
+#define MUSIC_VOLUME_FULL 256  // of the sound buffer for the music
 #define MAX_CANDIDATES 10
 #define MAX_ARGS 4
 #define MAX_ARG_LEN 120
@@ -2673,6 +2707,8 @@ inline void DisarmTorpedo(CGameShip* pcShip) {
 }
 #endif
 
+// Carries out a chat line that starts with @ or /. The server gets commands
+// that are not known here.
 // FUNCTION: AOA_2_8_0 0x4AB250
 // ?ProcessAsCommand@CAOAWorld@@QAEXPBD@Z
 void CAOAWorld::ProcessAsCommand(const char* pcText) {
@@ -2740,6 +2776,7 @@ void CAOAWorld::ProcessAsCommand(const char* pcText) {
   while (i < (int)strlen(acLine) && isspace(acLine[i])) i++;
   strcpy(acText, acLine + i);
   int iArgCount = 0;
+  // every byte gets the number of arguments here, in the original too
   memset(aiArgs, MAX_ARGS, sizeof(aiArgs));
   memset(afArgs, MAX_ARGS, sizeof(afArgs));
   if (*GetWord(0, acLine + 1, acArg0, MAX_ARG_LEN - 1u)) {
@@ -3703,6 +3740,8 @@ void CAOAWorld::ShakeSelf(CGameShip* pcShip) {
   if (m_pcCollisions) m_pcCollisions->ShakeShip(GetSelf(), pcShip, 0.0f);
 }
 
+// Handles the collisions and the docks: undocks when the autopilot has no
+// target any more, docks at the one it flies to, and tells when one is near.
 // FUNCTION: AOA_2_8_0 0x4AEE90
 // ?Update@CAOAWorld@@QAEXXZ
 void CAOAWorld::Update() {
@@ -3934,6 +3973,8 @@ void CAOAWorld::OnEnterSafeZone(CPlayer* pcSelf) {
   }
 }
 
+// The server reports that a ship has touched a flag: plays the sound, shows the
+// message and notes who carries it.
 // FUNCTION: AOA_2_8_0 0x4AF660
 // ?ProcessHitFlag@CAOAWorld@@QAEXPAUSPacketHitFlag@@@Z
 void CAOAWorld::ProcessHitFlag(SPacketHitFlag* psHit) {
@@ -3954,7 +3995,7 @@ void CAOAWorld::ProcessHitFlag(SPacketHitFlag* psHit) {
     case TERRAIN_CAPTURE_FLAG:
       if (g_pcSound->SetSoundByKinetics(
               ceSoundCAPTURE_PICKUP, &GetSelf()->m_sState, &pcFlag->m_sState))
-        g_pcSound->Play(ceSoundCAPTURE_PICKUP, false, true);
+        g_pcSound->Play(ceSoundCAPTURE_PICKUP, SOUND_ONCE);
       if (psHit->m_bSameTeam) {
 #if AOA_VERSION >= AOA_2_9_2
         cText.Format("%s [%s] %s [%s]", g_pcLocale->GetText(LTEXT_FLAG),
@@ -3977,7 +4018,7 @@ void CAOAWorld::ProcessHitFlag(SPacketHitFlag* psHit) {
     case TERRAIN_TEAM_FLAG:
       if (g_pcSound->SetSoundByKinetics(
               ceSoundCAPTURE_PICKUP, &m_acSelf[0].m_sState, &pcFlag->m_sState))
-        g_pcSound->Play(ceSoundCAPTURE_PICKUP, false, true);
+        g_pcSound->Play(ceSoundCAPTURE_PICKUP, SOUND_ONCE);
       if (pcFlag->GetTeam() != pcHolder->GetTeam()) {
 #if AOA_VERSION >= AOA_2_9_2
         cText.Format("[%s] %s [%s]", pcFlag->m_szName,
@@ -4007,7 +4048,7 @@ void CAOAWorld::ProcessHitFlag(SPacketHitFlag* psHit) {
     default:
       if (g_pcSound->SetSoundByKinetics(ceSoundHITFLAG, &GetSelf()->m_sState,
                                         &pcFlag->m_sState))
-        g_pcSound->Play(ceSoundHITFLAG, false, true);
+        g_pcSound->Play(ceSoundHITFLAG, SOUND_ONCE);
       if (psHit->m_bSameTeam) {
 #if AOA_VERSION >= AOA_2_9_2
         cText.Format("%s [%s] %s [%s]", g_pcLocale->GetText(LTEXT_FLAG),
@@ -4044,7 +4085,7 @@ void CAOAWorld::ProcessFlagStatus(SFlagStatus* psStatus) {
   }
   char acText[TEXT_LEN];
   if (pcHolder) {
-    g_pcSound->Play(ceSoundHITFLAG, false, true);
+    g_pcSound->Play(ceSoundHITFLAG, SOUND_ONCE);
     sprintf(acText, "%s %s %s", pcHolder->m_szName,
             g_pcLocale->GetText(LTEXT_PICKED_UP), pcFlag->m_szName);
     if (pcFlag->m_pcOwner) pcFlag->m_pcOwner->m_pcFlag = NULL;
@@ -4056,7 +4097,7 @@ void CAOAWorld::ProcessFlagStatus(SFlagStatus* psStatus) {
       if (bScored) {
         sprintf(acText, "%s %s %s!", pcHolder->m_szName,
                 g_pcLocale->GetText(LTEXT_SCORED), pcFlag->m_szName);
-        g_pcSound->Play(ceSoundALL_YOUR_BASE, false, true);
+        g_pcSound->Play(ceSoundALL_YOUR_BASE, SOUND_ONCE);
       } else {
         sprintf(acText, "%s %s %s", pcHolder->m_szName,
                 g_pcLocale->GetText(LTEXT_DROPPED), pcFlag->m_szName);
@@ -4065,7 +4106,7 @@ void CAOAWorld::ProcessFlagStatus(SFlagStatus* psStatus) {
     } else if (bScored) {
       sprintf(acText, "%s %s!", pcFlag->m_szName,
               g_pcLocale->GetText(LTEXT_SCORED));
-      g_pcSound->Play(ceSoundALL_YOUR_BASE, false, true);
+      g_pcSound->Play(ceSoundALL_YOUR_BASE, SOUND_ONCE);
     } else
       sprintf(acText, "%s %s", pcFlag->m_szName,
               g_pcLocale->GetText(LTEXT_DROPPED));
@@ -4125,7 +4166,7 @@ int CAOAWorld::PlayLockWarning() {
     }
   }
   if (iCount != 0) {
-    g_pcSound->Play(ceSoundMISSILEALARM1, false, true);
+    g_pcSound->Play(ceSoundMISSILEALARM1, SOUND_ONCE);
     float fDelay = fNearest * ALARM_DELAY_PER_DIST;
     if (fDelay < ALARM_LEAST_DELAY)
       fDelay = ALARM_LEAST_DELAY;
@@ -4707,9 +4748,7 @@ void CAOAWorld::StartMission(char* szBuffer, unsigned int uSize) {
   cStream.Free();
   LoadMission(pcMission);
 }
-#endif
 
-#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x4B1E80
 // ?LoadMission@CAOAWorld@@QAEXPBDK@Z
 void CAOAWorld::LoadMission(const char* pcName, DWORD dwUnused) {
@@ -4728,9 +4767,7 @@ void CAOAWorld::LoadMission(const char* pcName, DWORD dwUnused) {
   }
   LoadMission(pcMission);
 }
-#endif
 
-#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x4B1FA0
 // ?LoadMission@CAOAWorld@@QAEXPAVCMission@@@Z
 void CAOAWorld::LoadMission(CMission* pcMission) {
@@ -4961,7 +4998,7 @@ void CAOAWorld::LoadMissionGroupPlayerMembers(CPlayer* pcSelf,
   int iMission = pcMission->m_dwMissionId;
   SetShipGroup(psGroup, iMission, pcSelf);
   if (pcSelf == GetSelf()) {
-    CGameInfoDisp* pcWin = g_pcScene->m_pcTextPages;
+    CGameInfoDisp* pcWin = g_pcScene->m_pcGameInfo;
     char* pcText = new char[BRIEFING_LEN];
     strcpy(pcText, "-- PRESS F1 TO TOGGLE THIS SCREEN --\n\n");
     strcat(pcText, MISSION_TEXT);
@@ -4971,9 +5008,7 @@ void CAOAWorld::LoadMissionGroupPlayerMembers(CPlayer* pcSelf,
     delete[] pcText;
   }
 }
-#endif
 
-#if AOA_VERSION < AOA_2_9_2
 // Looks up the entries that psEntry watches, once, and sums their ships'
 // damage.
 // FUNCTION: AOA_2_8_0 0x4B2740
@@ -5049,6 +5084,8 @@ static const double s_adFormations[FORMATION_COUNT][FORMATION_SLOTS][AXES] = {
 };
 
 #if AOA_VERSION < AOA_2_9_2
+// Leads a mission's ship: beside its group's leader if it flies in formation,
+// else from waypoint to waypoint.
 // FUNCTION: AOA_2_8_0 0x4B28F0
 // ?UpdateMissionShip@CAOAWorld@@QAEXPAVCMission@@PAVCGameShip@@@Z
 void CAOAWorld::UpdateMissionShip(CMission* pcMission, CGameShip* pcShip) {
@@ -5265,11 +5302,7 @@ void CAOAWorld::UpdateActiveTerrain(DWORD dwFrameTime, CDx7Api::SView* pView) {
   }
 #endif
   for (unsigned int i = 0u; i < m_cTableShips.m_uCount; i++) {
-#if AOA_VERSION >= AOA_2_9_2
     if (!pView || pView->m_fViewDist == 0.0f)
-#else
-    if (!pView || pView->m_fViewDist == 0.0f)
-#endif
       m_cTableShips.m_pacList[i]->SyncModel(g_pcTime->m_dwNow);
     else {
       m_cTableShips.m_pacList[i]->Update(dwFrameTime);
@@ -5288,10 +5321,8 @@ void CAOAWorld::UpdateActiveTerrain(DWORD dwFrameTime, CDx7Api::SView* pView) {
         case TERRAIN_FLAG:
 #if AOA_VERSION >= AOA_2_9_2
         case TERRAIN_FLY_THROUGH:
-          if (!pView || pView->m_fViewDist == 0.0f)
-#else
-          if (!pView || pView->m_fViewDist == 0.0f)
 #endif
+          if (!pView || pView->m_fViewDist == 0.0f)
             pcShip->SyncModel(g_pcTime->m_dwNow);
           else {
             pcShip->Update(dwFrameTime);
@@ -5459,7 +5490,7 @@ unsigned int CAOAWorld::LaunchActiveMissiles(CGameShip* pcShip) {
       DWORD dwReady = pcMount->GetLaunchTime() + pcMount->GetReloadTime();
       if (bSelf) {
         if (pcMount->m_dwLaunchTime && dwReady > g_pcTime->m_dwNow) {
-          g_pcSound->Play(ceSoundWARNING1, false, true);
+          g_pcSound->Play(ceSoundWARNING1, SOUND_ONCE);
           CStr cText;
 #if AOA_VERSION >= AOA_2_9_2
           cText.Format("%s [%.1f %s]",
@@ -5475,7 +5506,7 @@ unsigned int CAOAWorld::LaunchActiveMissiles(CGameShip* pcShip) {
         }
         DWORD dwNeeded = pcMissile->m_dwAccuracy;
         if (pcTargets->GetPercentLock(TARGETWINDOW_CURRENT) < dwNeeded) {
-          g_pcSound->Play(ceSoundWARNING1, false, true);
+          g_pcSound->Play(ceSoundWARNING1, SOUND_ONCE);
           ShowSceneMessage(LOCAL_TEXT(LTEXT_LOCK_TOO_WEAK,
                                       "Insufficient missile lock level"));
           continue;
@@ -5491,7 +5522,7 @@ unsigned int CAOAWorld::LaunchActiveMissiles(CGameShip* pcShip) {
           if (iDist < (int)(m_fMinLaunchDist != 0.0f
                                 ? m_fMinLaunchDist
                                 : (float)pcMissile->m_dwMinRange)) {
-            g_pcSound->Play(ceSoundWARNING1, false, true);
+            g_pcSound->Play(ceSoundWARNING1, SOUND_ONCE);
             ShowSceneMessage(LOCAL_TEXT(LTEXT_TOO_CLOSE_TO_LAUNCH,
                                         "Too close for missile launch"));
             continue;
@@ -5587,7 +5618,7 @@ void CAOAWorld::OnReceiveMissileLaunch(SFireMissile* psLaunch) {
     pcFrom = GetSelf();
     g_pcSound->SetVolume(ceSoundMISSILEFIRE1, SOUND_VOLUME_FULL);
     g_pcSound->SetPan(ceSoundMISSILEFIRE1, 0);
-    g_pcSound->Play(ceSoundMISSILEFIRE1, false, true);
+    g_pcSound->Play(ceSoundMISSILEFIRE1, SOUND_ONCE);
   } else {
     pcFrom = FindShipByNetId(psLaunch->m_dwOwner);
     if (!pcFrom) {
@@ -5597,7 +5628,7 @@ void CAOAWorld::OnReceiveMissileLaunch(SFireMissile* psLaunch) {
     }
     if (g_pcSound->SetSoundByKinetics(ceSoundMISSILEFIRE1, &GetSelf()->m_sState,
                                       &pcFrom->m_sState))
-      g_pcSound->Play(ceSoundMISSILEFIRE1, false, true);
+      g_pcSound->Play(ceSoundMISSILEFIRE1, SOUND_ONCE);
   }
   CGameShip* pcTgt;
   if (psLaunch->m_dwTarget == GetSelf()->m_dwNetId)
@@ -5696,9 +5727,9 @@ void CAOAWorld::LoadMissionGroupSquadMembers(SMissionGroup* psGroup,
     }
   }
 }
-#endif
 
-#if AOA_VERSION < AOA_2_9_2
+// Makes the ships of a mission group at its first waypoint and puts them in
+// formation. Only the server does this, or the game offline.
 // FUNCTION: AOA_2_8_0 0x4B40D0
 // ?LoadMissionGroupObjectMembers@CAOAWorld@@QAEXPAUSMissionGroup@@K@Z
 void CAOAWorld::LoadMissionGroupObjectMembers(SMissionGroup* psGroup,
@@ -5774,9 +5805,7 @@ void CAOAWorld::LoadMissionGroupObjectMembers(SMissionGroup* psGroup,
     SetShipGroup(psGroup, dwMissionId, pcShip);
   }
 }
-#endif
 
-#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x4B4490
 // ?SetShipGroup@CAOAWorld@@QAEXPAUSMissionGroup@@KPAVCGameShip@@@Z
 void CAOAWorld::SetShipGroup(SMissionGroup* psGroup, DWORD dwMissionId,
@@ -5801,9 +5830,7 @@ void CAOAWorld::SetShipGroup(SMissionGroup* psGroup, DWORD dwMissionId,
     }
   }
 }
-#endif
 
-#if AOA_VERSION < AOA_2_9_2
 // Takes pcShip off its neighbours' lists and empties its own.
 // FUNCTION: AOA_2_8_0 0x4B46B0
 // ?ClearNeighbours@CAOAWorld@@QAEXPAVCGameShip@@@Z
@@ -5824,9 +5851,7 @@ void CAOAWorld::ClearNeighbours(CGameShip* pcShip) {
   }
   pcShip->m_psMission->m_cNeighbours.Remove(-1, -1);
 }
-#endif
 
-#if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x4B47E0
 // ?ProcessWingTarget@CAOAWorld@@QAEXPAUSWingTarget@@@Z
 void CAOAWorld::ProcessWingTarget(SWingTarget* psTarget) {

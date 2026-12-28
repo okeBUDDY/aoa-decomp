@@ -1,8 +1,5 @@
 // What an AI script can do: Sends a text to players (0x4E0580-0x4E09BF).
 // The file name is a guess.
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
 #include <math.h>
 #include "AIActions.hpp"
 #include "ClientComm.h"

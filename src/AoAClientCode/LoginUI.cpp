@@ -37,6 +37,8 @@ void CLoginUI::CreateFont(CWnd* pcParent) {
   m_hFont = ::CreateFontIndirect(&sFont);
 }
 
+// Scales the controls of a dialog to the size of its font, so that it looks as
+// in the template also with other system fonts.
 // FUNCTION: AOA_2_8_0 0x407760
 void CLoginUI::Create(int iWidth, CWnd* pcParent) {
   CreateFont(pcParent);

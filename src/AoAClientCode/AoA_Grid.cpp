@@ -6,9 +6,6 @@
 // ship that are in view.
 
 // the headers below need these first
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // 2.8.2 has a header of the C++ library here
-#endif
 #include "AoAGame.h"
 #include "Str.hpp"
 #include "TerrainNames.hpp"
@@ -71,6 +68,9 @@ struct SGridPos {
   long x, y, z;
 };
 
+// The points of a grid around the camera that are on the screen, as screen
+// positions with their depth. The grid stays where it is in space when the
+// camera moves.
 // FUNCTION: AOA_2_8_0 0x443CC0
 // ?FindPoints@CGridView@@QAEPAVCVector@@XZ
 CVector* CGridView::FindPoints() {

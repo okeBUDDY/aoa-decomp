@@ -4,9 +4,6 @@
 #endif
 // The sight in the middle of the screen (DirectXCode\DxCenterAim.cpp).
 #include "DxCenterAim.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#include <new>  // its operator delete can't throw
-#endif
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "GfxObj.hpp"
@@ -41,7 +38,6 @@
 #define SLOW_BLINK 3u  // for far missiles
 #define BLINK_SHIFT 7  // a light's time runs in steps of 128 ms
 
-extern CTimer* g_pcTime;  // 0x5E350C
 // GLOBAL: AOA_2_8_0 0x6077CC
 int g_iMissileLock = 0;  // how far the missile lock is, 0 to 15
 
@@ -60,6 +56,8 @@ CDxCenterAim::CDxCenterAim() { m_pc3D = NULL; }
 // SYNTHETIC: AOA_2_8_0 0x522C50
 // ??_GCDxCenterAim@@UAEPAXI@Z
 
+// Puts the sight in the middle of the screen, and finds the places of the
+// lights that warn of missiles and of ships in range.
 // FUNCTION: AOA_2_8_0 0x522C70
 // ??1CDxCenterAim@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x522E00
@@ -107,7 +105,7 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
   SRect rcScreen;
   rcScreen.SetPosSize((iScreenWidth - iWidth) >> 1,
                       (iScreenHeight - iHeight) >> 1, iWidth, iHeight);
-  m_cAimMesh.Setup(true, true, false, 1u);
+  m_cAimMesh.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   m_cAimMesh.AddRect(true);
   m_cAimMesh.SetPosition(0, &rcScreen, 0.0f, 1.0f);
   const SRect& rcArea = pcTextureSurface->m_rcArea;
@@ -164,7 +162,7 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
   pcImageSurface->Blit(pcTextureSurface, &rptLock, &rrcLock);
 
   g_cLog.Printf("(CDxCenterAim) initializing missile lock mesh...");
-  m_cLockMesh.Setup(true, true, false, 1u);
+  m_cLockMesh.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   int iVertex = m_cLockMesh.AddRect(true);
   int iBelow = (iHeight >> 1) - LOCK_RISE;
   iWidth = rcBlock.GetWidth() * iScreenWidth / PICTURE_SCREEN;
@@ -196,12 +194,15 @@ void CDxCenterAim::OnRestore() {
                        &rcImage);
 }
 
+// Lets the warning lights blink: for missiles the slower the farther they are;
+// one for a ship in range goes out after it was lit.
 // FUNCTION: AOA_2_8_0 0x523660
 // ?Update@CDxCenterAim@@QAEXXZ
 void CDxCenterAim::Update() {
   DWORD dwNow = g_pcTime->GetNow();
   CDxSurface* pcImageSurface =
       g_pcGfx->GetImageMgr()->GetSurface(m_dwImage, NULL);
+#line 164
   AOA_ASSERT(pcImageSurface);
   CDxSurface* pcTextureSurface = GetFrame(0u)->m_pcSurface;
 
@@ -221,7 +222,7 @@ void CDxCenterAim::Update() {
       rsWarning.GetOffRect(&rcOff);
       pcImageSurface->Blit(pcTextureSurface, &rsWarning.m_ptDest, &rcOff);
       rsWarning.m_bLit = false;
-      // it is lit longer the farther away the missile is
+      // it blinks slower the farther away the missile is
       unsigned int uDist =
           (unsigned int)rsWarning.m_pcShip->m_pcGfxObj->m_fDist;
       if (uDist < NEAR_MISSILE)
@@ -305,6 +306,8 @@ void CDxCenterAim::OnMissile(CGameShip* pcMissile, DWORD dwTime) {
     m_cWaiting.Add(pcMissile, false)->SetNodeID(dwTime);
 }
 
+// Frees the light of a missile that is gone for one that still waits for a
+// light.
 // FUNCTION: AOA_2_8_0 0x523A30
 // ?OnShipGone@CDxCenterAim@@UAEXPAVCGameShip@@@Z
 void CDxCenterAim::OnShipGone(CGameShip* pcShip) {
@@ -335,6 +338,7 @@ void CDxCenterAim::OnShipGone(CGameShip* pcShip) {
   if (iFree >= 0 && pcNode) OnMissile(pcNode->GetItem(), pcNode->GetNodeID());
 }
 
+// Lights a warning for a ship in range, unless it has one or none is free.
 // FUNCTION: AOA_2_8_0 0x523B70
 // ?OnShipInRange@CDxCenterAim@@UAEXPAVCGameShip@@@Z
 void CDxCenterAim::OnShipInRange(CGameShip* pcShip) {

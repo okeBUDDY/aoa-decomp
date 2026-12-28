@@ -59,13 +59,13 @@ TARGET = target(NAME)
 # Files that 2.9.2 took from its library of graphics code. That was built without asserts: their texts are gone from the exe.
 LIBRARY_2_9_2 = '''Dx3DSurface Dx7Api DxBox DxCam DxDynamicMeshMgr DxEffectMgr DxErrorString DxFVF DxFVFBlock DxFVFGroupMgr DxGamma DxImageMgr DxLight
 DxMat DxMatrix DxMesh DxObj DxPoster DxRenderStates DxReportError DxSmokeEmitter DxSmokeShape DxStageStates DxSurface DxTex DxTextMgr
-ChaseView GdiFont GfxBox GfxBoxItem GfxDummy GfxDummyPhysics GfxFrame GfxItemBase GfxKtx GfxLight GfxLinePath GfxMat GfxMatrix GfxMesh GfxMeshMdlr
+ChaseView GdiFont GfxBox GfxCam GfxDummy GfxDummyPhysics GfxFrame GfxItemBase GfxKtx GfxLight GfxLinePath GfxMat GfxMatrix GfxMesh GfxMeshMdlr
 GfxObj GfxSpline ImgFx Joystick TgaReader 3dsRdr'''.split()
 
 # All files of GfxCode.lib were still the objects that service pack 4 had made: the exe's stamp counts 18 such C++ objects,
 # as many as the exe took from that library.
 # <xtree> has a lock more since service pack 5, and that decides what is expanded in the range erase of GfxDummy's map (0x54E270).
-SP4_2_9_2 = '''ChaseView GdiFont GfxBox GfxBoxItem GfxDummy GfxDummyPhysics GfxFrame GfxItemBase GfxKtx GfxLight GfxLinePath GfxMat
+SP4_2_9_2 = '''ChaseView GdiFont GfxBox GfxCam GfxDummy GfxDummyPhysics GfxFrame GfxItemBase GfxKtx GfxLight GfxLinePath GfxMat
 GfxMatrix GfxMesh GfxMeshMdlr GfxObj GfxSpline ImgFx TgaReader 3dsRdr'''.split()
 
 DEFINES = ['/D%s=%d' % (target(n), number(n)) for n in BUILDS] + ['/DAOA_VERSION=' + target(NAME)]

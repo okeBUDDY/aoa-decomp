@@ -72,7 +72,7 @@
 #define POPUP_FONT "Verdana", 8, 5
 #define POPUP_NAME_FONT "Verdana", 9, 6
 #define POPUP_NAME_CHARS 12
-#define POPUP_PADDING 2, 0
+#define SQUADLIST_TABLE_PADDING 2, 0
 #define POPUP_ORIGIN 34, 18
 #define TO_POPUP -34, -18
 #define POPUP_GROUND_ORIGIN 37, 25
@@ -107,7 +107,7 @@ CSquadListWin::CSquadListWin() {
   m_cTable.SetText("Squad Table");
   m_cTable.SetBackColor(WINDOW_GRAY);
   m_cTable.HideHeader();
-  m_cTable.SetPadding(POPUP_PADDING);
+  m_cTable.SetPadding(SQUADLIST_TABLE_PADDING);
   m_cTable.m_bWordWrap = false;
   m_cTable.SetNotify(this);
   m_cTable.Show();
@@ -130,7 +130,7 @@ CSquadListWin::CSquadListWin() {
     AddChild(&m_cDetailBtns[i], false);
     m_cDetailBtns[i].AddListener(this, NULL);
     m_cDetailBtns[i].SetMode(false, true);
-    m_cDetailBtns[i].SetMode(false, false);
+    m_cDetailBtns[i].SetMode(false, false);  // this one counts
   }
 
   SGfxTableCol* psColumn = m_cTable.AddColumn(CStr("Icon"), SQUAD_ICON_WIDTH);
@@ -487,7 +487,7 @@ CSquadPopupWin::CSquadPopupWin(CDxSurface* pcImageSurface) {
   m_cTable.SetText("SquadPopupWin Table");
   m_cTable.SetBackColor(WINDOW_GRAY);
   m_cTable.HideHeader();
-  m_cTable.SetPadding(POPUP_PADDING);
+  m_cTable.SetPadding(SQUADLIST_TABLE_PADDING);
   m_cTable.m_bWordWrap = false;
   m_cTable.SetNotify(this);
   m_cTable.Show();
@@ -672,7 +672,7 @@ bool CSquadPopupWin::DrawBackground() {
     pcSurface->DrawHLine(iPos, i, iLen, pcSurface->GetPixel(iPos - 1, i));
   int iExtra = m_rcName.GetWidth() - m_iNameRoom;
   if (iExtra > 0) {
-    // the line under the name
+    // a long name moves the end of its frame
     SRect rc;
     POINT pt;
     rc.top = m_rcTopLeft.top;

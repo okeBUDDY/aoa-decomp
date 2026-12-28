@@ -37,11 +37,18 @@ Two reloads in a function can swap with the number of a name (RULES.md: a table 
 original's headers had declarations that we don't know, so our numbers are off by some amount. Moving one `#include` row changes
 the numbers of all names between the two places, and one such move nearly always brings the function back. The order found so is
 one of several that fit, not proof of the original's.
-A common header with a new name moves the numbers again: run `python3 tools/flipfix.py` after a full check with flips. It tries
+A common header with a new name moves the numbers again: run `python3 tools/declrows.py` after it, or after a merge. It checks the
+files that depend on the number in all builds and corrects their rows marked "it only sets the number of declarations".
+`tools/flipfix.py`, for one build after a full check with flips, tries
 the file's own rows first and keeps the order of the functions (about 5 seconds per file). Where no move helps, it adds a small
 system header, marked "not used here". It leaves alone what has another cause.
 Declarations modulo 64: stddef 8, fstream 10, time 11, signal 11, dinput 17, sys/stat 26, setjmp 27, memory 35, locale 35, process 40,
 crtdbg 45, search 48, malloc 49, direct 57, io 58, conio 62, errno 3, tchar 2, assert, limits and fcntl 1.
+
+Only about 20 of the 270 files in each build have a function that turns with this number; in the others any number gives the same
+code. No single change in a shared header would make the rows "it only sets the number of declarations" needless, so they say
+nothing about which headers the original had. A new row belongs in the one file that needs it: in a shared header it moves the
+number for every other file, and those then need rows that cancel it.
 
 # Where a header function or copy stands
 

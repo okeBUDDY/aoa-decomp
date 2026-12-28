@@ -1,8 +1,5 @@
 // MissionProcessHdlr.cpp: loads missions, puts their ships in the game and lets
 // them follow their waypoints (new in 2.9.2).
-#if AOA_VERSION >= AOA_2_9_2
-#include <new>  // its operator delete throws nothing
-#endif
 // clang-format off: the headers need each other in this order
 #include "WinTypes.hpp"
 #include "Str.hpp"
@@ -68,7 +65,7 @@ CMissionProcessHdlr::~CMissionProcessHdlr() {
 void CMissionProcessHdlr::ShowArrivalMessages() {
   static bool s_bFirst = true;
   static bool s_abShown[MAX_ARRIVAL_MESSAGES];
-  CGameInfoDisp* pcWin = g_pcScene->m_pcTextPages;
+  CGameInfoDisp* pcWin = g_pcScene->m_pcGameInfo;
   CStr cText;
   if (s_bFirst) {
     memset(s_abShown, 0, sizeof(s_abShown));
@@ -336,7 +333,7 @@ void CMissionProcessHdlr::EnterMissionGroup(const SEnterMissionGroup* psEnter) {
         g_pcWorld->m_acSelf[0].m_sState.SetPos(psEnter->m_fX, psEnter->m_fY,
                                                psEnter->m_fZ);
         g_pcWorld->m_acSelf[0].m_sState.SetVelocity(0.0f, 0.0f, 0.0f);
-        CGameInfoDisp* pcWin = g_pcScene->m_pcTextPages;
+        CGameInfoDisp* pcWin = g_pcScene->m_pcGameInfo;
         char* pcText = new char[BRIEFING_LEN];
         strcpy(pcText, "-- PRESS F1 TO TOGGLE THIS SCREEN --\n\n");
         strcat(pcText, pcMission->m_cGroups[j].m_cBriefing.Str());

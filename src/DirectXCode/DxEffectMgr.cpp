@@ -226,6 +226,7 @@ static inline bool ReadEntry(CDataHandler& rcArchive, SDataEntry* psEntry,
 }
 #endif
 
+// Reads every effect in the archive pcFile.
 // FUNCTION: AOA_2_8_0 0x527A60
 // ?LoadArchive@CGfxSfxMgr@@QAE_NPBD@Z
 bool CGfxSfxMgr::LoadArchive(const char* pcFile) {
@@ -258,11 +259,7 @@ bool CGfxSfxMgr::LoadArchive(const char* pcFile) {
           psFile = &m_cFiles[uIndex];
           psFile->m_cName = sEntry.m_acName;
         }
-#if AOA_VERSION >= AOA_2_9_2
         if (!Load(psFile, &cData, false)) m_cFiles.Remove(uIndex, uIndex);
-#else
-        if (!Load(psFile, &cData, false)) RemoveFile(this, uIndex);
-#endif
       }
     }
   }
@@ -302,6 +299,9 @@ static inline bool EndsInSlash(const CStr& rcDir) {
   return cLast == '\\' || cLast == '/';
 }
 
+// Reads the effect files of a folder and the folders in it, and for each the
+// version for the thermal view from its folder "thermal". Returns how many
+// there are.
 // FUNCTION: AOA_2_9_2 0x56AA80
 // ?LoadDir@CGfxSfxMgr@@QAEIPBD@Z
 unsigned int CGfxSfxMgr::LoadDir(const char* pcDir) {
@@ -566,11 +566,7 @@ DWORD CGfxSfxMgr::LoadTexture(const char* pcFile) {
 // ?SetMatrix@CGfxSfxMgr@@QAEXIPBVCMatrix@@@Z
 void CGfxSfxMgr::SetMatrix(unsigned int uId, const CMatrix* pcMatrix) {
   if (uId && pcMatrix) {
-#if AOA_VERSION >= AOA_2_9_2
     CGfxSfx* pcGroup = Find(NULL, uId);
-#else
-    CGfxSfx* pcGroup = FindGroup(uId);
-#endif
     if (pcGroup) pcGroup->SetMatrix(pcMatrix);
   } else {
     for (CLinkIDNode<CGfxSfx, unsigned int>* pcNode = m_cGroups.m_pcFirstNode;
@@ -635,6 +631,8 @@ bool CGfxSfxMgr::Update(CDx7Api::SView* psView, bool bRemove) {
 }
 #endif
 
+// Draws the emitters for the present view, normal or thermal; from 2.9.2 on the
+// farthest first.
 // FUNCTION: AOA_2_8_0 0x528B20
 // ?Draw@CGfxSfxMgr@@QAEXPAUIDirect3DDevice7@@_N@Z
 #if AOA_VERSION >= AOA_2_9_2
@@ -804,11 +802,7 @@ bool CGfxSfxMgr::Read(CDataStream* pcStream) {
   for (i = 0u; i < uEmitters; i++) {
     CDxSmokeEmitter* pcEmitter = AddEmitter(0u);
     pcEmitter->Read(pcStream);
-#if AOA_VERSION >= AOA_2_9_2
     CGfxSfx* pcGroup = Find(pcEmitter->GetGroupName(), 0u);
-#else
-    CGfxSfx* pcGroup = FindGroup(pcEmitter->GetGroupName());
-#endif
     if (pcGroup) pcGroup->AddEmitter(pcEmitter);
   }
   unsigned int uShapes;

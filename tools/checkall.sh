@@ -2,7 +2,7 @@
 # Clean full check with one check.py per source file, JOBS at a time (default: CPU count).
 # Writes build/check_full.log, then prints compile errors and tools/progress.py.
 # A cl.exe that died under Wine can hang: such a file is stopped after 240 s and tried once more.
-# usage: tools/checkall.sh        KEEP_OBJ=1 tools/checkall.sh reuses build/obj
+# usage: tools/checkall.sh        NO_KEPT=1 compiles everything, also what has the same code and headers as before; KEEP_OBJ=1 tools/checkall.sh reuses build/obj
 set -euo pipefail
 unset TMPDIR
 command -v cl >/dev/null || { echo "cl not found: put the toolchain bin directory on PATH (see tools/setup.sh)" >&2; exit 1; }
@@ -11,6 +11,7 @@ cd "$(dirname "$0")/.."
 [ -n "${KEEP_OBJ:-}" ] || rm -rf build/obj
 # Without a running wineserver each cl starts one of its own, which takes over two seconds. This one ends by itself.
 (. "$(dirname "$(readlink -f "$(command -v cl)")")/../env.sh"; wineserver -p60; wine cmd /c exit) >/dev/null 2>&1 || true
+find build/kept -name "*.obj" -mtime +3 -delete 2>/dev/null || true      # objects that tools/check.py keeps for the next time (NO_KEPT=1: compile all)
 rm -rf build/checkparts; mkdir -p build/checkparts
 # Files that #import a type library all write the same ActiveSkin.tlh/.tli, so they run one after another, as one job.
 imp=$(grep -RlE '#include ".*ActiveSkin\.h"|^#import' src | grep -v '/ActiveSkin\.h$' | sort)

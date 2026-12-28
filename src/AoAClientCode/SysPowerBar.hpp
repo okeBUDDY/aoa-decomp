@@ -34,9 +34,9 @@
 #define END_LIGHT_COLOR 0x50u, 0x57u, 0x50u
 #define RANGE_LINE_COLOR 0x46u, 0x4Cu, 0x46u
 
+// What the plant gives.
 // VTABLE: AOA_2_8_0 0x59526C
-class CPowerDividerMost : public CBarDivider  // : what the plant gives
-{
+class CPowerDividerMost : public CBarDivider {
  public:
   CPowerDividerMost() {
     m_cColors.Set(BARMARK_COLORS, NULL);
@@ -48,10 +48,9 @@ class CPowerDividerMost : public CBarDivider  // : what the plant gives
   }
   virtual bool DrawContent();  // 0x432240
 };
+// What the systems use, an arrow from below.
 // VTABLE: AOA_2_8_0 0x5951E4
-class CPowerDividerUsed
-    : public CBarDivider  // : what the systems use, an arrow from below
-{
+class CPowerDividerUsed : public CBarDivider {
  public:
   CPowerDividerUsed() {
     m_cColors.Set(ARROWMARK_COLORS, NULL);
@@ -62,10 +61,9 @@ class CPowerDividerUsed
   }
   virtual bool DrawContent();  // 0x432250
 };
+// What they want, an arrow from above.
 // VTABLE: AOA_2_8_0 0x59515C
-class CPowerDividerWant
-    : public CBarDivider  // : what they want, an arrow from above
-{
+class CPowerDividerWant : public CBarDivider {
  public:
   CPowerDividerWant() {
     m_cColors.Set(ARROWMARK_COLORS, NULL);
@@ -76,10 +74,9 @@ class CPowerDividerWant
   }
   virtual bool DrawContent();  // 0x4323A0
 };
+// The left end of what the other bars show.
 // VTABLE: AOA_2_8_0 0x5950D4
-class CPowerDividerVisMin
-    : public CBarDivider  // : the left end of what the other bars show
-{
+class CPowerDividerVisMin : public CBarDivider {
  public:
   CPowerDividerVisMin() {
     m_cColors.Set(ENDMARK_COLORS, NULL);
@@ -90,9 +87,9 @@ class CPowerDividerVisMin
   }
   virtual bool DrawContent();  // 0x4324C0
 };
+// The right end of what the other bars show.
 // VTABLE: AOA_2_8_0 0x59504C
-class CPowerDividerVisMax : public CBarDivider  // : the right end
-{
+class CPowerDividerVisMax : public CBarDivider {
  public:
   CPowerDividerVisMax() {
     m_cColors.Set(ENDMARK_COLORS, NULL);
@@ -103,10 +100,9 @@ class CPowerDividerVisMax : public CBarDivider  // : the right end
   }
   virtual bool DrawContent();  // 0x432740
 };
+// The part between the two ends.
 // VTABLE: AOA_2_8_0 0x594FC4
-class CPowerDividerRange
-    : public CBarDivider  // : the part between the two ends
-{
+class CPowerDividerRange : public CBarDivider {
  public:
   CPowerDividerRange() {
     m_cColors.Set(RANGEMARK_COLORS, NULL);

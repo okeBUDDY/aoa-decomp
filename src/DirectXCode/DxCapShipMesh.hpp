@@ -95,12 +95,4 @@ class CDxCapShipMesh : public CDxObj {
   CStr m_cUnused;
 };
 
-#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
-typedef char
-    CDxCapShipMeshSizeCheck[sizeof(CDxCapShipMesh) == 0x2CCu &&
-                                    sizeof(CDxCapShipMesh::SShield) == 0x20u
-                                ? 1
-                                : -1];
-#endif
-
 #endif

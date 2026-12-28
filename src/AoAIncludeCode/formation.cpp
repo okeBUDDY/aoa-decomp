@@ -1,6 +1,4 @@
-#if AOA_VERSION >= AOA_2_9_2
 #line 2 "C:\\dv\\aoa\\src\\AoAIncludeCode\\formation.cpp"
-#endif
 // formation.cpp: the places of the ships of a group (new in 2.9.2).
 #include <d3d.h>
 #include <math.h>
@@ -10,17 +8,7 @@
 #include "Formation.hpp"
 
 #if AOA_VERSION >= AOA_2_9_2
-#define FORMATION_SIDE 500.0f
-#define FORMATION_DOWN 350.0f
-#define FORMATION_BACK 800.0f
-#define WIDE_SIDE 800.0f
-#define WIDE_DOWN 500.0f
-#define WIDE_BACK 800.0f
-#define WEDGE_SIDE 250.0f
-#define WEDGE_DOWN 0.0f
-#define WEDGE_BACK 300.0f
 #define SHIPS_PER_ROW 2u  // of the wedge
-#define SHIPS_PER_FOUR 4u
 
 // SYNTHETIC: AOA_2_9_2 0x4B5D80
 // $E
@@ -83,7 +71,7 @@ void CFormation::SetOffset(SPlace* psPlace, unsigned int uIndex) {
     psPlace->m_vOffset.x =
         0u != (uIndex & 1u) ? -(fRow * m_vSpacing.x) : fRow * m_vSpacing.x;
   } else if (m_iLayout == ceLayoutFours) {
-    unsigned int uRow = (uIndex + 2u) / SHIPS_PER_FOUR;
+    unsigned int uRow = (uIndex + 2u) / FOURS_GROUP_SIZE;
     float fSide = (uIndex & 1u) == 0u ? 1.0f : -1.0f;
     float fDown = (uIndex & 2u) == 0u ? -1.0f : 1.0f;
     float fRow = (float)uRow;

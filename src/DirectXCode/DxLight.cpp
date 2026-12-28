@@ -112,12 +112,13 @@ void CDxLight::Apply() {
   }
   m_sLight.dvPosition = SLightVector(GetPos());
   m_sLight.dvDirection = SLightVector((CVector&)m_sData.m_vTarget - GetPos());
-  SetFloat(m_sLight.dvRange, m_sData.m_fRange);
-  SetFloat(m_sLight.dvFalloff, m_sFade.m_fFalloff);
-  SetFloat(m_sLight.dvAttenuation0, m_sFade.m_fConstant);
-  SetFloat(m_sLight.dvAttenuation1, m_sFade.m_fLinear);
-  SetFloat(m_sLight.dvAttenuation2, m_sFade.m_fSquare);
-  SetCone(m_sLight.dvTheta, m_sLight.dvPhi, m_sData.m_fInner, m_sData.m_fOuter);
+  SetFloat(m_sLight.dvRange, m_sData.m_fOuterRange);
+  SetFloat(m_sLight.dvFalloff, m_sAttenuation.m_fSpotFalloff);
+  SetFloat(m_sLight.dvAttenuation0, m_sAttenuation.m_fConstant);
+  SetFloat(m_sLight.dvAttenuation1, m_sAttenuation.m_fLinear);
+  SetFloat(m_sLight.dvAttenuation2, m_sAttenuation.m_fQuadratic);
+  SetCone(m_sLight.dvTheta, m_sLight.dvPhi, m_sData.m_fInnerCone,
+          m_sData.m_fOuterCone);
   if (g_pcGfx && g_pcGfx->GetDev())
     g_pcGfx->GetDev()->SetLight(m_dwIndex, &m_sLight);
 }

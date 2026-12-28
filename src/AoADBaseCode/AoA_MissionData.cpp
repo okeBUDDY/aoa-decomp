@@ -4,16 +4,14 @@
 #endif
 // The mission file (0x4C9DA0-0x4CDE31).
 // clang-format off: the headers need each other in this order
-#if AOA_VERSION >= AOA_2_9_2
-#include <sys/stat.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#if AOA_VERSION < AOA_2_8_2
+#include <setjmp.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
-#if AOA_VERSION >= AOA_2_8_2 && AOA_VERSION < AOA_2_9_2
-#include <process.h>  // not used here either
+#if AOA_VERSION == AOA_2_8_2
+#include <errno.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
-#include <setjmp.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #if AOA_VERSION >= AOA_2_9_2
-#include <io.h>  // nor these two
-#include <tchar.h>
+#include <process.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 #include <memory.h>
 #include "Str.hpp"
@@ -24,7 +22,9 @@
 #include "AoAGame.h"
 #endif
 #if AOA_VERSION == AOA_2_8_2
-#include "GameView.hpp"  // not used here, it only sets the number of declarations
+// not used here; the number of declarations has to grow between the headers
+// above and below (docs/pch.md)
+#include "GameView.hpp"
 #endif
 #include "AoA_MissionData.hpp"
 #include "WinTypes.hpp"
@@ -329,7 +329,6 @@ void CMission::RemoveShip(CGameShip* pcShip) {
 // ?Set@?$CVarArray@USMissionGoal@@@@QAEXIPBUSMissionGoal@@@Z
 // TEMPLATE: AOA_2_8_0 0x4CDDE0
 // ?Set@?$CVarArray@USMissionWaypoint@@@@QAEXIPBUSMissionWaypoint@@@Z
-#if AOA_VERSION >= AOA_2_9_2
 // FUNCTION: AOA_2_9_2 0x4C9D60
 // ??0SMissionGroup@@QAE@XZ
 // FUNCTION: AOA_2_9_2 0x4C9FB0
@@ -340,7 +339,6 @@ void CMission::RemoveShip(CGameShip* pcShip) {
 // ??4?$CIndexList@USPlace@CFormation@@@@QAEXABV0@@Z
 // TEMPLATE: AOA_2_9_2 0x4CC5D0
 // ?Set@?$CVarArray@USMissionMember@@@@QAEXIPBUSMissionMember@@@Z
-#endif
 
 // only in 2.9.2 at a place of their own
 // TEMPLATE: AOA_2_9_2 0x4CC600

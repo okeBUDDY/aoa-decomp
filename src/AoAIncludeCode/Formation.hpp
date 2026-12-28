@@ -6,7 +6,18 @@
 #include "GfxMatrix.hpp"
 #include "IndexList.hpp"
 
-#if AOA_VERSION >= AOA_2_9_2
+// between the places: to the side, down and back; first before SetLayout
+#define FORMATION_SIDE 500.0f
+#define FORMATION_DOWN 350.0f
+#define FORMATION_BACK 800.0f
+#define WIDE_SIDE 800.0f
+#define WIDE_DOWN 500.0f
+#define WIDE_BACK 800.0f
+#define WEDGE_SIDE 250.0f
+#define WEDGE_DOWN 0.0f
+#define WEDGE_BACK 300.0f
+#define FOURS_GROUP_SIZE 4u  // ships in a group of ceLayoutFours
+
 #define FORMATION_LEADER_PLACE 1u  // the first number that is given out
 
 class CFormation {
@@ -37,6 +48,5 @@ class CFormation {
   CVector m_vSpacing;  // +0x04 from one row to the next: aside, down, back
   CIndexList<SPlace> m_cPlaces;  // +0x10
 };
-#endif
 
 #endif

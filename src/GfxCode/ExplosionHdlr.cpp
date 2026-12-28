@@ -3,13 +3,11 @@
 #line 2 "C:\\dv\\aoa\\src\\GfxCode\\ExplosionHdlr.cpp"
 #endif
 // Explosions (original: D:\dv\aoa\src\GfxCode\ExplosionHdlr.cpp).
-#if AOA_VERSION >= AOA_2_9_2
-#include <memory.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#if AOA_VERSION < AOA_2_8_2
+#include <tchar.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
-#if AOA_VERSION == AOA_2_8_2
+#if AOA_VERSION >= AOA_2_9_2
 #include <stddef.h>  // not used here, it only sets the number of declarations (docs/pch.md)
-#elif AOA_VERSION < AOA_2_8_2
-#include <tchar.h>  // the same
 #endif
 // clang-format off: the headers need each other in this order
 #include "Str.hpp"
@@ -49,7 +47,6 @@
 #define MIN_PIECE_FACES 5u
 #define PIECE_SPEED_PART 0.9f  // of the ship's speed
 #define SAME_POINT_DIST 0.01f
-#if AOA_VERSION >= AOA_2_9_2
 // a capital ship's end
 #define CAP_BURN_TIME 20000u
 #define CAP_BREAK_FROM 600u
@@ -62,28 +59,21 @@
 #define CAP_BACK_COLOR 0xFFFFFF33u  // light yellow
 #define SPEED_PER_TUMBLE 1000.0f    // the faster it flew the more it tumbles
 #define MAX_TUMBLE 1.0f
-#endif
 #define TEST_COLOR 0xFF00FF00u  // green
 // ranges for RandLess, in degrees a second
 #define TUMBLE_SPIN 119, 60  // -59 to 59, of the whole ship
 #define TUMBLE_TURN_Y 83, 42
 #define TUMBLE_TURN_Z 79, 40
-#if AOA_VERSION >= AOA_2_9_2
 #define CAP_SPIN 165, 83  // -82 to 82
 #define CAP_TURN 139, 70  // -69 to 69
-#endif
-#if AOA_VERSION >= AOA_2_9_2
 #define CAP_PIECE_TURN 99, 50
 #define CAP_SPIN_SLOWER 5.0f
 #define CAP_TURN_RADIUS 2500.0f  // bigger pieces turn slower
 #define CAP_LEAST_TURN 0.2f      // but not slower than this
 #define CAP_BREAK_PART 2.5f  // of the length, to each side of the ship's middle
-#endif
 #define PIECE_SPIN 119, 60
 #define PIECE_TURN_Y 219, 110
 #define PIECE_TURN_Z 179, 90
-
-extern CRandom* g_pcRandom;  // 0x5E34EC
 
 // how fast a piece flies
 static inline void SetSpeed(SDebrisElement* ps, float f) { ps->m_fSpeed = f; }
@@ -129,6 +119,8 @@ inline int RandTumbleCall(int iMost, int iLess) {
 }
 #endif
 
+// Lets a copy of the ship tumble and burn, with an effect, and breaks it up
+// after a moment.
 // FUNCTION: AOA_2_8_0 0x507950
 // ?ExplodeFighter@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
 void CExplosionHdlr::ExplodeFighter(CGfxObj* pcObj, DWORD dwTime) {
@@ -199,6 +191,7 @@ void CExplosionHdlr::ExplodeMine(CGfxObj* pcObj, DWORD dwTime) {
   }
 }
 
+// The same for a missile, without the delay.
 // FUNCTION: AOA_2_8_0 0x507C50
 // ?ExplodeMissile@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
 void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime) {
@@ -235,6 +228,8 @@ void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime) {
 }
 
 #if AOA_VERSION >= AOA_2_9_2
+// The same for a large ship, which burns longer and tumbles more the faster it
+// was. The ship itself is no longer drawn.
 // FUNCTION: AOA_2_9_2 0x50AD20
 // ?ExplodeCapShip@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
 void CExplosionHdlr::ExplodeCapShip(CGfxObj* pcObj, DWORD dwTime) {
@@ -324,6 +319,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
     vToObj.x = pvPos->x - rvEye.x;
     vToObj.y = pvPos->y - rvEye.y;
     vToObj.z = pvPos->z - rvEye.z;
+    // 2.9.2 asks the view for its axes, since it knows which one is up
 #if AOA_VERSION >= AOA_2_9_2
     float fDist = GetDot(vToObj, psView->GetDirAxis());
 #else
@@ -422,6 +418,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
       if (psDebrisElement->m_iSpedUp == 0 &&
           iAge > pcExplosion->m_iSpeedUpTime) {
         CModelFrame* pcDebrisFrame = &psDebrisElement->m_cMesh.m_cNode.m_cFrame;
+        // 2.9.2 adds the gain in speed, older builds multiply with it
 #if AOA_VERSION >= AOA_2_9_2
         psDebrisElement->m_fSpeed += pcExplosion->m_fSpeedUp;
 #else
@@ -530,6 +527,17 @@ static inline float GetThickness(CExplosion* pc) { return pc->m_fThickness; }
 static inline bool IsShared(const SFaceEdges& rs, int i) {
   return rs.m_abShared[i];
 }
+// the same two and an item of a list for flat pieces; 2.9.2 reads the members
+// without a function
+#if AOA_VERSION >= AOA_2_9_2
+#define FLAT_THICKNESS(pc) (pc)->m_fThickness
+#define IS_FLAT_SHARED(rs, i) (rs).m_abShared[i]
+#define FLAT_ITEM(rcList, i) (rcList)[i]
+#else
+#define FLAT_THICKNESS(pc) GetThickness(pc)
+#define IS_FLAT_SHARED(rs, i) IsShared(rs, i)
+#define FLAT_ITEM(rcList, i) (rcList).GetList()[i]
+#endif
 // the length of a vector
 static inline float GetLength(const CVector& v) { return v.GetLen(); }
 // whether corner i has the number of its new vertex already
@@ -598,6 +606,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       }
       vDir.DivideBy(fLen);
       CVector vUp(RANDOM_AXIS_PART, RANDOM_AXIS_PART, RANDOM_AXIS_PART);
+      // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
       fLen = vUp.GetLen();
 #else
@@ -628,6 +637,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       for (i = 0u; i < cVertices.GetCount(); i++) {
         CVector vRel;
         vRel.SetDiff(cVertices.m_pacList[i].m_vPos, rvPos);
+        // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
         float fAlong = vRel.Dot(vDir);
 #else
@@ -669,11 +679,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       cUsed.Fill(0u);
       CGfxBox cBox;
       for (unsigned int n = 0u; n < cIndices.m_uCount; n++) {
-#if AOA_VERSION >= AOA_2_9_2
-        if (cUsed[n]) continue;
-#else
-        if (cUsed.GetList()[n]) continue;
-#endif
+        if (FLAT_ITEM(cUsed, n)) continue;
         unsigned int uOld = cIndices[n];
         if (uOld == cNewVertices.GetCount()) {
           cNewVertices.Add(cVertices[uOld]);
@@ -684,21 +690,13 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
             cBox.AddPoint(&cVertices[uOld].m_vPos);
           for (unsigned int k = n; k < cIndices.m_uCount; k++)
             if (cIndices[k] == uOld && !IsUsed(cUsed, k))
-#if AOA_VERSION >= AOA_2_9_2
-              cUsed[k] = true;
-#else
-              cUsed.GetList()[k] = true;
-#endif
+              FLAT_ITEM(cUsed, k) = true;
         } else {
           unsigned int uNew = cNewVertices.Add(cVertices[uOld]);
           for (unsigned int k = n; k < cIndices.m_uCount; k++) {
             if (cIndices[k] == uOld && !IsUsed(cUsed, k)) {
               cIndices[k] = uNew;
-#if AOA_VERSION >= AOA_2_9_2
-              cUsed[k] = true;
-#else
-              cUsed.GetList()[k] = true;
-#endif
+              FLAT_ITEM(cUsed, k) = true;
             }
           }
         }
@@ -740,22 +738,22 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       CGfxMatStage* pcStage =
           GetMesh(psDebrisElement).m_pcActiveRenderConfig->m_cMat.GetStage(0u);
       if (pcStage && !pcStage->m_cName.IsEmpty()) {
-        GetMesh(psDebrisElement).RemoveStageState(0, 0u);
-        GetMesh(psDebrisElement).RemoveStageState(1, 0u);
-        GetMesh(psDebrisElement).RemoveStageState(2, 0u);
+        GetMesh(psDebrisElement).RemoveStageState(0, ALL_STATE_TYPES);
+        GetMesh(psDebrisElement).RemoveStageState(1, ALL_STATE_TYPES);
+        GetMesh(psDebrisElement).RemoveStageState(2, ALL_STATE_TYPES);
         GetMesh(psDebrisElement)
             .SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
         GetMesh(psDebrisElement)
             .SetStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
         GetMesh(psDebrisElement)
             .SetStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-        GetDxMesh(psDebrisElement)->Setup(false, true, true, 1u);
+        GetDxMesh(psDebrisElement)->Setup(VERTEX_WORLD_NORMAL_COLOR_PICTURE);
       } else {
-        GetMesh(psDebrisElement).RemoveStageState(1, 0u);
-        GetMesh(psDebrisElement).RemoveStageState(2, 0u);
+        GetMesh(psDebrisElement).RemoveStageState(1, ALL_STATE_TYPES);
+        GetMesh(psDebrisElement).RemoveStageState(2, ALL_STATE_TYPES);
         GetMesh(psDebrisElement)
             .SetStageState(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
-        GetDxMesh(psDebrisElement)->Setup(false, true, true, 0u);
+        GetDxMesh(psDebrisElement)->Setup(VERTEX_WORLD_NORMAL_COLOR);
       }
       // its front
       GetDxMesh(psDebrisElement)->AddVertices(cNewVertices, true, false);
@@ -771,11 +769,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
 #endif
       GetDxMesh(psDebrisElement)->AddFaces(cNewFaces, 0u, false);
 
-#if AOA_VERSION >= AOA_2_9_2
-      if (pcExplosion->m_fThickness > MIN_SOLID_THICKNESS) {
-#else
-      if (GetThickness(pcExplosion) > MIN_SOLID_THICKNESS) {
-#endif
+      if (FLAT_THICKNESS(pcExplosion) > MIN_SOLID_THICKNESS) {
         // it gets a back, and sides along the edges that no other
         // triangle shares
         CVarArray<SFaceEdges> cEdges;
@@ -783,17 +777,9 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
         unsigned int uFaces = cNewFaces.GetCount();
         WORD wBase = (WORD)cNewVertices.GetCount();
         for (i = 0u; i < uFaces; i++) {
-#if AOA_VERSION >= AOA_2_9_2
-          SFaceEdges& rsEdges = cEdges[i];
-#else
-          SFaceEdges& rsEdges = cEdges.GetList()[i];
-#endif
+          SFaceEdges& rsEdges = FLAT_ITEM(cEdges, i);
           if (rsEdges.IsAllShared()) continue;
-#if AOA_VERSION >= AOA_2_9_2
-          if (!rsEdges.m_abShared[SFaceEdges::ceEdge01]) {
-#else
-          if (!IsShared(rsEdges, SFaceEdges::ceEdge01)) {
-#endif
+          if (!IS_FLAT_SHARED(rsEdges, SFaceEdges::ceEdge01)) {
             SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2u, NULL)];
 #line LINE_IN(747, 747, 847)
             AOA_ASSERT(pcNewFace);
@@ -806,11 +792,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
             PutCorner(pcNewFace, 1, GetCorner(psFace, 1) + wBase);
             PutCorner(pcNewFace, 2, GetCorner(psFace, 1));
           }
-#if AOA_VERSION >= AOA_2_9_2
-          if (!rsEdges.m_abShared[SFaceEdges::ceEdge02]) {
-#else
-          if (!IsShared(rsEdges, SFaceEdges::ceEdge02)) {
-#endif
+          if (!IS_FLAT_SHARED(rsEdges, SFaceEdges::ceEdge02)) {
             SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2u, NULL)];
 #line LINE_IN(770, 770, 870)
             AOA_ASSERT(pcNewFace);
@@ -823,11 +805,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
             PutCorner(pcNewFace, 1, GetCorner(psFace, 2));
             PutCorner(pcNewFace, 2, GetCorner(psFace, 2) + wBase);
           }
-#if AOA_VERSION >= AOA_2_9_2
-          if (!rsEdges.m_abShared[SFaceEdges::ceEdge12]) {
-#else
-          if (!IsShared(rsEdges, SFaceEdges::ceEdge12)) {
-#endif
+          if (!IS_FLAT_SHARED(rsEdges, SFaceEdges::ceEdge12)) {
             SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2u, NULL)];
 #line LINE_IN(793, 793, 893)
             AOA_ASSERT(pcNewFace);
@@ -848,11 +826,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
         cNewFaces.GetList()[n].Shift(0, (short)uBase);
         cNewFaces[n].Flip();
       }
-#if AOA_VERSION >= AOA_2_9_2
-      float fThick = -pcExplosion->m_fThickness;
-#else
-      float fThick = -GetThickness(pcExplosion);
-#endif
+      float fThick = -FLAT_THICKNESS(pcExplosion);
       for (n = 0u; n < uBase; n++) {
         AddScaled(cNewVertices[n].m_vPos, vDir, fThick);
       }
@@ -878,7 +852,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
 }
 
 #if AOA_VERSION >= AOA_2_9_2
-// The exe calls it in this file, for a reason not known yet.
+// The exe calls it in this file; why VC6 did not expand it is not known.
 #pragma auto_inline(off)
 // FUNCTION: AOA_2_9_2 0x50D0F0
 // ?FindCorner@SMeshFace@@QBEHH@Z
@@ -1050,11 +1024,11 @@ CDebrisNode* CExplosionHdlr::BreakCapShip(CGfxObj* pcFrom,
         unsigned int uTexCount = pcMesh->m_uTexCount;
         GetDxMesh(psDebrisElement)->Setup(false, true, true, uTexCount);
       } else {
-        GetMesh(psDebrisElement).RemoveStageState(1, 0u);
-        GetMesh(psDebrisElement).RemoveStageState(2, 0u);
+        GetMesh(psDebrisElement).RemoveStageState(1, ALL_STATE_TYPES);
+        GetMesh(psDebrisElement).RemoveStageState(2, ALL_STATE_TYPES);
         GetMesh(psDebrisElement)
             .SetStageState(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
-        GetDxMesh(psDebrisElement)->Setup(false, true, true, 0u);
+        GetDxMesh(psDebrisElement)->Setup(VERTEX_WORLD_NORMAL_COLOR);
       }
       // its front
       GetDxMesh(psDebrisElement)->AddVertices(cNewVertices, true, false);

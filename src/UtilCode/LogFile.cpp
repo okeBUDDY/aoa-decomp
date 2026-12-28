@@ -12,6 +12,15 @@
 #include <windows.h>
 #include "AoAAssert.hpp"
 
+// only 2.8.0 has a lock on the log
+#if AOA_VERSION < AOA_2_8_2
+#define LOCK_LOG m_cMutex.Lock()
+#define UNLOCK_LOG m_cMutex.Unlock()
+#else
+#define LOCK_LOG
+#define UNLOCK_LOG
+#endif
+
 #define SPARE_LOG_NAMES 5
 #define LINE_START_LEN 0x100u
 #define LOG_MESSAGE_LEN 0x1000u
@@ -153,30 +162,41 @@ CLogFile::CLogFile() {
 #else
   SetFlags(0);
 #endif
-  m_pcUnusedText = new CStr;
-  m_iUnusedA = 0;
-  m_bUnused = false;
-  m_iUnusedB = 0;
+  m_pcPrevName = new CStr;
+  m_pfPrevFile = NULL;
+  m_bPrevOverwrite = false;
+  m_iPrevFlags = 0;
   m_pfnCallback = NULL;
 #if AOA_VERSION >= AOA_2_9_2
   m_bReady = true;
 #endif
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: the header line of
-// a new log stands in front of the text of Close. Made up: the rest; probably a
-// constructor that took a file name.
-void WriteLogStart(FILE* pfFile) {
-  fprintf(pfFile,
-          "\n\n-----------------------------   New Logfile Start  "
-          "----------------------------\n");
+// A log that writes its first line at once. Nothing calls it and the linker
+// dropped it from 2.8.0 on, but the header line of a new log still stands in
+// its place in .data. Build 2.7.1 has it (0x60A800).
+CLogFile::CLogFile(const char* pcName, int iFlags) {
+  m_pfFile = NULL;
+  m_pcName = new CStr;
+  m_pcPrevName = new CStr;
+  m_pfPrevFile = NULL;
+  m_bPrevOverwrite = false;
+  m_iPrevFlags = 0;
+  m_pfnCallback = NULL;
+  SetFlags(iFlags);
+  LOCK_LOG;
+  OpenLog(pcName);
+  UNLOCK_LOG;
+#if AOA_VERSION >= AOA_2_9_2
+  m_bReady = true;
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x569270
 CLogFile::~CLogFile() {
   Close();
   SAFE_DELETE(m_pcName);
-  SAFE_DELETE(m_pcUnusedText);
+  SAFE_DELETE(m_pcPrevName);
 }
 
 // FUNCTION: AOA_2_8_0 0x569330
@@ -193,7 +213,7 @@ void CLogFile::OpenLog(const char* pcName) {
         CloseFile();
       }
     } else {
-      remove(m_pcName->Str());
+      Remove();
       m_pfFile = NULL;
     }
   }
@@ -239,13 +259,9 @@ void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep) {
   if (pcDir != NULL) _mkdir("Logs");
 
   cDst.Format("%s%s1.log", cDir.Str(), pcBase);
-#if AOA_VERSION < AOA_2_8_2
-  m_cMutex.Lock();
-#endif
+  LOCK_LOG;
   OpenLog(cDst);
-#if AOA_VERSION < AOA_2_8_2
-  m_cMutex.Unlock();
-#endif
+  UNLOCK_LOG;
 
   delete[] pcNames;
 }
@@ -296,13 +312,11 @@ void CLogFile::Close() {
   m_pfFile = NULL;
 }
 
-// Opens the log's file for one more line (in the original
-// probably a member like CloseFile, but one more member in LogFile.hpp flips
-// other files).
-static inline void OpenFile(CLogFile* pcLog) {
-  if (pcLog->m_pcName != NULL && !pcLog->m_pcName->IsEmpty()) {
-    if (pcLog->m_pfFile == NULL) pcLog->OpenLog(pcLog->m_pcName->Str());
-    pcLog->m_pfFile = fopen(pcLog->m_pcName->Str(), "a");
+// Opens the log's file for one more line. Build 2.7.1 has it at 0x60AFC0.
+void CLogFile::OpenFile() {
+  if (m_pcName != NULL && !m_pcName->IsEmpty()) {
+    if (m_pfFile == NULL) OpenLog(m_pcName->Str());
+    m_pfFile = fopen(m_pcName->Str(), "a");
   }
 }
 
@@ -337,21 +351,15 @@ void CLogFile::Printf(const char* pcFormat, ...) {
   cLine.Format("%s %s\n", cLine.Str(), cMsg.Str());
 
   if (m_bEnabled) {
-#if AOA_VERSION < AOA_2_8_2
-    m_cMutex.Lock();
-#endif
-    OpenFile(this);
+    LOCK_LOG;
+    OpenFile();
     if (m_pfFile == NULL) {
-#if AOA_VERSION < AOA_2_8_2
-      m_cMutex.Unlock();
-#endif
+      UNLOCK_LOG;
       return;
     }
     fwrite(cLine.Str(), 1u, cLine.GetLength(), m_pfFile);
     CloseFile();
   }
   if (m_pfnCallback != NULL) m_pfnCallback(cLine.Str());
-#if AOA_VERSION < AOA_2_8_2
-  m_cMutex.Unlock();
-#endif
+  UNLOCK_LOG;
 }

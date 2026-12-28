@@ -5,9 +5,7 @@
 
 #define PIXEL_ROUTINES  // DxSurface.hpp
 
-#if AOA_VERSION == AOA_2_8_2
-#include <assert.h>  // not used here, it only sets the number of declarations (docs/pch.md)
-#elif AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2
 // The copies of DxSurface.hpp's inlines stand at the end of the object there,
 // so much text stood in front of that header. These three are a guess.
 // clang-format off
@@ -15,6 +13,8 @@
 #include "GfxItemBase.hpp"
 #include "DxMesh.hpp"
 // clang-format on
+#endif
+#if AOA_VERSION >= AOA_2_9_2
 #include <time.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 // the headers below need these first
@@ -249,6 +249,8 @@ int CDxSurface::SetPlain(int iWidth, int iHeight, int iBits, bool b3DDevice) {
   return m_ddsd.ddpfPixelFormat.dwRGBBitCount;
 }
 
+// Prepares a depth buffer in a format that the card has, or that DirectX
+// emulates.
 // FUNCTION: AOA_2_8_0 0x548D70
 // ?SetZBuffer@CDxSurface@@QAEXHHH@Z
 void CDxSurface::SetZBuffer(int iWidth, int iHeight, int iBits) {
@@ -664,6 +666,7 @@ bool CDxSurface::CreateFrom(const char* pcPixels, int iWidth, int iHeight,
   return bOK;
 }
 
+// Makes a plain surface from a picture file.
 // FUNCTION: AOA_2_8_0 0x54A3B0
 // ?LoadFile@CDxSurface@@QAE_NPBD_N1@Z
 bool CDxSurface::LoadFile(const char* pcFile, bool bSystem, bool b3DDevice) {
@@ -733,6 +736,7 @@ bool CDxSurface::Load(int iWidth, int iHeight, int iBits,
   return bOK;
 }
 
+// Gives the surfaces back and forgets everything about them.
 // FUNCTION: AOA_2_8_0 0x54A6E0
 // ?Free@CDxSurface@@UAEXXZ
 void CDxSurface::Free() {
@@ -869,6 +873,8 @@ void CDxSurface::SetArea(const SRect* prc) {
                m_lPitch * m_rcArea.top + m_rcArea.left * m_uBytesPerPixel;
 }
 
+// Gives access to the pixels of a surface, or of its copy in the main memory;
+// the back buffer's if the surface is still being drawn.
 // FUNCTION: AOA_2_8_0 0x54AB60
 // ?Lock@CDxSurface@@QAEPAX_NHPAUSRect@@@Z
 void* CDxSurface::Lock(bool bWait, int iIndex, SRect* prc) {
@@ -926,6 +932,8 @@ void CDxSurface::Unlock(int iIndex, SRect* prc) {
   }
 }
 
+// Fills a rectangle with a color. E_NOTIMPL if the surface is in video memory
+// and the card isn't asked to fill there.
 // FUNCTION: AOA_2_8_0 0x54AD90
 // ?FillRGBA@CDxSurface@@QAEJPAUSRect@@K@Z
 HRESULT CDxSurface::FillRGBA(SRect* prc, DWORD dwColor) {
@@ -968,6 +976,7 @@ HRESULT CDxSurface::FillRGBA(SRect* prc, DWORD dwColor) {
   return hr;
 }
 
+// The same with a color that is already in the format of the surface.
 // FUNCTION: AOA_2_8_0 0x54AF80
 // ?Fill@CDxSurface@@QAEJPAUSRect@@H@Z
 HRESULT CDxSurface::Fill(SRect* prc, int iColor) {
@@ -1027,6 +1036,7 @@ HRESULT DxBltFast(IDirectDrawSurface7* piDest, POINT* psPos,
   return hr;
 }
 
+// Copies a part of this surface, or all of it, to ppt on another.
 // FUNCTION: AOA_2_8_0 0x54B150
 // ?Blit@CDxSurface@@QAEJPAV1@PAUtagPOINT@@PAUSRect@@@Z
 HRESULT CDxSurface::Blit(CDxSurface* pcDest, POINT* ppt, SRect* prc) {
@@ -1213,6 +1223,8 @@ HRESULT CALLBACK EnumSurfaceCallback(IDirectDrawSurface7* piSurface,
   return DDENUMRET_OK;
 }
 
+// Looks for the texture format with the most bits of transparency, up to as
+// many as are allowed.
 // FUNCTION: AOA_2_8_0 0x54B770
 // ?EnumAlphaTextureCallback@@YGJPAU_DDPIXELFORMAT@@PAX@Z
 HRESULT CALLBACK EnumAlphaTextureCallback(DDPIXELFORMAT* psFormat,
@@ -1363,6 +1375,7 @@ void CDxSurface::Line16(int x1, int y1, int x2, int y2, DWORD dwColor) {
   }
 }
 
+// Draws a line from point to point. Its ends have to be on the surface.
 // FUNCTION: AOA_2_8_0 0x54BB70
 // ?LineRGBA16@CDxSurface@@QAEXHHHHK@Z
 void CDxSurface::LineRGBA16(int x1, int y1, int x2, int y2, DWORD dwColor) {
@@ -1805,6 +1818,7 @@ void CDxSurface::VLine16(int x, int y, int iLen, DWORD dwColor) {
   }
 }
 
+// Draws iLen pixels down from y, or up if iLen is negative.
 // FUNCTION: AOA_2_8_0 0x54C6E0
 // ?VLineRGBA16@CDxSurface@@QAEXHHHK@Z
 void CDxSurface::VLineRGBA16(int x, int y, int iLen, DWORD dwColor) {

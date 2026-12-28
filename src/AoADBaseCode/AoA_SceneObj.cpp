@@ -33,8 +33,6 @@
 #define OLD_OBJECT_VER_UNUSED_SAVED 3u  // m_uUnusedSaved behind the systems
 #define OBJECT_VER_SERIAL 5u
 
-extern CResMgr g_cResMgr;  // 0x5E4200
-
 // GLOBAL: AOA_2_8_0 0x5DA3E0
 static unsigned int s_uNextSerial = 1u;
 
@@ -149,8 +147,8 @@ void CSceneObj::Read(CDataStream& rcStream) {
   LoadSystemTypes();
 }
 
-// GUESS: not in the exe, the linker dropped it, the counterpart of Read for
-// SOdbRecord::Write (docs/guesses.md).
+// Not in the exe, the linker dropped it: the counterpart of Read, which writes
+// the same values in build 2.7.1 (0x537860; docs/guesses.md).
 void CSceneObj::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)SCENEOBJDATA_ID);
   rcStream.Write((uint32)SCENEOBJDATA_VER);

@@ -5,21 +5,15 @@
 // What flies a missile after its target (0x4E4D40-0x4E5254, original file
 // D:\dv\aoa\Src\AoAAICode\Missile_AI.cpp).
 
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
-
 // the headers below need these first
 #include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#include "GfxItemBase.hpp"
+#include "GfxObj.hpp"
 #include "MissileSystemData.hpp"
 #include "ObjectAI.hpp"
 #include "TerrainNames.hpp"
-
-extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 
 // it aims at a place behind its target, so that it does not brake
 #define MISSILE_PILOT_RANGE -5000.0f
@@ -116,14 +110,12 @@ void CMissileAI::Launch(DWORD dwSystemId) {
   CShipSystem* pcSystem = pcTgtObj->GetSceneObj()->FindById(dwSystemId);
   if (pcSystem && GetGfxLink(pcSystem)) {
     m_dwSystemId = dwSystemId;
-    CGfxItemBase* pcGfx = (CGfxItemBase*)GetGfxLink(pcSystem);
+    CGfxItemBase* pcGfx = GetGfxLink(pcSystem);
     m_iGfxItemId = pcGfx->m_iItemId;
     D3DVECTOR vPos = *pcGfx->GetWorldPos();
-    if (!pcTgtObj->m_pcGfxObj)
-      g_cLog.Printf("[DEBUG WARNING] Msg[%s] %s:%d", "pcTgtObj->GetGfxObj()",
-                    __FILE__, 0x151);
-    ((CGfxItemBase*)pcTgtObj->m_pcGfxObj)
-        ->ToLocalPos(&vPos.x, &vPos.y, &vPos.z);
+#line 337
+    AOA_WARN_IF_NOT(pcTgtObj->GetGfxObj());
+    pcTgtObj->GetGfxObj()->ToLocalPos(&vPos.x, &vPos.y, &vPos.z);
     m_cPilot.SetOffset(vPos.x, vPos.y, vPos.z);
   } else {
     m_dwSystemId = 0u;

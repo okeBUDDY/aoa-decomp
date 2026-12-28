@@ -4,13 +4,13 @@
 #include "DxWin.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#line 206 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
+#line 203 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
 
 // FUNCTION: AOA_2_8_0 0x52C7C0
 // ??0CDxFVFBlock@@QAE@H@Z
 CDxFVFBlock::CDxFVFBlock(int iUnused) {
   m_cBlocks.SkipFirst();
-  m_cVertices.Setup(true, true, false, 0u);
+  m_cVertices.Setup(VERTEX_SCREEN_COLOR);
 #if AOA_VERSION >= AOA_2_8_2
   m_usIndices = 0u;
   m_usVertices = 0u;
@@ -50,7 +50,7 @@ static inline void WriteRectIndices(WORD* pwIndex, WORD wFirst, WORD wIndices) {
 // FUNCTION: AOA_2_9_2 0x55ECD0
 // ?AddBlocks@CDxFVFBlock@@QAEPAUSBlock@1@H@Z
 CDxFVFBlock::SBlock* CDxFVFBlock::AddBlocks(int iCount) {
-  unsigned int uSlot = 0;
+  unsigned int uSlot = 0u;
   bool bSeveral = iCount > 1;
   for (int i = 0; i < iCount; i++) {
     SBlock* psNew = m_cBlocks.AddNew(&uSlot, bSeveral);
@@ -60,6 +60,8 @@ CDxFVFBlock::SBlock* CDxFVFBlock::AddBlocks(int iCount) {
 }
 #endif
 
+// Adds rectangles on the screen, each a block of its own; returns the first
+// one's number.
 // FUNCTION: AOA_2_8_0 0x52C980
 // ?AddRects@CDxFVFBlock@@QAEHHH@Z
 int CDxFVFBlock::AddRects(int iRects, int iId) {
@@ -73,7 +75,7 @@ int CDxFVFBlock::AddRects(int iRects, int iId) {
 #if AOA_VERSION >= AOA_2_9_2
   SBlock* psFirst = AddBlocks(iRects);
 #else
-  unsigned int uSlot = 0;
+  unsigned int uSlot = 0u;
   bool bSeveral = iRects > 1;
   for (int j = 0; j < iRects; j++) {
     SBlock* psNew = m_cBlocks.AddNew(&uSlot, bSeveral);
@@ -110,7 +112,7 @@ int CDxFVFBlock::AddFrame(int iRects, int iId) {
 #if AOA_VERSION >= AOA_2_9_2
   SBlock* psBlock = AddBlocks(1);
 #else
-  unsigned int uSlot = 0;
+  unsigned int uSlot = 0u;
   m_cBlocks.AddNew(&uSlot)->m_uNumber = uSlot;
   SBlock* psBlock = m_cBlocks.m_cPtrList[uSlot];
 #endif
@@ -128,6 +130,7 @@ int CDxFVFBlock::AddFrame(int iRects, int iId) {
   return psBlock->m_uNumber;
 }
 
+// The same for rectangles in space.
 // FUNCTION: AOA_2_8_0 0x52CC70
 // ?Add3DRects@CDxFVFBlock@@QAEHH@Z
 int CDxFVFBlock::Add3DRects(int iRects) {
@@ -141,7 +144,7 @@ int CDxFVFBlock::Add3DRects(int iRects) {
 #if AOA_VERSION >= AOA_2_9_2
   SBlock* psFirst = AddBlocks(iRects);
 #else
-  unsigned int uSlot = 0;
+  unsigned int uSlot = 0u;
   bool bSeveral = iRects > 1;
   for (int j = 0; j < iRects; j++) {
     SBlock* psNew = m_cBlocks.AddNew(&uSlot, bSeveral);
@@ -258,6 +261,8 @@ void CDxFVFBlock::SetRect(int iBlock, const SRect* psRect) {
   }
 }
 
+// Puts the parts of a frame around psRect: its corners, psWidth in size, the
+// sides between them, and the middle if it has one.
 // FUNCTION: AOA_2_8_0 0x52D280
 // ?SetFrame@CDxFVFBlock@@QAEXHPBUSRect@@PBUSWinPoint@@@Z
 void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect,

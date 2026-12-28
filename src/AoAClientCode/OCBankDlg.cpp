@@ -8,7 +8,7 @@
 #include "AoAGame.h"
 #include "ClientComm.h"
 #include "OCBankDlg.hpp"
-#include "TerrainNames.hpp"
+#include "TerrainNameTable.hpp"
 
 #define INVENTORYCOLUMN_ITEM 0
 #define INVENTORYCOLUMN_QUANTITY 1
@@ -74,6 +74,7 @@ void COCBankDlg::Create(HINSTANCE hInstance, HWND hParent, int iUnused) {
              sBottomRight.y - sTopLeft.y, TRUE);
 }
 
+// Sets up the columns of the two lists, the inventory and the history.
 // FUNCTION: AOA_2_8_0 0x471B40
 // ?OnInitDialog@COCBankDlg@@QAEXPAUHWND__@@@Z
 void COCBankDlg::OnInitDialog(HWND hWnd) {
@@ -163,6 +164,7 @@ void COCBankDlg::OnInventory(char* pcData, unsigned int uSize) {
   }
 }
 
+// Lists the transactions: transfers, purchases and sales.
 // FUNCTION: AOA_2_8_0 0x471DE0
 // ?OnTransactions@COCBankDlg@@UAEXPADI@Z
 void COCBankDlg::OnTransactions(char* pcData, unsigned int uSize) {

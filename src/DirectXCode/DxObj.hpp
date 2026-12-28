@@ -11,9 +11,7 @@
 #endif
 #include "PtrDList.hpp"
 
-#if AOA_VERSION >= AOA_2_9_2
 class CGfxObj;
-#endif
 class CDxObjMgr;
 
 // what CDxObj::GetKind returns

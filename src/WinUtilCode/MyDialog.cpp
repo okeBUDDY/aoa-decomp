@@ -187,9 +187,9 @@ bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode) {
   return false;
 }
 
+// Tells the listeners what an edit box holds now and selects its text.
 // FUNCTION: AOA_2_8_0 0x567650
 // ?EndEdit@CMyDialog@@QAEXG@Z
-// Tells the listeners what an edit box holds now and selects its text.
 void CMyDialog::EndEdit(WORD wId) {
   CWnd* pcWnd = GetDlgItem(wId);
   if (!pcWnd) return;
@@ -213,9 +213,9 @@ void CMyDialog::EndEdit(WORD wId) {
   }
 }
 
+// Enter takes over the edited text, Escape puts the old text back.
 // FUNCTION: AOA_2_8_0 0x567900
 // ?OnCommand@CMyDialog@@UAEHIJ@Z
-// Enter takes over the edited text, Escape puts the old text back.
 BOOL CMyDialog::OnCommand(WPARAM wParam, LPARAM lParam) {
   UINT uId = LOWORD(wParam);
   UINT uCode = HIWORD(wParam);
@@ -274,10 +274,10 @@ BOOL CMyDialog::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult) {
   return CWnd::OnNotify(wParam, lParam, pResult);
 }
 
-// FUNCTION: AOA_2_8_0 0x567BC0
-// ?OnComboCommand@CMyDialog@@QAEXGGPAUHWND__@@@Z
 // A new choice in a combo box goes to the listeners and, as a WM_NOTIFY with
 // the text, to the parent.
+// FUNCTION: AOA_2_8_0 0x567BC0
+// ?OnComboCommand@CMyDialog@@QAEXGGPAUHWND__@@@Z
 void CMyDialog::OnComboCommand(WORD wId, WORD wCode, HWND hWnd) {
   SCtrlEvent sEvent;
   sEvent.m_wCtrlId = wId;
@@ -398,10 +398,10 @@ void CMyDialog::DoDataExchange(CDataExchange* pDX) {
   CDialog::DoDataExchange(pDX);
 }
 
-// FUNCTION: AOA_2_8_0 0x5680A0
-// ?OnInitDialog@CMyDialog@@UAEHXZ
 // Tags the window with the dialog ID, then lets every control set itself up;
 // focus goes to the default control unless one of them took it.
+// FUNCTION: AOA_2_8_0 0x5680A0
+// ?OnInitDialog@CMyDialog@@UAEHXZ
 BOOL CMyDialog::OnInitDialog() {
   CDialog::OnInitDialog();
   ::SetWindowLong(GetSafeHwnd(), GWL_USERDATA, m_uDialogId);
@@ -419,6 +419,8 @@ inline int TrackBarMax(HWND hWnd) {
   return ::SendMessage(hWnd, TBM_GETRANGEMAX, 0u, 0);
 }
 
+// Tells the listeners of the dialog when it closes, shown or hidden, and when
+// one of its sliders moves.
 // FUNCTION: AOA_2_8_0 0x568100
 // ?DefWindowProcA@CMyDialog@@UAEJIIJ@Z
 LRESULT CMyDialog::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
@@ -457,9 +459,9 @@ LRESULT CMyDialog::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
   return CDialog::DefWindowProc(message, wParam, lParam);
 }
 
+// Lets every control draw its owner-drawn items, then MFC's default.
 // FUNCTION: AOA_2_8_0 0x568370
 // ?OnDrawItem@CMyDialog@@QAEXHPAUtagDRAWITEMSTRUCT@@@Z
-// Lets every control draw its owner-drawn items, then MFC's default.
 void CMyDialog::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct) {
   SCtrlEvent sEvent;
   sEvent.m_uDialogId = GetDialogId();

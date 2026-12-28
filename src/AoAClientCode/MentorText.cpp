@@ -17,8 +17,6 @@
 #include "TerrainNames.hpp"
 #include "Timer.hpp"
 
-extern CTimer* g_pcTime;  // 0x5E350C
-
 #define PRACTICE_SHIP_DIST 300.0f  // ahead
 #define HINT_TIME 60000u           // ms without progress
 #define HINT_TIME_LONG 120000u
@@ -113,6 +111,7 @@ void CMentorText::Show(bool bShow) {
   if (m_pcChatWin && !bShow) m_pcChatWin->SetVisible(false);
 }
 
+// Reads the lesson and the lessons done from the settings.
 // FUNCTION: AOA_2_8_0 0x46B7E0
 // ?Read@CMentorText@@QAE_NPAVCDataStream@@@Z
 bool CMentorText::Read(CDataStream* pcStream) {
@@ -163,6 +162,7 @@ void CMentorText::OnSelect(int iId, SWinDropItem* pcItem) {
   ShowLesson();
 }
 
+// The order of the lessons.
 // FUNCTION: AOA_2_8_0 0x46BBE0
 // ?InitOrder@CMentorText@@QAEXXZ
 void CMentorText::InitOrder() {
@@ -197,6 +197,7 @@ void CMentorText::InitOrder() {
   m_aiOrder[28] = LESSON_THANK_YOU;
 }
 
+// Lists the topics; those whose lesson has been seen get another color.
 // FUNCTION: AOA_2_8_0 0x46BCD0
 // ?UpdateList@CMentorText@@QAEXXZ
 void CMentorText::UpdateList() {
@@ -297,6 +298,7 @@ void CMentorText::ResetShips() {
   if (m_pcChatWin) m_pcChatWin->SetVisible(false);
 }
 
+// Shows the texts of the present lesson and starts its test if it has one.
 // FUNCTION: AOA_2_8_0 0x46C230
 // ?ShowLesson@CMentorText@@QAEXXZ
 void CMentorText::ShowLesson() {
@@ -759,6 +761,8 @@ void CMentorText::ShowDamage() {
   m_pcTable->AddLine("Click Next to continue_");
 }
 
+// Brings an opponent of the type pcType who has to be destroyed. Only a Vermok
+// comes with a text.
 // FUNCTION: AOA_2_8_0 0x46D960
 // ?ShowSparring@CMentorText@@QAEXPBD0@Z
 void CMentorText::ShowSparring(const char* pcName, const char* pcType) {
@@ -920,6 +924,9 @@ void CMentorText::ShowThankYou() {
   m_pcTable->AddLine("Good luck and happy hunting!");
 }
 
+// The player has passed a test: praise, and after the first fight a second one
+// with a stronger opponent. (The time is set anew at the top, so the fight
+// always counts as fast.)
 // FUNCTION: AOA_2_8_0 0x46E350
 // ?OnGoalsReached@CMentorText@@QAEXXZ
 void CMentorText::OnGoalsReached() {
@@ -950,6 +957,8 @@ void CMentorText::OnGoalsReached() {
       m_pcTable->AddLine("Click on Next to Continue.");
       break;
     case MENTORTEST_SPARRING:
+      // always true, since m_dwTime was set to now above: a slip of the
+      // original
       if (g_pcTime->m_dwNow - m_dwTime < SPARRING_FAST_TIME) {
         m_pcTable->RemoveRows(0);
         m_pcTable->AddLine("That was too easy.");
@@ -1015,6 +1024,7 @@ void CMentorText::ShowHint() {
   m_pcTable->AddLine("");
 }
 
+// Shows the hint again after a while and checks the goals of a test.
 // FUNCTION: AOA_2_8_0 0x46E850
 // ?Update@CMentorText@@QAEXXZ
 void CMentorText::Update() {

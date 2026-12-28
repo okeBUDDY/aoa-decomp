@@ -4,9 +4,7 @@
 // FLAGS: /ML /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
 // clang-format on
 #include "Compress.hpp"
-#if AOA_VERSION >= AOA_2_8_2
 #include "DataFile.hpp"
-#endif
 
 // CCITT, 0x1021
 // GLOBAL: AOA_2_8_0 0x5E1648

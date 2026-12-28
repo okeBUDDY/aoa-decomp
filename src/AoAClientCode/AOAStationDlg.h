@@ -23,10 +23,10 @@
 // VTABLE: AOA_2_8_0 0x592AB0
 class ISquadListener {
  public:
-  virtual void OnSquadAdded(class CSquadInfo* psSquad) {}  // 4
-  virtual void OnSquadNameTaken() {}                       // slot 1
-  virtual void OnAlreadyLeader() {}                        // slot 2
-  virtual void OnSquadDlgDone() {}                         // slot 3
+  virtual void OnSquadAdded(class CSquadInfo* psSquad) {}
+  virtual void OnSquadNameTaken() {}  // slot 1
+  virtual void OnAlreadyLeader() {}   // slot 2
+  virtual void OnSquadDlgDone() {}    // slot 3
   virtual void OnSquadLeft() {}
   virtual void OnSquadDisbanded() {}
   virtual void OnPlayersFound() {}
@@ -48,17 +48,17 @@ class ISquadListener {
   virtual void OnSquadMessagesArrival(unsigned int uCount,
                                       struct SSquadMessageRecord* psMessages) {}
 #else
-  virtual void OnActiveSquad(int iSquadId) {}  // 4
+  virtual void OnActiveSquad(int iSquadId) {}
 #endif
   virtual void OnLeaderChanged() {}
-  virtual void OnSquadChanged(class CSquadInfo* psSquad) {}  // 4
+  virtual void OnSquadChanged(class CSquadInfo* psSquad) {}
   // Treaty state changes; bNotify shows a message box.
   virtual void OnTreatyProposed(CVarArray<struct STreaty>* pcList,
-                                bool bNotify) {}  // 8
+                                bool bNotify) {}
   virtual void OnTreatyAccepted(CVarArray<struct STreaty>* pcList,
-                                bool bNotify) {}  // 8
+                                bool bNotify) {}
   virtual void OnTreatyCanceled(CVarArray<struct STreaty>* pcList,
-                                bool bNotify) {}  // 8
+                                bool bNotify) {}
   // The three treaty lists changed (from SetTreatiesTo/From/With).
   virtual void OnTreatiesTo(CVarArray<struct STreaty>* pcList) {}    // slot 20
   virtual void OnTreatiesFrom(CVarArray<struct STreaty>* pcList) {}  // slot 21
@@ -194,17 +194,18 @@ class CAOAStationDlg : public INotifyListener,
                        public IChatListener {
  public:
   int GetPlayerId();  // 0x45FB50 (read from the game's player object)
-#if AOA_VERSION >= AOA_2_8_2
+  // from 2.8.2 on:
   const char* GetPlayerName();
-#endif
-  CSquadMgr* GetSquadMgr();              // 0x45FB70
-  CAOAStationDlg();                      // 0x4572A0
-  ~CAOAStationDlg();                     // 0x4574B0
-  void DestroyWindows();                 // 0x457610
-  void SetSquadMgrActive(bool bActive);  // 0x457680
-  void Shutdown();                       // 0x4576E0
-  void Activate();                       // 0x457770
-  void Show();                           // 0x4577B0
+
+  CSquadMgr* GetSquadMgr();                                   // 0x45FB70
+  CAOAStationDlg();                                           // 0x4572A0
+  ~CAOAStationDlg();                                          // 0x4574B0
+  void DestroyWindows();                                      // 0x457610
+  void SetSquadMgrActive(bool bActive);                       // 0x457680
+  void Shutdown();                                            // 0x4576E0
+  void Create(HINSTANCE hInstance, HWND hParent, int iShow);  // not called
+  void Activate();                                            // 0x457770
+  void Show();                                                // 0x4577B0
   virtual void ReceiveRemoteLogData(
       SStationText* pMsg, CGamePlayer* pcFrom);  // 0x4577D0 (CRemoteXmitHdlr)
   virtual void StationMessageBox(
@@ -240,6 +241,8 @@ class CAOAStationDlg : public INotifyListener,
   void InitSquadMgr(HWND hPane);         // 0x45BAE0
   void InitRosterPane(HWND hPane);       // 0x45C5F0
   void ShowRosterWindow(DWORD dwSquad);  // 0x45C720 (name from its log text)
+  void HideRosterWindow();               // not called
+  HBRUSH SetRosterColors(HDC hDC);       // not called
   void ExpelSelectedMember();            // 0x45C1D0
   void SetSelectedLeader();              // 0x45C3E0
   // The own player's squads (ids; bit 31 marks the active one).
@@ -358,7 +361,7 @@ class CAOAStationDlg : public INotifyListener,
   HWND m_hMOTDListWnd;     // +0x48 the list of requests (name from an assert)
   HWND m_ahSquadCombo[2];  // +0x4C combo boxes FillSquadCombo refills
   HWND m_hMessageList;     // +0x54 the lobby chat's list view
-  HGDIOBJ m_hRosterBrush;  // +0x58
+  HBRUSH m_hRosterBrush;   // +0x58
   CVarArray<SSquadRequestEntry> m_cRequests;  // +0x5C
   DWORD* m_pdwSquads;             // +0x70 own squad ids (FillSquadCombo)
   class CGamePlayer* m_pcPlayer;  // +0x74 the local player (set at 0x45BAE0)
@@ -420,7 +423,9 @@ extern CAOAChatDlg g_cAOAChatDlg;  // 0x5E3808
 BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
                               LPARAM lParam);  // 0x447900
 
-// Set to `this` by the CAOAStationDlg constructor (0x4572A0).
+// Set to `this` by the CAOAStationDlg constructor (0x4572A0). Up to 2.7.1 it
+// was called gs_pcStationDlg; by the place in .bss it had another name
+// in 2.8.0.
 extern CAOAStationDlg* g_pcAOAStationDlg;  // 0x5E36E4
 
 // StationDlgProc: the message is left to the class of the window
@@ -434,6 +439,7 @@ extern CAOAStationDlg* g_pcAOAStationDlg;  // 0x5E36E4
 
 // Controls that MeasureLayout anchors to the bottom-right corner. The two group
 // boxes, "Chat" and "AoA Notify", are gone from the dialog since 2.7.1.
+#define IDD_STATION 0x80
 #define IDC_ST_CHAT_GROUP 0x48E
 #define IDC_ST_NOTIFY_GROUP 0x48F
 #define IDC_ST_PLAYER_LIST 0x3E8

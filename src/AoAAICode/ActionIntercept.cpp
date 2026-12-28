@@ -1,9 +1,6 @@
 // What an AI script can do: Flies to a waypoint or an object
 // (0x4E0C60-0x4E0D6F).
 // The file name is a guess.
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
 #include <math.h>
 #include "AIActions.hpp"
 #include "ClientComm.h"

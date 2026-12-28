@@ -5,8 +5,6 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-extern CRandom* g_pcRandom;  // 0x5E34EC
-
 #define STAR_COUNT 3000
 #define STAR_DIST 10000
 // the coordinate that follows from the two random ones, in turn
@@ -35,6 +33,8 @@ void CStarMap::SetSize(int iWidth, int iHeight) {
   m_iCenterY = iHeight / 2;
 }
 
+// Spreads the stars over a sphere around the player. Two coordinates are random
+// and the third follows from the distance; this one is z, y and x in turn.
 // FUNCTION: AOA_2_8_0 0x47CC10
 // ?MakeStars@CStarMap@@QAEXXZ
 void CStarMap::MakeStars() {

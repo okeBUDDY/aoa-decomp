@@ -15,8 +15,8 @@
 #include <new>
 #endif
 #endif
-#if AOA_VERSION >= AOA_2_9_2
-#include <search.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#if AOA_VERSION < AOA_2_8_2
+#include <dinput.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -76,8 +76,6 @@
 // $E
 // GLOBAL: AOA_2_8_0 0x5E4268
 CTimer g_cTimer;
-
-extern CRandom* g_pcRandom;  // 0x5E34EC
 
 // GLOBAL: AOA_2_8_0 0x5DA444
 static DWORD s_dwNextSystemId = 1u;
@@ -404,9 +402,9 @@ void CShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll) {
   m_dwRoom = pcSrc->m_dwRoom;
   m_bCustom = pcSrc->m_bCustom;
   if (bAll) m_dwId = pcSrc->m_dwId;
-  SShipSystemDef cDef;
-  pcSrc->GetDefinition(&cDef);
-  SetDefinition(&cDef);
+  SShipSystemDef sDef;
+  pcSrc->GetDefinition(&sDef);
+  SetDefinition(&sDef);
   if (bAll) {
     m_sItem.m_cName = pcSrc->m_sItem.m_cName;
     m_sItem.m_dwType = pcSrc->m_sItem.m_dwType;
@@ -697,11 +695,17 @@ void CShipSystem::AddTypeName(CStr& rcName, bool bShort) {
   }
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: "bLinkFound", the
-// assert of SetLinkData, stands between "%sPower" and "pcSystem". Made up: the
-// rest.
-void SetSystemLink(CLifeLinker* pcItem, CShipSystem* pcSystem, DWORD dwData) {
-  pcItem->SetLinkData(pcSystem, dwData);
+// Not in the exe, the linker dropped it: the text is that of build 2.7.1
+// (0x53D9B0), only the name is ours (docs/guesses.md). Makes pcBase the model
+// item of the system, in place of any other.
+void SetSystemLink(CShipSystem* pcSystem, CGfxItemBase* pcBase) {
+#line 1054
+  AOA_ASSERT(pcBase);
+  pcSystem->UnlinkAll();
+  pcSystem->Link(pcBase, ceLinkSystemItem, true);
+  pcBase->SetLinkData(pcSystem, ceLinkItemSystem);
+  pcSystem->m_sItem.m_cName = pcBase->m_cName;
+  pcSystem->m_sItem.m_dwType = pcBase->m_eType;
 }
 
 // FUNCTION: AOA_2_8_0 0x4D4340
@@ -804,9 +808,9 @@ void CShipSystem::UpdateView(CLinkedView<CShipSystem>* pcGenView, int iWhat,
       pcGenView->OnUpdate(SYSVIEW_ALL);
       break;
     case SYSVIEW_STATE: {
-      SShipSystemState cState;
-      GetState(&cState);
-      ((CShipSysView*)pcGenView)->OnState(&cState);
+      SShipSystemState sState;
+      GetState(&sState);
+      ((CShipSysView*)pcGenView)->OnState(&sState);
     } break;
   }
 }
@@ -913,15 +917,18 @@ void CShipSystemManager::Read(CDataStream& rcStream) {
   Notify(0u, SYSTEMSLINK_CHANGED, (unsigned long)this);
 }
 
-// GUESS: not in the exe, the linker dropped it, the counterpart of Read for
-// CSceneObj::Write (docs/guesses.md).
+// Not in the exe, the linker dropped it: the counterpart of Read, which writes
+// the same values in build 2.7.1 (0x53E730; docs/guesses.md).
 void CShipSystemManager::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)SYSTEM_MANAGER_DATA_ID);
   rcStream.Write((uint32)SYSTEM_MANAGER_DATA_VER);
   uint32 uMark = rcStream.BeginBlock();
   rcStream.Write(m_cSystems.GetCount());
-  for (CShipSystem* pcSystem = Get(ANY_SYSTEM); pcSystem;
-       pcSystem = GetNext()) {
+  for (CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode; pcNode;
+       pcNode = pcNode->m_pcNext) {
+    CShipSystem* pcSystem = pcNode->m_pcItem;
+#line 1198
+    AOA_ASSERT(pcSystem);
     rcStream.Write((uint32)pcSystem->m_iType);
     pcSystem->Write(&rcStream);
   }
@@ -1329,9 +1336,9 @@ signed char CShipSystemManager::GetLevelPercent() {
   for (CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
     CShipSystem* pcSystem = pcNode->m_pcItem;
-    SShipSystemDef cDef;
-    pcSystem->GetDefinition(&cDef);
-    if (cDef.eSystemType != ceSystemShield) {
+    SShipSystemDef sDef;
+    pcSystem->GetDefinition(&sDef);
+    if (sDef.eSystemType != ceSystemShield) {
       fCount += 1.0f;
       // read into locals first: that loads the member before the sum
       float fSysLevel = pcSystem->m_fLevel;
@@ -1750,26 +1757,15 @@ void CShipSystemManager::DoDamage(float fCracking, float fDetune) {
     pcShield->SetLevel(BROKEN_SHIELD_LEVEL);
   else
     pcShield->SetLevel(pcShield->GetLevel() - fDetune);
-#if AOA_VERSION >= AOA_2_8_2
   unsigned int uBleed;
   if (pcShield->GetLevel() < fCracking)
     uBleed = (int)(fCracking - pcShield->GetLevel());
   else
     uBleed = 0u;
-#else
-  unsigned int uBleed = 0u;
-  if (pcShield->GetLevel() < fCracking)
-    uBleed = (int)(fCracking - pcShield->GetLevel());
-#endif
   fDetune = fCracking * BLEED_SHIELD_FACTOR;
   if (pcShield->GetLevel() < fDetune && fCracking != 0.0f) {
-#if AOA_VERSION >= AOA_2_8_2
     uBleed += (unsigned char)g_pcRandom->RandRange(
         0, (int)((fDetune - pcShield->GetLevel()) * BLEED_PART));
-#else
-    uBleed += (unsigned char)g_pcRandom->RandUpTo(
-        (int)((fDetune - pcShield->GetLevel()) * BLEED_PART));
-#endif
 #if AOA_VERSION < AOA_2_8_2
     g_cLog.Printf("Bleed term- %.3f",
                   pcShield->GetLevel() / (fCracking * fCracking *
@@ -1801,32 +1797,28 @@ void CShipSystemManager::DoDamage(float fCracking, float fDetune) {
     // (the original looks at the place before it checks the limit)
     while (aiHits[iRow][iPlace] == 0 && iPlace < HIT_PLACES) iPlace++;
     if (iPlace >= HIT_PLACES) {
-#if AOA_VERSION >= AOA_2_8_2
       CShipSystem* pcSystem =
           m_psMain->m_apcSystems[SMainSystems::ceMainInternalHull];
-#else
-      CShipSystem* pcSystem = GetMain(SMainSystems::ceMainInternalHull);
-#endif
       if (pcSystem) pcSystem->Hit();
     } else {
       switch (s_aiHitSystems[iRow][iPlace]) {
         case SMainSystems::ceMainHull:
-          g_pcSound->Play(ceSoundGUN1, false, true);
+          g_pcSound->Play(ceSoundGUN1, SOUND_ONCE);
           break;
         case SMainSystems::ceMainMissiles:
         case SMainSystems::ceMainGun:
-          g_pcSound->Play(ceSoundGUN4, false, true);
+          g_pcSound->Play(ceSoundGUN4, SOUND_ONCE);
           break;
         case SMainSystems::ceMainCommunication:
-          g_pcSound->Play(ceSoundGUN3, false, true);
+          g_pcSound->Play(ceSoundGUN3, SOUND_ONCE);
           break;
         case SMainSystems::ceMainEngine:
         case SMainSystems::ceMainPowerPlant:
-          g_pcSound->Play(ceSoundENGINEHIT1, false, true);
+          g_pcSound->Play(ceSoundENGINEHIT1, SOUND_ONCE);
           break;
         case SMainSystems::ceMainECM:
         case SMainSystems::ceMainScanner:
-          g_pcSound->Play(ceSoundOFF1, false, true);
+          g_pcSound->Play(ceSoundOFF1, SOUND_ONCE);
           break;
       }
       aiHits[iRow][iPlace]--;
@@ -1838,11 +1830,7 @@ void CShipSystemManager::DoDamage(float fCracking, float fDetune) {
         if (pcMount) {
           CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE);
           pcSlot->AddLoaded(0);
-#if AOA_VERSION >= AOA_2_8_2
           pcMount->SetArmed(false);
-#else
-          pcMount->m_bArmed = false;
-#endif
         }
       } else if (s_aiHitSystems[iRow][iPlace] == SMainSystems::ceMainGun) {
         // any of the guns
@@ -1855,6 +1843,7 @@ void CShipSystemManager::DoDamage(float fCracking, float fDetune) {
               GetSystem(ceSystemGun, g_pcRandom->RandRange(0, iGuns - 1));
 #endif
       }
+// the same system; later builds read it without GetMain
 #if AOA_VERSION >= AOA_2_8_2
       CShipSystem* pcSystem =
           m_psMain->m_apcSystems[s_aiHitSystems[iRow][iPlace]];
@@ -1930,6 +1919,7 @@ void CShipSystemManager::DamageSystems(float fDamage, int iMost,
     while (s_aiSurfaceSystems[s_iSurfaceSystems] != HIT_TABLE_END)
       s_iSurfaceSystems++;
   }
+  // nothing uses the number of systems
   m_cSystems.GetCount();
   int iSystems = 0;
   for (CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode; pcNode;

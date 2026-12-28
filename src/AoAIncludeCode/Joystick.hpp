@@ -94,4 +94,6 @@ class CInputDx {
   DWORD m_dwButtons;     // +0xDC
   DWORD m_dwUnused;      // +0xE0 set to 0, nothing reads it
 };
+extern CInputDx g_cJoystick;  // 0x607C50
+
 #endif

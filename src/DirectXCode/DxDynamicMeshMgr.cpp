@@ -25,6 +25,13 @@
 #define LEAST_VIEW_COS 0.5f       // 60 degrees
 #define SORT_AGAIN_COS 0.7071f    // 45 degrees
 
+// the shared vertex lists that the meshes are drawn from; 2.9.2 keeps a pointer
+#if AOA_VERSION >= AOA_2_9_2
+#define VERTEX_LISTS m_cBlocks
+#else
+#define VERTEX_LISTS (&g_pcGfx->m_cQuadBlocks)
+#endif
+
 // SYNTHETIC: AOA_2_8_0 0x524630
 // $E
 // SYNTHETIC: AOA_2_8_0 0x524650
@@ -88,7 +95,7 @@ unsigned int CDxDynamicMesh::AddLOD(CGfxList* pcMesh, CMatrix* pcMatrix,
   psLOD->m_fMinSize = DEFAULT_MIN_SIZE;
   psLOD->m_fMaxSize = DEFAULT_MAX_SIZE;
   psLOD->m_bShown = bShown;
-  psLOD->cMesh.Setup(false, true, true, 1u);
+  psLOD->cMesh.Setup(VERTEX_WORLD_NORMAL_COLOR_PICTURE);
   psLOD->cMesh = *pcMesh;
   psLOD->m_bInList = false;
   unsigned int uStride = psLOD->cMesh.GetStride();
@@ -230,6 +237,8 @@ static inline void MovePoints(CVector* pvPoints, unsigned int uCount,
   }
 }
 
+// Works out the vertices and the centers of the triangles after the mesh was
+// moved, turned or given another size.
 // FUNCTION: AOA_2_8_0 0x524EE0
 // ?UpdateVertices@CDxDynamicMesh@@AAEXXZ
 void CDxDynamicMesh::UpdateVertices() {
@@ -266,6 +275,7 @@ void CDxDynamicMesh::UpdateVertices() {
   float fX = (m_cBox.m_vMax.x - m_cBox.m_vMin.x + 1.0f) * vScale.x;
   float fY = (m_cBox.m_vMax.y - m_cBox.m_vMin.y + 1.0f) * vScale.y;
   float fZ = (m_cBox.m_vMax.z - m_cBox.m_vMin.z + 1.0f) * vScale.z;
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   m_fRadius = (float)sqrt(fX * fX + fY * fY + fZ * fZ);
 #else
@@ -290,6 +300,7 @@ void CDxDynamicMesh::UpdateVertices() {
       float fY = (m_cFrame.m_vUp.y * pfTo[1]);
       fY += (m_cFrame.m_vRight.y * pfTo[0]);
       fY += m_cFrame.m_vDir.y * fSZ;
+      // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
       pfTo[0] = m_cFrame.m_vUp.x * pfTo[1] + m_cFrame.m_vRight.x * pfTo[0] +
                 m_cFrame.m_vDir.x * fSZ;
@@ -311,6 +322,7 @@ void CDxDynamicMesh::UpdateVertices() {
   // the same for the centers of the triangles
   if (m_bSorted) {
     unsigned int uCount = m_cCenters.GetCount();
+    // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
     m_cFrame.RotateAll(m_cCenters.GetList(), uCount);
     CVector* pvCenters = m_cCenters.GetList();
@@ -358,6 +370,8 @@ void CDxDynamicMesh::Rebuild() {
   m_bRebuild = false;
 }
 
+// Chooses the versions of the mesh that fit its size on the screen and sorts
+// its triangles by distance.
 // FUNCTION: AOA_2_8_0 0x525470
 // ?Update@CDxDynamicMesh@@QAEXPAUSView@CDx7Api@@PAVCFrame@@@Z
 void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
@@ -366,15 +380,10 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   // how far away it is and in which direction
   CVector vPos = (const CVector&)m_cFrame.m_vPos;
   if (pcFrame != NULL) pcFrame->TransformPos(&vPos);
-#if AOA_VERSION >= AOA_2_9_2
   const CVector& rvEye = psView->GetPos();
   m_vDir.SetDiff(vPos, rvEye);
   float fDist = m_vDir.GetLen();
   m_fDist = fDist;
-#else
-  m_vDir.SetDiff(vPos, psView->GetPos());
-  m_fDist = m_vDir.GetLen();
-#endif
   if (m_fDist < MIN_VIEW_DIST) {
     m_bVisible = false;
     return;
@@ -389,6 +398,7 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   // of its forms, the one for its size on the screen, if it is in sight
   unsigned int uCount = m_cLODList.GetCount();
   for (unsigned int i = 0u; i < uCount; i++) {
+    // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
     SLOD* psLOD = &m_cLODList.GetList()[i];
 #else
@@ -661,6 +671,8 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy) {
   return pcNew;
 }
 
+// Makes a dynamic mesh from pcMesh and gives it a place among the meshes that
+// are drawn with the same texture and states.
 // FUNCTION: AOA_2_8_0 0x526410
 // ?AddMesh@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@PAVCGfxList@@PAVCMatrix@@PBDKPBV?$CVarArray@USMeshState@@@@I3@Z
 CDxDynamicMesh* CDxDynamicMeshMgr::AddMesh(CGfxList* pcMesh, CMatrix* pcMatrix,
@@ -704,11 +716,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::AddMesh(CGfxList* pcMesh, CMatrix* pcMatrix,
 #else
     pcNew->m_bSorted = true;
 #endif
-#if AOA_VERSION >= AOA_2_9_2
-  pcNew->m_uBlock = m_cBlocks->Add(sLook, 0, pcNew);
-#else
-  pcNew->m_uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcNew);
-#endif
+  pcNew->m_uBlock = VERTEX_LISTS->Add(sLook, 0, pcNew);
   return pcNew;
 }
 
@@ -751,11 +759,7 @@ void CDxDynamicMeshMgr::Remove(unsigned int uId) {
 void CDxDynamicMeshMgr::Update(CDx7Api::SView* psView, CMatrix* pcMatrix) {
   m_dwTime = psView->m_dwTime;
   if (m_uGroup != 0u && pcMatrix != NULL)
-#if AOA_VERSION >= AOA_2_9_2
-    m_cBlocks->SetGroupFrame(m_uGroup, pcMatrix);
-#else
-    g_pcGfx->m_cQuadBlocks.SetGroupFrame(m_uGroup, pcMatrix);
-#endif
+    VERTEX_LISTS->SetGroupFrame(m_uGroup, pcMatrix);
   for (CDxDynamicMesh* pcMesh = m_cMeshes.GetFirst(); pcMesh != NULL;
        pcMesh = m_cMeshes.GetNext())
     pcMesh->Update(psView, pcMatrix);

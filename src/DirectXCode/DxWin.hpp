@@ -325,7 +325,7 @@ class CDxWinTable : public CWinTable,
     CDxFVFBlock* pcBlock = m_cImages.GetItem(ruImage);
     if (!pcBlock) {
       pcBlock = m_cImages.AddNode(ruImage)->m_pcItem;
-      pcBlock->Setup(true, true, false, 1u);
+      pcBlock->Setup(VERTEX_SCREEN_COLOR_PICTURE);
     }
     return pcBlock;
   }

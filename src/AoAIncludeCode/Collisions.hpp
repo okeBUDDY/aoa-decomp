@@ -30,11 +30,10 @@ class CCollisions {
     m_cMissiles.RemoveAll();
   }
   void ProcessCollisions();  // 0x4B6080
-#if AOA_VERSION >= AOA_2_9_2
-  void CollideObjects();  // the players against the solid objects
+  // from 2.9.2 on, the first is the players against the solid objects
+  void CollideObjects();
   void CollideWithArenaWarp(CGameShip* pcObj, CGameShip* pcWarp);
   void CollideWithStopWarp(CGameShip* pcObj, CGameShip* pcWarp);
-#endif
   void UpdateMissiles();  // 0x4B6610
   // the shake, spin and sound of a collision, fHit is 0 to 1
   void ShakeShip(CGameShip* pcObj, CGameShip* pcOther, float fHit);  // 0x4B6F50

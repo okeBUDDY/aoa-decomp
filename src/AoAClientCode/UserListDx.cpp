@@ -1,8 +1,12 @@
 // The user list of the flight view (original: D:\dv\aoa\src\AoAClientCode\
 // UserListDx.cpp, 0x47D6E0-0x483414).
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+#if AOA_VERSION < AOA_2_8_2
+#include <tchar.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #if AOA_VERSION == AOA_2_8_2
-#include "Timer.hpp"  // not used here, it only sets the number of declarations
+#include <assert.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#include <process.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -14,18 +18,9 @@
 #include "AoAGame.h"
 #include "AoAGfxChatWin.hpp"
 #include "GameWndMgr.hpp"
-#if AOA_VERSION >= AOA_2_9_2
 #include "Localization.hpp"
-#endif
 #include "PlayerLoginInfo.hpp"
 #include "aoa_sound.hpp"
-#if AOA_VERSION >= AOA_2_8_2
-// Not used here: decides the order of two register reloads.
-#include "DxShotHit.hpp"
-#endif
-#if AOA_VERSION >= AOA_2_9_2
-#include "SoundNames.hpp"  // not used here either, for the same reason
-#endif
 // clang-format on
 
 #define BODY_TEX_SIZE 128, 16  // of the columns before the first is made
@@ -153,6 +148,8 @@ SUserEntry::SUserEntry() : m_cChanged(true), m_cRects(true), m_cSegments(true) {
 
 inline int SUserEntry::GetShields() const { return GetShip()->GetShields(); }
 
+// Makes the texts of a line anew. Returns whether the one of uColumn has
+// changed.
 // FUNCTION: AOA_2_8_0 0x47D820
 // ?Update@SUserEntry@@QAE_NI@Z
 bool SUserEntry::Update(unsigned int uColumn) {
@@ -261,9 +258,9 @@ CUserListDx::CUserListDx() : CGfxWin(NULL) {
   m_iTrackBottom = TRACK_BOTTOM;
   m_iTrackLength = 0;
   m_iSliderLength = 0;
-  m_cBackground.Setup(true, true, false, 1u);
-  m_cPanelList.Setup(true, true, false, 1u);
-  m_cBackFrame.Setup(true, true, false, 0u);
+  m_cBackground.Setup(VERTEX_SCREEN_COLOR_PICTURE);
+  m_cPanelList.Setup(VERTEX_SCREEN_COLOR_PICTURE);
+  m_cBackFrame.Setup(VERTEX_SCREEN_COLOR);
   m_iBackFrame = -1;
   m_sColumns.Set(BODY_TEX_SIZE);
   m_iColumnsLeft = m_iBorder + COLUMNS_INDENT;
@@ -404,7 +401,7 @@ void CUserListDx::Setup() {
     SUserColumn* psColumn = AddColumn(i);
     psColumn->m_iWidth = pcPanel->m_sWindow.GetWidth();
   }
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   m_iHeaderHeight = m_cPanels.m_pacList[USERCOL_NAME].m_sWindow.GetHeight();
 #else
   m_iHeaderHeight = GetPanel(USERCOL_NAME).m_sWindow.GetHeight();
@@ -581,6 +578,7 @@ void CUserListDx::Write(CDataStream* pcStream) {
   pcStream->Write((uint32)m_sWindow.GetHeight());
 }
 
+// Reads the place, the shown columns and the height from the settings.
 // FUNCTION: AOA_2_8_0 0x47EFB0
 // ?Read@CUserListDx@@UAE_NPAVCDataStream@@_N@Z
 bool CUserListDx::Read(CDataStream* pcStream, bool bSize) {
@@ -619,6 +617,8 @@ DWORD g_dwUnused4 = 0u;
 // GLOBAL: AOA_2_8_0 0x5CD0CC
 static unsigned int s_uHoverColumn = USERCOL_COUNT;
 
+// A double click on a name, disposition or team opens a chat with it, the wheel
+// moves the list, and the cell under the cursor is shown brighter.
 // FUNCTION: AOA_2_8_0 0x47F2C0
 // ?OnMouse@CUserListDx@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse) {
@@ -754,6 +754,7 @@ void CUserListDx::AddPlayer(CGameShip* pShip, bool bIsSelf) {
   DrawTexts();
 }
 
+// Takes a player out of the list and clears the last line in the texture.
 // FUNCTION: AOA_2_8_0 0x47FA00
 // ?RemovePlayer@CUserListDx@@QAEXPAVCGameShip@@@Z
 void CUserListDx::RemovePlayer(CGameShip* pShip) {
@@ -897,6 +898,8 @@ SUserColumn* CUserListDx::AddColumn(unsigned int uId) {
   return psColumn;
 }
 
+// Adds a part to the body of the table, a texture for its texts with rectangles
+// for each column, or shows a hidden one again. Returns its index.
 // FUNCTION: AOA_2_8_0 0x480220
 // ?AddTableBodySeg@CUserListDx@@AAEHXZ
 int CUserListDx::AddTableBodySeg() {
@@ -936,7 +939,7 @@ int CUserListDx::AddTableBodySeg() {
   long lIndex = m_cBody.AddNew(1u);
   SBodySeg* psSeg = &m_cBody[lIndex];
   psSeg->m_dwTexture = pcTex->m_dwHandle;
-  psSeg->m_cList.Setup(true, true, false, 1u);
+  psSeg->m_cList.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   psSeg->m_iVertices = 0;
   psSeg->m_bShown = true;
   CLinkIDNode<SUserColumn, unsigned int>* pcNode;
@@ -973,6 +976,8 @@ int CUserListDx::AddTableBodySeg() {
   return lIndex;
 }
 
+// Shows or hides a column: the window's width, the columns behind it and the
+// order of the vertices change, since hidden ones have to stand last.
 // FUNCTION: AOA_2_8_0 0x480630
 // ?ShowColumn@CUserListDx@@AAEXH_N@Z
 void CUserListDx::ShowColumn(int iColumn, bool bOn) {
@@ -1079,6 +1084,8 @@ void CUserListDx::ShowColumn(int iColumn, bool bOn) {
   }
 }
 
+// Loads the picture of the window and gives each column its place in the
+// textures of the texts.
 // FUNCTION: AOA_2_8_0 0x480B50
 // ?SetSurface@CUserListDx@@QAEXPAVCDx3DSurface@@@Z
 void CUserListDx::SetSurface(CDx3DSurface* pc3D) {
@@ -1148,6 +1155,7 @@ void CUserListDx::SetSurface(CDx3DSurface* pc3D) {
   Restore();
 }
 
+// Loads the picture into the texture again and writes all texts anew.
 // FUNCTION: AOA_2_8_0 0x480EB0
 // ?Restore@CUserListDx@@QAEXXZ
 void CUserListDx::Restore() {
@@ -1174,6 +1182,7 @@ void CUserListDx::Restore() {
   DrawTexts();
 }
 
+// Places the columns' rectangles in the parts of the body.
 // FUNCTION: AOA_2_8_0 0x481000
 // ?Layout@CUserListDx@@AAEXXZ
 void CUserListDx::Layout() {
@@ -1242,6 +1251,7 @@ void CUserListDx::Layout() {
   }
 }
 
+// Adds segments for more lines, or hides those that are not needed any more.
 // FUNCTION: AOA_2_8_0 0x4812E0
 // ?AdjustBodySize@CUserListDx@@AAEXXZ
 void CUserListDx::AdjustBodySize() {
@@ -1298,6 +1308,8 @@ void CUserListDx::DrawTexts() {
   }
 }
 
+// Players outside of the shown lines have none in the textures, and the color
+// fields of unused lines are hidden.
 // FUNCTION: AOA_2_8_0 0x481550
 // ?ClearHidden@CUserListDx@@AAEXXZ
 void CUserListDx::ClearHidden() {
@@ -1329,6 +1341,8 @@ void CUserListDx::ClearHidden() {
         (psColumn->lFVFSegCount - iLine) * RECT_CORNERS, USERCOLOR_HIDDEN);
 }
 
+// Writes the texts of a player into the texture, only those that have changed
+// unless the player has moved to another line.
 // FUNCTION: AOA_2_8_0 0x4816A0
 // ?DrawEntry@CUserListDx@@AAEXIPAVCDxSurface@@PAUSUserEntry@@H@Z
 void CUserListDx::DrawEntry(unsigned int uSegment, CDxSurface* pcTexture,
@@ -1369,6 +1383,8 @@ void CUserListDx::DrawEntry(unsigned int uSegment, CDxSurface* pcTexture,
   psEntry->m_cChanged.Fill(0u);
 }
 
+// Finds the player, the column and the rectangle of the cell at a point of the
+// screen.
 // FUNCTION: AOA_2_8_0 0x481860
 // ?GetCell@CUserListDx@@AAE_NHHPAPAV?$CLinkIDNode@USUserEntry@@I@@PAIPAUSRect@@@Z
 bool CUserListDx::GetCell(int iX, int iY,
@@ -1430,6 +1446,7 @@ void CUserListDx::LayoutBars(SRect* psWindow) {
   pcBar->SetSize(m_sColumns.m_iWidth, COLUMNS_BAR_HEIGHT);
 }
 
+// Places the parts of the frame around the window, then the texts.
 // FUNCTION: AOA_2_8_0 0x481AD0
 // ?LayoutFrame@CUserListDx@@AAEXPAUSRect@@@Z
 void CUserListDx::LayoutFrame(SRect* psScreen) {
@@ -1507,6 +1524,8 @@ void CUserListDx::LayoutSlider(SRect* psScreen) {
                            &sPart, 0, 1.0f);
 }
 
+// Lets the bar with the buttons of the columns slide out below the window, or
+// back in.
 // FUNCTION: AOA_2_8_0 0x481EE0
 // ?FadeColumns@CUserListDx@@AAEXK@Z
 void CUserListDx::FadeColumns(DWORD dwNow) {
@@ -1589,6 +1608,7 @@ void CUserListDx::FadeColumns(DWORD dwNow) {
   if (uElapsed == USERLIST_FADE_TIME) pcFirst->m_bFading = false;
 }
 
+// Fades the close button in or out, as its m_bFadeOut says.
 // FUNCTION: AOA_2_8_0 0x482300
 // ?FadeClose@CUserListDx@@AAEXK@Z
 void CUserListDx::FadeClose(DWORD dwNow) {
@@ -1619,6 +1639,8 @@ void CUserListDx::FadeClose(DWORD dwNow) {
   if (uElapsed == USERLIST_FADE_TIME) pcPanel->m_bFading = false;
 }
 
+// Fits the slider's length and place to the number of players and the first
+// line that is shown.
 // FUNCTION: AOA_2_8_0 0x4823F0
 // ?UpdateSlider@CUserListDx@@AAEXXZ
 void CUserListDx::UpdateSlider() {
@@ -1645,6 +1667,7 @@ void CUserListDx::UpdateSlider() {
                    m_iTrackTop + iPos);
 }
 
+// The slider was moved to psSlider: shows the lines that belong to that place.
 // FUNCTION: AOA_2_8_0 0x4824E0
 // ?ScrollTo@CUserListDx@@AAEXPAUSRect@@@Z
 void CUserListDx::ScrollTo(SRect* psSlider) {
@@ -1671,6 +1694,7 @@ void CUserListDx::ScrollTo(SRect* psSlider) {
   ClearHidden();
 }
 
+// The window or one of its parts has moved: its vertices follow.
 // FUNCTION: AOA_2_8_0 0x482590
 // ?OnWinScreenMoved@CUserListDx@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CUserListDx::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen) {
@@ -1711,6 +1735,8 @@ void CUserListDx::OnWinMoved(SWinRef* pcRef, SRect* psWindow) {
   if ((pcRef->m_dwTag & USERTAG_KIND) == USERTAG_SLIDER) ScrollTo(psWindow);
 }
 
+// The window or one of its parts has another size: all that hangs on it
+// follows.
 // FUNCTION: AOA_2_8_0 0x482790
 // ?OnWinSized@CUserListDx@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CUserListDx::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen) {
@@ -1742,21 +1768,12 @@ void CUserListDx::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen) {
   } else if (dwKind == USERTAG_HOVER) {
   } else if (dwKind == USERTAG_SLIDER)
     LayoutSlider(psScreen);
-#if AOA_VERSION >= AOA_2_9_2
   else if (dwKind == USERTAG_COLUMN)
     m_cPanelList.SetPosition(m_cPanels[uIndex].m_sQuad.m_iVertex, psScreen, 0,
                              1.0f);
   else if (dwKind == USERTAG_HEADER || dwKind == USERTAG_CLOSE)
     m_cPanelList.SetPosition(m_cPanels[uIndex].m_sQuad.m_iVertex, psScreen, 0,
                              1.0f);
-#else
-  else if (dwKind == USERTAG_COLUMN || dwKind == USERTAG_HEADER)
-    m_cPanelList.SetPosition(m_cPanels[uIndex].m_sQuad.m_iVertex, psScreen, 0,
-                             1.0f);
-  else if (dwKind == USERTAG_CLOSE)
-    m_cPanelList.SetPosition(m_cPanels[uIndex].m_sQuad.m_iVertex, psScreen, 0,
-                             1.0f);
-#endif
   else if (dwKind == USERTAG_SIZEBAR) {
     CUserPanel* pcPanel = &m_cPanels[uIndex];
     m_cPanelList.SetPosition(pcPanel->m_sQuad.m_iVertex, psScreen, 0, 1.0f);
@@ -1775,6 +1792,8 @@ void CUserListDx::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen) {
   }
 }
 
+// Brightens the part under the cursor; near the edges it also brings up the
+// size bar, the close button or the buttons of the columns.
 // FUNCTION: AOA_2_8_0 0x482AA0
 // ?OnWinHover@CUserListDx@@UAEXPAUSWinRef@@_N@Z
 void CUserListDx::OnWinHover(SWinRef* pcRef, bool bOn) {
@@ -1895,6 +1914,8 @@ void CUserListDx::WinChangedVisibile(SWinRef* pcRef, bool bOn) {
   }
 }
 
+// A header sorts by its column, a button below shows or hides one, the size bar
+// sets the height and the close button closes the window.
 // FUNCTION: AOA_2_8_0 0x482F20
 // ?OnPress@CUserListDx@@UAEXPAVCWinBtn@@_N1@Z
 void CUserListDx::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
@@ -1961,6 +1982,7 @@ void CUserListDx::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
   }
 }
 
+// Draws the ground, the texts, the frame and at last the buttons.
 // FUNCTION: AOA_2_8_0 0x483280
 // ?Draw@CUserListDx@@QAEXPAUIDirect3DDevice7@@@Z
 void CUserListDx::Draw(IDirect3DDevice7* piDevice) {
@@ -2069,3 +2091,11 @@ void CUserListDx::Draw(IDirect3DDevice7* piDevice) {
 // ??_FCGfxWin@@QAEXXZ
 // FUNCTION: AOA_2_9_2 0x46E020
 // ??4CGfxWin@@QAEAAV0@ABV0@@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+// here and not in the header, where one more name turns functions of other
+// files
+typedef char CheckUserPanel[sizeof(CUserPanel) == 0x164u ? 1 : -1];
+typedef char CheckUserEntry[sizeof(SUserEntry) == 0x60u ? 1 : -1];
+typedef char CheckUserListDx[sizeof(CUserListDx) == 0x530u ? 1 : -1];
+#endif

@@ -166,14 +166,13 @@ enum {
   cePacketRemoteLogout = 0x86,   // both; the opposite
   cePacketDirectMessage = 0x87,  // both: a text that an object says
   cePacketLoadTune = 0xAC,       // from: without effect
-#if AOA_VERSION >= AOA_2_8_2
-  // The station: what these three do is known from their senders' callers only.
+  // The station, from 2.8.2 on: what these three do is known from their
+  // senders' callers only.
   cePacketStationReady = 0xAD,            // to: the station window is up
   cePacketDeleteAllSquadMessages = 0xAE,  // to
   cePacketActOnSquadMessage = 0xAF,       // to: accept or turn down a message
-#endif
-#if AOA_VERSION >= AOA_2_9_2
-  // missions that the server runs, and what became of flags and arenas
+  // from 2.9.2 on: missions that the server runs, and what became of flags and
+  // arenas
   cePacketLoadMission = 0x64,        // from
   cePacketEnterMissionGroup = 0x6B,  // from
   cePacketUnloadMission = 0xB0,      // from
@@ -181,18 +180,15 @@ enum {
   cePacketFlagStatus = 0xB3,         // from
   cePacketChangeMyArena = 0xB4,      // to a peer
   cePacketPlayerArena = 0xB5         // from
-#endif
 };
 
 #pragma pack(push, 1)
-#if AOA_VERSION >= AOA_2_9_2
 #define MISSION_NAME_LEN 0x40
-struct SLoadMission  // cePacketLoadMission
+struct SLoadMission  // cePacketLoadMission, from 2.9.2 on
 {
   char m_acName[MISSION_NAME_LEN];  // +0x00
   char m_cEnd;                      // +0x40 cleared by the receiver
 };
-#endif
 
 struct SMentorMode  // cePacketSetMentorMode
 {
@@ -201,13 +197,11 @@ struct SMentorMode  // cePacketSetMentorMode
   BYTE m_abPadding[3];
 };
 
-#if AOA_VERSION >= AOA_2_8_2
-struct SActOnSquadMessage  // cePacketActOnSquadMessage
+struct SActOnSquadMessage  // cePacketActOnSquadMessage, from 2.8.2 on
 {
   DWORD m_dwId;    // +0x00 of the message
   bool m_bAccept;  // +0x04
 };
-#endif
 
 // cePacketChangePassword: the station sends it back with m_bOk set or not.
 struct SChangePasswordMsg {
@@ -249,7 +243,7 @@ struct SPacketSpawnPowerUp {
   int m_iX;         // +0x00
   int m_iY;         // +0x04
   int m_iZ;         // +0x08
-  char m_cType;     // +0x0C
+  char m_cType;     // +0x0C POWERUP_*
   DWORD m_dwNetId;  // +0x0D
 };
 #pragma pack(pop)

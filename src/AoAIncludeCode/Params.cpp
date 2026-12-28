@@ -7,6 +7,7 @@
 #include <windows.h>
 #include "AoAAssert.hpp"
 #include "Str.hpp"
+#include "StrUtil.hpp"
 
 #define PARAMS_END '~'
 
@@ -143,10 +144,6 @@ static SParamEntry s_asParams[] = {
 #endif
     {"~", 0.0f},
 };
-
-// Copies word iWord of pcLine, at most uMax characters.
-char* GetWord(int iWord, const char* pcLine, char* pcWord,
-              unsigned int uMax);  // 0x56D690
 
 // GLOBAL: AOA_2_8_0 0x5E3DC4
 static char s_acLine[0x400];  // the line being read

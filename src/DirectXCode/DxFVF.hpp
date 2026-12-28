@@ -20,6 +20,16 @@
 #define POSITION_FLOATS 3          // x, y, z
 #define RHW_POSITION_FLOATS 4u     // x, y, z, 1/w
 
+// What a vertex holds, as the arguments of Setup and SetupStrip: a place on the
+// screen or in the world, a normal, a color, and coordinates in one texture
+#define VERTEX_SCREEN_COLOR true, true, false, 0u
+#define VERTEX_SCREEN_COLOR_PICTURE true, true, false, 1u
+#define VERTEX_SCREEN_PICTURE true, false, false, 1u
+#define VERTEX_WORLD_COLOR false, true, false, 0u
+#define VERTEX_WORLD_COLOR_PICTURE false, true, false, 1u
+#define VERTEX_WORLD_NORMAL_COLOR false, true, true, 0u
+#define VERTEX_WORLD_NORMAL_COLOR_PICTURE false, true, true, 1u
+
 class CGfxBox;
 
 struct SFVFUV {

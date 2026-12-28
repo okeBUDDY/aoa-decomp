@@ -113,6 +113,8 @@ int CGfxLinePath::GetCountSince(DWORD dwTime, int* piFirst) {
   return iCount;
 }
 
+// Makes the path longer: a new point where it bends or after a while, else its
+// end just moves. Points that are too old go.
 // FUNCTION: AOA_2_8_0 0x5107C0
 // ?AddPoint@CGfxLinePath@@QAEPAUSLinePathPoint@@ABVCVector@@K@Z
 // vDir.y is written through a reference in the last two places; the exe reads
@@ -145,11 +147,7 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
   SLinePathPoint* psLast = &m_cPoints[uCount - 1u];
   CVector vDir(rvPos.x - psLast->m_vPos.x, rvPos.y - psLast->m_vPos.y,
                rvPos.z - psLast->m_vPos.z);
-#if AOA_VERSION >= AOA_2_8_2
   float fMagnitude = vDir.GetLenRoot();
-#else
-  float fMagnitude = vDir.GetLenDot();
-#endif
   if (fMagnitude < MIN_STEP_LEN) {
     psLast->m_dwSpan += dwTime - psLast->m_dwTime;
     psLast->m_dwTime = dwTime;
@@ -227,17 +225,10 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
     fCos = 1.0f;
   }
   psNew->m_vPos = rvPos;
-#if AOA_VERSION >= AOA_2_8_2
-  psNew->m_fLength = fMagnitude;
   psNew->m_vDir = vDir;
+  psNew->m_fLength = fMagnitude;
   psNew->m_fCos = fCos;
   psNew->m_dwSpan = dwTime - dwBefore;
-#else
-  psNew->m_fCos = fCos;
-  psNew->m_vDir = vDir;
-  psNew->m_dwSpan = dwTime - dwBefore;
-  psNew->m_fLength = fMagnitude;
-#endif
   return psNew;
 }
 

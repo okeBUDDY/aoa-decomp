@@ -45,6 +45,7 @@ void CModelFrame::SetSpin(float fSpeed, float fAccel, bool bAccel,
   m_bAccel = bAccel;
 }
 
+// Turns and moves the frame by its speeds for the time since the last call.
 // FUNCTION: AOA_2_8_0 0x50AD30
 // ?Update@CModelFrame@@UAEXK@Z
 void CModelFrame::Update(DWORD dwNow) {
@@ -82,6 +83,7 @@ void CModelFrame::Update(DWORD dwNow) {
   if (m_bOrbit) {
     D3DVECTOR* pvPos = &m_vPos;
     *pvPos = m_vCenter;
+    // 2.9.2 measures the distance along the up axis
 #if AOA_VERSION >= AOA_2_9_2
     *pvPos -= m_fDist * m_vUp;
 #else

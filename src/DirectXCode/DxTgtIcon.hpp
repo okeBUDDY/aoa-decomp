@@ -12,10 +12,10 @@
 #include "Rect.hpp"
 #include "ShotPredictor.hpp"
 
-// Marks in the view that belong to no target window (0 to 2).
+// Whose mark it is: 0 to 2 are the target windows, the others belong to none.
 #define TGTMARK_MISSILE 3  // a missile on its way to the player
 #define TGTMARK_WARNED 4   // a ship that is or was in warning range
-#define TARGET_WINDOWS 5   // that a target can be shown in
+#define TGTMARK_COUNT 5    // with the three windows
 
 class CDx3DSurface;
 class CGameShip;
@@ -60,17 +60,13 @@ class CDxTgtIcon : public CDxTexView  // 0x344 bytes
   CVarArray<DWORD> m_cTexts;  // +0x104 the numbers of the windows
   DWORD m_dwUnusedA;
   DWORD m_dwUnusedB;
-  SRect m_arcMarks[TARGET_WINDOWS];  // +0x120 the marked ships' rectangles, by
-                                     // window
+  SRect m_arcMarks[TGTMARK_COUNT];  // +0x120 the marked ships' rectangles, by
+                                    // window
 #if AOA_VERSION >= AOA_2_9_2
   CIndexList<CDxPoster> m_cRings;  // +0x170 around the systems targeted
 #else
   CDxPoster m_acRings[ceWindowCount];  // +0x170 around the systems targeted
 #endif
 };
-
-#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
-typedef char CDxTgtIconSizeCheck[sizeof(CDxTgtIcon) == 0x344u ? 1 : -1];
-#endif
 
 #endif

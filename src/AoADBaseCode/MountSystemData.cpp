@@ -293,7 +293,7 @@ CMountSlot* CMountSystemData::AddSlot(CSceneObj* pcType) {
     m_bChanged = true;
     return pcSlot;
   }
-  CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.AddNode();
+  CMountSlotNode* pcNode = m_cSlots.AddNode();
   pcSlot = pcNode->m_pcItem;
   pcSlot->SetMount(this);
   pcSlot->SetType(pcType);
@@ -303,7 +303,7 @@ CMountSlot* CMountSystemData::AddSlot(CSceneObj* pcType) {
 
 // FUNCTION: AOA_2_8_0 0x4DF8B0
 CMountSlot* CMountSystemData::FindSlotOfType(CSceneObj* pcType) {
-  CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.m_pcFirstNode;
+  CMountSlotNode* pcNode = m_cSlots.m_pcFirstNode;
   if (!pcNode) return NULL;
   for (;;) {
     CMountSlot* pcSlot = pcNode->m_pcItem;
@@ -326,8 +326,8 @@ void CMountSystemData::RemoveSlots() {
 // FUNCTION: AOA_2_8_0 0x4DFA70
 bool CMountSystemData::IsChanged() {
   if (m_bChanged) return true;
-  for (CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.m_pcFirstNode;
-       pcNode; pcNode = pcNode->m_pcNext) {
+  for (CMountSlotNode* pcNode = m_cSlots.m_pcFirstNode; pcNode;
+       pcNode = pcNode->m_pcNext) {
     if (pcNode->m_pcItem->m_bChanged) return true;
   }
   return false;
@@ -336,8 +336,8 @@ bool CMountSystemData::IsChanged() {
 // FUNCTION: AOA_2_8_0 0x4DFAA0
 void CMountSystemData::ClearChanged() {
   m_bChanged = false;
-  for (CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.m_pcFirstNode;
-       pcNode; pcNode = pcNode->m_pcNext)
+  for (CMountSlotNode* pcNode = m_cSlots.m_pcFirstNode; pcNode;
+       pcNode = pcNode->m_pcNext)
     pcNode->m_pcItem->m_bChanged = false;
 }
 
@@ -346,11 +346,10 @@ void CMountSystemData::ClearChanged() {
 void CMountSystemData::MoveSlot(CMountSlot* pcSlot, unsigned int uIndex) {
   if (!pcSlot || !m_cSlots.m_uNodeCount) return;
   if (uIndex >= m_cSlots.m_uNodeCount) uIndex = m_cSlots.m_uNodeCount - 1u;
-  for (CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.m_pcFirstNode;
-       pcNode; pcNode = pcNode->m_pcNext) {
+  for (CMountSlotNode* pcNode = m_cSlots.m_pcFirstNode; pcNode;
+       pcNode = pcNode->m_pcNext) {
     if (pcNode->m_pcItem == pcSlot) {
-      CLinkIDNode<CMountSlot, unsigned int>* pcRefNode =
-          m_cSlots.GetNode(uIndex);
+      CMountSlotNode* pcRefNode = m_cSlots.GetNode(uIndex);
       if (pcRefNode) {
         if (pcRefNode->m_pcNext)
           pcNode->MoveBefore(pcRefNode);

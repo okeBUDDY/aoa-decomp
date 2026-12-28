@@ -6,7 +6,7 @@
 #include "SquadRosterDlg.h"
 
 #define IDD_SQUAD_MESSAGES 0xC0
-#define IDC_MESSAGES_LIST 0x468
+#define IDC_SEARCH_RESULTS 0x468
 // VTABLE: AOA_2_8_0 0x593320 IChatListener
 // VTABLE: AOA_2_8_0 0x593340 ISquadListener
 // VTABLE: AOA_2_8_0 0x5933A0 CDialog
@@ -50,7 +50,7 @@ class CAoA_SquadSearch_mfc : public CDialog,
   // the function from its log text.
   const char* GetIDOfSelected() {
     strcpy(m_acSelected, "");
-    CListBox* pcList = (CListBox*)GetDlgItem(IDC_MESSAGES_LIST);
+    CListBox* pcList = (CListBox*)GetDlgItem(IDC_SEARCH_RESULTS);
     int iItem = pcList->GetCurSel();
     if (iItem == LB_ERR) return NULL;
     pcList->GetText(iItem, m_acSelected);

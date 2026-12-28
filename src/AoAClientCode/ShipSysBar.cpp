@@ -105,6 +105,8 @@ void CShipSysBar::Setup() {
 // ??1CShipSysBar@@UAE@XZ
 CShipSysBar::~CShipSysBar() {}
 
+// Makes the five markers. The player can drag those for the power it gets and
+// for the power that is wanted.
 // FUNCTION: AOA_2_8_0 0x428B10
 // ?InitDividers@CShipSysBar@@UAEXXZ
 void CShipSysBar::InitDividers() {
@@ -173,6 +175,8 @@ void CShipSysBar::OnUpdate(int iWhat) {
   }
 }
 
+// Moves the markers to a system's new values. The power it gets can only grow
+// by what the power bar has to spare.
 // FUNCTION: AOA_2_8_0 0x4292E0
 // ?OnState@CShipSysBar@@UAEXPAUSShipSystemState@@@Z
 void CShipSysBar::OnState(SShipSystemState* psState) {
@@ -271,6 +275,8 @@ bool CShipSysBar::DrawBackground() {
   return true;
 }
 
+// Draws the parts of the bar between the markers from left to right and the
+// level over them.
 // FUNCTION: AOA_2_8_0 0x4298F0
 // ?DrawContent@CShipSysBar@@UAE_NXZ
 bool CShipSysBar::DrawContent() {

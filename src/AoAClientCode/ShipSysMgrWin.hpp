@@ -92,7 +92,7 @@ class CShipSysMgrWin : public CGfxWinBase  // 0x184 bytes
   CPtrDataList<CShipSysBarFrame>
       m_cFramesInShipOrder;                     // +0x154 in the ship's order
   CSysPowerBar* m_pcPowerBar;                   // +0x164
-  CGameShip* m_pcObject;                        // +0x168
+  CGameShip* m_pcShip;                          // +0x168 not read
   float m_fMin;                                 // +0x16C
   float m_fMax;                                 // +0x170
   CPtrDataList<CShipSysBarFrame>* m_pcCurList;  // +0x174 the one shown

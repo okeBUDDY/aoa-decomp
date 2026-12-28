@@ -43,7 +43,7 @@ def compile_all():
         src, obj = os.path.join(ROOT, 'src', n), os.path.join(OUT, 'obj', os.path.splitext(n)[0] + '.obj')
         if os.path.exists(obj) and os.path.getmtime(obj) > max(newest, os.path.getmtime(src)): return None
         os.makedirs(os.path.dirname(obj), exist_ok=True)
-        r = check.run_cl(src, src, obj)
+        r = check.compile_kept(src, obj)
         if r.returncode:
             if os.path.exists(obj): os.remove(obj)
             return n + '\n' + r.stdout

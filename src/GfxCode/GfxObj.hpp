@@ -12,7 +12,7 @@
 #include "LinkList.hpp"
 
 typedef CLinkIDNode<CGfxMat, unsigned int> CGfxMatNode;
-typedef CLinkIDNode<CGfxBoxItem, unsigned int> CGfxBoxNode;
+typedef CLinkIDNode<CGfxCam, unsigned int> CGfxCamNode;
 typedef CLinkIDNode<CGfxLight, unsigned int> CGfxLightNode;
 typedef CLinkIDNode<CGfxMesh, unsigned int> CGfxMeshNode;
 typedef CLinkIDNode<CGfxDummy, unsigned int> CGfxDummyNode;
@@ -33,7 +33,7 @@ class CGfxObj : public CGfxItemBase {
   CGfxMesh* AddMesh(const CGfxMesh& cMesh);  // 0x504410
 #if AOA_VERSION >= AOA_2_8_2
   CGfxMat* AddMat(const CGfxMat& rcMat);
-  CGfxBoxItem* AddBox(const CGfxBoxItem& rcBox);
+  CGfxCam* AddCam(const CGfxCam& rcCam);
   CGfxLight* AddLight(const CGfxLight& rcLight);
   CGfxDummy* AddDummy(const CGfxDummy& rcDummy);  // 2.8.2: 0x505220
 #endif
@@ -100,8 +100,8 @@ class CGfxObj : public CGfxItemBase {
         return pcNode->m_pcItem;
     return NULL;
   }
-  CGfxBoxItem* FindBox(const char* szName) {
-    for (CGfxBoxNode* pcNode = m_cBoxes.m_pcFirstNode; pcNode;
+  CGfxCam* FindCam(const char* szName) {
+    for (CGfxCamNode* pcNode = m_cCams.m_pcFirstNode; pcNode;
          pcNode = pcNode->m_pcNext)
       if (pcNode->GetItem()->m_cName.Compare(szName, false))
         return pcNode->m_pcItem;
@@ -120,7 +120,7 @@ class CGfxObj : public CGfxItemBase {
   }
 
   CLinkIDList<CGfxMat, unsigned int> m_cMats;       // +0x204
-  CLinkIDList<CGfxBoxItem, unsigned int> m_cBoxes;  // +0x214
+  CLinkIDList<CGfxCam, unsigned int> m_cCams;       // +0x214
   CLinkIDList<CGfxLight, unsigned int> m_cLights;   // +0x224
   CLinkIDList<CGfxMesh, unsigned int> m_cMeshes;    // +0x234
   CLinkIDList<CGfxDummy, unsigned int> m_cDummies;  // +0x244

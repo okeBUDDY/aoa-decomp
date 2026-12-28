@@ -119,6 +119,8 @@ static inline void GetSurfSize(CDxSurface* pcSurface, SIZE& rsSize) {
   rsSize.cy = iHeight;
 }
 
+// Loads the picture of the frame, places the parts of the window and lists its
+// pages.
 // FUNCTION: AOA_2_8_0 0x411190
 // ?SetGfxEngine@CGameInfoDisp@@UAEXPAX@Z
 void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine) {
@@ -197,6 +199,8 @@ bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bForce) {
   return true;
 }
 
+// Draws the frame in any size: the four corners from the picture, the edges in
+// between from the corners' last pixels.
 // FUNCTION: AOA_2_8_0 0x411730
 // ?DrawBackground@CGameInfoDisp@@UAE_NXZ
 bool CGameInfoDisp::DrawBackground() {

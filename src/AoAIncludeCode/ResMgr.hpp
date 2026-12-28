@@ -79,9 +79,12 @@ class IOdbListener {
 // VTABLE: AOA_2_8_0 0x59DF2C
 class CResMgr : public CLifeLinker {
  public:
-  CResMgr();                             // 0x4CE340
-  virtual ~CResMgr();                    // 0x4CE3E0
-  void* FindGfxObj(const char* pcName);  // 0x4CF410 a graphics object
+  CResMgr();           // 0x4CE340
+  virtual ~CResMgr();  // 0x4CE3E0
+  // Finds a CGfxObj. That it returns void* shows in
+  // CDxCapShipMesh::BuildDummies of 2.9.2, which only fits with the casts of
+  // its callers.
+  void* FindGfxObj(const char* pcName);  // 0x4CF410
   void* FindGfxObj(const char* pcName, int iUnused);
   // the names of the fighters in an object database
   void GetFighterNames(CVarArray<CStr>* pcNames,
@@ -92,12 +95,10 @@ class CResMgr : public CLifeLinker {
   class CShipSystem* FindSystem(const char* pcName);  // 0x4CF670
   class CShipSystem* FindSystem(unsigned int uId);    // 0x4CF8D0
 
-#if AOA_VERSION >= AOA_2_9_2
-  // step through the object types; NULL behind the last one
+  // from 2.9.2 on: step through the object types; NULL behind the last one
   CSceneObj* GetFirstObjType();
   CSceneObj* GetNextObjType();
   void LoadDataFile(const char* pcFile);  // called by nothing
-#endif
 
   // find or make a record; bCreate also makes its object
   SOdbRecord* AddRecord(bool bCreate, int iType, unsigned int uSysType,
@@ -161,4 +162,7 @@ class CResMgr : public CLifeLinker {
   unsigned int m_uIndexCount;  // +0x60
   SOdbIndexEntry* m_psIndex;   // +0x64
 };
+
+extern CResMgr g_cResMgr;  // 0x5E4200
+
 #endif

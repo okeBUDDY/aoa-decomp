@@ -40,10 +40,10 @@
 #define RANBIT_TAPS 0x13          // and bits 5, 2 and 1
 #define PSDES_ROUNDS 4
 
-// makes seeds taken within the same second differ
-static long s_lSeedCount =
-    0;  // one per source file: 0x5E3510, 0x608F88, 0x608FF0; also where only
-        // the place is left, as 0x5E3814 for HyBattle.cpp
+// Makes seeds taken within the same second differ. One per source file:
+// 0x5E3510, 0x608F88, 0x608FF0; also where only the place is left, as 0x5E3814
+// for HyBattle.cpp.
+static long s_lSeedCount = 0;
 
 // The generators and their state. That CRandom is a separate class shows in
 // InitAppResources, where the constructor call's result is not used.
@@ -64,13 +64,8 @@ class CRandomGen {
 
     int i, j;
     long k;
-#if AOA_VERSION >= AOA_2_9_2
     m_lIdum1 = lSeed;
     m_lIy1 = 0;
-#else
-    m_lIy1 = 0;
-    m_lIdum1 = lSeed;
-#endif
     for (j = RAN_NTAB + RAN_WARMUPS - 1; j >= 0; j--) {
       k = m_lIdum1 / RAN1_IQ;
       m_lIdum1 = RAN1_IA * (m_lIdum1 - k * RAN1_IQ) - RAN1_IR * k;
@@ -209,6 +204,6 @@ class CRandom : public CRandomGen {
 };
 #endif
 
-extern CRandom g_cRandom;  // 0x608D60
+extern CRandom* g_pcRandom;  // 0x5E34EC the game's random numbers
 
 #endif

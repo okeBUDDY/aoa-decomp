@@ -56,10 +56,6 @@ BOOL CALLBACK HangerRacksDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 BOOL CALLBACK HangerGunsDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                                 LPARAM lParam);
 
-// GUESS: not in the exe, the linker dropped it. Known from: the place of
-// SetBkColor among the exe's imports. Made up: the rest.
-void SetListColors(HDC hDC) { SetBkColor(hDC, RGB(0, 0, 0)); }
-
 // FUNCTION: AOA_2_8_0 0x4721E0
 // ??0COCHangerDlg@@QAE@XZ
 COCHangerDlg::COCHangerDlg() {
@@ -99,6 +95,8 @@ COCHangerDlg::~COCHangerDlg() {
   m_cShips.Empty();
 }
 
+// Opens the hanger and in it the pages for racks and guns, each in the place
+// that a frame in the dialog keeps free.
 // FUNCTION: AOA_2_8_0 0x4723E0
 // ?Create@COCHangerDlg@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
 void COCHangerDlg::Create(HINSTANCE hInstance, HWND hParent, int iUnused) {
@@ -136,6 +134,7 @@ void COCHangerDlg::Create(HINSTANCE hInstance, HWND hParent, int iUnused) {
              sBottomRight.y - sTopLeft.y, TRUE);
 }
 
+// Sets up the tabs and the list of ships.
 // FUNCTION: AOA_2_8_0 0x472560
 // ?OnInitDialog@COCHangerDlg@@QAEXPAUHWND__@@@Z
 void COCHangerDlg::OnInitDialog(HWND hWnd) {
@@ -214,6 +213,8 @@ void COCHangerDlg::OnConfigItems(char* pcData, unsigned int uSize) {
   CheckReady();
 }
 
+// Keeps the kinds of missiles and lists them with their size and the space that
+// they take.
 // FUNCTION: AOA_2_8_0 0x472A70
 // ?OnMissileList@COCHangerDlg@@UAEXPADI@Z
 void COCHangerDlg::OnMissileList(char* pcData, unsigned int uSize) {

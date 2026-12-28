@@ -7,6 +7,7 @@
 // clang-format off: tools/check.py reads the row whole
 // FLAGS: /ML /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
 // clang-format on
+#include "StrUtil.hpp"
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>

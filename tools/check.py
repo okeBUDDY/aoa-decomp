@@ -11,7 +11,7 @@ Without a symbol the checker picks the obj function whose bytes fit that address
 
 usage: tools/check.py [-v] [src files...]   (default: every file under src/)
 """
-import sys, os, re, shutil, subprocess, glob, json
+import functools, hashlib, sys, os, re, shutil, subprocess, glob, json, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from version import ROOT
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -52,13 +52,60 @@ def run_cl(src, cpp, obj):
     if os.path.exists(pch): os.remove(pch)
     return r
 
+COMMENT = re.compile(r'//[^\n]*|/\*.*?\*/|("(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\')', re.S)
+
+@functools.lru_cache(None)
+def headers():
+    """{lowercase name: paths} of all headers in src/"""
+    found = {}
+    for p in sorted(glob.glob(os.path.join(ROOT, 'src', '**', '*.[hi]*'), recursive=True)): found.setdefault(os.path.basename(p).lower(), []).append(p)
+    return found
+
+@functools.lru_cache(None)
+def code(path):
+    """a file's text without its comments, but with all its lines, since __LINE__ counts them; and the files it may include"""
+    with open(path, encoding='latin1', newline='') as f: text = f.read()
+    text = COMMENT.sub(lambda m: m[1] or ' ' + '\n' * m[0].count('\n'), text.replace('\r', ''))
+    names = re.findall(r'^[ \t]*#[ \t]*include[ \t]*["<]([^">]+)', text, re.M)
+    return text, [p for n in names for p in headers().get(re.split(r'[/\\]', n)[-1].lower(), ())]
+
+@functools.lru_cache(None)
+def compiler_key(cl):
+    """what else decides an object: the compiler's own files, and how run_cl calls it"""
+    folder, key = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which(cl)))), hashlib.sha256()
+    for p in sorted(glob.glob(os.path.join(folder, '**', '[Cc][12]*.[Dd][Ll][Ll]'), recursive=True)) + [__file__]:
+        key.update(p.encode())
+        with open(p, 'rb') as f: key.update(f.read())
+    return key.digest()
+
+def compile_kept(src, obj):
+    """run_cl for a file of src/, or the object that it gave before for the same code, headers and flags: they are kept in build/kept.
+    NO_KEPT=1 compiles everything"""
+    key = hashlib.sha256(compiler_key(version.compiler(src))); key.update(repr((file_flags(src), os.path.relpath(src, ROOT))).encode())
+    files, todo = {}, [src]
+    while todo:
+        p = todo.pop()
+        if p not in files: files[p], more = code(p); todo += more
+    for p in sorted(files): key.update((os.path.relpath(p, ROOT) + '\0' + files[p] + '\0').encode('latin1'))
+    # a type library's import writes headers beside the object
+    kept = None if os.environ.get('NO_KEPT') or any('#import' in t for t in files.values()) else os.path.join(ROOT, 'build', 'kept', key.hexdigest() + '.obj')
+    if kept and os.path.exists(kept):
+        shutil.copyfile(kept, obj); os.utime(kept)
+        return subprocess.CompletedProcess([], 0, '', '')
+    r = run_cl(src, src, obj)
+    if kept and r.returncode == 0:
+        os.makedirs(os.path.dirname(kept), exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=os.path.dirname(kept), delete=False) as f, open(obj, 'rb') as o: shutil.copyfileobj(o, f)
+        os.replace(f.name, kept)
+    return r
+
 def compile_src(src):
     rel = os.path.relpath(src, os.path.join(ROOT, 'src'))
     obj = os.path.join(BUILD, os.path.splitext(rel)[0] + '.obj')
     os.makedirs(os.path.dirname(obj), exist_ok=True)
     if os.path.exists(obj) and os.path.getmtime(obj) > max(os.path.getmtime(p) for p in [src] + glob.glob(os.path.join(ROOT, 'src', '**', '*.h*'), recursive=True)):
         return obj, ''
-    r = run_cl(src, src, obj)
+    r = compile_kept(src, obj)
     if r.returncode != 0:
         if os.path.exists(obj): os.remove(obj)
         return None, r.stdout + r.stderr
@@ -98,13 +145,8 @@ def orig_size(addr):
             _sizes[int(p[0], 16)] = int(p[1], 16)
     return _sizes.get(addr)
 
-def check_file(src, verbose):
-    anns = [m[:2] for m in marks.read(src)]
-    if not anns: return []
-    objf, err = compile_src(src)
-    if not objf:
-        print('COMPILE ERROR', src); print(err); return [(a, 'error', 0, -2) for a, _ in anns]
-    obj = Obj(open(objf, 'rb').read(), objf)
+def best_fits(obj, anns):
+    """for each (address, symbol or None) of a source file the function of its object that fits best: [(address, symbol, size, differing bytes)]"""
     cands = list(dict.fromkeys(text_funcs(obj)))
     results = []
     for addr, sym in anns:
@@ -125,11 +167,18 @@ def check_file(src, verbose):
             score = (d / max(n, osz or 1), d)
             if best is None or score < best[0]:
                 best = (score, name, n, d)
-        if best is None:
-            results.append((addr, sym or '?', 0, -1)); continue
-        _, name, n, d = best
-        results.append((addr, name, n, d))
-        if verbose and d:
+        results.append((addr, sym or '?', 0, -1) if best is None else (addr, *best[1:]))
+    return results
+
+def check_file(src, verbose):
+    anns = [m[:2] for m in marks.read(src)]
+    if not anns: return []
+    objf, err = compile_src(src)
+    if not objf:
+        print('COMPILE ERROR', src); print(err); return [(a, 'error', 0, -2) for a, _ in anns]
+    results = best_fits(Obj(open(objf, 'rb').read(), objf), anns)
+    for addr, name, n, d in results:
+        if verbose and d > 0:
             subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'objdiff.py'), EXE, objf, name, '%x' % addr])
     return results
 

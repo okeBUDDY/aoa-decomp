@@ -8,7 +8,7 @@
 #include "WinTypes.hpp"
 
 #include "AoA_SceneObj.hpp"
-#include "GfxItemBase.hpp"
+#include "GfxObj.hpp"
 #include "MissileSystemData.hpp"
 #include "ObjectAI.hpp"
 
@@ -38,9 +38,9 @@ void CTorpedoAI::Launch(CGameShip* pcTorpedo, CGameShip* pcTarget) {
       (CMissileSystemData*)pcTorpedo->m_pcSceneObj->Get(ceSystemMissile);
   if (!pcSystem) return;
   if (pcSystem->GetFuse() == ceFuseDistance) {
-    CGfxItemBase* pcGfx = (CGfxItemBase*)pcTorpedo->m_pcGfxObj;
-    CGfxItemBase* pcTargetGfx = (CGfxItemBase*)pcTarget->m_pcGfxObj;
-    CSceneObj* pcTargetSystems = (CSceneObj*)pcTarget->m_pcSceneObj;
+    CGfxItemBase* pcGfx = pcTorpedo->m_pcGfxObj;
+    CGfxItemBase* pcTargetGfx = pcTarget->m_pcGfxObj;
+    CSceneObj* pcTargetSystems = pcTarget->m_pcSceneObj;
     if (!pcGfx || !pcTargetGfx || !pcTargetSystems) return;
     const CVector& rvPos = pcGfx->GetWorldPosRef();
     float fRadius = pcTargetGfx->GetRadius();

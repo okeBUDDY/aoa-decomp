@@ -73,6 +73,8 @@ void CAoA_Character_mfc::OnClose() {
   CDialog::OnClose();
 }
 
+// Gives the buttons their skin and lays the pages of the character (attributes,
+// skills, history) over the frame.
 // FUNCTION: AOA_2_9_2 0x4012B0
 // ?OnInitDialog@CAoA_Character_mfc@@UAEHXZ
 BOOL CAoA_Character_mfc::OnInitDialog() {

@@ -6,6 +6,9 @@
 // (original: D:\dv\aoa\Src\AoAIncludeCode\aoa_sound.cpp, 0x492B30-0x494E6F).
 
 // the headers below need these first
+#if AOA_VERSION < AOA_2_8_2
+#include <stddef.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #include <dsound.h>
 #include <mmsystem.h>
 #include <stdio.h>
@@ -18,26 +21,17 @@
 #include "DataFile.hpp"
 #include "Random.hpp"
 #include "SoundNames.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#include "Timer.hpp"  // not used here, it only sets the number of declarations
-#endif
+#include "StrUtil.hpp"
 #include "aoa_sound.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#include "Localization.hpp"  // not used here, it only sets the number of declarations
-#endif
 #pragma comment(lib, "dsound.lib")
 
 #define SOUND_RANGE 40000.0f  // farther away than that nothing is heard
 
-#if AOA_VERSION >= AOA_2_8_2
 #define MUSIC_WAV "music.wav"
 #define MUSIC_MP3 "music.mp3"
-#endif
 
 extern HWND g_hMain;                   // 0x5E34D4
-extern CRandom* g_pcRandom;            // 0x5E34EC
 extern const char* g_apcSoundNames[];  // 0x5D97E0 (SoundNames.cpp)
-long GetFileLength(FILE* pf);          // 0x56D650
 void RefreshUpdateWnd();               // 0x445AB0
 
 // The sounds with SOUND_LAYERS buffers, the streamed ones, and those that
@@ -187,6 +181,8 @@ bool CAOASound::IsSFXCurrent(const char* pcList) {
   return true;
 }
 
+// Unpacks the sounds whose WAV copy is missing or old, as the list file says,
+// one after the other.
 // FUNCTION: AOA_2_8_0 0x492F80
 // ?MakeSFXCurrent@CAOASound@@QAEXPBD@Z
 void CAOASound::MakeSFXCurrent(const char* pcList) {
@@ -451,6 +447,8 @@ void CAOASound::PlayBuffer(int iSound, bool bLoop) {
   }
 }
 
+// Loads a sound into its buffers, from a file of that name or else from the
+// data file.
 // FUNCTION: AOA_2_8_0 0x4938C0
 // ?ReadSound@CAOASound@@QAEXPBDH@Z
 void CAOASound::ReadSound(const char* pcName, int iSound) {

@@ -42,7 +42,7 @@ inline unsigned int CDxTextBlock::GetBlock(unsigned long dwFrame) {
     if (m_cBlocks[i].GetImage() == dwFrame) return i;
   unsigned int uBlock = m_cBlocks.AddNew(1u);
   m_cBlocks[uBlock].SetImage(dwFrame);
-  m_cBlocks[uBlock].Setup(true, true, false, 1u);
+  m_cBlocks[uBlock].Setup(VERTEX_SCREEN_COLOR_PICTURE);
   return uBlock;
 }
 

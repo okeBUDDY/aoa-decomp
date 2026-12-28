@@ -62,6 +62,8 @@ CStationDlg* g_pStationDlg = NULL;
 // GLOBAL: AOA_2_8_0 0x5E2E14
 CLoginDlg* g_pLoginDlg = NULL;
 
+// Starts the log files and the hidden main window, then shows the login dialog.
+// After a login the station dialog is opened; Run does the rest.
 // FUNCTION: AOA_2_8_0 0x407AA0
 // ?InitInstance@CAoAClientApp@@UAEHXZ
 BOOL CAoAClientApp::InitInstance() {
@@ -128,8 +130,11 @@ BOOL CAoAClientApp::InitInstance() {
 
 // 0x5E3514 set by the main window proc on WM_ACTIVATEAPP
 extern bool g_bAppActive;
-void FreeAppResources();  // 0x448770
 
+// The main loop. While the player is in an arena, the time between two messages
+// goes to the scene, one frame per FRAME_TIME. When a frame ends the scene, a
+// new one is made and the station dialog comes back. After the loop everything
+// is freed, and an updater that the server has named is started.
 // FUNCTION: AOA_2_8_0 0x407E10
 // ?Run@CAoAClientApp@@UAEHXZ
 int CAoAClientApp::Run() {

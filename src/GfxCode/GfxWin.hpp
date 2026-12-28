@@ -18,7 +18,7 @@ class CWinMgr;
 class CGfxWin;
 class CWinBtn;
 
-struct SGfxColor;  // AoA_Gfx.hpp
+struct SGfxColor;  // GfxColor.hpp
 
 // The part of a window that identifies it to its listeners (&CGfxWin::m_iId).
 struct SWinRef {
@@ -60,7 +60,7 @@ class IWinNotify {
   virtual void OnWinHover(SWinRef* pcRef, bool bOn) {}  // slot 16
 };
 
-// 4-byte color with an opaque default (AoA_Gfx.hpp's SGfxColor has the same
+// 4-byte color with an opaque default (GfxColor.hpp's SGfxColor has the same
 // layout; this header stays free of the scene headers).
 struct SWinColor {
   SWinColor() { m_ucAlpha = WIN_COLOR_OPAQUE; }

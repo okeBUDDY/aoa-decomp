@@ -157,6 +157,8 @@ bool CChaseView::Step(SChaseMove* psMove, float fTime) {
   return false;
 }
 
+// Moves the camera on: through the list of moves, and by its steady speeds
+// around the ship and to or from it.
 // FUNCTION: AOA_2_8_0 0x50DDD0
 // ?Update@CChaseView@@UAEXK@Z
 void CChaseView::Update(DWORD dwNow) {

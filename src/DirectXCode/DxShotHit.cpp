@@ -15,11 +15,9 @@
 #include "DxCapShipMesh.hpp"
 #include "DxShotHit.hpp"
 #include "DxSmokeEmitter.hpp"
-#include "TerrainNames.hpp"
-#if AOA_VERSION >= AOA_2_9_2
 #include "GfxObj.hpp"
-#endif
 #include "LinkList.hpp"
+#include "TerrainNames.hpp"
 
 #define HIT_VERTEX (D3DFVF_XYZ | D3DFVF_DIFFUSE)
 #define HIT_TEXTURE "HitFx2.tga"
@@ -192,6 +190,8 @@ void CDxShotHitMgr::SetTarget(CDx3DSurface* pcTarget) {
   SetTexture(HIT_TEXTURE, true);
 }
 
+// Shows a hit on pcItem: on a large ship at its shield, on a large asteroid as
+// an effect, on any other as a flash and a splinter.
 // FUNCTION: AOA_2_8_0 0x53FAA0
 // ?OnHit@CDxShotHitMgr@@UAEXKPAVCGfxItemBase@@PAVCGunshotItem@@PAUSGfxHit@@@Z
 void CDxShotHitMgr::OnHit(DWORD dwTime, CGfxItemBase* pcItem,
@@ -249,6 +249,7 @@ void CDxShotHitMgr::OnHit(DWORD dwTime, CGfxItemBase* pcItem,
   CFrame* pcFrame = pcShot->m_pcShooter->m_pcGfxObj->m_cNode.GetMatrix();
   GetAxis(&rvRight, pcFrame->m_vRight);
   CrossWith(rvRight, pcHits->m_cNormals[uIndex]);
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_8_2
   rvRight.DivideBy(GetLengthOf(rvRight.x, rvRight.y, rvRight.z));
 #else
@@ -257,6 +258,7 @@ void CDxShotHitMgr::OnHit(DWORD dwTime, CGfxItemBase* pcItem,
   CVector& rvUp = pcHits->m_cUps[uIndex];
   rvUp = pcHits->m_cNormals[uIndex];
   CrossWith(rvUp, rvRight);
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_8_2
   rvUp.DivideBy(GetLengthOf(rvUp.x, rvUp.y, rvUp.z));
 #else

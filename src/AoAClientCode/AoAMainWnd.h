@@ -21,9 +21,9 @@ class CMainFrame : public CWnd {
   DECLARE_MESSAGE_MAP()
 };
 
-// Game window procedure shared with the dialogs (0x448030); -1 = not handled.
-// what AoAWndProc returns for a message that Windows is to handle
+// What AoAWndProc returns for a message that Windows is to handle
 #define WNDPROC_NOT_HANDLED -1
+// The game window's procedure, which the dialogs use too (0x448030).
 LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
                             LPARAM lParam);
 

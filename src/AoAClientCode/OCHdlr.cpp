@@ -211,6 +211,8 @@ void COCHdlr::NotifyChanged() {
     m_cListeners.m_pacList[i]->OnChanged();
 }
 
+// Hands an answer of the station's store to all listeners, by the kind of
+// request.
 // FUNCTION: AOA_2_8_0 0x474E30
 // ?HandleStructureReturned@COCHdlr@@QAEXPADIPAUSOCReply@@@Z
 void COCHdlr::HandleStructureReturned(char* pcData, unsigned int uSize,

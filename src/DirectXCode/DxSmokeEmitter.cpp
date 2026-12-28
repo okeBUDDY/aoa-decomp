@@ -15,7 +15,7 @@
 #include "AoA_Notify.hpp"
 
 #include "Random.hpp"
-#line 116 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSmokeEmitter.cpp"
+#line 118 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSmokeEmitter.cpp"
 
 #define MIN_STEP_TIME 15u         // ms, shorter steps are put off
 #define MAX_STEP_TIME 250u        // longer ones are cut
@@ -54,14 +54,12 @@
 #define FX_VER_KEYS 9u  // width, height, rate and color over a particle's life
 #define FX_VER_SPREAD_KEYS 10u
 #define FX_VER_TURN_KEYS 11u
-#define FX_VER_STATES 12u  // render and texture stage states
-#if AOA_VERSION >= AOA_2_9_2
+#define FX_VER_STATES 12u   // render and texture stage states
 #define FX_VER_ENDLESS 13u  // a duration of 0 stands for no end
 #define FX_VER_TEXTURE_ROWS 14u
 #define SHORTEST_DURATION 100u  // ms, for 0 in older files
 #define PICTURE_BIAS 0.05f      // how far puffs are drawn in front
 #define MOST_START_ANGLE 89     // degrees, that a new puff is turned
-#endif
 // more than 60 degrees beside the view is not drawn
 #define LEAST_VIEW_COS 0.5f
 #define SMOKE_NEAREST 2.0f
@@ -71,10 +69,11 @@
 // SYNTHETIC: AOA_2_9_2 0x571980
 // $E
 static CRandom s_cRandom;
+#define SMOKE_RANDOM s_cRandom
 // which axis points up in new emitters; nothing sets it
 extern int g_iUpAxis;
 #else
-extern CRandom* g_pcRandom;  // 0x5E34EC
+#define SMOKE_RANDOM (*g_pcRandom)
 #endif
 
 #if AOA_VERSION >= AOA_2_9_2
@@ -212,7 +211,7 @@ CDxSmokeEmitter::CDxSmokeEmitter(int iUpAxis)
   m_cRenderStates.Add(SMeshState(D3DRENDERSTATE_ZENABLE, TRUE));
   m_cRenderStates.Add(SMeshState(D3DRENDERSTATE_LIGHTING, FALSE));
 #if AOA_VERSION >= AOA_2_9_2
-  m_cList.Setup(false, true, false, 1u);
+  m_cList.Setup(VERTEX_WORLD_COLOR_PICTURE);
 #else
   m_cList.m_ePrimType = D3DPT_TRIANGLELIST;
   m_cList.SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
@@ -381,11 +380,7 @@ void CDxSmokeEmitter::Restart() {
   m_dwVertices = 0u;
   m_bDone = false;
   m_vLastPos = m_cShape.GetWorldPos();
-#if AOA_VERSION >= AOA_2_9_2
-  m_iStartDelay = m_iDelay + s_cRandom.RandRange(0, m_iDelayRange);
-#else
-  m_iStartDelay = m_iDelay + g_pcRandom->RandRange(0, m_iDelayRange);
-#endif
+  m_iStartDelay = m_iDelay + SMOKE_RANDOM.RandRange(0, m_iDelayRange);
 }
 #if AOA_VERSION >= AOA_2_9_2
 
@@ -478,6 +473,8 @@ static inline float GetDot(const D3DVECTOR& rvA, const D3DVECTOR& rvB) {
   return ((rvA.z * rvB.z) + rvA.y * rvB.y) + rvA.x * rvB.x;
 }
 
+// Lets new particles out, moves the ones there are and makes what is drawn for
+// them.
 // FUNCTION: AOA_2_8_0 0x541ED0
 // ?Update@CDxSmokeEmitter@@QAE_NPAUSView@CDx7Api@@@Z
 bool CDxSmokeEmitter::Update(CDx7Api::SView* psView) {
@@ -538,7 +535,7 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView) {
       m_cShape.Spread(psNew, GetKeyValue(m_cSpreads, fAt, 0.0f));
 #if AOA_VERSION >= AOA_2_9_2
       psNew->m_fAngle =
-          s_cRandom.RandRange(-MOST_START_ANGLE, MOST_START_ANGLE) * DEGREE;
+          SMOKE_RANDOM.RandRange(-MOST_START_ANGLE, MOST_START_ANGLE) * DEGREE;
 #endif
       CopyVector(psNew->m_vSpeed, vMove / fSeconds);
       Look(psNew, psView);
@@ -549,6 +546,7 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView) {
   float fViewY = rvPos.y - psView->GetPos().y;
   CVector vView(rvPos.x - psView->GetPos().x, fViewY,
                 rvPos.z - psView->GetPos().z);
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   float fStretch = ABS(GetDot(vView, m_cShape.m_vWorldDir));
   float fDist = vView.GetLenRoot();
@@ -608,6 +606,7 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView) {
         SFxParticle* psParticle = &m_cParticles[iAdded + i];
         if (psParticle->m_dwShorten > 0u || i + 1 >= iCount) continue;
         SFxParticle* psNext = &m_cParticles[iAdded + i + 1];
+        // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
         const CVector& rvHere = psParticle->m_vPos;
         const CVector& rvThere = psNext->m_vPos;
@@ -753,6 +752,7 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle,
   float fCos = GetDot(vDir, psView->m_cFrame.m_vDir) / vDir.GetLength();
 #endif
   if (fCos <= LEAST_VIEW_COS) return false;
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   if (fAngleSize > MIN_PARTICLE_ANGLE_SIZE)
 #else
@@ -783,6 +783,7 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle,
     vUp = (CVector&)psView->m_cFrame.m_vRight * fRight +
           (CVector&)psView->m_cFrame.m_vUp * fUp;
 #endif
+    // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
     float fLen = vUp.GetLenDot();
 #else
@@ -987,13 +988,9 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream) {
   pcStream->Read((unsigned int&)m_dwLifetime);
   m_cShape.Read(pcStream);
   if (vPos.x != 0.0f || vPos.y != 0.0f || vPos.z != 0.0f) m_cShape.SetPos(vPos);
-#if AOA_VERSION >= AOA_2_9_2
-  pcStream->Skip(sizeof(unsigned int));  // an old count, always 0
-#else
   unsigned int uLegacyCount;
   pcStream->Read(uLegacyCount);
   AOA_ASSERT(uLegacyCount == 0);
-#endif
   // what came in later; an older file gets what matches it best
   unsigned int uMinor = VERSION_MINOR(uVersion);
   if (uMinor >= FX_VER_DELAY) {
@@ -1189,18 +1186,10 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream) {
     if (uCount != 0u)
       pcStream->ReadData(&m_cRenderStates[0u],
                          m_cRenderStates.GetCount() * sizeof(SMeshState));
-#if AOA_VERSION >= AOA_2_9_2
     SetMeshState(m_cRenderStates, D3DRENDERSTATE_LIGHTING, FALSE);
-#else
-    SetState(&m_cRenderStates, D3DRENDERSTATE_LIGHTING, FALSE);
-#endif
-#if AOA_VERSION >= AOA_2_9_2
-    pcStream->Skip(sizeof(uCount));  // the count of stages
-#else
     pcStream->Read(uCount);
 #line 1335
     AOA_ASSERT(uCount == 3);
-#endif
     for (int i = 0; i < FX_TEXTURE_STAGES; i++) {
       pcStream->Read(uCount);
       m_acStageStates[i].Set(uCount, NULL);
@@ -1248,6 +1237,13 @@ void CDxSmokeEmitter::SetState(CVarArray<SMeshState>* pcStates, DWORD dwType,
   SetMeshState(*pcStates, dwType, dwValue);
 }
 
+// tells an emitter the group that it belongs to now; 2.9.2 notes its number too
+#if AOA_VERSION >= AOA_2_9_2
+#define PUT_INTO_GROUP(pcEmitter) (pcEmitter)->SetGroup(m_uId, m_cName)
+#else
+#define PUT_INTO_GROUP(pcEmitter) (pcEmitter)->m_cGroup = m_cName.m_pcStr
+#endif
+
 // FUNCTION: AOA_2_8_0 0x545440
 // ??0CGfxSfx@@QAE@XZ
 CGfxSfx::CGfxSfx() {
@@ -1272,11 +1268,7 @@ void CGfxSfx::SetMgr(CGfxSfxMgr* pcMgr) {
   for (unsigned int i = 0u; i < m_cEmitters.m_uCount; i++) {
     CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
     if (pcEmitter) {
-#if AOA_VERSION >= AOA_2_9_2
-      pcEmitter->SetGroup(m_uId, m_cName);
-#else
-      pcEmitter->m_cGroup = m_cName.m_pcStr;
-#endif
+      PUT_INTO_GROUP(pcEmitter);
       pcEmitter->m_cShape.SetMatrix(&m_cMatrix);
     }
   }
@@ -1288,11 +1280,7 @@ void CGfxSfx::SetName(const char* pcName) {
   m_cName = pcName;
   for (unsigned int i = 0u; i < m_cEmitters.m_uCount; i++) {
     CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
-#if AOA_VERSION >= AOA_2_9_2
-    if (pcEmitter) pcEmitter->SetGroup(m_uId, m_cName);
-#else
-    if (pcEmitter) pcEmitter->m_cGroup = m_cName.m_pcStr;
-#endif
+    if (pcEmitter) PUT_INTO_GROUP(pcEmitter);
   }
 }
 
@@ -1328,11 +1316,7 @@ void CGfxSfx::AddEmitter(CDxSmokeEmitter* pcEmitter) {
   for (unsigned int i = 0u; i < m_cEmitters.m_uCount; i++)
     if (m_cEmitters[i] == uId) return;
   m_cEmitters.Add(uId);
-#if AOA_VERSION >= AOA_2_9_2
-  pcEmitter->SetGroup(m_uId, m_cName);
-#else
-  pcEmitter->m_cGroup = m_cName.m_pcStr;
-#endif
+  PUT_INTO_GROUP(pcEmitter);
   OnEmittersChanged();
 }
 

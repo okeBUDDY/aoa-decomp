@@ -59,6 +59,8 @@ void CAoA_Squad_mfc::OnSquadChanged(
     class CSquadInfo* psSquad)  // folded into 0x4010F0
 {}
 
+// Gives the buttons their skin and lays the three pages (treaties, roster,
+// messages) over the frame.
 // FUNCTION: AOA_2_8_0 0x404DF0
 BOOL CAoA_Squad_mfc::OnInitDialog() {
   if (!g_pcAOAStationDlg) return FALSE;
@@ -144,6 +146,8 @@ BOOL CAoA_Squad_mfc::OnInitDialog() {
 }
 
 #if AOA_VERSION >= AOA_2_8_2
+// Fills the box with the player's squads and shows the one that was shown
+// before, or the first one.
 // FUNCTION: AOA_2_9_2 0x4060D0
 // FUNCTION: AOA_2_8_2 0x405470
 // ?OnSelfSquadListArrival@CAoA_Squad_mfc@@UAEXIPAUSSquadListRecord@@@Z
@@ -265,6 +269,7 @@ void CAoA_Squad_mfc::OnSolicitationAccepted()  // folded into 0x405860
   g_pcComm->SendGetSquadRoster(acSquad);
 }
 #else
+// Fills the box with the player's squads and shows this one on all pages.
 // FUNCTION: AOA_2_8_0 0x4054A0
 void CAoA_Squad_mfc::OnActiveSquad(int iSquadId) {
   unsigned int uCount;

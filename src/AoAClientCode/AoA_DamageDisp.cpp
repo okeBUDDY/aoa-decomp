@@ -116,16 +116,18 @@
 #define SLIDER_EDGE_COLOR 0x404040u
 #define SLIDER_END_COLOR 0xFF0000u
 
+// Makes the table with its columns, the two sliders and the buttons; their
+// pictures and places come in SetGfxEngine.
 // FUNCTION: AOA_2_8_0 0x40B3C0
 // ??0CDamageDisp@@QAE@XZ
 CDamageDisp::CDamageDisp() {
   m_pcImgFrame = NULL;
   m_bReady = false;
   m_iColsWidth = START_COLS_WIDTH;
-  m_pcObject = NULL;
+  m_pcSceneObj = NULL;
   m_bAdjust = false;
-  m_iMax = 0;
-  m_iAuto = 0;
+  m_iMaxRepair = 0;
+  m_iAutoPoint = 0;
   SetFont(DISP_FONT);
   AddChild(&m_cTable, false);
   ClearBackColor();
@@ -136,7 +138,7 @@ CDamageDisp::CDamageDisp() {
   m_cTable.SetPadding(TABLE_PADDING);
   m_cTable.m_bWordWrap = false;
   m_cTable.SetNotify(this);
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   CGfxWinTable& rcShown = m_cTable;
   rcShown.Show();
 #else
@@ -161,7 +163,7 @@ CDamageDisp::CDamageDisp() {
     m_cSliders.m_pacList[i].SetVisibleParts(false, true, false);
     m_cSliders.m_pacList[i].Hide();
   }
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   m_cSliders[ceAutoPoint].SetHasHover(false, true, false);
 #else
   m_cSliders.m_pacList[ceAutoPoint].SetHasHover(false, true, false);
@@ -182,7 +184,7 @@ CDamageDisp::CDamageDisp() {
     AddChild(&m_cDetailBtns[i], false);
     m_cDetailBtns[i].AddListener(this, NULL);
     m_cDetailBtns[i].SetMode(false, true);
-    m_cDetailBtns[i].SetMode(false, false);
+    m_cDetailBtns[i].SetMode(false, false);  // this one counts
   }
 
   CGfxWinTable& rcTable = m_cTable;
@@ -223,6 +225,8 @@ CDamageDisp::CDamageDisp() {
 // ??1CDamageDisp@@UAE@XZ
 CDamageDisp::~CDamageDisp() {}
 
+// Shows the systems of another ship: a row for each one that can be repaired.
+// The window gets a new size only when the type of ship has changed.
 // FUNCTION: AOA_2_8_0 0x40BE90
 // ?SetObject@CDamageDisp@@QAEXPAVCSceneObj@@@Z
 void CDamageDisp::SetObject(CSceneObj* pcObj) {
@@ -264,20 +268,20 @@ void CDamageDisp::SetObject(CSceneObj* pcObj) {
       } break;
     }
   }
-  SetMax((int)pcObj->m_fMaxRepair);
+  SetMaxRepair((int)pcObj->m_fMaxRepair);
   for (unsigned int i = 0u; i < m_cSliders.GetCount(); i++)
-    m_cSliders[i].SetRange(0, m_iMax);
-  SetAuto(m_iMax * AUTO_REPAIR_PERCENT / FULL_PERCENT);
-  m_cSliders[ceAutoPoint].SetPos(m_iAuto, false);
+    m_cSliders[i].SetRange(0, m_iMaxRepair);
+  SetAutoPoint(m_iMaxRepair * AUTO_REPAIR_PERCENT / FULL_PERCENT);
+  m_cSliders[ceAutoPoint].SetPos(m_iAutoPoint, false);
   m_cSliders[ceCurrentPoint].SetPos((int)pcObj->m_fRepairPoints, false);
 
   static CStr s_cLastType((unsigned int)OBJECT_NAME_LEN);  // 0x5E2E38
-  if (!m_pcObject) m_bAdjust = true;
-  if (!m_pcObject || pcObj->m_cTypeName != s_cLastType) {
+  if (!m_pcSceneObj) m_bAdjust = true;
+  if (!m_pcSceneObj || pcObj->m_cTypeName != s_cLastType) {
     AdjustWindowSize(true);
     s_cLastType = pcObj->m_cTypeName;
   }
-  m_pcObject = pcObj;
+  m_pcSceneObj = pcObj;
 }
 
 // FUNCTION: AOA_2_8_0 0x40C2C0
@@ -307,6 +311,8 @@ void CDamageDisp::UpdateSystems() {
     UpdateSystem(pcNode->m_pcItem);
 }
 
+// Compares a system with what the table shows of it and writes only the cells
+// that have changed.
 // FUNCTION: AOA_2_8_0 0x40C4B0
 // ?UpdateSystem@CDamageDisp@@QAEXPAVCShipSystem@@@Z
 void CDamageDisp::UpdateSystem(CShipSystem* pcSystem) {
@@ -421,6 +427,8 @@ void CDamageDisp::UpdateSystem(CShipSystem* pcSystem) {
   m_cTable.InvalidateColumn(ceActive);
 }
 
+// Loads the picture and sets which parts of it the window uses and where its
+// table, sliders and buttons stand.
 // FUNCTION: AOA_2_8_0 0x40C900
 // ?SetGfxEngine@CDamageDisp@@UAEXPAX@Z
 void CDamageDisp::SetGfxEngine(void* pcGfxEngine) {
@@ -614,6 +622,8 @@ void CDamageDisp::ScrollToEnd() {
   if (!m_cTable.m_bScrolled) m_bScrolled = false;
 }
 
+// Draws the frame from the corners of the picture and the title, and with the
+// details on show the bar of repair points.
 // FUNCTION: AOA_2_8_0 0x40D510
 // ?DrawBackground@CDamageDisp@@UAE_NXZ
 bool CDamageDisp::DrawBackground() {
@@ -676,6 +686,8 @@ bool CDamageDisp::DrawBackground() {
   return true;
 }
 
+// Draws the bar with the repair points left, the automatic repair point at its
+// lower edge and both as numbers beside it.
 // FUNCTION: AOA_2_8_0 0x40D830
 // ?DrawDetails@CDamageDisp@@QAEX_N@Z
 void CDamageDisp::DrawDetails(bool bAutoMark) {
@@ -724,7 +736,7 @@ void CDamageDisp::DrawDetails(bool bAutoMark) {
   rcText.bottom = m_rcCurrentSlider.bottom;
   DrawText(hDC, cText, cText.GetLength(), &rcText,
            DT_SINGLELINE | DT_VCENTER | DT_NOCLIP);
-  cText.Format("%d", m_iAuto);
+  cText.Format("%d", m_iAutoPoint);
   rcText.right = m_rcCurrentSlider.left - VALUE_GAP;
   rcText.left = rcText.right - VALUE_WIDTH;
   DrawText(hDC, cText, cText.GetLength(), &rcText,
@@ -770,6 +782,8 @@ void CDamageDisp::OnClick(unsigned long dwTag, int iColumn, int iRow,
   m_cTable.InvalidateColumn(iColumn);
 }
 
+// Draws the cells that show a picture: the marks for automatic repair, repair
+// and activity and the bar of what is left.
 // FUNCTION: AOA_2_8_0 0x40DEA0
 // ?OnDrawCell@CDamageDisp@@UAEXKHHPAUSRect@@PAVCGfxWinSurface@@@Z
 void CDamageDisp::OnDrawCell(unsigned long dwTag, int iColumn, int iRow,
@@ -829,7 +843,7 @@ void CDamageDisp::OnDrawCell(unsigned long dwTag, int iColumn, int iRow,
 // ?OnChange@CDamageDisp@@UAEXKH@Z
 void CDamageDisp::OnChange(unsigned long dwTag, int iPos) {
   if (dwTag == m_cSliders[ceAutoPoint].m_cThumb.m_dwTag) {
-    m_iAuto = iPos;
+    m_iAutoPoint = iPos;
     GetLinkToBase()->m_fAutoRepairPoint = (float)iPos;
   }
 }

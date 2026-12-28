@@ -19,9 +19,8 @@
 #include "GdiFont.hpp"
 #include "Dx7Api.hpp"
 // clang-format on
-#line 131 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWin.cpp"
+#line 125 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWin.cpp"
 
-extern CTimer* g_pcTime;    // 0x5E350C
 extern int g_iMissileLock;  // 0x6077CC how far the missile lock is, 0 to 15
 #define MISSILE_LOCK_MOST 15
 
@@ -188,8 +187,8 @@ CAoATgtWin::CAoATgtWin() {
 CAoATgtWin::~CAoATgtWin() {}
 
 // FUNCTION: AOA_2_8_0 0x41AB20
-// ?Enable@CAoATgtWin@@QAEX_N@Z
-void CAoATgtWin::Enable(bool bOn) {
+// ?ShowView@CAoATgtWin@@QAEX_N@Z
+void CAoATgtWin::ShowView(bool bOn) {
   if (m_bView != bOn) {
     m_bView = bOn;
     m_bViewDirty = true;
@@ -241,9 +240,11 @@ static inline float GetViewDist(int iWidth, float fSize, float fHalf) {
   return (iWidth >> 1) / fTan * fSize * TGTVIEW_FILL / fHalf;
 }
 
+// Points the camera of the window at the target along the line from the own
+// ship, so far away that the target fits into the picture, and turns it so that
+// the own ship's up is up.
 // FUNCTION: AOA_2_8_0 0x41AE50
 // ?UpdateView@CAoATgtWin@@QAEXXZ
-// Looks along the way to the target, turned so that the own ship's up is up.
 void CAoATgtWin::UpdateView() {
   m_dwViewCount++;
   if (!m_bView || !m_pcTarget) return;
@@ -296,6 +297,7 @@ void CAoATgtWin::UpdateView() {
   m_cView.SetAxes(vDir, vRight, vUp, &vPos);
 }
 
+// Draws the picture of the window and has all fields drawn anew.
 // FUNCTION: AOA_2_8_0 0x41B390
 // ?DrawBackground@CAoATgtWin@@UAE_NXZ
 bool CAoATgtWin::DrawBackground() {
@@ -360,6 +362,7 @@ static inline RECT ToRect(const SRect& rs) {
 // the lock button is not pressed
 static inline bool IsUp(CGfxWinBtn& rcBtn) { return !rcBtn.m_bDown; }
 
+// Draws the fields whose content has changed.
 // FUNCTION: AOA_2_8_0 0x41B5D0
 // ?DrawContent@CAoATgtWin@@UAE_NXZ
 bool CAoATgtWin::DrawContent() {
@@ -489,7 +492,7 @@ bool CAoATgtWin::DrawContent() {
   m_sECMShift.SetDirty(false);
   m_sBounty.SetDirty(false);
   m_bBracketDirty = false;
-  m_bDirty = true;
+  m_bDirty = true;  // the parts have flags of their own
   return true;
 }
 
@@ -544,6 +547,7 @@ void CAoATgtWin::DrawGraph() {
   }
 }
 
+// Draws the bar that shows how far the lock on the target is.
 // FUNCTION: AOA_2_8_0 0x41C1B0
 // ?DrawLock@CAoATgtWin@@QAEXXZ
 void CAoATgtWin::DrawLock() {
@@ -587,6 +591,8 @@ bool CAoATgtWin::SetSize(int iWidth, int iHeight, bool bForce) {
   return CGfxWinBase::SetSize(iWidth, iHeight, bForce);
 }
 
+// Loads the two pictures, one with a hole for the 3D view, and sets where the
+// parts of the window stand.
 // FUNCTION: AOA_2_8_0 0x41C410
 // ?SetGfxEngine@CAoATgtWin@@UAEXPAX@Z
 void CAoATgtWin::SetGfxEngine(void* pcGfxEngine) {
@@ -692,6 +698,8 @@ void CAoATgtWin::SetLockPercent(int iPercent) {
   }
 }
 
+// Shows a target, or none for NULL. It is called again and again for the same
+// one and then takes over only what has changed.
 // FUNCTION: AOA_2_8_0 0x41CE00
 // ?SetTarget@CAoATgtWin@@QAEXPAVCGameShip@@_N@Z
 void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
@@ -763,18 +771,18 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
 
   CStr cText((unsigned int)OBJECT_NAME_LEN);
   // the time until the ships meet; "ins" means inside the target
-  float f = pcGfxObj->m_fTimeToMeet;
+  float fShown = pcGfxObj->m_fTimeToMeet;
   m_sTime.m_iX = m_rcTime.left + TIME_TEXT_LEFT;
-  if (f < TGTWIN_MAX_SHOWN && f >= 0) {
+  if (fShown < TGTWIN_MAX_SHOWN && fShown >= 0) {
     if (pcGfxObj->GetDist() < pcGfxObj->GetRadius()) {
       cText = "ins";
       m_sTime.MoveX(-INSIDE_TEXT_BACK);
     } else {
-      if (f <= TGTWIN_EXACT_TIME)
-        cText.Format("%.1f", f);
+      if (fShown <= TGTWIN_EXACT_TIME)
+        cText.Format("%.1f", fShown);
       else
-        cText.Format("%d", (int)f);
-      if (cText.GetLength() > TIME_TEXT_LONG && f > TGTWIN_EXACT_TIME)
+        cText.Format("%d", (int)fShown);
+      if (cText.GetLength() > TIME_TEXT_LONG && fShown > TGTWIN_EXACT_TIME)
         m_sTime.MoveX(-TIME_TEXT_LEFT);
     }
   } else
@@ -785,14 +793,14 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   }
 
   // how fast the distance shrinks, in m/s
-  f = pcGfxObj->m_fClosing / UNITS_PER_METER_F;
+  fShown = pcGfxObj->m_fClosing / UNITS_PER_METER_F;
   m_sClosing.m_iX = m_rcClosing.left + CLOSING_TEXT_LEFT;
-  if (f < TGTWIN_MAX_SHOWN && f > -TGTWIN_MAX_SHOWN) {
-    cText.Format("%d", (int)f);
+  if (fShown < TGTWIN_MAX_SHOWN && fShown > -TGTWIN_MAX_SHOWN) {
+    cText.Format("%d", (int)fShown);
     if (cText.GetLength() > CLOSING_TEXT_LONG)
       m_sClosing.MoveX(-CLOSING_TEXT_LEFT);
   } else {
-    if (f > 0)
+    if (fShown > 0)
       cText = ">";
     else
       cText = "<";
@@ -803,9 +811,9 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   }
 
   m_sSpeed.m_iX = m_rcSpeed.left + TEXT_LEFT;
-  f = pcGfxObj->m_fSpeed / UNITS_PER_METER_F;
-  if (f < TGTWIN_MAX_SHOWN)
-    cText.Format("%d", (int)f);
+  fShown = pcGfxObj->m_fSpeed / UNITS_PER_METER_F;
+  if (fShown < TGTWIN_MAX_SHOWN)
+    cText.Format("%d", (int)fShown);
   else
     cText = "na";
   if (!(m_sSpeed.m_cText == cText)) {
@@ -814,9 +822,9 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   }
 
   // the distance to its surface, in m
-  f = pcGfxObj->m_fEdgeDist;
-  if (f <= MAX_DIST_SHOWN)
-    cText.Format("%d", (int)f / UNITS_PER_METER);
+  fShown = pcGfxObj->m_fEdgeDist;
+  if (fShown <= MAX_DIST_SHOWN)
+    cText.Format("%d", (int)fShown / UNITS_PER_METER);
   else
     cText = ">9999999";
   if (!(m_sDistance.m_cText == cText)) {
@@ -861,6 +869,7 @@ void CAoATgtWin::OnHover(unsigned long dwTag, SDropItem* pcItem) {}
 
 void CAoATgtWin::OnLeave(unsigned long dwTag, SDropItem* pcItem) {}
 
+// Another mark was chosen for the target; the choice is kept for a player.
 // FUNCTION: AOA_2_8_0 0x41D6C0
 // ?OnDown@CAoATgtWin@@UAEXKPAUSDropItem@@@Z
 void CAoATgtWin::OnDown(unsigned long dwTag, SDropItem* pcItem) {
@@ -869,9 +878,9 @@ void CAoATgtWin::OnDown(unsigned long dwTag, SDropItem* pcItem) {
     if (m_pcTarget) {
       m_pcTarget->m_iBlipType = m_iShape;
       if (m_pcTarget->IsPlayer() && !g_pcWorld->m_bServer) {
-        CPlayer* pcSelf = (CPlayer*)m_pcTarget;
-        if (pcSelf->m_pcPlayer)
-          g_cLoginInfo.StorePlayerBlipType(pcSelf->m_pcPlayer->m_dwId,
+        CPlayer* pcPlayer = (CPlayer*)m_pcTarget;
+        if (pcPlayer->m_pcPlayer)
+          g_cLoginInfo.StorePlayerBlipType(pcPlayer->m_pcPlayer->m_dwId,
                                            m_iShape);
       }
     }

@@ -4,10 +4,6 @@
 #endif
 // Picks targets for a ship's turrets (0x4E6DB0-0x4E9410, original file
 // D:\dv\aoa\src\AoAAICode\TargetingAI.cpp).
-// clang-format off: a function flips otherwise (docs/pch.md)
-#if AOA_VERSION >= AOA_2_9_2
-#include <errno.h>  // not used here, it only sets the number of declarations (docs/pch.md)
-#endif
 #if AOA_VERSION >= AOA_2_8_2
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
 #include <new>  // its operator delete throws nothing
@@ -34,8 +30,6 @@
 #define MOST_TARGETS 4u
 #define MOST_OBSTACLES 2u
 #define NEVER_HERE 9999999.0f  // s, of a ship that does not come nearer
-
-extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 
 // m_cRules' values
 enum { RULE_FRIENDS = 3, RULE_UNUSED = 4 };
@@ -92,7 +86,6 @@ void OnTargetRemoved(CGameShip* pcShip, void* uData) {
 // SYNTHETIC: AOA_2_8_0 0x4E7680
 // ??_GCTargetingAI@@UAEPAXI@Z
 CTargetingAI::CTargetingAI()
-#if AOA_VERSION >= AOA_2_9_2
     : m_cObstacles(true),
       m_cTargets(true),
       m_cSeekers(true),
@@ -101,16 +94,6 @@ CTargetingAI::CTargetingAI()
       m_cUpdate(&s_cCounter),
       m_cTargetList(false),
       m_cObstacleList(false) {
-#else
-    : m_cObstacleList(false),
-      m_cTargetList(false),
-      m_cObstacles(true),
-      m_cTargets(true),
-      m_cSeekers(true),
-      m_cRules(true),
-      m_cTeams(true),
-      m_cUpdate(&s_cCounter) {
-#endif
   m_dwNow = 0u;
   m_dwUnusedB = 0u;
   m_bUnused = true;

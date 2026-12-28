@@ -21,8 +21,9 @@
 // SYNTHETIC: AOA_2_9_2 0x57B630
 // $E
 static CRandom s_cRandom;
+#define SMOKE_RANDOM s_cRandom
 #else
-extern CRandom* g_pcRandom;  // 0x5E34EC
+#define SMOKE_RANDOM (*g_pcRandom)
 #endif
 // GLOBAL: AOA_2_8_0 0x5DE434
 unsigned int CFxShapeList::s_uNextShape = 1u;
@@ -36,13 +37,8 @@ CFxShape::CFxShape() : m_cKeys(true) {
   m_vPos.Clear();
   m_vDir.Set(0.0f, 1.0f, 0.0f);
   m_vSpeed.Clear();
-#if AOA_VERSION >= AOA_2_9_2
   m_fStrength = 1.0f;
   m_vFalloff.SetAll(1.0f);
-#else
-  m_fStrength = fDefault;
-  m_vFalloff.SetAll(fDefault);
-#endif
   m_vInner.Clear();
   m_vOuter.SetAll(DEFAULT_SHAPE_OUTER_SIZE);
   m_vUnusedScale.Set(1.0f, 1.0f, 0.2f);
@@ -99,13 +95,8 @@ static inline float GetConeDist(float fX, float fY, float fAngle) {
 // FUNCTION: AOA_2_8_0 0x546C50
 // ?Spread@CFxShape@@QAEXPAUSFxParticle@@M@Z
 void CFxShape::Spread(SFxParticle* psParticle, float fAngle) {
-#if AOA_VERSION >= AOA_2_9_2
-  float fAside = s_cRandom.Ran1() - 0.5f;
-  float fUpward = s_cRandom.Ran1() - 0.5f;
-#else
-  float fAside = g_pcRandom->Ran1() - 0.5f;
-  float fUpward = g_pcRandom->Ran1() - 0.5f;
-#endif
+  float fAside = SMOKE_RANDOM.Ran1() - 0.5f;
+  float fUpward = SMOKE_RANDOM.Ran1() - 0.5f;
   CVector& rvDir = psParticle->m_vDir;
   float fDist = GetConeDist(fUpward, fAside, fAngle);
   CVector vSide(-m_vWorldDir.x, m_vWorldDir.z, m_vWorldDir.y);
@@ -115,6 +106,8 @@ void CFxShape::Spread(SFxParticle* psParticle, float fAngle) {
   rvDir.Normalize();
 }
 
+// Pushes a particle on along its own way while it is inside this box. False if
+// it is outside or nothing pushes.
 // FUNCTION: AOA_2_8_0 0x546EE0
 // ?Push@CFxShape@@QAE_NKMPAUSFxParticle@@M@Z
 bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle,
@@ -124,11 +117,7 @@ bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle,
       (m_vInner.x > m_vOuter.x || m_vInner.y > m_vOuter.y ||
        m_vInner.z > m_vOuter.z))
     return false;
-#if AOA_VERSION >= AOA_2_9_2
-  s_cRandom.Ran1();
-#else
-  g_pcRandom->Ran1();
-#endif
+  SMOKE_RANDOM.Ran1();
   // full strength in the inner box, then less and less up to the outer one
   float fDistX = ABS(psParticle->m_vPos.x - m_vWorldPos.x);
   float fDistY = ABS(psParticle->m_vPos.y - m_vWorldPos.y);
@@ -180,7 +169,7 @@ bool CFxShape::PushAway(DWORD dwTime, float fAt, SFxParticle* psParticle,
       (m_vInner.x > m_vOuter.x || m_vInner.y > m_vOuter.y ||
        m_vInner.z > m_vOuter.z))
     return false;
-  s_cRandom.Ran1();
+  SMOKE_RANDOM.Ran1();
   // full strength in the inner box, then less and less up to the outer one
   float fDistX = ABS(psParticle->m_vPos.x - m_vWorldPos.x);
   float fDistY = ABS(psParticle->m_vPos.y - m_vWorldPos.y);
@@ -247,11 +236,7 @@ void CFxShape::SetPos(float fX, float fY, float fZ) {
 // FUNCTION: AOA_2_8_0 0x547480
 // ?SetDir@CFxShape@@QAEXMMM@Z
 void CFxShape::SetDir(float fX, float fY, float fZ) {
-#if AOA_VERSION >= AOA_2_9_2
   m_vDir.Set(fX, fY, fZ);
-#else
-  m_vDir.Set(fX, fY, fZ);
-#endif
   m_vDir.Normalize();
 #if AOA_VERSION >= AOA_2_9_2
   const CVector& rvDir = m_vDir;
@@ -326,6 +311,7 @@ bool CFxShape::Read(CDataStream* pcStream) {
   pcStream->ReadDir((CXYZ_f&)m_vDir);
   m_vDir.NormalizeLen();
   const CVector& rvDir = m_vDir;
+  // 2.9.2 has the right axis the other way round
 #if AOA_VERSION >= AOA_2_9_2
   m_cFrame.m_vUp = m_vDir;
   ((CVector&)m_cFrame.m_vDir).Set(-m_vDir.x, m_vDir.z, rvDir.y);
@@ -339,6 +325,7 @@ bool CFxShape::Read(CDataStream* pcStream) {
   float fFalloff;
   pcStream->Read(fFalloff);
   if (fFalloff != 0.0f)
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
     m_vFalloff.Set(fFalloff, fFalloff, fFalloff);
 #else
@@ -356,6 +343,7 @@ bool CFxShape::Read(CDataStream* pcStream) {
     pcStream->Read(uCount);
     if (uCount) {
       m_cKeys.Set(uCount, NULL);
+      // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
       pcStream->ReadData(&m_cKeys[0u], m_cKeys.m_uCount * sizeof(SFxKey));
 #else
@@ -419,11 +407,7 @@ bool CFxShapeList::Read(CDataStream* pcStream) {
   pcStream->Read(uSize);
   unsigned int uCount;
   pcStream->Read(uCount);
-#if AOA_VERSION >= AOA_2_9_2
   CLinkIDList<CFxShape, unsigned int>::RemoveAll();
-#else
-  RemoveAll();
-#endif
   for (unsigned int i = 0u; i < uCount; i++) {
     AddShape()->Read(pcStream);
   }

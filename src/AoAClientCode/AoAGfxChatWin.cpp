@@ -33,7 +33,6 @@ inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse) {
     SetWinPos(pcMouse->GetX(), pcMouse->GetY(), true);
 }
 
-extern CTimer* g_pcTime;                    // 0x5E350C
 void ShowSceneMessage(const char* pcText);  // 0x449CD0
 #if AOA_VERSION >= AOA_2_9_2
 #include "Localization.hpp"
@@ -246,6 +245,9 @@ void CGfxChatWin::ToggleFocus() {
   CGfxWinBase::ToggleFocus();
 }
 
+// Shows the window of a private chat: the one with the same partners, else one
+// with the same name, else one not in use, else a new one. pcTarget may be
+// NULL.
 // FUNCTION: AOA_2_8_0 0x422F10
 // ?OpenPrivate@CGfxChatWin@@QAEPAVCPrivateChatWin@@PBD_NPAVCTargetFilter@@@Z
 CPrivateChatWin* CGfxChatWin::OpenPrivate(const char* pcName, bool bShowList,
@@ -289,6 +291,9 @@ CPrivateChatWin* CGfxChatWin::OpenPrivate(const char* pcName, bool bShowList,
   return pcWin;
 }
 
+// The private chat window that shares most kinds of partners (players, teams,
+// dispositions, squads) with pcTarget; at least one partner has to be the same.
+// NULL if there is none.
 // FUNCTION: AOA_2_8_0 0x423240
 // ?FindBest@CGfxChatWin@@QAEPAVCPrivateChatWin@@PAVCTargetFilter@@_N@Z
 CPrivateChatWin* CGfxChatWin::FindBest(CTargetFilter* pcTarget, bool bVisible) {
@@ -326,6 +331,8 @@ CPrivateChatWin* CGfxChatWin::FindBest(CTargetFilter* pcTarget, bool bVisible) {
   return pcBest;
 }
 
+// Sends a typed text or runs it as a command, and adds it or the error to the
+// list.
 // FUNCTION: AOA_2_8_0 0x423390
 // ?SendText@CGfxChatWin@@QAEXPAUSChatMsg@@PBD@Z
 void CGfxChatWin::SendText(SChatMsg* psMsg, const char* pcText) {
@@ -391,6 +398,8 @@ void CGfxChatWin::Receive(DWORD dwFrom, SChatMsg* psMsg, const char* pcText) {
   }
 }
 
+// Finds the name, color and letter of a line from whom it was sent to; without
+// a sender it is one of our own, and the name says to whom.
 // FUNCTION: AOA_2_8_0 0x423820
 // ?FillLine@CGfxChatWin@@QAEXPAUSChatLine@@PAUSChatMsg@@PBD_N@Z
 void CGfxChatWin::FillLine(SChatLine* psRet, SChatMsg* psMsg,
@@ -545,6 +554,8 @@ void CGfxChatWin::OnLine(unsigned long dwTag, CStr* pcText) {
   }
 }
 
+// A double click on a sender's name or disposition opens a private chat with
+// them.
 // FUNCTION: AOA_2_8_0 0x424220
 // ?OnClick@CGfxChatWin@@UAEXKHHPAVCGameWndMgr@@@Z
 void CGfxChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
@@ -582,6 +593,8 @@ void CGfxChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
   }
 }
 
+// Draws the frame; after a change of the focus its lower edge opens or closes
+// in steps, one part of the picture for each.
 // FUNCTION: AOA_2_8_0 0x4244E0
 // ?DrawBackground@CGfxChatWin@@UAE_NXZ
 bool CGfxChatWin::DrawBackground() {
@@ -670,6 +683,8 @@ bool CGfxChatWin::DrawContent() {
   return true;
 }
 
+// Starts the chat log and loads the pictures of the frame from hud.aoa; the
+// parts of the window lie where they are in the picture.
 // FUNCTION: AOA_2_8_0 0x424890
 // ?SetGfxEngine@CGfxChatWin@@UAEXPAX@Z
 void CGfxChatWin::SetGfxEngine(void* pcGfxEngine) {
@@ -757,6 +772,8 @@ void CGfxChatWin::SetSurface(unsigned long dwSurface) {
   pcSurface->PackColor(&m_sGroundColor);
 }
 
+// Moves and stretches the parts of the window by the change of its size. It
+// never gets smaller than the picture of its frame.
 // FUNCTION: AOA_2_8_0 0x425260
 // ?SetSize@CGfxChatWin@@UAE_NHH_N@Z
 bool CGfxChatWin::SetSize(int iWidth, int iHeight, bool bForce) {
@@ -804,6 +821,8 @@ bool CGfxChatWin::SetSize(int iWidth, int iHeight, bool bForce) {
 // ?AddChar@CGfxChatWin@@UAEXD@Z
 void CGfxChatWin::AddChar(char c) { m_cEdits[EDIT_COMMANDS]->AddChar(c); }
 
+// Takes the keys of a frame: typed characters go to the command line if it
+// doesn't have the focus itself. Returns true if the key was for the window.
 // FUNCTION: AOA_2_8_0 0x425540
 // ?SetKeyMgr@CGfxChatWin@@UAE_NPAVCKeyMgr@@@Z
 bool CGfxChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr) {
@@ -918,6 +937,8 @@ void CGfxChatWin::ToggleLast() {
   }
 }
 
+// Opens the private chat with the last sender, or takes the focus away from it
+// if it has it.
 // FUNCTION: AOA_2_8_0 0x4259D0
 // ?ReplyToLast@CGfxChatWin@@QAEXXZ
 void CGfxChatWin::ReplyToLast() {
@@ -1011,6 +1032,8 @@ void CGfxChatWin::OnDrawBtnDown(unsigned long dwTag, CGfxWinSurface* pcSurface,
   }
 }
 
+// Draws the slider's thumb and arrows while the mouse is over them; OnDrawBtnUp
+// draws them otherwise.
 // FUNCTION: AOA_2_8_0 0x425ED0
 // ?OnDrawBtnHover@CGfxChatWin@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
 void CGfxChatWin::OnDrawBtnHover(unsigned long dwTag, CGfxWinSurface* pcSurface,

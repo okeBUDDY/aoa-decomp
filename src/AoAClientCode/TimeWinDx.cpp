@@ -9,8 +9,6 @@
 #include "Timer.hpp"
 #include "WinTypes.hpp"
 
-extern CTimer* g_pcTime;  // 0x5E350C
-
 #define MS_MINUTE (60 * MS_PER_SECOND)
 #define MS_HOUR (60 * MS_MINUTE)
 
@@ -99,3 +97,9 @@ void CTimeWin::Update(DWORD dwNow) {
   m_pcTextMgr->PlaceText(0, m_dwFlightText, cText.m_pcStr, FLIGHT_COLOR,
                          TEXT_SIZE_UNUSED, &sFlightPos, false, DXTEXT_CENTER);
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CheckTimeWin[sizeof(CTimeWin) == 0x19Cu ? 1 : -1];
+#else
+typedef char CheckTimeWin[sizeof(CTimeWin) == 0x188u ? 1 : -1];
+#endif

@@ -65,7 +65,7 @@ CDxBillboard::CDxBillboard(unsigned int uId)
   DWORD& rdwUnused = m_dwUnusedState;
   rdwUnused = 0u;
   Set3DDevice(true);
-  m_cList.Setup(false, true, false, 1u);
+  m_cList.Setup(VERTEX_WORLD_COLOR_PICTURE);
   m_cList.AddRect(true);
 }
 
@@ -99,6 +99,8 @@ void CDxBillboard::OnFrameAlloc(CDxTex* pcFrame, SDxFrameUse* psUse) {
   pcFrame->m_pcSurface->SetTransparencyColor(dwColor, dwColor, -1);
 }
 
+// Puts the corners of the square around its middle, in the plane of its two
+// axes.
 // FUNCTION: AOA_2_8_0 0x51C770
 // ?PlaceCorners@CDxBillboard@@QAEXXZ
 void CDxBillboard::PlaceCorners() {
@@ -219,6 +221,7 @@ void CDxBillboardMgr::Remove(unsigned int uId) {
 // VTABLE: AOA_2_8_0 0x59F0FC
 // class CLinkIDNode<CDxBillboard, unsigned int>
 
+// Sorts the visible billboards by distance, the nearest first.
 // FUNCTION: AOA_2_8_0 0x51CDB0
 // ?Sort@CDxBillboardMgr@@QAEXXZ
 void CDxBillboardMgr::Sort() {
@@ -250,6 +253,9 @@ static inline CVector GetUp(CGfxItemBase* pcItem) {
   return CVector(rvUp.x, rvUp.y, rvUp.z);
 }
 
+// Decides for each far item whether its billboard stands in for it, and has the
+// picture drawn again when the item is seen from another side or in another
+// size.
 // FUNCTION: AOA_2_8_0 0x51D0C0
 // ?Update@CDxBillboardMgr@@QAEXPAVCGfxItemBase@@@Z
 void CDxBillboardMgr::Update(CGfxItemBase* pcCamera) {
@@ -356,9 +362,11 @@ void CDxBillboardMgr::Init(CDx7Api* pcGfx) {
   AOA_ASSERT(m_pcGfxRef);
 }
 
+// Draws the visible billboards, the farthest first.
 // FUNCTION: AOA_2_8_0 0x51D670
 // ?Draw@CDxBillboardMgr@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxBillboardMgr::Draw(IDirect3DDevice7* piDevice) {
+#line 510
   AOA_ASSERT(m_pcGfxRef);
   CDxStageStates* pcStages = &m_pcGfxRef->m_c3DSurface.m_cStageStates;
   CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
@@ -394,8 +402,10 @@ void CDxBillboardMgr::Draw(IDirect3DDevice7* piDevice) {
 // SYNTHETIC: AOA_2_8_0 0x51DAF0
 // ??_ECDxBillboard@@WCA@AEPAXI@Z
 
-#if AOA_VERSION >= AOA_2_9_2
 // here and not in the header, where one more name turns functions of other
 // files
+#if AOA_VERSION >= AOA_2_9_2
 typedef char CDxBillboardSizeCheck[sizeof(CDxBillboard) == 0x21Cu ? 1 : -1];
+#else
+typedef char CDxBillboardSizeCheck[sizeof(CDxBillboard) == 0x208u ? 1 : -1];
 #endif

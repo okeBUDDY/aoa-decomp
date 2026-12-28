@@ -1,8 +1,5 @@
 // What an AI script can do: Aims beside the target (0x4E09C0-0x4E0C5F).
 // The file name is a guess.
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
 #include <math.h>
 #include "AIActions.hpp"
 #include "ClientComm.h"
@@ -11,8 +8,6 @@
 #include "Str.hpp"
 #include "TerrainNames.hpp"
 #include "WinTypes.hpp"
-
-extern CRandom* g_pcRandom;  // 0x5E34EC
 
 // FUNCTION: AOA_2_8_0 0x4E09C0
 // ??0CActionGuessTargetPosition@@QAE@XZ

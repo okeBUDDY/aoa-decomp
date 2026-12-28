@@ -309,6 +309,8 @@ void CPrivateChatWin::SetSurface(unsigned long dwSurface) {
   SetText(m_cText.Str());
 }
 
+// Loads the picture of the frame and places the parts of the window and its
+// buttons.
 // FUNCTION: AOA_2_8_0 0x4271B0
 // ?SetGfxEngine@CPrivateChatWin@@UAEXPAX@Z
 void CPrivateChatWin::SetGfxEngine(void* pcGfxEngine) {
@@ -468,6 +470,8 @@ void CPrivateChatWin::Focus() {
   if (m_pcNotify) m_pcNotify->OnFocus(this, true);
 }
 
+// Draws the frame in any size: the four corners from the picture, the edges in
+// between from the corners' last pixels.
 // FUNCTION: AOA_2_8_0 0x427A60
 // ?DrawBackground@CPrivateChatWin@@UAE_NXZ
 bool CPrivateChatWin::DrawBackground() {

@@ -16,6 +16,10 @@
 #define LARGE_BACKGROUND_SIZE 512
 #define ALPHA_BITS_4444 4u
 #define DDSCAPS_3DDEVICE_BIT 13  // the place of DDSCAPS_3DDEVICE
+// what CDxTex::FindFreeBlocks notes for each cell of a texture
+#define CELL_IN_USE 0
+#define CELL_FREE 1
+#define CELL_IN_BLOCK 2  // free, and in a free block already
 
 // Lists of characters copy with memcpy from the start (compare SquadMgr.hpp).
 inline CVarArray<char>::CVarArray() {
@@ -26,8 +30,8 @@ inline CVarArray<char>::CVarArray() {
   m_bSimpleCopy = true;
 }
 
-// A surface this file keeps; what it is for is not known yet (name). at
-// 0x607900; its static init and atexit destructor:
+// Pictures for textures with 5, 6 and 5 bits per color are drawn on this one
+// first and copied from there. Its static init and atexit destructor:
 // SYNTHETIC: AOA_2_8_0 0x54E3C0
 // $E
 // SYNTHETIC: AOA_2_8_0 0x54E3E0
@@ -412,11 +416,7 @@ void CDxTex::SetName(const char* pcName) {
   if (m_pcSurface) {
     CStr cText;
     cText.Format("Texture_%s", pcName ? pcName : "(none)");
-#if AOA_VERSION >= AOA_2_9_2
-    m_pcSurface->m_cName.Set(cText.m_pcStr);
-#else
     m_pcSurface->SetName(cText);
-#endif
   }
 }
 
@@ -459,6 +459,7 @@ bool CDxTex::Release(DWORD dwId, bool bRemove) {
 // GLOBAL: AOA_2_8_0 0x5DEDE4
 static unsigned int s_uNextBlockId = 1u;
 
+// Takes the place that FindBlock found, and gives it to pcTex if there is one.
 // FUNCTION: AOA_2_8_0 0x54F710
 // ?AllocBlock@CDxTex@@QAEPAUSDxFrameUse@@PAVCDxTexView@@ABUSDxBlockReq@@@Z
 // FUNCTION: AOA_2_9_2 0x563290
@@ -869,13 +870,12 @@ void CDxTex::FindFreeBlocks() {
   int iCols = (int)m_pcSurface->m_dwSurfWidth / m_iCellSize;
   int iRows = (int)m_pcSurface->m_dwSurfHeight / m_iCellSize;
   int iTotal = iRows * iCols;
-  // 0 = in use, 1 = free, 2 = free and in a block already
   CVarArray<CVarArray<char> > cGrid;
   cGrid.SetSize(iRows);
   cGrid.SetSimpleCopy(true);
   for (unsigned int i = 0u; i < cGrid.GetCount(); i++) {
     cGrid[i].SetSize(iCols);
-    cGrid[i].Fill(1u);
+    cGrid[i].Fill(CELL_FREE);
   }
   // what is in use
   for (CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.m_pcFirstNode;
@@ -886,8 +886,8 @@ void CDxTex::FindFreeBlocks() {
       CVarArray<char>& rcLine = cGrid[y];
       for (int x = psUse->cBlockPos.cx;
            x < psUse->cBlockPos.cx + psUse->cBlockSize.cx; x++) {
-        if (rcLine[x] == 1) iDone++;
-        rcLine[x] = 0;
+        if (rcLine[x] == CELL_FREE) iDone++;
+        rcLine[x] = CELL_IN_USE;
       }
     }
   }
@@ -900,17 +900,17 @@ void CDxTex::FindFreeBlocks() {
       if (rcRow[x]) {
         bool bNew = false;
         int iWidth = 1;
-        if (rcRow[x] == 1) iDone++;
-        rcRow[x] = 2;
+        if (rcRow[x] == CELL_FREE) iDone++;
+        rcRow[x] = CELL_IN_BLOCK;
         int i;
         for (i = x + 1; i < (int)rcRow.GetCount(); i++) {
           if (!rcRow[i]) break;
           iWidth++;
-          if (rcRow[i] == 1) {
+          if (rcRow[i] == CELL_FREE) {
             iDone++;
             bNew = true;
           }
-          rcRow[i] = 2;
+          rcRow[i] = CELL_IN_BLOCK;
         }
         // then down, as long as the whole width is free
         int iHeight = 1;
@@ -921,15 +921,15 @@ void CDxTex::FindFreeBlocks() {
           for (i = x; i < x + iWidth; i++) {
             if (!cGrid[y][i]) break;
             iFree++;
-            if (cGrid[y][i] == 1) bAny = true;
+            if (cGrid[y][i] == CELL_FREE) bAny = true;
           }
           if (iFree != iWidth) break;
           bNew |= bAny;
           iHeight++;
           CVarArray<char>& rcMark = cGrid[y];
           for (i = x; i < x + iWidth; i++) {
-            if (rcMark[i] == 1) iDone++;
-            rcMark[i] = 2;
+            if (rcMark[i] == CELL_FREE) iDone++;
+            rcMark[i] = CELL_IN_BLOCK;
           }
           if (!bAny) break;
         }
@@ -940,7 +940,7 @@ void CDxTex::FindFreeBlocks() {
           for (i = x; i < x + iWidth; i++) {
             if (!cGrid[y][i]) break;
             iFree++;
-            if (cGrid[y][i] == 1) bAny = true;
+            if (cGrid[y][i] == CELL_FREE) bAny = true;
           }
           if (iFree != iWidth) break;
           bNew |= bAny;
@@ -948,8 +948,8 @@ void CDxTex::FindFreeBlocks() {
           ptTop.y--;
           CVarArray<char>& rcMark = cGrid[y];
           for (i = x; i < x + iWidth; i++) {
-            if (rcMark[i] == 1) iDone++;
-            rcMark[i] = 2;
+            if (rcMark[i] == CELL_FREE) iDone++;
+            rcMark[i] = CELL_IN_BLOCK;
           }
           if (!bAny) break;
         }

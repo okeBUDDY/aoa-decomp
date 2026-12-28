@@ -116,6 +116,8 @@ void CWinSlider::AddListener(ISliderNotify* pcSliderNotify,
   m_cSliderNotify.Add(1u, &pcSliderNotify);
 }
 
+// Gives the thumb its size and place after the range, the page or the position
+// has changed.
 // FUNCTION: AOA_2_8_0 0x5156F0
 // ?PlaceThumb@CWinSlider@@QAEXXZ
 void CWinSlider::PlaceThumb() {

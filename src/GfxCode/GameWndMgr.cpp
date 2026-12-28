@@ -7,7 +7,6 @@
 #include "GameWndMgr.hpp"
 #include "Timer.hpp"
 
-extern CTimer* g_pcTime;  // 0x5E350C
 // GLOBAL: AOA_2_8_0 0x6077A8
 CGameWndMgr* g_pcGameWndMgr = NULL;
 
@@ -46,6 +45,7 @@ void CGameWndMgr::OnWheel(int iDelta) {
   m_iWheel += iDelta / WHEEL_DELTA;
 }
 
+// Notes which mouse button went down or up, where and when.
 // FUNCTION: AOA_2_8_0 0x50E640
 void CGameWndMgr::OnButton(UINT uMsg) {
   switch (uMsg) {

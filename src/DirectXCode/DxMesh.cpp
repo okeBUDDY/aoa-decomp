@@ -227,6 +227,8 @@ void CDxMesh::ToD3DInverse(D3DMATRIX* psOut, const CMatrix* pcMatrix) {
   psOut->_43 = -DotProduct(vDir.z, vDir.y, vDir.x, vPos);
 }
 
+// Copies vertices in the format of this mesh, behind the ones that are there or
+// in place of them.
 // FUNCTION: AOA_2_8_0 0x536E80
 // ?AddVertices@CDxMesh@@QAEIAAV?$CVarArray@USMeshVertex@@@@_N1@Z
 unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList,
@@ -320,6 +322,7 @@ void CDxMesh::ShowVertexLines(bool bShow) {
 }
 #endif
 
+// Makes a line for the normal of each face, to look at a model.
 // FUNCTION: AOA_2_8_0 0x5372B0
 // ?MakeFaceLines@CDxMesh@@QAEXXZ
 void CDxMesh::MakeFaceLines() {
@@ -379,6 +382,7 @@ void CDxMesh::MakeFaceCenters() {
   }
 }
 
+// The same for the normal of each vertex.
 // FUNCTION: AOA_2_8_0 0x537630
 // ?MakeVertexLines@CDxMesh@@QAEXXZ
 void CDxMesh::MakeVertexLines() {

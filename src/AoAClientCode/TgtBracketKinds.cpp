@@ -32,6 +32,7 @@
   ((iLeft) >= 0 && (iRight) <= (rcClip).right && (iTop) >= 0 && \
    (iBottom) <= (rcClip).bottom)
 
+// Draws the brackets left and right of the target, if they are on the screen.
 // FUNCTION: AOA_2_8_0 0x45FF60
 // ?DrawSides@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketSquare::DrawSides(CDxSurface* pcSurface) {
@@ -66,6 +67,7 @@ void CTgtBracketSquare::DrawSides(CDxSurface* pcSurface) {
   }
 }
 
+// Draws the mark for where to aim, with a line to the target.
 // FUNCTION: AOA_2_8_0 0x460160
 // ?DrawLead@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketSquare::DrawLead(CDxSurface* pcSurface) {
@@ -177,6 +179,7 @@ void CTgtBracketSquare::DrawSample(CDxSurface* pcSurface, SRect* prcArea) {
   pcSurface->DrawHLine(x + 3, yB - 1, 2, dwColor);
 }
 
+// Draws the brackets, each with an arrow to the target in its middle.
 // FUNCTION: AOA_2_8_0 0x4607B0
 // ?DrawSides@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketArrow::DrawSides(CDxSurface* pcSurface) {
@@ -239,6 +242,7 @@ void CTgtBracketArrow::DrawSides(CDxSurface* pcSurface) {
   }
 }
 
+// Draws the mark where to aim and a line from it to the target.
 // FUNCTION: AOA_2_8_0 0x460CB0
 // ?DrawLead@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketArrow::DrawLead(CDxSurface* pcSurface) {

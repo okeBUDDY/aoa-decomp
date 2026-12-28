@@ -151,6 +151,8 @@ inline void SetFontSpacing(SDxFont& rsFont, unsigned int uFont) {
   rsFont.m_dwUnusedSpacing = 0u;
 }
 
+// Says where texts are drawn and where the pictures of the fonts are, and
+// measures the letters.
 // FUNCTION: AOA_2_8_0 0x5535F0
 // ?SetTargets@CDxTextMgr@@QAEXPAVCDx3DSurface@@PAVCDxImageMgr@@@Z
 void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
@@ -202,9 +204,7 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
         m_pcImageMgr->GetSurface(rsFont.m_dwSurface, NULL);
 #line 206
     AOA_ASSERT(pcTextSurface);
-#if AOA_VERSION >= AOA_2_9_2
     if (pcTextSurface == NULL) continue;
-#endif
     if (!pcTextSurface->Lock(false, -1, NULL)) continue;
     SRect rcCell;
     rcCell.SetPosSize(iLeft, 0, iCellWidth, iCellHeight);
@@ -246,6 +246,7 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
           }
         } else {
           ucFirst = ucNext;
+          // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
           ucLast = ucFirst + ucRows - 1u;
 #else
@@ -283,9 +284,7 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
         m_pcImageMgr->GetSurface(rsFont.m_dwSurface, NULL);
 #line 272
     AOA_ASSERT(pcCompatibleSurface);
-#if AOA_VERSION >= AOA_2_9_2
     if (pcCompatibleSurface == NULL) continue;
-#endif
     for (; pcNode != NULL; pcNode = pcNode->m_pcNext)
       pcNode->m_pcItem->SetSurface(pcCompatibleSurface);
   }
@@ -556,11 +555,7 @@ void CDxTextMgr::ClearTextSurface(CDxSurface* pcSurface, SRect* prc) {
 void CDxTextMgr::DrawAligned(CStr* pcText, CDxSurface* pcSurface, SRect rc,
                              int iFont, bool bClear, int iAlign) {
   SIZE size;
-#if AOA_VERSION >= AOA_2_9_2
   Measure(pcText->Str(), iFont, &size);
-#else
-  Measure(pcText->Str(), &m_cFonts[iFont], &size);
-#endif
   if (bClear) pcSurface->Fill(&rc, 0);
   if (iAlign == DXTEXT_CENTER) {
     if (size.cx < rc.right - rc.left + 1)
@@ -682,6 +677,7 @@ static inline CGfxList* GetDrawBatch(CLinkIDList<CGfxList>* pcBatches,
   return GetBatch(pcBatches, psDraw->m_iFilter, pcItem->GetTexID());
 }
 
+// Draws the texts of the present layer, all with the same texture at once.
 // FUNCTION: AOA_2_8_0 0x554B50
 // ?Draw@CDxTextMgr@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxTextMgr::Draw(IDirect3DDevice7* piDevice) {

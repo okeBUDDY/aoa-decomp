@@ -1,11 +1,5 @@
 // Splits a line typed into a chat window into whom it goes to and its text
-// (0x49FFC0; the original's file is unknown). The forms are "/command",
-// "@command", "\\text" to all, "\p name: text" or "\p: text" to a player, "\s
-// ..." to a squad, and "\letters text" to the players of those dispositions.
-
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
+// (0x49FFC0; the original's file is unknown).
 
 // the headers below need these first
 #include "Str.hpp"
@@ -37,6 +31,14 @@ inline void SetPart(CStr& rcStr, const char* pcText, unsigned int uLen) {
   rcStr.UpdateLength();
 }
 
+// Finds out for whom a line of the chat is and where its text starts: "text"
+// goes to the present target or to all, "\\text" to all, "\P name:text" to a
+// player, "\P:text" to the one who wrote last, "\S name:text" to a squad,
+// "\AH:text" to the dispositions with these letters, and "@" or "/" starts a
+// command.
+// Returns false for a line without a text or with a receiver that is not known;
+// a line without a prefix goes to the receivers that psMsg has already, or to
+// all.
 // FUNCTION: AOA_2_8_0 0x49FFC0
 // ?ParseChatLine@@YA_NPBDPAUSChatMsg@@@Z
 bool ParseChatLine(const char* pcText, SChatMsg* psMsg) {

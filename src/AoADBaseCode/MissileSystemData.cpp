@@ -1,6 +1,6 @@
 // The missile and torpedo system; its values are set by a kind (vtable
-// 0x59E590, linked right after GunSystemData.cpp). Kind 4 gets its own table of
-// values.
+// 0x59E590, linked right after GunSystemData.cpp). A torpedo gets its own table
+// of values.
 
 // the headers below need these first
 #include "LogFile.hpp"
@@ -80,7 +80,7 @@ void CMissileSystemData::SetKind(int iKind) {
     m_dwUnusedTimeA = TORPEDO_UNUSED_TIME_A;
     m_fECCM = 0.0f;
     m_dwUnusedTimeB = TORPEDO_UNUSED_TIME_B;
-    m_dwFuse = 1u;
+    m_dwFuse = 1u;  // CTorpedoAI::ceFuseDistance
   }
   m_iKind = iKind;
 }
@@ -136,11 +136,11 @@ void CMissileSystemData::Read(CDataStream* pcStream) {
   pcStream->Read((uint32&)m_dwUnusedTimeA);
   pcStream->Read(m_fECCM);
   if (VERSION_MINOR(uVer) >= MISSILEDATA_VER_KIND) {
-    uint32 u;
-    pcStream->Read(u);
-    m_iKind = u;
-    pcStream->Read(u);
-    m_dwFuse = u;
+    uint32 uValue;
+    pcStream->Read(uValue);
+    m_iKind = uValue;
+    pcStream->Read(uValue);
+    m_dwFuse = uValue;
     pcStream->Read((uint32&)m_dwUnusedTimeB);
   }
 }

@@ -60,7 +60,7 @@ class CWeaponGroupDisp : public CGfxWinBase,
 
   CDxSurface* GetImgFrame() const { return m_pcImgFrame; }
   CShipSystemManager* GetSystems() {
-    return (CShipSystemManager*)m_pcObject->m_pcSceneObj;
+    return (CShipSystemManager*)m_pcShip->m_pcSceneObj;
   }
   CGunSystemData* GetGun(unsigned int uGun) {
     return (CGunSystemData*)GetSystems()->GetSystem(ceSystemGun, uGun);
@@ -68,9 +68,9 @@ class CWeaponGroupDisp : public CGfxWinBase,
   void UpdateMinSize() {
     if (m_pcImgFrame) {
       int iWidth = 0;
-      if (m_iGuns)
-        iWidth =
-            m_iGuns * m_iGunWidth - m_rcInner.GetWidth() + m_rcWin.GetWidth();
+      if (m_lWeapCount)
+        iWidth = m_lWeapCount * m_iGunWidth - m_rcInner.GetWidth() +
+                 m_rcWin.GetWidth();
       if (iWidth < (int)m_pcImgFrame->GetSurfWidth())
         iWidth = m_pcImgFrame->GetSurfWidth();
       int iHeight = m_iTopHeight + WEAPONGROUP_LIST_MIN_HEIGHT;
@@ -85,9 +85,9 @@ class CWeaponGroupDisp : public CGfxWinBase,
   }
   void SetGunOn(int i, bool bOn) {
     if (bOn)
-      m_cBtns[i].Press();
+      m_cBtnArray[i].Press();
     else
-      m_cBtns[i].Release();
+      m_cBtnArray[i].Release();
   }
   void SetGunSize(int iWidth, int iHeight) {
     m_iGunWidth = iWidth;
@@ -95,9 +95,9 @@ class CWeaponGroupDisp : public CGfxWinBase,
   }
   // the buttons show which guns are in a group
   void UpdateBtns(int iGroup) {
-    if (m_pcObject) {
+    if (m_pcShip) {
       CShipSystemManager* pcSystems = GetSystems();
-      for (int i = 0; i < m_iGuns; i++) {
+      for (int i = 0; i < m_lWeapCount; i++) {
         CGunSystemData* pcGun = GetGun(pcSystems, i);
         SetGunOn(i, pcGun && pcGun->IsInGroup(iGroup));
       }
@@ -105,48 +105,48 @@ class CWeaponGroupDisp : public CGfxWinBase,
   }
   // the same for the group just picked (the exe expands less of this copy)
   void ShowGroupGuns(int iGroup) {
-    if (m_pcObject) {
+    if (m_pcShip) {
       CShipSystemManager* pcSystems = GetSystems();
-      for (int i = 0; i < m_iGuns; i++) {
+      for (int i = 0; i < m_lWeapCount; i++) {
         CGunSystemData* pcGun = GetGun(pcSystems, i);
         if (pcGun && pcGun->IsInGroup(iGroup))
-          m_cBtns[i].Press();
+          m_cBtnArray[i].Press();
         else
-          m_cBtns[i].Release();
+          m_cBtnArray[i].Release();
       }
     }
   }
 
-  int m_iGapTop;                   // +0x148 above the buttons
-  int m_iGapBottom;                // +0x14C below them, for the names
-  int m_iTopHeight;                // +0x150 of the part above the table
-  int m_iTableHeight;              // +0x154
-  int m_iUnusedMargin;             // +0x158
-  int m_iGuns;                     // +0x15C
-  int m_iGunWidth;                 // +0x160 of a gun's picture
-  int m_iGunHeight;                // +0x164
-  bool m_bReady;                   // +0x168
-  CGfxWinTable m_cTable;           // +0x16C the groups
-  CDxSurface* m_pcImgFrame;        // +0x984
-  CDxSurface* m_pcImgGunA;         // +0x988
-  CVarArray<CGfxWinBtn> m_cBtns;   // +0x98C one for each gun
-  SGfxPackedColor m_sOnColor;      // +0x9A0 of guns in the group
-  SGfxPackedColor m_sOffColor;     // +0x9A8
-  SGfxPackedColor m_sWireColor;    // +0x9B0
-  SGfxPackedColor m_sGroundColor;  // +0x9B8
-  SRect m_rcGround;                // +0x9C0 on the window
-  SRect m_rcInner;                 // +0x9D0 on the window
-  SRect m_rcTable;                 // +0x9E0 on the window
-  SRect m_rcScroll;                // +0x9F0 on the window
-  SRect m_rcUnused;                // +0xA00
-  POINT m_sTitlePos;               // +0xA10
+  int m_iGapTop;                      // +0x148 above the buttons
+  int m_iGapBottom;                   // +0x14C below them, for the names
+  int m_iTopHeight;                   // +0x150 of the part above the table
+  int m_iTableHeight;                 // +0x154
+  int m_iUnusedMargin;                // +0x158
+  int m_lWeapCount;                   // +0x15C
+  int m_iGunWidth;                    // +0x160 of a gun's picture
+  int m_iGunHeight;                   // +0x164
+  bool m_bReady;                      // +0x168
+  CGfxWinTable m_cTable;              // +0x16C the groups
+  CDxSurface* m_pcImgFrame;           // +0x984
+  CDxSurface* m_pcImgGunA;            // +0x988
+  CVarArray<CGfxWinBtn> m_cBtnArray;  // +0x98C one for each gun
+  SGfxPackedColor m_sOnColor;         // +0x9A0 of guns in the group
+  SGfxPackedColor m_sOffColor;        // +0x9A8
+  SGfxPackedColor m_sWireColor;       // +0x9B0
+  SGfxPackedColor m_sGroundColor;     // +0x9B8
+  SRect m_rcGround;                   // +0x9C0 on the window
+  SRect m_rcInner;                    // +0x9D0 on the window
+  SRect m_rcTable;                    // +0x9E0 on the window
+  SRect m_rcScroll;                   // +0x9F0 on the window
+  SRect m_rcUnused;                   // +0xA00
+  POINT m_sTitlePos;                  // +0xA10
   // parts of the picture
   SRect m_rcTitle;        // +0xA18
   SRect m_rcTopLeft;      // +0xA28
   SRect m_rcTopRight;     // +0xA38
   SRect m_rcBottomLeft;   // +0xA48
   SRect m_rcBottomRight;  // +0xA58
-  CGameShip* m_pcObject;  // +0xA68
+  CGameShip* m_pcShip;    // +0xA68
   CKeyMgr* m_pcKeyMgr;    // +0xA6C
 };
 

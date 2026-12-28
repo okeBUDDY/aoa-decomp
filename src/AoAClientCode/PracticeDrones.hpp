@@ -16,7 +16,7 @@ class CWingman : public CGameView {
   struct SDrone {
     ~SDrone();  // 0x4859C0
 
-    int m_iMode;          // +0x00
+    int m_iMode;          // +0x00 0, or 4 for the first ship; nothing reads it
     CGameShip* m_pcShip;  // +0x04
     CAutoPilot m_cPilot;  // +0x08
     DWORD m_dwUnusedA;    // +0xB8

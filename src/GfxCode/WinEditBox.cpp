@@ -66,6 +66,7 @@ bool CWinTextBox::OnKey(CKeyMgr* pcKeyMgr) {
   return bUsed;
 }
 
+// Takes a typed letter. False if the window has no use for it.
 // FUNCTION: AOA_2_8_0 0x513ED0
 // ?OnChar@CWinTextBox@@QAE_NE@Z
 bool CWinTextBox::OnChar(unsigned char ucChar) {

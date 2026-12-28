@@ -1,8 +1,5 @@
 // What an AI script can do: Looks for the nearest target (0x4E0300).
 // The file name is a guess.
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
 #include <math.h>
 #include "AIActions.hpp"
 #include "ClientComm.h"

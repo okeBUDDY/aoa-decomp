@@ -27,7 +27,7 @@ The linked exe is the original byte for byte (`tools/samebytes.py`, sha256 809ec
 - The resources, which `tools/link.py` takes out of the original exe, and the build time that it writes into the header.
 - The order of the functions, which the linker gets as a list, as a linker script would give it: which of several equal functions
   it keeps depends on functions that the original dropped without a trace (`tools/linkorder.py`).
-- Code and files that the game never uses are guesses where only traces of them are left (`docs/guesses.md`), among them 12 empty
+- Code and files that the game never uses are guesses where only traces of them are left (`docs/guesses.md`), among them 11 empty
   files in `src/Unrecovered/`, of which the exe holds nothing but their number.
 
 Two functions keep `#pragma auto_inline(off)`, 0x4c7b00 and 0x4af420, with the reason beside them. The linked exe has been
@@ -100,9 +100,9 @@ The folders are the original's own; asserts and log texts in the exe hold the pa
    unsigned int CKeyInfo::IsHatMapped(long lIndex) { ... }
    ```
 2. After a change, `tools/check.py src/File.cpp` compares the functions of that file; `-v` shows what differs.
-3. Before a commit run `python3 tools/layout.py`, then `tools/checkall.sh`. It compares all functions with their texts, numbers and tables. A change to a header can turn functions in other files; `tools/flipfix.py build/check_full.log` settles most of them.
+3. Before a commit run `python3 tools/layout.py`, then `tools/checkall.sh`. It compares all functions with their texts, numbers and tables. A change to a header can turn functions in other files; `tools/declrows.py` settles them for all builds.
 4. `tools/check_refs.py -a build/check_full.log` checks that calls and globals go to the right addresses, and `tools/link.py --strict` links the whole program.
-5. `tools/reccmp_build.py` links it once more with debug information and compares it as a whole: `build/reccmp/different.txt` lists what differs, `--verbose 0xADDR` shows one function.
+5. `tools/reccmp_build.py` compares the linked exe with the original in reccmp, with names from a second link that has debug information; all four builds are at 100%. `build/reccmp/different.txt` lists what differs, `--verbose 0xADDR` shows one function.
 6. For a function that differs only in registers or order, read [docs/vc6.md](docs/vc6.md) first. [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) tries variations by itself: `tools/perm_import.py src/File.cpp 0xADDR` ([docs/tools.md](docs/tools.md#permuter)).
 
 ## Binary map

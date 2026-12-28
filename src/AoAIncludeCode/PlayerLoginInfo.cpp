@@ -106,7 +106,7 @@ void CPlayerLoginInfo::Reset() {
   m_uProcessorMHz = 0u;
   m_iProcessor = 0;
   m_iHeardFrom = 0;
-  m_iId = -1;
+  m_iLastRecord = -1;
   m_cPlayerMarks.Remove(-1, -1);
   m_fGamma = GAMMA_NORMAL;
   m_fJoyCurve = JOY_CURVE_DEFAULT;

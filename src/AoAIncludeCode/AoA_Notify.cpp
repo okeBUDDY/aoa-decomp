@@ -99,7 +99,7 @@ CAOANotify::CAOANotify() {
   m_pcDataHdlr = NULL;
   m_pcNotify = NULL;
   m_iFillIndex = -1;
-  m_pcNextArena = 0;
+  m_pcNextArena = NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x4A0910
@@ -113,7 +113,7 @@ CAOANotify::~CAOANotify() {
          pcNode; pcNode = pcNode->m_pcNext)
       m_pcNotify->RemoveArena(pcNode->GetItem());
   }
-  m_pcNextArena = 0;
+  m_pcNextArena = NULL;
   m_cArenas.RemoveAll();
   SAFE_DELETE(m_pcDataHdlr);
 }
@@ -336,7 +336,7 @@ void CAOANotify::PurgeFlaggedArenas() {
         if (pcFound->m_pcItem->m_dwId == dwId) break;
       if (pcFound) {
         if (m_pcNotify) m_pcNotify->RemoveArena(pcFound->m_pcItem);
-        if (m_pcNextArena == pcFound) m_pcNextArena = 0;
+        if (m_pcNextArena == pcFound) m_pcNextArena = NULL;
         delete pcFound;
       }
     }

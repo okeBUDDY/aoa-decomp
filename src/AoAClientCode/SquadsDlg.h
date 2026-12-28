@@ -55,7 +55,8 @@ class CAoA_Squad_mfc : public CDialog,
 
 #if AOA_VERSION >= AOA_2_8_2
   bool m_bShowRoster;  // +0x68 with the next roster; nothing sets it
-  bool m_bSquadGone;   // +0x69 tell the station which squad is shown now
+  bool m_bSquadGone;   // +0x69 the own squad is gone: tell the station which
+                       // one takes its place
 #endif
   // From here on 2.8.2 has the members 4 bytes further up.
   std::auto_ptr<CSquadTreatyDlg> m_pcTreaty;         // +0x68

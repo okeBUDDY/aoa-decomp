@@ -88,6 +88,7 @@ CGfxTgtBracket::CGfxTgtBracket() {
 // ??_GCGfxTgtBracket@@UAEPAXI@Z
 CGfxTgtBracket::~CGfxTgtBracket() {}
 
+// Works out where the box and the marks around the target go.
 // FUNCTION: AOA_2_8_0 0x50B9F0
 // ?Update@CGfxTgtBracket@@UAEXXZ
 void CGfxTgtBracket::Update() {
@@ -115,8 +116,8 @@ void CGfxTgtBracket::Update() {
   m_rcBox.SetPos(m_ptCenter.x - (iSize >> 1), m_ptCenter.y - (iSize >> 1));
 
   // the marks at the sides
-  SRect& rcText = m_pcTarget->m_sScreen;
-  m_iSideGap = rcText.GetWidth() - iSize - BRACKET_TEXT_MARGIN;
+  SRect& rcTarget = m_pcTarget->m_sScreen;
+  m_iSideGap = rcTarget.GetWidth() - iSize - BRACKET_TEXT_MARGIN;
   if (m_iSideGap < 0)
     m_iSideGap = 0;
   else if (m_iSideGap > iSize)
@@ -158,6 +159,7 @@ void CGfxTgtBracket::Update() {
   ((iLeft) >= 0 && (iRight) <= (rcClip).right && (iTop) >= 0 && \
    (iBottom) <= (rcClip).bottom)
 
+// Draws the round brackets left and right of the target.
 // FUNCTION: AOA_2_8_0 0x50BD10
 // ?DrawSides@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawSides(CDxSurface* pcSurface) {
@@ -248,6 +250,7 @@ void CGfxTgtBracket::DrawTop(CDxSurface* pcSurface) {
   }
 }
 
+// Writes the target's name, how far away it is and when they meet.
 // FUNCTION: AOA_2_8_0 0x50C160
 // ?DrawTexts@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface) {
@@ -301,6 +304,7 @@ void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface) {
   pcSurface->ReleaseDC(hDC);
 }
 
+// Marks where to aim to hit the target.
 // FUNCTION: AOA_2_8_0 0x50C570
 // ?DrawLead@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface) {
@@ -587,8 +591,10 @@ void CGfxTgtBracket::DrawSample(CDxSurface* pcSurface, SRect* prcArea) {
 
 void CGfxTgtBracket::DrawUnused(CDxSurface* pcSurface) {}
 
-#if AOA_VERSION >= AOA_2_9_2
 // here and not in the header, where one more name turns functions of other
 // files
+#if AOA_VERSION >= AOA_2_9_2
 typedef char CGfxTgtBracketSizeCheck[sizeof(CGfxTgtBracket) == 0x940u ? 1 : -1];
+#else
+typedef char CGfxTgtBracketSizeCheck[sizeof(CGfxTgtBracket) == 0x948u ? 1 : -1];
 #endif

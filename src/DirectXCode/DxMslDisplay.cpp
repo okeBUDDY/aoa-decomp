@@ -106,7 +106,7 @@ CDxMslDisplay::CDxMslDisplay() : CGfxWin(NULL) {
   m_iLineBlocks = 0;
   m_iHookBlocks = 0;
   m_uMounts = 0u;
-  m_cBlock.Setup(true, true, false, 1u);
+  m_cBlock.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   m_sNameColor.Set(NAME_COLOR);
   m_sEmptyColor.Set(EMPTY_COLOR);
   m_sCountColor = m_sNameColor;
@@ -142,6 +142,7 @@ CDxMslDisplay::~CDxMslDisplay() {
   SAFE_DELETE(m_pcMountNotify);
 }
 
+// Copies the parts of the picture into a texture of their own.
 // FUNCTION: AOA_2_8_0 0x539A00
 // ?Setup@CDxMslDisplay@@QAEXXZ
 void CDxMslDisplay::Setup() {
@@ -179,10 +180,11 @@ void CDxMslDisplay::Setup() {
                      &rcSrc);
 }
 
+// Makes the buttons, names and numbers for the missile mounts of a ship; NULL
+// for none.
 // FUNCTION: AOA_2_8_0 0x539C20
 // ?SetSystems@CDxMslDisplay@@QAEXPAVCSceneObj@@@Z
 void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
-#line 178
   AOA_ASSERT(m_pcTexture);
   m_cMounts.RemoveAll();
   m_pcSystems = pcSystems;
@@ -286,6 +288,8 @@ void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
   Place();
 }
 
+// Puts the mounts one below the other, with their slots beside them and the
+// lines between.
 // FUNCTION: AOA_2_8_0 0x53A340
 // ?Place@CDxMslDisplay@@QAEXXZ
 void CDxMslDisplay::Place() {
@@ -418,6 +422,8 @@ void CDxMslDisplay::WinChangedVisibile(SWinRef* pcRef, bool bOn) {}
 // Folded with 0x53B940.
 void CDxMslDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {}
 
+// Shows for changed mounts whether they are armed, how many missiles each slot
+// has and whether one is ready.
 // FUNCTION: AOA_2_8_0 0x53A820
 // ?Update@CDxMslDisplay@@UAEXXZ
 void CDxMslDisplay::Update() {

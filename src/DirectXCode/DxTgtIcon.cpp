@@ -6,9 +6,6 @@
 // D:\dv\aoa\src\DirectXCode\DxTgtIcon.cpp, 0x5561E0-0x557DA2).
 #include "DxTgtIcon.hpp"
 #include <math.h>
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete can't throw
-#endif
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "AoA_DispMgr.hpp"
@@ -112,6 +109,15 @@ typedef WORD VertexIndex;
 typedef int VertexIndex;
 #endif
 
+// the ring around target i; 2.9.2 has a list of them
+#if AOA_VERSION >= AOA_2_9_2
+#define TARGET_RING(i) (*m_cRings[i])
+#define TARGET_RING_SLOT(i) (*m_cRings.GetSlot(i))
+#else
+#define TARGET_RING(i) m_acRings[i]
+#define TARGET_RING_SLOT(i) m_acRings[i]
+#endif
+
 #define ROUND_FLOAT(x) ((float)((x) >= 0.0f ? (x) + 0.5 : (x) - 0.5))
 
 // the distance of two points, the second by its parts
@@ -141,9 +147,9 @@ CDxTgtIcon::CDxTgtIcon() {
   m_arcMarks[2].SetAll(0, 0, 0, 0);
   m_cLists.SetSize(ceListCount);
   m_cLists[ceListLines].SetupLines(false, true);
-  m_cLists[ceListTriangles].Setup(true, true, false, 1u);
-  m_cLists[ceListIcons].Setup(true, true, false, 1u);
-  g_cGfxList.Setup(true, true, false, 0u);
+  m_cLists[ceListTriangles].Setup(VERTEX_SCREEN_COLOR_PICTURE);
+  m_cLists[ceListIcons].Setup(VERTEX_SCREEN_COLOR_PICTURE);
+  g_cGfxList.Setup(VERTEX_SCREEN_COLOR);
 #if AOA_VERSION >= AOA_2_9_2
 #line 63
   AOA_ASSERT(g_pcGfx);
@@ -161,6 +167,8 @@ CDxTgtIcon::CDxTgtIcon() {
 // ??1CDxTgtIcon@@UAE@XZ
 CDxTgtIcon::~CDxTgtIcon() {}
 
+// Makes what is drawn over the ships in sight: points, brackets, aims and the
+// arrows to targets out of sight.
 // FUNCTION: AOA_2_8_0 0x556470
 // ?Update@CDxTgtIcon@@QAEXPAV?$CLinkIDList@VCGfxLinkItem@@I@@PAV?$CVarArray@VCVector@@@@@Z
 void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
@@ -195,7 +203,7 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
       // a target gets a frame as large as it is, any other just a point
       if (psMark->m_iWindow >= 0) {
         SRect* prc = &m_arcMarks[psMark->m_iWindow];
-        if (!psMark->m_pcItem->GetScreenRect(prc, &vPos, &g_pcGfx->m_cView))
+        if (!psMark->m_pcGfxObj->GetScreenRect(prc, &vPos, &g_pcGfx->m_cView))
           continue;
         prc->left -= MARK_MARGIN;
         prc->right += MARK_MARGIN;
@@ -235,12 +243,8 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
         if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy) {
           CPlayer* pcOwn = g_pcWorld->GetSelf();
           CDx7Api::SView* psView = &g_pcGfx->m_cView;
-#if AOA_VERSION >= AOA_2_9_2
-          CDxPoster* pcRing = m_cRings[i];
+          CDxPoster* pcRing = &TARGET_RING(i);
           pcRing->Update(psView, pcItem->GetWorldMatrix());
-#else
-          m_acRings[i].Update(psView, pcItem->GetWorldMatrix());
-#endif
           // and where to aim to hit it
           m_asLeads[i].Clear();
           CShipSystemManager* pcSystems =
@@ -261,15 +265,9 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
         }
       }
     }
-#if AOA_VERSION >= AOA_2_9_2
-    m_cRings[i]->Show(0u, bShown);
-    m_cRings[i]->Show(1u, bShown);
-    m_cRings[i]->Show(2u, bShown);
-#else
-    m_acRings[i].Show(0u, bShown);
-    m_acRings[i].Show(1u, bShown);
-    m_acRings[i].Show(2u, bShown);
-#endif
+    TARGET_RING(i).Show(0u, bShown);
+    TARGET_RING(i).Show(1u, bShown);
+    TARGET_RING(i).Show(2u, bShown);
   }
 }
 
@@ -344,11 +342,12 @@ static inline void AddLeadLine(CGfxList* pcLines, const SGfxPoint* pvPos,
   pcLines->SetVertexRHW(iLine + 1, rvLead.x, rvLead.y, 0.0f, 1.0f);
 }
 
+// Marks where to aim to hit a ship, with a line from the ship to that place.
 // FUNCTION: AOA_2_8_0 0x556C00
 // ?AddLead@CDxTgtIcon@@QAEXPAVCGfxLinkItem@@PAUSGfxPoint@@@Z
 void CDxTgtIcon::AddLead(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
-  if (psMark->m_pcItem &&
-      psMark->m_pcItem->m_eType == CGfxItemBase::ceTypeDummy)
+  if (psMark->m_pcGfxObj &&
+      psMark->m_pcGfxObj->m_eType == CGfxItemBase::ceTypeDummy)
     return;
   if (psMark->m_sLead.m_iResult == SShotPrediction::SHOT_NONE ||
       psMark->m_sLead.m_iResult == SShotPrediction::SHOT_FAR)
@@ -395,6 +394,7 @@ void CDxTgtIcon::AddLead(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
   AddLeadLine(&m_cLists[ceListLines], pvPos, psMark->m_sLead.m_vScreen);
 }
 
+// The same for a part of a ship.
 // FUNCTION: AOA_2_8_0 0x556EA0
 // ?AddLead@CDxTgtIcon@@QAEXPAUSShotPrediction@@HKPAUSGfxPoint@@@Z
 void CDxTgtIcon::AddLead(SShotPrediction* psLead, int iWindow, DWORD dwColor,
@@ -427,10 +427,11 @@ void CDxTgtIcon::AddLead(SShotPrediction* psLead, int iWindow, DWORD dwColor,
   AddLeadLine(&m_cLists[ceListLines], pvPos, psLead->m_vScreen);
 }
 
+// Puts brackets around the target of a window.
 // FUNCTION: AOA_2_8_0 0x557080
 // ?AddBrackets@CDxTgtIcon@@QAEXPAVCGfxLinkItem@@PAUSGfxPoint@@@Z
 void CDxTgtIcon::AddBrackets(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
-  CGfxItemBase* pcItem = psMark->m_pcItem;
+  CGfxItemBase* pcItem = psMark->m_pcGfxObj;
   if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy) return;
   if (psMark->m_iWindow < 0 || psMark->m_iWindow >= MARKED_WINDOWS) return;
   CGfxList* pcIcons = &m_cLists[ceListIcons];
@@ -495,6 +496,7 @@ void CDxTgtIcon::AddBrackets(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
   }
 }
 
+// Adds an arrow that points to a target beside the view or behind.
 // FUNCTION: AOA_2_8_0 0x5573B0
 // ?AddArrow@CDxTgtIcon@@QAEXPAVCGfxLinkItem@@@Z
 void CDxTgtIcon::AddArrow(CGfxLinkItem* psMark) {
@@ -582,6 +584,7 @@ void CDxTgtIcon::AddArrow(CGfxLinkItem* psMark) {
   }
 }
 
+// Says where to draw, and makes the rings that turn around a part of a ship.
 // FUNCTION: AOA_2_8_0 0x5577B0
 // ?SetTarget@CDxTgtIcon@@QAEXPAVCDx3DSurface@@@Z
 void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget) {
@@ -614,11 +617,7 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget) {
     SRect rc;
     rc.SetPosSize(0, 0, RING_PART_SIZE, RING_PART_SIZE);
     cDummy.SetSource(rc);
-#if AOA_VERSION >= AOA_2_9_2
-    CDxQuad* pcQuad = m_cRings.GetSlot(i)->AddDummy(&cDummy);
-#else
-    CDxQuad* pcQuad = m_acRings[i].AddDummy(&cDummy);
-#endif
+    CDxQuad* pcQuad = TARGET_RING_SLOT(i).AddDummy(&cDummy);
     pcQuad->SetPos(0.0f, 0.0f, 0.0f);
     pcQuad->SetAxes(CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f));
     pcQuad->SetSize(RING_SIZE, RING_SIZE);
@@ -627,11 +626,7 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget) {
 
     rc.SetPosSize(RING_PART_SIZE, 0, RING_PART_SIZE, RING_PART_SIZE);
     cDummy.SetSource(rc);
-#if AOA_VERSION >= AOA_2_9_2
-    pcQuad = m_cRings.GetSlot(i)->AddDummy(&cDummy);
-#else
-    pcQuad = m_acRings[i].AddDummy(&cDummy);
-#endif
+    pcQuad = TARGET_RING_SLOT(i).AddDummy(&cDummy);
     pcQuad->SetPos(0.0f, 0.0f, 0.0f);
     pcQuad->SetAxes(CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f));
     pcQuad->SetSize(RING_SIZE, RING_SIZE);
@@ -640,11 +635,7 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget) {
 
     rc.SetPosSize(0, RING_PART_SIZE, RING_PART_SIZE, RING_PART_SIZE);
     cDummy.SetSource(rc);
-#if AOA_VERSION >= AOA_2_9_2
-    pcQuad = m_cRings.GetSlot(i)->AddDummy(&cDummy);
-#else
-    pcQuad = m_acRings[i].AddDummy(&cDummy);
-#endif
+    pcQuad = TARGET_RING_SLOT(i).AddDummy(&cDummy);
     pcQuad->SetPos(0.0f, 0.0f, 0.0f);
     pcQuad->SetAxes(CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f));
     pcQuad->SetSize(RING_SIZE, RING_SIZE);
@@ -702,8 +693,10 @@ void CDxTgtIcon::Draw(IDirect3DDevice7* piDevice) {
 // FUNCTION: AOA_2_9_2 0x4FDD90
 // ??1CDxTgtIcon@@UAE@XZ
 
-#if AOA_VERSION >= AOA_2_9_2
 // here and not in the header, where one more name turns functions of other
 // files
+#if AOA_VERSION >= AOA_2_9_2
 typedef char CDxTgtIconSizeCheck[sizeof(CDxTgtIcon) == 0x1A0u ? 1 : -1];
+#else
+typedef char CDxTgtIconSizeCheck[sizeof(CDxTgtIcon) == 0x344u ? 1 : -1];
 #endif

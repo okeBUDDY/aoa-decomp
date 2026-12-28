@@ -8,9 +8,7 @@
 #include "WinTypes.hpp"
 
 #include "AoA_Notify.hpp"
-#if AOA_VERSION >= AOA_2_9_2
 #include "DataFile.hpp"
-#endif
 #include "DxImageInfo.hpp"
 #include "DxImageMgr.hpp"
 #include "GfxMesh.hpp"
@@ -108,18 +106,13 @@ void CDxImageMgr::RemoveTextures() {
 }
 #endif
 
-// 2.9.2 also asks whether there is a view at all
-#if AOA_VERSION >= AOA_2_9_2
-#define HAS_VIEW(pcView) (pcView) &&
-#else
-#define HAS_VIEW(pcView)
-#endif
-
 // whether a texture was given a size
 static inline bool HasSize(CDxTexView* pcTex) {
   return pcTex->m_cSize.lx || pcTex->m_cSize.ly;
 }
 
+// Finds room for a picture of cx by cy pixels: where one of that name is
+// already, in a texture of the same kind, or in a new one (always with bNew).
 // FUNCTION: AOA_2_8_0 0x5333F0
 // ?AddTex@CDxImageMgr@@QAEPAUSDxFrameUse@@PAVCDxTexView@@HHH_N@Z
 SDxFrameUse* CDxImageMgr::AddTex(CDxTexView* pcTexView, int cx, int cy,
@@ -178,14 +171,14 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTexView* pcTexView, int cx, int cy,
     SDxTexSize cSize;
     cSize.lx = cx;
     cSize.ly = cy;
-    if (HAS_VIEW(pcTexView) HasSize(pcTexView))
+    if (pcTexView && HasSize(pcTexView))
       cSize = pcTexView->m_cSize;
     else if (!bNew) {
       cSize.lx = min(cMaxSize.lx, MAX_PAGE_SIZE);
       cSize.ly = min(cMaxSize.ly, MAX_PAGE_SIZE);
     }
     bool bOK;
-    if (HAS_VIEW(pcTexView) pcTexView->m_pcSurface)
+    if (pcTexView && pcTexView->m_pcSurface)
       bOK = pcTex->AllocCompatibleTexture(
           cSize.lx, cSize.ly,
           pcTexView->m_pcSurface->m_cSurfaceList[0u].piDxSurface, 0);
@@ -193,10 +186,7 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTexView* pcTexView, int cx, int cy,
       bOK = pcTex->AllocTexture(cSize.lx, cSize.ly, iBits,
                                 pcTexView->m_uAlphaBits, false,
                                 pcTexView->m_b3DDevice, false);
-#if AOA_VERSION >= AOA_2_9_2
-    if (pcTexView)
-#endif
-    {
+    if (pcTexView) {
       pcTex->m_pcSurface->m_dwKind = pcTexView->m_dwKind;
       pcTexView->OnFrameMade(pcTex);
     }
@@ -336,12 +326,8 @@ void CDxImageMgr::RemoveTexture(CDxTex* pcTex) {
   Unbind(pcTex);
   unsigned int uSlot = pcTex->m_dwHandle;
   if (uSlot < m_cTexList.m_uCount) {
-#if AOA_VERSION >= AOA_2_9_2
     for (unsigned int i = 0u; i < m_cStages.GetCount(); i++)
       if (m_cStages[i] == pcTex) m_cStages[i] = NULL;
-#else
-    Unbind(pcTex);
-#endif
     delete pcTex;
     m_cTexList[uSlot] = NULL;
     m_cFreeTextures.Add(uSlot);

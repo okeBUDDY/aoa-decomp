@@ -31,7 +31,7 @@ void CopyDropFont(CDxSurface* pcTgtSurface, CDxSurface* pcFontSurface) {
 // ??0CDxDropList@@QAE@XZ
 CDxDropList::CDxDropList() : m_cBlock(0) {
   SetName("DxDropList");
-  m_cBlock.Setup(true, true, false, 1u);
+  m_cBlock.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   m_iFont = DXFONT_MEDIUM_SANS;
   m_dwTexture = 0u;
 

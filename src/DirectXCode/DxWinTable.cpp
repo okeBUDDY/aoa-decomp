@@ -12,7 +12,7 @@
 // FUNCTION: AOA_2_8_0 0x562320
 // ??0CDxWinTable@@QAE@XZ
 CDxWinTable::CDxWinTable() : CWinTable(NULL), m_cBlock(0) {
-  m_cBlock.Setup(true, true, false, 1u);
+  m_cBlock.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   Attach(this);
   SetDrawNotify(this);
   m_iBack = 0;
@@ -59,6 +59,7 @@ void CDxWinTable::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen) {
   if (m_iBack && m_iBackKind == BACK_RECT) m_cBlock.SetRect(m_iBack, psScreen);
 }
 
+// Updates what has changed of a cell: its text, place, color or picture.
 // FUNCTION: AOA_2_8_0 0x562570
 // ?OnDrawCell@CDxWinTable@@UAEXHPAUSWinTableDraw@@@Z
 void CDxWinTable::OnDrawCell(int iId, SWinTableDraw* psDraw) {

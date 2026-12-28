@@ -4,6 +4,9 @@
 #endif
 // Scrolling text window (original: D:\dv\aoa\src\GfxCode\GfxTxtWin.cpp).
 // clang-format off: the headers need each other in this order
+#if AOA_VERSION < AOA_2_9_2
+#include <dinput.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -129,6 +132,7 @@ inline void CGfxTxtWin::Clear() {
   SetSavedTop(m_pcTopRow = m_cTextRowLL.m_pcFirstNode);
 }
 
+// Takes the letter that was typed. True if no one else is to get the key.
 // FUNCTION: AOA_2_8_0 0x4ECD80
 // ?SetKeyMgr@CGfxTxtWin@@UAE_NPAVCKeyMgr@@@Z
 bool CGfxTxtWin::SetKeyMgr(CKeyMgr* pcKeyMgr) {
@@ -170,6 +174,8 @@ bool CGfxTxtWin::SetKeyMgr(CKeyMgr* pcKeyMgr) {
   return bHandled;
 }
 
+// Adds a letter to the last row, or takes one away for a backspace. False if it
+// isn't for this window.
 // FUNCTION: AOA_2_8_0 0x4ECE90
 // ?AddChar@CGfxTxtWin@@UAE_ND@Z
 bool CGfxTxtWin::AddChar(char c) {
@@ -246,6 +252,8 @@ void CGfxTxtWin::NewLine() {
 // whether a character ends a line
 static inline bool IsLineEnd(char c) { return c == '\n' || c == '\r'; }
 
+// Adds text at the end. A line end begins a new row, "[clr r g b]" sets the
+// color of a row.
 // FUNCTION: AOA_2_8_0 0x4ED2B0
 // ?Printf@CGfxTxtWin@@UAAXPBDZZ
 void CGfxTxtWin::Printf(const char* pcFormat, ...) {

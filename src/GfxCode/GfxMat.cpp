@@ -152,7 +152,6 @@ void CGfxMat::Read(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4FD470
 // ?ReadOld@CGfxMat@@QAE_NAAVCDataStream@@I@Z
 bool CGfxMat::ReadOld(CDataStream& rcStream, uint32 uVersion) {
-#if AOA_VERSION >= AOA_2_9_2
   if (uVersion == 0u) {
     m_cName.Read(rcStream);
     rcStream.ReadData(&m_sData, sizeof(m_sData));
@@ -166,19 +165,6 @@ bool CGfxMat::ReadOld(CDataStream& rcStream, uint32 uVersion) {
     return true;
   }
   return true;
-#else
-  if (uVersion != 0u) return true;
-  m_cName.Read(rcStream);
-  rcStream.ReadData(&m_sData, sizeof(m_sData));
-  uint32 uStages;
-  rcStream.Read(uStages);
-  for (uint32 i = 0u; i < uStages; i++) {
-    CGfxMatStage cStage(NULL);
-    cStage.Read(rcStream);
-  }
-  Changed(ceAll);
-  return true;
-#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4FD670

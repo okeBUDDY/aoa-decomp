@@ -1,8 +1,5 @@
 // The range display beside the radar (a file of its own in the original, whose
 // name is a guess: in 2.9.2 it has its own copy of g_apcTerrainNames).
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // 2.8.2 has a header of the C++ library here
-#endif
 #include "AoAScene.h"
 #include "AoA_DispMgr.hpp"
 #include "AoA_Notify.hpp"
@@ -109,6 +106,8 @@ bool CRangeDisplay::DrawBackground() {
   return true;
 }
 
+// Draws the two limits of the range, the ships in between, and beside a limit
+// that is being dragged its number.
 // FUNCTION: AOA_2_8_0 0x415C80
 // ?DrawContent@CRangeDisplay@@UAE_NXZ
 bool CRangeDisplay::DrawContent() {
@@ -140,7 +139,7 @@ bool CRangeDisplay::DrawContent() {
           TEXT_SIZE_UNUSED, &pt, false, DXTEXT_RIGHT);
     }
   }
-  m_bDirty = true;
+  m_bDirty = true;  // the ships move, so it is drawn anew each time
   return true;
 }
 
@@ -151,6 +150,8 @@ CGfxWinBase* CRangeDisplay::MouseHit(CGameWndMgr* pcMouse) {
   return CGfxWinBase::MouseHit(pcMouse);
 }
 
+// Loads the picture of the frame and sets up the two buttons that are dragged
+// up and down for the far and the near limit.
 // FUNCTION: AOA_2_8_0 0x415E70
 // ?SetGfxEngine@CRangeDisplay@@UAEXPAX@Z
 void CRangeDisplay::SetGfxEngine(void* pcGfxEngine) {
@@ -248,6 +249,8 @@ void CRangeDisplay::SetSurface(unsigned long dwSurface) {
   for (int i = 0; i < ceNumColors; i++) pcSurface->PackColor(&m_cColors[i]);
 }
 
+// Draws a dot for each ship at the height of its distance; dots at the same
+// height spread left and right of the middle.
 // FUNCTION: AOA_2_8_0 0x4166C0
 // ?DrawShips@CRangeDisplay@@QAEXXZ
 void CRangeDisplay::DrawShips() {
@@ -304,6 +307,7 @@ void CRangeDisplay::DrawShips() {
   }
 }
 
+// Draws a limit's button while it is held.
 // FUNCTION: AOA_2_8_0 0x4169A0
 // ?OnDrawBtnDown@CRangeDisplay@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
 void CRangeDisplay::OnDrawBtnDown(unsigned long dwTag,

@@ -209,9 +209,7 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
         DxReportError(hr, "(Error) D3D CreateDevice", __FILE__, __LINE__);
 #line LINE_IN(247, 247, 248)
         AOA_ASSERT(false);
-#if AOA_VERSION >= AOA_2_9_2
         return;
-#endif
       }
     }
   }
@@ -328,6 +326,8 @@ static inline SRect CopyOf(const SRect& rcFrom) {
   return rc;
 }
 
+// Copies the finished picture to pDest: to its place on the screen if pDest is
+// the primary surface, else to (iX, iY).
 // FUNCTION: AOA_2_8_0 0x519570
 // ?Present@CDx3DSurface@@QAEHPAVCDxSurface@@HH@Z
 int CDx3DSurface::Present(CDxSurface* pDest, int iX, int iY) {

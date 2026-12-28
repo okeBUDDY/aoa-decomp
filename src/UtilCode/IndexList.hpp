@@ -13,7 +13,8 @@ template <class T>
 class CIndexList {
  public:
 #if AOA_VERSION >= AOA_2_9_2
-  // a place without an object
+  // A place without an object. This build can keep the old object there, for
+  // AddNew to use again; older ones delete it and keep only the place.
   struct SFree {
     SFree() : m_uSlot(0u), m_pcObject(NULL) {}
     SFree(DWORD uSlot, T* pcObject) : m_uSlot(uSlot), m_pcObject(pcObject) {}
@@ -21,8 +22,7 @@ class CIndexList {
     DWORD m_uSlot;
     T* m_pcObject;  // one to use again there, or NULL
   };
-#endif
-#if AOA_VERSION >= AOA_2_9_2
+
   // place 0 stays empty with bNoFirst
   CIndexList(bool bNoFirst) : m_cPtrList(true) {
     m_cPtrList.SetGrowBy(INDEX_LIST_STEP);

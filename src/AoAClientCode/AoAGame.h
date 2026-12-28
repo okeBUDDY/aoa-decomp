@@ -14,9 +14,9 @@
 class CMatrix;
 class CGameShip;
 class CPlayer;
-#if AOA_VERSION >= AOA_2_9_2
+// from 2.9.2 on:
 class CPlayerCharacter;
-#endif
+
 class CTeam;
 
 class CWarningNotify;
@@ -217,6 +217,7 @@ class CGameNet {
 // What a player may do, CGamePlayer::m_dwAccess. The names are from the
 // parameters with the passwords of the ranks ("CommandPasswordCoach" ..), which
 // stand in this order.
+#define ACCESS_PLAYER 0  // everybody
 #define ACCESS_COACH 1
 #define ACCESS_REF 2
 #define ACCESS_MOD 3
@@ -352,9 +353,9 @@ class CFlightEngine {
   void Advance(struct SShipState* psState, float fTime);  // 0x48F2F0
   static void FixAxes(struct SShipState* psState);        // 0x490560
   static void FixTargetAxes(struct SShipState* psState);  // 0x4907D0
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   static void UpdateUp(struct SShipState* psState);  // from right and nose
-#endif
+
   float GetNoseCosine(struct SShipState* psFrom,
                       struct SShipState* psTo);  // 0x490530
   // moves a ship's flight state on by the ping; with bCarryOn it never jumps to
@@ -407,9 +408,9 @@ struct SShipState {
   void SetVelocity(float fX, float fY, float fZ);  // 0x4C1020
   void SetPos(float fX, float fY, float fZ);       // 0x4C0FF0
   float DistanceTo(SShipState* psOther);           // 0x4C1080
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   float DistanceTo(float fX, float fY, float fZ);
-#endif
+
   void KeepControls();  // 0x4C0FD0
   // point the ship's nose and right side
   void SetDirRight(float fDirX, float fDirY, float fDirZ, float fRightX,
@@ -464,13 +465,13 @@ struct SShipState {
     m_fTargetPitch = fTurn;
     m_dwControls |= CONTROL_PITCH;
   }
-#if AOA_VERSION >= AOA_2_8_2
+  // from 2.8.2 on:
   void SetRollRate(float fRate) {
     float fTurn = fRate * TURN_UNITS;
     m_fTargetRoll = fTurn;
     m_dwControls |= CONTROL_ROLL;
   }
-#endif
+
   void SetTargetTurn(float fX, float fY, float fZ) {
     m_fTargetRoll = fZ;
     m_fTargetPitch = fY;
@@ -721,17 +722,17 @@ class CGameShip {
   void SetLifeTime(DWORD dwTime);    // 0x49EAB0 0 clears it, else now + dwTime
   void SetVesselNames(const char* pcVessel,
                       const char* pcDatabase);  // 0x49EAE0
-#if AOA_VERSION < AOA_2_9_2
+  // until 2.8.2:
   void SetGroup(struct SMissionGroup* psGroup, DWORD dwMissionId);  // 0x49ECA0
-#endif
+
   void SetMission(const SShipMission* psData);  // 0x49ECC0
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   CPlayerCharacter* GetPlayerCharacter(bool bMake);
   SCharacter* GetCharacter(bool bMake);
   void FireOwnGun(class CGunSystemData* pcGun);
   void FireGun(class CGunSystemData* pcGun);
   void FreeCharacter();
-#endif
+
   // log text: "CObject::ChangeGfxObj" (pcName NULL: the systems' own)
   bool ChangeGfxObj(const char* pcName);  // 0x49DD80
   // log text: "::DoMissileImpact"; this missile hits pcObj
@@ -757,7 +758,6 @@ class CGameShip {
   void SetAttacker(DWORD dwNetId);                // 0x49EA90
   int GetDispSlot() const { return m_iDispSlot; }
   void SetDisposition(int iDisposition);  // 0x49EDA0 EDisposition
-  // iNotify 1: through the game, which tells its views
   void SetName(const char* pcName,
                int iNotify);              // 0x49EB10 iNotify: SETNAME_..
   void SetShieldPercent(float fPercent);  // 0x49F1C0
@@ -790,13 +790,12 @@ class CGameShip {
   bool IsEnabled() const { return m_bEnabled; }
   bool IsChaseTarget() const { return m_bChaseTarget; }
   CPlayer* GetOwner() const { return m_pcOwner; }
-#if AOA_VERSION >= AOA_2_8_2
+  // from 2.8.2 on:
   // The original makes an empty text with room for as many characters as the
   // name's first letter has as its code, so the name is lost.
   void SetSquadName(const char* pcName) {
     m_cSquadName = CStr((unsigned int)*pcName);
   }
-#endif
 
   SShipState m_sState;     // +0x004 copied whole to a missile (0x168 bytes)
   DWORD m_dwLastAttacker;  // +0x16C net ID of the last ship that hit it
@@ -1007,9 +1006,9 @@ class CPlayer : public CGameShip {
   // Logs "CPlayer::SetPlayerInfo" and stores a copy as m_pcPlayer.
   void SetPlayerInfo(CGamePlayer* pPlayer);  // 0x49FE80
   // SQUAD_ACTIVE in an entry marks the active squad.
-#if AOA_VERSION < AOA_2_9_2
+  // until 2.8.2:
   void SetSquadList(DWORD* padwSquads, int iCount);  // 0x49FD40
-#endif
+
   DWORD* GetEligibleSquadList(unsigned int* puEntries);  // 0x49FE50
 
   CGameNet* m_pcNet;       // +0x348
@@ -1595,7 +1594,7 @@ struct SFireMissile {
   WORD m_wSystemId;  // +0x90 the target's system that it is after
 };
 #pragma pack(pop)
-#if AOA_VERSION >= AOA_2_9_2
+// from 2.9.2 on:
 // cePacketFireTorpedo: where the torpedo starts, and how.
 struct SFireTorpedo {
   DWORD m_dwTarget;       // +0x00
@@ -1604,7 +1603,6 @@ struct SFireTorpedo {
   D3DVECTOR m_vVelocity;  // +0x14
   BYTE m_abUnused[4];     // +0x20
 };
-#endif
 
 // A player's score as position updates carry it.
 struct SShotStats {
@@ -1777,7 +1775,7 @@ struct SWingTarget {
 };
 #pragma pack(pop)
 
-#if AOA_VERSION >= AOA_2_9_2
+// from 2.9.2 on:
 // What happened to a flag (CAOAWorld::ProcessFlagStatus).
 struct SFlagStatus {
   DWORD m_dwHolder;        // +0x00 0 for none
@@ -1793,7 +1791,6 @@ struct SPlayerArena {
   DWORD m_dwArena;   // +0x00
   DWORD m_dwPlayer;  // +0x04
 };
-#endif
 
 #pragma pack(push, 1)
 // A flag was picked up, claimed or sent home.
@@ -1810,11 +1807,12 @@ struct STransferFlag {
   float m_fX, m_fY, m_fZ;  // +0x09
   bool m_bToTeam;          // +0x15 it joins the holder's team
 };
-#if AOA_VERSION >= AOA_2_9_2
+// from 2.9.2 on:
 // The own ship goes to another arena of the server.
 struct SChangeMyArena {
   DWORD m_dwArena;
 };
+
 // An order to the wingmen (0x105 bytes).
 struct SWingCommand {
   DWORD m_dwTarget;      // +0x000
@@ -1822,7 +1820,6 @@ struct SWingCommand {
   BYTE m_abUnused[252];  // +0x008
   BYTE m_byCommand;      // +0x104 WINGCMD_*
 };
-#endif
 // A player begins or ends watching another ship.
 struct SPacketPlayerSpecMode {
   bool m_bOn;          // +0x00
@@ -1831,14 +1828,13 @@ struct SPacketPlayerSpecMode {
 };
 #pragma pack(pop)
 
-#if AOA_VERSION >= AOA_2_9_2
+// from 2.9.2 on:
 // What a leader can order its wingmen to do
 #define WINGCMD_FORM_UP 0
 #define WINGCMD_ATTACK_TARGET 1
 #define WINGCMD_ESCORT_TARGET 2
 #define WINGCMD_PATROL 3
 #define WINGCMD_FIRE_MISSILES 4
-#endif
 
 // VTABLE: AOA_2_8_0 0x59DC68 IChatListener
 // VTABLE: AOA_2_8_0 0x59DC88 CClassLinker<CAOAWorld>
@@ -1925,11 +1921,11 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
     return NULL;
   }
   class CAIScriptHdlr* GetAIScripts() { return m_pcScripts; }
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   class CCollisions* GetCollisions() { return m_pcCollisions; }
   CTeamHdlr* GetTeamHdlr() { return m_pcteamHdlr; }
   CTerrainObjectHandler* GetTerrainObjects() { return m_pcTerrainObjects; }
-#endif
+
   BYTE GetSelfCount() { return m_ucMaxPlayers; }
 #if AOA_VERSION >= AOA_2_9_2
   void SetTorpedoRunSpeed(float fSpeed) { m_fTorpedoRunSpeed = fSpeed; }
@@ -1948,9 +1944,7 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
     if ((unsigned short)(usIndex & SHIPID_INDEX_MASK) >= m_usMaxObjects)
       m_usMaxObjects = usIndex + 1u;
   }
-#if AOA_VERSION >= AOA_2_8_2
-  void PrepareVesselSwap();
-#endif
+  void PrepareVesselSwap();  // from 2.8.2 on
   void SwapVessel(
       const char* pcVessel);  // 0x4A6700 the own ship gets another vessel
   void ProcessWingTarget(struct SWingTarget* psTarget);  // 0x4B47E0
@@ -1967,8 +1961,7 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   void SetObjectDormant(CGameShip* pcObj, int iState);  // 0x4A8630
   void UpdateSquadRoster(SSquadInfo* psInfo, SSquadInfoMember* psMembers,
                          unsigned int uCount);  // 0x4B16E0
-  // Stores the arenas the server lists.
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   void SetCharacter(SCharacter* psCharacter, CPlayer* pcPlayer);
   void SetPlayerCharacter(CPlayerCharacter* pcCharacter, CPlayer* pcPlayer);
   // removes the ships that are not in arena dwArena (the name is from its log
@@ -1980,7 +1973,8 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   bool IsVisible(CGameShip* pcShip);
   bool IsTarget(CGameShip* pcShip);
   void LaunchTorpedo(int iMount);
-#endif
+
+  // Stores the arenas the server lists.
   void SetArenaList(SArenaListEntry* psEntries,
                     unsigned int uCount);  // 0x4B0660
   // Adds an AI ship (logs "CAOAWorld::AddAI [%s]..").
@@ -2360,12 +2354,10 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
 #endif
 };
 
-extern CAOAWorld* g_pcWorld;  // 0x5E34F4
-#if AOA_VERSION >= AOA_2_9_2
+extern CAOAWorld* g_pcWorld;  // 0x5E34F4 (the original's name)
+// from 2.9.2 on:
 // The ship that is drawn for the own one in the view from behind, else NULL
 extern CGameShip* g_pcViewShip;
-#endif
-// The original's name for g_pcWorld, seen in an assert string.
 
 // Releases the app's resources before an early exit (logs
 // "ENTER [FreeAppResources]").

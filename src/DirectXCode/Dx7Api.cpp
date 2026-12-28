@@ -404,6 +404,8 @@ void CDx7Api::EnumDrivers() {
 }
 #endif
 
+// Finds out which DirectX is installed (0.0 for none) and lists the display
+// drivers.
 // FUNCTION: AOA_2_8_0 0x51A440
 // ?Setup@CDx7Api@@QAE_NPAH0@Z
 bool CDx7Api::Setup(int* piMajor, int* piMinor) {
@@ -479,6 +481,7 @@ void CDx7Api::EnumModes() {
   }
 }
 
+// Lists the screen modes and selects the one called pcSel, or 640x480.
 // FUNCTION: AOA_2_8_0 0x51A830
 // ?FillModeCombo@CDx7Api@@QAEXPAUHWND__@@PAVCStr@@@Z
 void CDx7Api::FillModeCombo(HWND hListHwnd, CStr* pcSel) {
@@ -523,6 +526,9 @@ void CDx7Api::SetFastFpu(bool bOn) {
 }
 #endif
 
+// Starts DirectDraw on one of the display drivers, for the whole screen or a
+// window, and asks what the graphics card can do. False if there is nothing to
+// change or it fails.
 // FUNCTION: AOA_2_8_0 0x51A9F0
 // ?InitDevice@CDx7Api@@QAE_NPAUHWND__@@HH@Z
 bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
@@ -690,6 +696,8 @@ inline void SetRowWidth(CDx7Api::SRowFormat& rsRows, unsigned int uWidth) {
 }
 #endif
 
+// Makes the surface of the screen, in full-screen mode after switching to the
+// mode psDDSD, and the 3D device that draws on it.
 // FUNCTION: AOA_2_8_0 0x51B400
 // ?SetDisplayMode@CDx7Api@@QAEXPAU_DDSURFACEDESC2@@@Z
 void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
@@ -777,6 +785,8 @@ void CDx7Api::SetMode(int iMode) {
   SetDisplayMode(pMode);
 }
 
+// Asks how much memory the graphics card has for textures, depth buffers and
+// alpha surfaces, and in total.
 // FUNCTION: AOA_2_8_0 0x51B810
 // ?ReadMemory@CDx7Api@@QAEXXZ
 void CDx7Api::ReadMemory() {
@@ -1000,6 +1010,8 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice) {
         "(Caps) Translucent sort independent polygon rendering is supported.");
 }
 
+// Prepares what needs the 3D device: its basic states, the picture archives,
+// the fonts and the lights.
 // FUNCTION: AOA_2_8_0 0x51C010
 // ?On3dGfxInitialized@CDx7Api@@UAEXXZ
 void CDx7Api::On3dGfxInitialized() {

@@ -1,5 +1,5 @@
-// The joystick device's obj (the switch at 0x5650D0 to 0x566490). It starts
-// with the global.
+// CInputDx: the joystick, read with DirectInput (0x5650D0 to 0x566490). The
+// file starts with the only object of the class.
 
 // the headers below need these first
 #include "LogFile.hpp"
@@ -155,12 +155,7 @@ CInputDx::CInputDx() {
 // ??1CInputDx@@QAE@XZ
 CInputDx::~CInputDx() {
   m_pcDevice = NULL;
-#if AOA_VERSION >= AOA_2_9_2
   Free();
-#else
-  m_cDevices.RemoveAll();
-  m_dwOptions = 0u;
-#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x565830

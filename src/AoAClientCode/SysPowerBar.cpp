@@ -40,6 +40,8 @@ CSysPowerBar::CSysPowerBar() {
   m_cColors[POWERBAR_UNUSED].SetRGB(POWERBAR_UNUSED_COLOR);
 }
 
+// Creates the marks of the bar; the shown range and its two ends can be
+// dragged.
 // FUNCTION: AOA_2_8_0 0x430E30
 // ?InitDividers@CSysPowerBar@@UAEXXZ
 void CSysPowerBar::InitDividers() {
@@ -132,6 +134,7 @@ void CSysPowerBar::SetPowerRange(float fMin, float fMax) {
   ((CShipSysMgrWin*)m_pcParent)->SetRange(m_fVisMin, m_fVisMax);
 }
 
+// Moves the marks to the new values and to the range that is shown.
 // FUNCTION: AOA_2_8_0 0x4315C0
 // ?OnState@CSysPowerBar@@UAEXPAUSShipSystemState@@@Z
 void CSysPowerBar::OnState(SShipSystemState* psState) {

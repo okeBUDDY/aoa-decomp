@@ -16,8 +16,6 @@
 
 #define DEFAULT_REPEAT_DELAY 120u  // ms
 
-extern CTimer* g_pcTime;  // 0x5E350C
-
 // FUNCTION: AOA_2_8_0 0x4F0970
 // ??0CGfxWinBtn@@QAE@XZ
 CGfxWinBtn::CGfxWinBtn() { Init(); }
@@ -187,6 +185,8 @@ void CGfxWinBtn::OnLeave() {
       m_cListeners.m_pacList[i]->OnLeave(m_dwTag);
 }
 
+// Notices when the mouse comes, leaves, presses or lets go, and tells the
+// owner.
 // FUNCTION: AOA_2_8_0 0x4F1040
 // ?MouseHit@CGfxWinBtn@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxWinBtn::MouseHit(CGameWndMgr* pcMouse) {

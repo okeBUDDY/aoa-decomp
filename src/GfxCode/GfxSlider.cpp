@@ -266,6 +266,7 @@ void CGfxSlider::SetHasHover(bool bUp, bool bThumb, bool bDown) {
   }
 }
 
+// Moves the thumb to the place of iPos and, with bNotify, says so to the owner.
 // FUNCTION: AOA_2_8_0 0x4EBE30
 // ?SetPos@CGfxSlider@@QAEXH_N@Z
 void CGfxSlider::SetPos(int iPos, bool bNotify) {
@@ -403,6 +404,7 @@ void CGfxSlider::OnDrawBtnHover(unsigned long dwTag, CGfxWinSurface* pcSurface,
   }
 }
 
+// Draws the thumb and the two arrows.
 // FUNCTION: AOA_2_8_0 0x4EC390
 // ?OnDrawBtnUp@CGfxSlider@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
 void CGfxSlider::OnDrawBtnUp(unsigned long dwTag, CGfxWinSurface* pcSurface,

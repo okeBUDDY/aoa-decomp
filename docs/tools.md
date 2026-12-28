@@ -24,7 +24,8 @@ Every script says at its top how it is called.
 | `tools/version.py` | Describes the builds and how their differences are written (`#if AOA_VERSION >= AOA_2_8_2`) |
 | `tools/versionfuncs.py` | Makes the function list of another build, `docs/versions/2.8.2/functions.txt` |
 | `tools/layout.py` | Puts the layout of `.clang-format` on the sources and keeps the line numbers of the asserts right |
-| `tools/flipfix.py` | Settles functions that flip with the number of declarations in front of them |
+| `tools/declrows.py` | After a change of shared headers: checks in all builds the files whose functions turn with the number of declarations (20 seconds) and puts the right `#include` row there where one turned (about 15 seconds per file); `-n` only reports, `--anew` also drops rows that are no longer needed |
+| `tools/flipfix.py` | The same for one build, by moving a file's own `#include` rows; for the few cases that declrows.py doesn't settle |
 | `tools/reccmp_build.py` | Builds the exe with debug information and runs reccmp on it (see reccmp below) |
 | `tools/marks.py` | The form of the function marks in `src/`, and the reader that all tools use |
 | `tools/progress.py` | Reads a full check log (`tools/check.py \| tee build/check_full.log`) and prints matched functions and bytes against all game code (0x401000-0x56dcc0) |

@@ -8,7 +8,7 @@
 #include "Dx7Api.hpp"
 #include "GfxMatrix.hpp"
 #include "Str.hpp"
-#include "TerrainNames.hpp"
+#include "TerrainNameTable.hpp"
 #include "WinTypes.hpp"
 
 #define SPEEDWIN_SIZE 150, 14
@@ -44,7 +44,7 @@ CSpeedDisplay::CSpeedDisplay() : CGfxWin(NULL) {
   m_dwFrameColor = SPEEDWIN_FRAME_COLOR;
   m_dwBarColor = SPEEDWIN_BAR_COLOR;
   m_dwBackColor = SPEEDWIN_BACK_COLOR;
-  m_cList.Setup(true, true, false, 0u);
+  m_cList.Setup(VERTEX_SCREEN_COLOR);
   m_iFrame = m_cList.AddFrame(true);
   m_iBack = m_cList.AddRect(true);
   m_iBar = m_cList.AddRect(true);
@@ -89,6 +89,7 @@ void CSpeedDisplay::SetSpeed(unsigned int uSpeed, unsigned int uMax) {
   Layout();
 }
 
+// Places both numbers and makes the bar as long as the speed is.
 // FUNCTION: AOA_2_8_0 0x47C910
 // ?Layout@CSpeedDisplay@@QAEXXZ
 void CSpeedDisplay::Layout() {
@@ -162,3 +163,9 @@ void CSpeedDisplay::Draw(IDirect3DDevice7* piDevice, bool bScene) {
   pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);
   pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+typedef char CheckSpeedDisplay[sizeof(CSpeedDisplay) == 0x1C0u ? 1 : -1];
+#else
+typedef char CheckSpeedDisplay[sizeof(CSpeedDisplay) == 0x1ACu ? 1 : -1];
+#endif

@@ -54,7 +54,7 @@
 #define USERLIST_LINE_TOP 4
 #define USERLIST_LINE_BOTTOM 5
 #define USERLIST_LINE_CUT 2
-#line 67 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_UsrLstWin.cpp"
+#line 66 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_UsrLstWin.cpp"
 
 // FUNCTION: AOA_2_8_0 0x41EB10
 // ??0CUserListWin@@QAE@XZ
@@ -139,6 +139,7 @@ inline void CopyColor(SGfxColor& rsTo, const SGfxColor& rsFrom) {
   rsTo = rsFrom;
 }
 
+// Adds a line for a player; the own player also gets the details shown.
 // FUNCTION: AOA_2_8_0 0x41F370
 // ?AddPlayer@CUserListWin@@QAEXPAVCPlayer@@@Z
 void CUserListWin::AddPlayer(CPlayer* pcPlayer) {
@@ -209,11 +210,11 @@ void CUserListWin::ShowDetails(CPlayer* pcSelf) {
   }
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: the text "false" of
-// an assert stands here in .data. Made up: the rest.
-void CheckRow(int iRow) {
-  if (iRow < 0) AOA_ASSERT(false);
-}
+// Nothing calls it, and the linker dropped it from 2.8.0 on, but the text of
+// its assert still stands here in .data. Build 2.7.1 has it (0x43FAD0), and
+// there it holds this line only, so it was never written. The name is ours.
+#line 219
+void UserListUnfinished() { AOA_ASSERT(false); }
 
 // FUNCTION: AOA_2_8_0 0x41F860
 // ?UpdateMinSize@CUserListWin@@QAEXXZ
@@ -286,6 +287,8 @@ void CUserListWin::ScrollToEnd() {
   if (!m_cTable.m_bScrolled) m_bScrolled = false;
 }
 
+// Loads the picture of the frame and places the parts of the window and its
+// buttons, one for each column that can be switched on and off.
 // FUNCTION: AOA_2_8_0 0x41FB20
 // ?SetGfxEngine@CUserListWin@@UAEXPAX@Z
 void CUserListWin::SetGfxEngine(void* pcGfxEngine) {
@@ -341,6 +344,8 @@ void CUserListWin::SetGfxEngine(void* pcGfxEngine) {
   AdjustWindowSize();
 }
 
+// Draws the frame in any size: the four corners from the picture, the edges in
+// between from the corners' last pixels.
 // FUNCTION: AOA_2_8_0 0x41FF40
 // ?DrawBackground@CUserListWin@@UAE_NXZ
 bool CUserListWin::DrawBackground() {
@@ -407,6 +412,8 @@ void CUserListWin::OnPress(unsigned long dwTag) { ShowColumn(dwTag); }
 // ?OnRelease@CUserListWin@@UAEXK@Z
 void CUserListWin::OnRelease(unsigned long dwTag) { HideColumn(dwTag); }
 
+// A double click on a player, a disposition or a team opens a private chat with
+// them.
 // FUNCTION: AOA_2_8_0 0x420320
 // ?OnClick@CUserListWin@@UAEXKHHPAVCGameWndMgr@@@Z
 void CUserListWin::OnClick(unsigned long dwTag, int iColumn, int iRow,

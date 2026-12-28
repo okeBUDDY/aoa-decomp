@@ -3,11 +3,9 @@
 #include <math.h>
 #include "AoAGame.h"
 #include "AutoPilot.hpp"
-#include "GfxItemBase.hpp"
+#include "GfxObj.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-
-extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 
 #define MIN_TURN_ANGLE 0.001745f  // a tenth of a degree
 #define TURN_TICK (1.0f / 30.0f)
@@ -16,9 +14,10 @@ extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 #define SLOW_TURN_ANGLE 5.0f  // degrees, nearer than that the ship turns slower
 #define SLOW_TURN_PART 10.0f
 #if AOA_VERSION >= AOA_2_9_2
+// a tenth of a degree in radians, but the angle compared with it is in degrees
 #define TURN_DONE_ANGLE 0.001745f
 
-extern DWORD g_dwMeanFrameTime;
+extern DWORD g_dwMeanFrameTime;  // ms, of the last frames (AoA_Scene.cpp)
 #else
 #define TURN_DONE_ANGLE 0.1f
 #endif
@@ -81,13 +80,13 @@ float CTurnMath::GetTurnRate(const D3DVECTOR* pvDir, const D3DVECTOR* pvAhead,
 // FUNCTION: AOA_2_8_2 0x4E1130
 // ?RollLike@CTurnMath@@QAEXPAVCGameShip@@0@Z
 void CTurnMath::RollLike(CGameShip* pcShip, CGameShip* pcTarget) {
-  pcShip->m_sState.SetRollRate(GetTurnRate(
-      &((CGfxItemBase*)pcTarget->m_pcGfxObj)->m_cNode.GetMatrix()->m_vUp,
-      &((CGfxItemBase*)pcShip->m_pcGfxObj)->m_cNode.GetMatrix()->m_vUp,
-      &((CGfxItemBase*)pcShip->m_pcGfxObj)->m_cNode.GetMatrix()->m_vRight,
-      pcShip->m_sState.m_vTurnRate.z / TURN_UNITS,
-      pcShip->m_sState.m_sLimits.m_usMaxRollAccel / TURN_UNITS,
-      pcShip->m_sState.m_sLimits.m_usMaxRollRate / TURN_UNITS));
+  pcShip->m_sState.SetRollRate(
+      GetTurnRate(&pcTarget->m_pcGfxObj->m_cNode.GetMatrix()->m_vUp,
+                  &pcShip->m_pcGfxObj->m_cNode.GetMatrix()->m_vUp,
+                  &pcShip->m_pcGfxObj->m_cNode.GetMatrix()->m_vRight,
+                  pcShip->m_sState.m_vTurnRate.z / TURN_UNITS,
+                  pcShip->m_sState.m_sLimits.m_usMaxRollAccel / TURN_UNITS,
+                  pcShip->m_sState.m_sLimits.m_usMaxRollRate / TURN_UNITS));
 }
 #endif
 
@@ -95,19 +94,19 @@ void CTurnMath::RollLike(CGameShip* pcShip, CGameShip* pcTarget) {
 // ?TurnShip@CTurnMath@@QAEXPAVCGameShip@@PBU_D3DVECTOR@@@Z
 void CTurnMath::TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir) {
   if (!pcShip) return;
-  pcShip->m_sState.SetYawRate(GetTurnRate(
-      pvDir, &((CGfxItemBase*)pcShip->m_pcGfxObj)->m_cNode.GetMatrix()->m_vDir,
-      &((CGfxItemBase*)pcShip->m_pcGfxObj)->m_cNode.GetMatrix()->m_vRight,
-      pcShip->m_sState.m_vTurnRate.x / TURN_UNITS,
-      pcShip->m_sState.m_sLimits.m_usMaxYawAccel / TURN_UNITS,
-      pcShip->m_sState.m_sLimits.m_usMaxYawRate / TURN_UNITS));
-  pcShip->m_sState.SetPitchRate(GetTurnRate(
-      pvDir, &((CGfxItemBase*)pcShip->m_pcGfxObj)->m_cNode.GetMatrix()->m_vDir,
-      &((CGfxItemBase*)pcShip->m_pcGfxObj)->m_cNode.GetMatrix()->m_vUp,
-      pcShip->m_sState.m_vTurnRate.y / TURN_UNITS,
-      pcShip->m_sState.m_sLimits.m_usMaxPitchAccel / TURN_UNITS,
-      pcShip->m_sState.m_sLimits.m_usMaxPitchRate / TURN_UNITS));
-  CGfxKtx* pcNode = &((CGfxItemBase*)pcShip->m_pcGfxObj)->m_cNode;
+  pcShip->m_sState.SetYawRate(
+      GetTurnRate(pvDir, &pcShip->m_pcGfxObj->m_cNode.GetMatrix()->m_vDir,
+                  &pcShip->m_pcGfxObj->m_cNode.GetMatrix()->m_vRight,
+                  pcShip->m_sState.m_vTurnRate.x / TURN_UNITS,
+                  pcShip->m_sState.m_sLimits.m_usMaxYawAccel / TURN_UNITS,
+                  pcShip->m_sState.m_sLimits.m_usMaxYawRate / TURN_UNITS));
+  pcShip->m_sState.SetPitchRate(
+      GetTurnRate(pvDir, &pcShip->m_pcGfxObj->m_cNode.GetMatrix()->m_vDir,
+                  &pcShip->m_pcGfxObj->m_cNode.GetMatrix()->m_vUp,
+                  pcShip->m_sState.m_vTurnRate.y / TURN_UNITS,
+                  pcShip->m_sState.m_sLimits.m_usMaxPitchAccel / TURN_UNITS,
+                  pcShip->m_sState.m_sLimits.m_usMaxPitchRate / TURN_UNITS));
+  CGfxKtx* pcNode = &pcShip->m_pcGfxObj->m_cNode;
   m_fAngle =
       (float)acos(((const CVector*)pvDir)
                       ->Dot((const CVector&)pcNode->GetMatrix()->m_vDir));
@@ -124,7 +123,7 @@ inline float GetTurretScale() { return g_pcWorld->m_fTurretOcv; }
 void CTurnMath::TurnFrame(CGfxObj* pcGfx, const CVector& rvMaxRates,
                           const D3DVECTOR* pvDir, CVector vVelocity) {
   if (!pcGfx) return;
-  CModelFrame& rcFrame = ((CGfxItemBase*)pcGfx)->m_cNode.m_cFrame;
+  CModelFrame& rcFrame = pcGfx->m_cNode.m_cFrame;
 #if AOA_VERSION >= AOA_2_9_2
   float fLen, fAngle, fMax, fRate, fSide;
   float fTick = g_dwMeanFrameTime / MS_PER_SECOND_F;
@@ -183,11 +182,11 @@ void CTurnMath::TurnFrame(CGfxObj* pcGfx, const CVector& rvMaxRates,
   float fAngle = (float)acos(((CVector*)&rcFrame.m_vRight)->Dot(vCross));
   m_fAngle = (float)acos(fAhead);
   float fRate = rvMaxRates.y;
-  float fSpeed = rcFrame.m_vSpeed.y;
+  float fYawSpeed = rcFrame.m_vSpeed.y;
   float fTime = 0.0f;
   if (fAngle >= MIN_TURN_ANGLE) {
-    if (fSpeed != 0.0f)
-      fTime = ABS(fAngle / fSpeed);
+    if (fYawSpeed != 0.0f)
+      fTime = ABS(fAngle / fYawSpeed);
     else
       fTime = TURN_NEVER;
   }
@@ -205,10 +204,10 @@ void CTurnMath::TurnFrame(CGfxObj* pcGfx, const CVector& rvMaxRates,
   fSide = vDir.Dot((CVector&)rcFrame.m_vUp);
   fAngle = (float)acos(((CVector*)&rcFrame.m_vUp)->Dot(vCross));
   fRate = rvMaxRates.x;
-  float fSpeed2 = rcFrame.m_vSpeed.x;
+  float fPitchSpeed = rcFrame.m_vSpeed.x;
   if (fAngle >= MIN_TURN_ANGLE) {
-    if (fSpeed2 != 0.0f)
-      fTime = ABS(fAngle / fSpeed2);
+    if (fPitchSpeed != 0.0f)
+      fTime = ABS(fAngle / fPitchSpeed);
     else
       fTime = TURN_NEVER;
   }

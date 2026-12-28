@@ -35,9 +35,9 @@ class CVarArray {
   // a copy with a flag of its own (only where it is used: one declaration more
   // flips functions elsewhere)
   CVarArray(const CVarArray& rcOther, bool bSimpleCopy) {
-    m_uCount = 0;
-    m_uFree = 0;
-    m_uGrowBy = 2;
+    m_uCount = 0u;
+    m_uFree = 0u;
+    m_uGrowBy = 2u;
     m_pacList = NULL;
     m_bSimpleCopy = bSimpleCopy;
     *this = rcOther;

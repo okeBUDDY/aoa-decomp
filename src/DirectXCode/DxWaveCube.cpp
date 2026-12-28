@@ -63,7 +63,7 @@ CDxWaveCube::CDxWaveCube() {
   m_uAlpha = 0u;
   m_dwTexture = 0u;
   for (int i = 0; i < ceFaceCount; i++)
-    m_acFaces[i].Setup(false, true, false, 1u);
+    m_acFaces[i].Setup(VERTEX_WORLD_COLOR_PICTURE);
   m_vCenter.x = 0.0f;
   m_vCenter.y = 0.0f;
   m_vCenter.z = 0.0f;
@@ -93,6 +93,7 @@ void CDxWaveCube::Update(CDx7Api::SView* psView) {
   }
 }
 
+// A cube with six flat sides.
 // FUNCTION: AOA_2_8_0 0x5600B0
 // ?InitSimple@CDxWaveCube@@QAEXPBVCGfxBox@@@Z
 void CDxWaveCube::InitSimple(const CGfxBox* pcBox) {
@@ -104,7 +105,7 @@ void CDxWaveCube::InitSimple(const CGfxBox* pcBox) {
   m_cOrder.Empty();
   int i;
   for (i = 0; i < ceFaceCount; i++) {
-    m_acFaces[i].Setup(false, true, false, 0u);
+    m_acFaces[i].Setup(VERTEX_WORLD_COLOR);
     m_acFaces[i].Clear(true);
   }
   // the six sides, each a bit smaller than the cube
@@ -165,6 +166,7 @@ void CDxWaveCube::InitSimple(const CGfxBox* pcBox) {
   m_dwTime = 0u;
 }
 
+// Colors the sides by the distance of the camera and sorts them.
 // FUNCTION: AOA_2_8_0 0x560600
 // ?UpdateSimple@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
 void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView) {
@@ -181,9 +183,7 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView) {
     uAlpha = ceMaxAlpha - uDist * ceMaxAlpha / uRange;
   // the order in which the sides are drawn: the farthest first
   float fHalf = m_sSize.u * 0.5f;
-#if AOA_VERSION >= AOA_2_9_2
   CVector vEye = psView->GetPos();
-#endif
   float afDist[ceFaceCount];
   afDist[SIDE_Z_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x, m_vCenter.y,
                                          m_vCenter.z + fHalf);
@@ -222,6 +222,7 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView) {
   }
 }
 
+// A cube whose sides are grids, so that waves can run over them.
 // FUNCTION: AOA_2_8_0 0x5608F0
 // ?InitWavy@CDxWaveCube@@QAEXPBVCGfxBox@@@Z
 void CDxWaveCube::InitWavy(const CGfxBox* pcBox) {
@@ -234,7 +235,7 @@ void CDxWaveCube::InitWavy(const CGfxBox* pcBox) {
   m_cOrder.SetGrowBy(ceFaceCount);
   int i;
   for (i = 0; i < ceFaceCount; i++) {
-    m_acFaces[i].Setup(false, true, false, 1u);
+    m_acFaces[i].Setup(VERTEX_WORLD_COLOR_PICTURE);
     m_acFaces[i].Clear(true);
   }
   // the six sides, each a bit smaller than the cube
@@ -287,6 +288,7 @@ void CDxWaveCube::InitWavy(const CGfxBox* pcBox) {
   m_dwTime = 0u;
 }
 
+// Moves the waves on; besides the same as UpdateSimple.
 // FUNCTION: AOA_2_8_0 0x560E10
 // ?UpdateWavy@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
 void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
@@ -308,9 +310,7 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
     dwAlpha = ceMaxAlpha - dwAlpha * ceMaxAlpha / uRange;
   dwAlpha <<= ALPHA_SHIFT;
   m_dwTime = psView->m_dwTime;
-#if AOA_VERSION >= AOA_2_9_2
   CVector vEye = psView->GetPos();
-#endif
   {
     SGfxColor sColor;
     sColor.Set(BOX_COLOR, (BYTE)(dwAlpha >> ALPHA_SHIFT));
@@ -365,6 +365,7 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
   for (i = 0u; i < ceFaceCount; i++) m_cOrder[i] = i;
   for (i = 0u; i < ceFaceCount; i++) {
     for (unsigned int j = i + 1u; j < ceFaceCount; j++) {
+      // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
       DWORD dwFace = m_cOrder[j];
       if (afDist[dwFace] > afDist[m_cOrder[i]]) {

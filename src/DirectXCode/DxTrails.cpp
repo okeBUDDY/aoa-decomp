@@ -5,9 +5,6 @@
 // The trails of ships and missiles (original:
 // D:\dv\aoa\src\DirectXCode\DxTrails.cpp, 0x55DE10-0x55EB70).
 #include "DxTrails.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#include <new>  // its operator delete can't throw
-#endif
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
@@ -51,6 +48,7 @@ CDxTrails::CDxTrails() {
   m_dwTexture = 0u;
 }
 
+// Starts a trail behind a ship, at rvOffset on it.
 // FUNCTION: AOA_2_8_0 0x55DE30
 // ?Add@CDxTrails@@QAEXPAVCGameShip@@_NABVCVector@@@Z
 void CDxTrails::Add(CGameShip* pcShip, bool bUnused, const CVector& rvOffset) {
@@ -71,7 +69,7 @@ void CDxTrails::Add(CGameShip* pcShip, bool bUnused, const CVector& rvOffset) {
       psTrailInfo->m_cLines.SetupLines(true, false);
     else
       psTrailInfo->m_cLines.SetupLines(false, false);
-    psTrailInfo->m_cStrip.SetupStrip(false, true, false, 1u);
+    psTrailInfo->m_cStrip.SetupStrip(VERTEX_WORLD_COLOR_PICTURE);
   }
 #line 42
   AOA_ASSERT(psTrailInfo);
@@ -130,6 +128,7 @@ static inline void SetPoint(float* pfPos, const CVector& rvPos) {
   *(CVector*)pfPos = rvPos;
 }
 
+// Makes the trails longer, each with a color that fades with its age.
 // FUNCTION: AOA_2_8_0 0x55E090
 // ?Update@CDxTrails@@QAEXPAUSView@CDx7Api@@@Z
 void CDxTrails::Update(CDx7Api::SView* psView) {
@@ -178,6 +177,7 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
         SLinePathPoint* psFirst = psPoint;
         float fLength = 0;
         psPoint = psInfo->m_cPath.GetNext();
+        // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
         SetPoint((float*)pvPos,
                  psFirst->m_vPos - psPoint->m_vDir * TRAIL_BEHIND);

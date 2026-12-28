@@ -68,14 +68,7 @@ CGdiFont::CGdiFont(const char* pcName, int iSize, int iWidth) {
 
 // FUNCTION: AOA_2_8_0 0x50A400
 // ??1CGdiFont@@QAE@XZ
-CGdiFont::~CGdiFont() {
-#if AOA_VERSION >= AOA_2_9_2
-  Free();
-#else
-  if (m_hFont) DeleteObject(m_hFont);
-  m_hFont = NULL;
-#endif
-}
+CGdiFont::~CGdiFont() { Free(); }
 
 #if AOA_VERSION < AOA_2_9_2
 // FUNCTION: AOA_2_8_0 0x50A430
@@ -116,6 +109,8 @@ void CountCharWidths(HDC hDC, HFONT hFont, int* paiWidths) {
 }
 #endif
 
+// Makes the Windows font of a name and size, in points, and measures its
+// letters.
 // FUNCTION: AOA_2_8_0 0x50A4B0
 // ?Create@CGdiFont@@QAEXABVCStr@@HH@Z
 void CGdiFont::Create(const CStr& rcName, int iSize, int iWidth) {
@@ -235,11 +230,7 @@ void CGdiText::SetFont(CGdiFont* pcFont) {
     m_cFont = *pcFont;
     m_hFont = pcFont->GetHandle();
   }
-#if AOA_VERSION >= AOA_2_9_2
-  SelectObject(m_hDC, m_hFont);
-#else
   SelectObject(m_hDC, GetFontHandle());
-#endif
   SetTextCharacterExtra(m_hDC, m_cFont.GetSpacing());
   m_bChanged = false;
 }

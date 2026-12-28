@@ -5,9 +5,6 @@
 // Lists of the game's objects that keep themselves up to date: the original's
 // D:\dv\aoa\src\AoAIncludeCode\SceneEntityList.cpp (0x4C3A20-0x4C4381).
 // clang-format off: functions change places otherwise (docs/pch.md)
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 // clang-format on
@@ -243,7 +240,6 @@ bool CSceneEntityList::Remove(CGameShip* pcShip) {
   return false;
 }
 
-#if AOA_VERSION >= AOA_2_9_2
 // TEMPLATE: AOA_2_9_2 0x4C3390
 // ??1?$CItemList@USEntityEntry@@@@UAE@XZ
 // TEMPLATE: AOA_2_9_2 0x4C33F0
@@ -252,7 +248,6 @@ bool CSceneEntityList::Remove(CGameShip* pcShip) {
 // ?Update@?$CItemList@USEntityEntry@@@@UAEXPAVCGameShip@@@Z
 // TEMPLATE: AOA_2_9_2 0x4C3620
 // ?Remove@?$CItemList@USEntityEntry@@@@UAE_NPAVCGameShip@@@Z
-#endif
 // TEMPLATE: AOA_2_8_0 0x4C4360
 // ?RemoveAll@?$CItemList@USEntityEntry@@@@UAEXXZ
 // TEMPLATE: AOA_2_8_0 0x455E50

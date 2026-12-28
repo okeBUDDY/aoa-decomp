@@ -26,13 +26,6 @@
 #line 50 "C:\\dv\\aoa\\src\\AoAClientCode\\FighterSelectWin.cpp"
 #endif
 
-extern CResMgr g_cResMgr;  // 0x5E4200
-
-D3DMATRIX IdentityMatrix();           // 0x518260
-D3DMATRIX ScaleMatrix(float fScale);  // 0x518640
-D3DMATRIX MultiplyMatrix(const D3DMATRIX& rsA,
-                         const D3DMATRIX& rsB);  // 0x5186B0
-
 // These are here since functions elsewhere depend on how many
 // declarations the headers have.
 struct SFullColor : public SGfxColor {
@@ -219,7 +212,7 @@ CFighterSelectWin::CFighterSelectWin()
   m_cHitTest.m_bFirstOnly = true;
   m_iPage = 1;
   m_cHitTest.SetMeshes(true);
-  m_cBlock.Setup(true, true, false, 1u);
+  m_cBlock.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   m_iTrack = m_cBlock.AddRects(1, 0);
   m_cBlock.SetColor(m_iTrack, FIGHTERCOLOR_TRACK);
   m_iThumb = m_cBlock.AddFrame(FRAME_PARTS_SIDES, 0);
@@ -238,6 +231,7 @@ CFighterSelectWin::CFighterSelectWin()
 // ??1CFighterSelectWin@@UAE@XZ
 CFighterSelectWin::~CFighterSelectWin() {}
 
+// The rectangle on the screen that an object's box covers, seen from pvEye.
 // FUNCTION: AOA_2_8_0 0x4668C0
 // ?Project@CFighterSelectWin@@QAEXPAUSRect@@PAVCGfxItemBase@@PBU_D3DVECTOR@@M@Z
 void CFighterSelectWin::Project(SRect* psRect, CGfxItemBase* pcItem,
@@ -281,6 +275,8 @@ inline DWORD MakeColor(int iAlpha, int iRed, int iGreen, int iBlue) {
   return (((((iAlpha << 8) | iRed) << 8) | iGreen) << 8) | iBlue;
 }
 
+// Builds the page from the 3D object "fighterselect": its meshes are drawn, and
+// some only show, by their name, where the lists and the slider go.
 // FUNCTION: AOA_2_8_0 0x466B50
 // ?Setup@CFighterSelectWin@@QAEXPAVCDx3DSurface@@@Z
 void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
@@ -294,10 +290,10 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
   AOA_ASSERT(m_uTextureID);
 
   // the camera that the 3D object was made for
-  CGfxBoxItem cCamera;
+  CGfxCam cCamera;
   cCamera.SetPos(0, 0, CAMERA_DIST);
   cCamera.m_sData.m_vTarget = CVector(0, 0, 0);
-  CGfxBoxItem* pcCamera = &cCamera;
+  CGfxCam* pcCamera = &cCamera;
 #line 258
   AOA_ASSERT(pcCamera);
   float fDist = ((int)m_pc3D->m_pcTarget->GetSurfWidth() >> 1) /
@@ -330,7 +326,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
     if (pcMesh->m_cName.Compare("grid", false)) {
       // the lines of the floor, from black in front to grey and back
       pcItem->m_iKind = CFighterItem::ceKindLines;
-      pcDxMesh->Setup(false, true, false, 1u);
+      pcDxMesh->Setup(VERTEX_WORLD_COLOR_PICTURE);
       pcDxMesh->BuildEdges(pcMesh, false);
       int iVertex = 0;
       int iLines = pcDxMesh->GetVertexCount() / GRID_LINE_POINTS / 2u;
@@ -357,7 +353,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
       pcItem->m_dwTag = FIGHTERTAG_MESH | iItem;
     } else if (pcMesh->m_cName.Compare("grid2", false)) {
     } else if (pcMesh->m_cName.Compare("Text-Ftrs", false)) {
-      pcDxMesh->Setup(true, true, false, 1u);
+      pcDxMesh->Setup(VERTEX_SCREEN_COLOR_PICTURE);
       pcDxMesh->AddRect(true);
       pcDxMesh->SetColor(0, RECT_CORNERS, FIGHTERCOLOR_WHITE);
       pcItem->m_uTextureID = m_uTextureID;
@@ -384,7 +380,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
       m_cSlider.SetRect(&sRect);
     } else {
       pcItem->m_iKind = CFighterItem::ceKindMesh;
-      pcDxMesh->Setup(false, true, false, 1u);
+      pcDxMesh->Setup(VERTEX_WORLD_COLOR_PICTURE);
       pcDxMesh->Build(pcMesh, false);
       pcDxMesh->m_bUseTextures = false;
       CGfxList* pcList = pcDxMesh;
@@ -477,7 +473,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
                    (int)(m_fScale * SELECT_WIDTH_F),
                    (int)(m_fScale * SELECT_HEIGHT_F));
   pcItem->m_uTextureID = m_uTextureID;
-  pcItem->m_cMesh.Setup(true, true, false, 1u);
+  pcItem->m_cMesh.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   pcItem->m_cMesh.AddRect(true);
   pcItem->m_cMesh.SetColor(0, RECT_CORNERS, FIGHTERCOLOR_WHITE);
   pcItem->m_pcWin->SetRect(&sRect);
@@ -538,6 +534,7 @@ CGfxWin* CFighterSelectWin::OnMouse(CGameWndMgr* pcMouse) {
   return CGfxWin::OnMouse(pcMouse);
 }
 
+// Places the texts about the fighter and turns its pictures.
 // FUNCTION: AOA_2_8_0 0x467F50
 // ?Update@CFighterSelectWin@@QAEXPAUSView@CDx7Api@@@Z
 void CFighterSelectWin::Update(CDx7Api::SView* pView) {
@@ -583,7 +580,7 @@ void CFighterSelectWin::Update(CDx7Api::SView* pView) {
   m_cFrontFrame.Update(pView->m_dwTime);
   m_cBackFrame.Update(pView->m_dwTime);
   m_cEdgeView.Update(pView->m_dwTime);
-  m_cMeshes[OUTLINE_EDGES].SetFacingEdges(*(CVector*)m_cEdgeView.m_pvDir);
+  m_cMeshes[OUTLINE_EDGES].SetFacingEdges(m_cEdgeView.GetViewDir());
 }
 
 // turns a vector from the world into the frame's own axes
@@ -603,6 +600,8 @@ inline float GetEyeDistance(const CVector& rvEye) {
                rvEye.z * rvEye.z);
 }
 
+// Draws the texts and labels, the chosen ship twice, large in front and small
+// behind, and its turning outlines in a view of their own.
 // FUNCTION: AOA_2_8_0 0x4681B0
 // ?Draw@CFighterSelectWin@@QAEXPAUIDirect3DDevice7@@_N@Z
 void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
@@ -636,7 +635,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
       vEye.y = m_cView.m_vPos.y;
       vEye.z = m_cView.m_vPos.z;
       vEye.SetDiff(vEye, (CVector&)m_cFrontFrame.m_vPos);
-      CVector vDir = *(CVector*)m_cView.m_pvDir;
+      CVector vDir = m_cView.GetViewDir();
       TurnIntoFrame(m_cFrontFrame, &vEye);
       TurnIntoFrame(m_cFrontFrame, &vDir);
       fDist = vEye.GetLenRoot();
@@ -646,7 +645,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
       vEye = -vDir * fDist;
       for (i = 0; i < (int)m_pcDxObj->m_cMeshes.m_uCount; i++)
         m_pcDxObj->m_cMeshes[i]->ProjectTexture(1u, vEye, vDir,
-                                                (CVector*)m_cView.m_pvRight);
+                                                &m_cView.GetViewRight());
     }
     float fRadius = m_pcShowGfxObj->m_fRadius;
     float fScale = FRONT_SHIP_SIZE / fRadius;
@@ -661,7 +660,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
       vEye.y = m_cView.m_vPos.y;
       vEye.z = m_cView.m_vPos.z;
       vEye.SetDiff(vEye, (CVector&)m_cBackFrame.m_vPos);
-      CVector vDir = *(CVector*)m_cView.m_pvDir;
+      CVector vDir = m_cView.GetViewDir();
       TurnIntoFrame(m_cBackFrame, &vEye);
       TurnIntoFrame(m_cBackFrame, &vDir);
       fDist = GetEyeDistance(vEye);
@@ -671,7 +670,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
       vEye = -vDir * fDist;
       for (i = 0; i < (int)m_pcDxObj->m_cMeshes.GetCount(); i++)
         m_pcDxObj->m_cMeshes.m_pacList[i]->ProjectTexture(
-            1u, vEye, vDir, (CVector*)m_cView.m_pvRight);
+            1u, vEye, vDir, &m_cView.GetViewRight());
     }
     CDxMesh::ToD3DMatrix(&sMatrix, &m_cBackFrame);
     sMatrix = MultiplyMatrix(sMatrix, ScaleMatrix(BACK_SHIP_SCALE));
@@ -709,12 +708,12 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
 }
 
-#if AOA_VERSION >= AOA_2_8_2
 static inline void SetUseMatrix(CDxObj* pcObj, bool bOn) {
   pcObj->m_bUseMatrix = bOn;
 }
-#endif
 
+// Lists the configurations of a ship type and, if it is another one than
+// before, takes its model for the two ships and the outlines.
 // FUNCTION: AOA_2_8_0 0x468C50
 // ?SelectFighter@CFighterSelectWin@@QAEXPBDH@Z
 void CFighterSelectWin::SelectFighter(const char* pcName, int iUnused) {
@@ -774,7 +773,7 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iUnused) {
 
   CDxMesh* pcEdges = &m_cMeshes[OUTLINE_EDGES];
   pcEdges->Clear();
-  pcEdges->Setup(false, true, false, 1u);
+  pcEdges->Setup(VERTEX_WORLD_COLOR_PICTURE);
   pcEdges->BuildEdges(m_pcShowGfxObj->m_cMeshes.GetFirstNode()->GetItem(),
                       false);
   pcEdges->SetAllColors(SGfxColor(LABEL_COLOR));
@@ -784,7 +783,7 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iUnused) {
     pcEdges->SetVertexUV(i, 0u, EDGE_TEX_U, EDGE_TEX_V);
   CDxMesh* pcHidden = &m_cMeshes[OUTLINE_HIDDEN_EDGES];
   pcHidden->Clear();
-  pcHidden->Setup(false, true, false, 0u);
+  pcHidden->Setup(VERTEX_WORLD_COLOR);
   pcHidden->BuildEdges(m_pcShowGfxObj->m_cMeshes.GetFirstNode()->GetItem(),
                        false);
   pcHidden->SetAllColors(SGfxColor(HIDDEN_EDGES_COLOR));
@@ -1047,3 +1046,13 @@ void CFighterSelectWin::OnSlide(int iId, int iPos, SRect* psThumb) {
 // ??_GCFighterSelectWin@@UAEPAXI@Z
 // TEMPLATE: AOA_2_9_2 0x466FC0
 // ?Remove@?$CVarArray@USGfxHit@@@@QAEXJJ@Z
+
+#if AOA_VERSION >= AOA_2_9_2
+typedef char
+    CheckFighterSelectWin[sizeof(CFighterSelectWin) == 0x1F94u ? 1 : -1];
+typedef char CheckFighterItem[sizeof(CFighterItem) == 0x2E0u ? 1 : -1];
+#else
+typedef char
+    CheckFighterSelectWin[sizeof(CFighterSelectWin) == 0x1F80u ? 1 : -1];
+typedef char CheckFighterItem[sizeof(CFighterItem) == 0x2A4u ? 1 : -1];
+#endif

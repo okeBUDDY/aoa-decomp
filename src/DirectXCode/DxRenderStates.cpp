@@ -15,6 +15,13 @@
 #endif
 #define RENDER_STATE_COUNT 153u  // one more than the last D3DRENDERSTATE_
 
+// the device as the functions below use it: 2.9.2 copies the member first
+#if AOA_VERSION >= AOA_2_9_2
+typedef IDirect3DDevice7* CDevicePtr;
+#else
+typedef IDirect3DDevice7*& CDevicePtr;
+#endif
+
 // FUNCTION: AOA_2_8_0 0x53E9F0
 // ??0CDxRenderStates@@QAE@XZ
 CDxRenderStates::CDxRenderStates() : m_cDefaults(true), m_cChanged(true) {
@@ -25,11 +32,7 @@ CDxRenderStates::CDxRenderStates() : m_cDefaults(true), m_cChanged(true) {
 // ?Init@CDxRenderStates@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxRenderStates::Init(IDirect3DDevice7* pDevice) {
   m_piDevice = pDevice;
-#if AOA_VERSION >= AOA_2_9_2
-  IDirect3DDevice7* piDevice = pDevice;
-#else
-  IDirect3DDevice7*& piDevice = m_piDevice;
-#endif
+  CDevicePtr piDevice = m_piDevice;
   piDevice->SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
   piDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
   piDevice->SetRenderState(D3DRENDERSTATE_SHADEMODE, D3DSHADE_GOURAUD);
@@ -53,11 +56,7 @@ void CDxRenderStates::SetDefault(D3DRENDERSTATETYPE eState, DWORD dwValue) {
 // FUNCTION: AOA_2_8_0 0x53EAF0
 // ?Reset@CDxRenderStates@@QAEXXZ
 void CDxRenderStates::Reset() {
-#if AOA_VERSION >= AOA_2_9_2
-  IDirect3DDevice7* piDevice = m_piDevice;
-#else
-  IDirect3DDevice7*& piDevice = m_piDevice;
-#endif
+  CDevicePtr piDevice = m_piDevice;
   if (piDevice == NULL) return;
   for (unsigned int i = 0u; i < m_cChanged.m_uCount; i++) {
     SMeshState* psState = &m_cDefaults[m_cChanged[i].m_dwType];
@@ -87,15 +86,13 @@ void CDxRenderStates::MakeList(CVarArray<SMeshState>* pcStates, bool bBlend,
   }
 }
 
+// Sets the states of a list that differ from the present ones; with bReset all
+// others go back to their defaults. Returns the number of changes.
 // FUNCTION: AOA_2_8_0 0x53ED70
 // ?SetAll@CDxRenderStates@@QAEHPAV?$CVarArray@USMeshState@@@@_N@Z
 int CDxRenderStates::SetAll(CVarArray<SMeshState>* pcStates, bool bReset) {
   int iPlace = 0;
-#if AOA_VERSION >= AOA_2_9_2
-  IDirect3DDevice7* piDevice = m_piDevice;
-#else
-  IDirect3DDevice7*& piDevice = m_piDevice;
-#endif
+  CDevicePtr piDevice = m_piDevice;
   if (piDevice == NULL) return 0;
   int iChanges = 0;
   if (bReset) {
@@ -138,11 +135,7 @@ BOOL CDxRenderStates::Set(D3DRENDERSTATETYPE eState, DWORD dwValue) {
 // ?Set@CDxRenderStates@@QAEXW4_D3DRENDERSTATETYPE@@K@Z
 void CDxRenderStates::Set(D3DRENDERSTATETYPE eState, DWORD dwValue) {
 #endif
-#if AOA_VERSION >= AOA_2_9_2
-  IDirect3DDevice7* piDevice = m_piDevice;
-#else
-  IDirect3DDevice7*& piDevice = m_piDevice;
-#endif
+  CDevicePtr piDevice = m_piDevice;
   if (piDevice == NULL) SET_RESULT(FALSE);
   int iPlace = FindMeshState(m_cChanged, eState);
   if (m_cDefaults[eState].m_dwValue == dwValue) {
@@ -164,11 +157,7 @@ void CDxRenderStates::ReadDefaults() {
   memset(rcDef.GetList(), 0, rcDef.GetCount() * sizeof(SMeshState));
   CStr cUnused1;
   CStr cUnused2;
-#if AOA_VERSION >= AOA_2_9_2
-  IDirect3DDevice7* piDevice = m_piDevice;
-#else
-  IDirect3DDevice7*& piDevice = m_piDevice;
-#endif
+  CDevicePtr piDevice = m_piDevice;
   SMeshState sState;
   for (unsigned int i = 0u; i < rcDef.m_uCount; i++) {
     sState.m_dwType = i;

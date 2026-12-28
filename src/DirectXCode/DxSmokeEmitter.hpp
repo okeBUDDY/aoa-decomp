@@ -458,7 +458,7 @@ struct SFxSphere : public SFxSphereInfo {
   CVector m_vPos;  // +0x1C
 };
 
-// all empty.
+// Told about the spheres in which effects fade. Its own functions do nothing.
 // VTABLE: AOA_2_8_0 0x59F294
 class CFxSphereHdlr {
  public:

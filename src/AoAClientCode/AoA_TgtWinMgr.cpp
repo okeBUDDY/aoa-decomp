@@ -145,6 +145,8 @@ void CAoATgtWinMgr::ToggleWindows() {
     RestoreState();
 }
 
+// Gives each target window its ship and lock and its bracket the ship's object,
+// color and name. Of windows with the same target only one keeps its bracket.
 // FUNCTION: AOA_2_8_0 0x41E6B0
 // ?Update@CAoATgtWinMgr@@QAEXXZ
 void CAoATgtWinMgr::Update() {

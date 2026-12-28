@@ -73,9 +73,10 @@ class CDxStageStates {
   // true when that changed something
   BOOL Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType,
            DWORD dwValue);  // 0x55F020
-  // the states for an ordinary texture, as a list
+  // the states for a texture as a list: colored by the vertices or not,
+  // smoothed, not repeated beyond its edge, and with transparency
   static void MakeList(CVarArray<struct SMeshState>* pcStates, bool bModulate,
-                       bool bLinear, bool bMip, bool bWrap);  // 0x55F180
+                       bool bLinear, bool bClamp, bool bAlpha);  // 0x55F180
   // the states for a stage that only shows the diffuse color
   static void MakePlainList(CVarArray<struct SMeshState>* pcStates,
                             bool bAlpha);  // 0x55F620

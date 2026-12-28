@@ -8,8 +8,7 @@
 #include "WinTypes.hpp"
 
 #include "AIScript.hpp"
-
-void StrUpper(char* pcStr);  // 0x56D610
+#include "StrUtil.hpp"
 
 // FUNCTION: AOA_2_8_0 0x4E1520
 // ??0CAIScript@@QAE@XZ

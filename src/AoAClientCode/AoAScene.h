@@ -51,7 +51,7 @@ class CSquadListWin;     // AoA_SquadListWin.hpp
 class CShipSysMgrWin;    // ShipSysMgrWin.hpp
 class CWeaponGroupDisp;  // AoA_WeaponGroup.hpp
 
-// The text windows of the scene (CAOAScene::GetEntry), named after the titles
+// The text windows of the scene (CAOAScene::GetTextWin), named after the titles
 // they get
 #define TEXTWIN_PLAYER_INFO 0u
 #define TEXTWIN_DEBUG 1u
@@ -69,9 +69,9 @@ class CWeaponGroupDisp;  // AoA_WeaponGroup.hpp
 #define SCENECOLOR_WARNING 0xFFFF0000u  // flag, intercept, no damage
 #define SCENECOLOR_VECTOR_LOCK 0xFF637DE7u
 
-// 8-byte slot, 400 of them at scene +0xE4 (only the first 100 words are
-// cleared each frame). UpdateActiveEntityList fills one per visible ship.
-struct SSceneSlot {
+// A ship that the radar shows. UpdateActiveEntityList fills in one for each,
+// CRadarDisplay::DrawShips draws them.
+struct SRadarMark {
   WORD m_wX;            // +0x00 its place in the radar window
   WORD m_wY;            // +0x02
   CGameShip* m_pcShip;  // +0x04
@@ -104,7 +104,7 @@ class CAOAScene : public IKeyNotify, public CGameView {
   // 0x44C090: the mouse, the network and the joystick, with the list of ships
   // between them
   // (its name and protected are ours: they give its static variables the place
-  // in .bss that they have in all three builds)
+  // in .bss that they have in every build)
  protected:
   bool TickScene();
 
@@ -156,9 +156,9 @@ class CAOAScene : public IKeyNotify, public CGameView {
   void RecallKeymap(
       int iConfig);         // inline in AoA_Scene.cpp (name from its log text)
   bool LoadShipSettings();  // 0x4532F0 (name from its log text)
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   void UpdatePlayerInfo();  // 0x44CFA0
-#endif
+
   void HandleMouse();      // 0x44F730 m_pfnMouse while flying
   void StationGameLoop();  // 0x44DDE0 (name from its log text)
 
@@ -202,7 +202,7 @@ class CAOAScene : public IKeyNotify, public CGameView {
   void EndWakeupTimer();    // 0x454CC0 (name from its log text)
 
   // the windows and displays that the scene owns
-  CGfxTxtWin& GetEntry(int iEntry);  // inline in AoA_Scene.cpp
+  CGfxTxtWin& GetTextWin(int iWin);  // inline in AoA_Scene.cpp
 #if AOA_VERSION < AOA_2_9_2
   CAoATgtWinMgr* GetTgtWinMgr() { return m_pcTgtWinMgr; }
 #endif
@@ -248,14 +248,14 @@ class CAOAScene : public IKeyNotify, public CGameView {
   int m_iChaseFixed;    // +0x0C4 1: the spectator's view does not turn with the
                         // ship
   CInputProc m_cInput;  // +0x0C8
-  SSceneSlot* m_pacSlots;            // +0x0E4 400 slots
-  DWORD m_dwSlotCount;               // +0x0E8
-  CChaseView* m_pcChaseView;         // +0x0EC
-  int m_iWakeupTime;                 // +0x0F0 milliseconds
-  UINT m_uWakeupTimer;               // +0x0F4 the main window's timer
-  int m_iWakeups;                    // +0x0F8 how many want it
-  int m_iLastThrottle;               // +0x0FC
-  CVarArray<CGfxTxtWin> m_cEntries;  // +0x100
+  SRadarMark* m_pasRadarMarks;        // +0x0E4 room for 400
+  DWORD m_dwRadarMarks;               // +0x0E8
+  CChaseView* m_pcChaseView;          // +0x0EC
+  int m_iWakeupTime;                  // +0x0F0 milliseconds
+  UINT m_uWakeupTimer;                // +0x0F4 the main window's timer
+  int m_iWakeups;                     // +0x0F8 how many want it
+  int m_iLastThrottle;                // +0x0FC
+  CVarArray<CGfxTxtWin> m_cTextWins;  // +0x100
 #if AOA_VERSION >= AOA_2_9_2
   CGfxTxtWin* m_pcWarpWin;  // +0x120
 #endif
@@ -274,12 +274,12 @@ class CAOAScene : public IKeyNotify, public CGameView {
   CGfxChatWin* m_pcChatWin;            // +0x140
   CShipSysMgrWin* m_pcShipSysWin;      // +0x144
   CRadarDisplay* m_pcRadar;            // +0x148
-  CRangeDisplay* m_pcMap;              // +0x14C
+  CRangeDisplay* m_pcRangeDisp;        // +0x14C
   CWeaponGroupDisp* m_pcWeaponGroups;  // +0x150
-  CGameInfoDisp* m_pcTextPages;        // +0x154
+  CGameInfoDisp* m_pcGameInfo;         // +0x154
   CDamageDisp* m_pcDamageDisp;         // +0x158 polled every 1.5 s while shown
   CSquadListWin* m_pcSquadList;        // +0x15C
-  CGammaWin* m_pcScale;                // +0x160
+  CGammaWin* m_pcGammaWin;             // +0x160
   CExplosionHdlr* m_pcExplosions;      // +0x164
   CGfxWinBase* m_pcPlayerShipWin;      // +0x168
   CUserListDx* m_pcUserListDx;         // +0x16C
@@ -316,15 +316,12 @@ class CAOAScene : public IKeyNotify, public CGameView {
   bool m_bWasInHeatZone;       // +0x1B8
   bool m_bWasInRadiationZone;  // +0x1B9
   bool m_bUseTgtWinMgr;        // +0x1BA
-#if AOA_VERSION < AOA_2_8_2
-  DWORD m_dwUnusedD;  // +0x1BC
-#endif
 
-#if AOA_VERSION >= AOA_2_9_2
+  // from 2.9.2 on:
   void PresentWarpMenu(struct SWarpTarget* psTargets, int iCount);
   void SwitchToNewNebulae(const char* pcName);  // 2.9.2: 0x44F380
   void StopForWarp();
-#endif
+
   void SetDefaultKeys();    // 0x451910
   void CreateViews();       // 0x452380 asks for the keys
   void CreateHud();         // 0x44F950

@@ -9,7 +9,7 @@
 #include "WinTypes.hpp"
 
 #include "GfxBox.hpp"
-#line 56 "D:\\dv\\aoa\\Src\\GfxCode\\GfxBox.cpp"
+#line 55 "D:\\dv\\aoa\\Src\\GfxCode\\GfxBox.cpp"
 
 #define BOX_POINTS 8u
 
@@ -208,6 +208,7 @@ bool CGfxBox::Contains(float fX, float fY, float fZ) {
   return false;
 }
 
+// Looks at the places where the line goes through the planes of the six sides.
 // FUNCTION: AOA_2_8_0 0x4F7DB0
 // ?CrossesLine@CGfxBox@@QAE_NABVCVector@@0@Z
 bool CGfxBox::CrossesLine(const CVector& rvStart, const CVector& rvEnd) {

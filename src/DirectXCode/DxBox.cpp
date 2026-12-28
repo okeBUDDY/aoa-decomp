@@ -54,6 +54,8 @@ CDxBox& CDxBox::operator=(const CDxBox& rcOther) {
   return *this;
 }
 
+// Three colored lines from the origin along the axes, half the box's radius
+// long at most.
 // FUNCTION: AOA_2_8_0 0x51DE40
 // ?SetAxes@CDxBox@@QAEXPBVCGfxBox@@@Z
 void CDxBox::SetAxes(const CGfxBox* pcBox) {
@@ -93,6 +95,7 @@ void CDxBox::SetAxes(const CGfxBox* pcBox) {
   *(DWORD*)pfVertex = AXIS_Z_COLOR;
 }
 
+// Makes the lines for the twelve edges of the box, and for its axes.
 // FUNCTION: AOA_2_8_0 0x51DF40
 // ?SetBox@CDxBox@@QAEXPBVCGfxBox@@K@Z
 void CDxBox::SetBox(const CGfxBox* pcBox, DWORD dwColor) {

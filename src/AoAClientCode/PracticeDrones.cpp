@@ -1,8 +1,8 @@
 // Three practice ships (0x4857D0-0x485E07); see PracticeDrones.hpp.
 
 // the headers below need these first
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // 2.8.2 has a header of the C++ library here
+#if AOA_VERSION == AOA_2_8_2
+#include <assert.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 #include "AoAGame.h"
 #include "Str.hpp"
@@ -11,9 +11,8 @@
 
 #include "AIScript.hpp"
 #include "AoAScene.h"
-#if AOA_VERSION >= AOA_2_8_2
+#include "GfxObj.hpp"
 #include "ObjectAI.hpp"
-#endif
 #include "PracticeDrones.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include "Localization.hpp"
@@ -63,19 +62,67 @@ CGameShip* CWingman::AddShip(const char* pcName, const char* pcVessel, float fX,
   return pcShip;
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: "eagle", "Phantom"
-// and "Wraith" stand in front of the texts of Reset. Made up: the rest.
-void AddWingmen(CWingman* pcDrones) {
-  pcDrones->AddShip("Phantom", DRONE_VESSEL, DRONE_DISTANCE, 0, 0,
-                    DRONE_SHIELD);
-  pcDrones->AddShip("Wraith", DRONE_VESSEL, -DRONE_DISTANCE, 0, 0,
-                    DRONE_SHIELD);
+// Not in the exe, the linker dropped them: the text of the next two is that of
+// build 2.7.1 (0x4CC020, 0x4CC180), only the names are ours (docs/guesses.md).
+#define ENEMY_VESSEL "kafic"
+#define ENEMY_X 1500.0f
+#define ENEMY_Z 85000.0f
+
+// An enemy far ahead, whatever ship is asked for.
+void AddEnemy(CWingman* pcWingmen, const char* pcVessel, DWORD dwShield) {
+  CGameShip* pcShip = pcWingmen->AddShip("Zethi", ENEMY_VESSEL, ENEMY_X, 0,
+                                         ENEMY_Z, DRONE_SHIELD);
+  pcWingmen->m_cShips.Add(pcShip);
+}
+
+// The three wingmen and an enemy to try them on.
+void StartWingmen(CWingman* pcWingmen) {
+  CWingman::SDrone sDrone;
+  sDrone.m_pcShip = pcWingmen->AddShip("Ghost", "shrike", 0, 0,
+                                       -DRONE_START_AHEAD, DRONE_SHIELD);
+  sDrone.m_dwUnusedA = 0u;
+  sDrone.m_dwUnusedB = 0u;
+  sDrone.m_iMode = 4;
+  sDrone.m_bUnused = false;
+  sDrone.m_bActive = true;
+  sDrone.m_cPilot.SetRange(0);
+  sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
+  sDrone.m_cPilot.SetOffset(-DRONE_DISTANCE, 0, -DRONE_DISTANCE);
+  sDrone.m_cPilot.SetActive(false, NULL);
+  pcWingmen->m_cDrones.Add(sDrone);
+  sDrone.m_pcShip = pcWingmen->AddShip("Phantom", DRONE_VESSEL, 0, 0,
+                                       -2 * DRONE_START_AHEAD, DRONE_SHIELD);
+  sDrone.m_dwUnusedA = 0u;
+  sDrone.m_dwUnusedB = 0u;
+  sDrone.m_iMode = 0;
+  sDrone.m_bUnused = false;
+  sDrone.m_bActive = true;
+  sDrone.m_cPilot.SetRange(0);
+  sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
+  sDrone.m_cPilot.SetOffset(DRONE_DISTANCE, 0, -DRONE_DISTANCE);
+  sDrone.m_cPilot.SetActive(false, NULL);
+  pcWingmen->m_cDrones.Add(sDrone);
+  sDrone.m_pcShip = pcWingmen->AddShip("Wraith", DRONE_VESSEL, 0, 0,
+                                       -3 * DRONE_START_AHEAD, DRONE_SHIELD);
+  sDrone.m_dwUnusedA = 0u;
+  sDrone.m_dwUnusedB = 0u;
+  sDrone.m_iMode = 0;
+  sDrone.m_bUnused = false;
+  sDrone.m_bActive = true;
+  sDrone.m_cPilot.SetRange(0);
+  sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
+  sDrone.m_cPilot.SetOffset(0, 0, -2 * DRONE_DISTANCE);
+  sDrone.m_cPilot.SetActive(false, NULL);
+  pcWingmen->m_cDrones.Add(sDrone);
+  AddEnemy(pcWingmen, ENEMY_VESSEL, DRONE_SHIELD);
+  g_pcWorld->AddView(pcWingmen);
 }
 
 // FUNCTION: AOA_2_8_0 0x4859C0
 // ??1SDrone@CWingman@@QAE@XZ
 CWingman::SDrone::~SDrone() {}
 
+// Takes the drones away and puts three new ones ahead of the player.
 // FUNCTION: AOA_2_8_0 0x4859F0
 // ?Reset@CWingman@@QAEXXZ
 void CWingman::Reset() {
@@ -124,22 +171,34 @@ void CWingman::Reset() {
 }
 
 #if AOA_VERSION >= AOA_2_8_2
-// GUESS: not in the exe, the linker dropped it. Known from: "robot_ai.scr"
-// between the texts of Reset and OnObjectRemoved, and from build 2.7.1
-// (0x4CCCB0), whose log text calls it CWingman::EnableAI. A robot takes over
-// from the pilot that keeps the ship beside the player.
+// Nothing calls it and the linker dropped it, but "robot_ai.scr" still stands
+// between the texts of Reset and OnObjectRemoved. Build 2.7.1 has it
+// (0x4CCCB0), a member of CWingman by its log text. A robot takes over from the
+// pilot that keeps the ship beside the player.
 void EnableAI(CWingman* pcDrones, unsigned int uIndex) {
-  CWingman::SDrone& rsDrone = pcDrones->m_cDrones[uIndex];
-  rsDrone.m_cPilot.SetActive(false, rsDrone.m_pcShip);
-  if (g_pcWorld->GetAIScripts()->FindParams(rsDrone.m_pcShip))
-    g_pcWorld->GetAIScripts()->RemoveObject(rsDrone.m_pcShip);
+  pcDrones->m_cDrones[uIndex].m_cPilot.SetActive(
+      false, pcDrones->m_cDrones[uIndex].m_pcShip);
+  if (g_pcWorld->GetAIScripts()->FindParams(
+          pcDrones->m_cDrones[uIndex].m_pcShip))
+    g_pcWorld->GetAIScripts()->RemoveObject(
+        pcDrones->m_cDrones[uIndex].m_pcShip);
   CRobotAI* pcAI = new CRobotAI;
-  if (g_pcWorld->GetAIScripts()->ObjectToAI(rsDrone.m_pcShip, NULL, pcAI,
-                                            "robot_ai.scr", "scripts.aoa")) {
-    pcAI->m_vHome = rsDrone.m_pcShip->m_sState.m_vPos;
+  CObjectAI* pcAttached = g_pcWorld->GetAIScripts()->ObjectToAI(
+      pcDrones->m_cDrones[uIndex].m_pcShip, NULL, pcAI, "robot_ai.scr",
+      "scripts.aoa");
+  CGameShip* pcShip = pcDrones->m_cDrones[uIndex].m_pcShip;
+  const CVector& rvPos = pcShip->m_pcGfxObj->GetPos();
+  float fX = rvPos.x;
+  float fY = rvPos.y;
+  float fZ = rvPos.z;
+  if (pcAttached) {
+    pcAI->m_vHome.x = fX;
+    pcAI->m_vHome.y = fY;
+    pcAI->m_vHome.z = fZ;
+    pcAI->m_pcAssigned = pcShip->m_pcTargetShip;
   } else {
-    g_cLog.Printf("WARNING CWingman::EnableAI AddAI");
-    delete pcAI;
+    g_cLog.Printf("WARNING CWingman::EnableAI AddAI bad b");
+    if (pcAI) delete pcAI;
   }
 }
 #endif

@@ -2,9 +2,7 @@
 #include "DxObj.hpp"
 #include <d3d.h>
 #include "DxImageInfo.hpp"
-#if AOA_VERSION >= AOA_2_9_2
 #include "GfxObj.hpp"
-#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #line 125 "D:\\dv\\aoa\\Src\\DirectXCode\\DxObj.cpp"

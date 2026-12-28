@@ -21,7 +21,7 @@ class CInputProc : public IKeyNotify {
 
   int m_iUnused;      // -1
   bool m_bMenuShown;  // +0x08 the options menu covers the view (set each frame)
-  BYTE m_abPad09[3];
+  BYTE m_abPadding[3];
   // the round parts of the radar's picture (CRadarDisplay)
   short m_sFrontRadius;  // +0x0C
   short m_sRingWidth;
@@ -32,8 +32,7 @@ class CInputProc : public IKeyNotify {
   short m_sSideY;       // +0x18
 };
 
-#if AOA_VERSION >= AOA_2_9_2
+// from 2.9.2 on:
 void SetTargetDisposition(int iDisposition);
-#endif
 
 #endif

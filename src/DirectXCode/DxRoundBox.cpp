@@ -16,7 +16,7 @@
 
 // FUNCTION: AOA_2_8_0 0x51E230
 // ??0CDxRoundBox@@QAE@XZ
-CDxRoundBox::CDxRoundBox() { Setup(false, true, false, 0u); }
+CDxRoundBox::CDxRoundBox() { Setup(VERTEX_WORLD_COLOR); }
 
 // FUNCTION: AOA_2_8_0 0x51E280
 // ?Build@CDxRoundBox@@QAEXABVCVector@@MH@Z

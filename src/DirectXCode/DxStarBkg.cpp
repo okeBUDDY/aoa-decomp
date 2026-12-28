@@ -76,10 +76,3 @@ void CDxStarmap::SetStars(CVarArray<SStar>& cStarList) {
     pcList->SetColor(j, 1, cStarList[j].m_dwColor);
   }
 }
-
-#if AOA_VERSION >= AOA_2_9_2
-// here and not in the header, where one more name turns functions of other
-// files
-typedef char CDxStarmapSizeCheck
-    [sizeof(CDxStarmap) == 0x1Cu && sizeof(SStar) == 0x10u ? 1 : -1];
-#endif

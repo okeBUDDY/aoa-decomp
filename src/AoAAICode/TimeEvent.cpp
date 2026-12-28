@@ -13,8 +13,6 @@
 #define MINUTES_PER_HOUR 60
 #define SECONDS_PER_MINUTE 60
 
-extern CTimer* g_pcTime;  // 0x5E350C
-
 // FUNCTION: AOA_2_8_0 0x4E3C60
 // ??0CTimeEvent@@QAE@XZ
 CTimeEvent::CTimeEvent() : CAIEvent(EVENT_TIME) {

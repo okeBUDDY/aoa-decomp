@@ -62,8 +62,7 @@ class CAoA_Roster_mfc : public CDialog,
 
   void ShowSquad(CString strSquad);  // 0x403E30 fill the list with its members
   void SetCurrentPrivLevel(int iRank);  // 0x404B00
-#if AOA_VERSION >= AOA_2_8_2
-  void ClearList();
+  void ClearList();                     // this and the next from 2.8.2 on
   // The handle of the member that is selected in the list.
   void GetSelectedHandle(char* pcHandle) {
     if (pcHandle) {
@@ -79,7 +78,6 @@ class CAoA_Roster_mfc : public CDialog,
       pList->GetItem(&sItem);
     }
   }
-#endif
   CStr DeputyToString(BYTE bRank);  // 0x404B10
 
   CSquadMgr* m_pcSquadMgr;  // +0x68

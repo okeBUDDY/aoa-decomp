@@ -117,8 +117,8 @@ void CGfxItemBase::SetType(EType eType) {
       m_cNode.m_eNodeType = CGfxKtx::ceNodeDummy;
       m_bEnabled = true;
       break;
-    case ceTypeBox:
-      m_cNode.m_eNodeType = CGfxKtx::ceNodeBox;
+    case ceTypeCam:
+      m_cNode.m_eNodeType = CGfxKtx::ceNodeCam;
       m_bEnabled = false;
       break;
     case ceTypeLight:
@@ -230,6 +230,7 @@ CMatrix* CGfxItemBase::GetWorldMatrix() {
 D3DVECTOR* CGfxItemBase::GetWorldDir() {
   if (!m_bWorldDir) {
     CMatrix* pcFrame = m_cNode.GetMatrix();
+    // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
     (D3DVECTOR&)m_vWorldDir = pcFrame->m_vDir;
     if (m_pcParent) m_pcParent->m_cNode.GetMatrix()->Rotate(&m_vWorldDir);
@@ -303,20 +304,18 @@ void CGfxItemBase::SetVisible(bool bVisible) {
 // ?CheckSize@CGfxItemBase@@QAEXM@Z
 void CGfxItemBase::CheckSize(float fSize) { m_bSizeOk = IsSizeInLimits(fSize); }
 
+// Works out where the item is from the viewer, how large it looks and whether
+// it is drawn.
 // FUNCTION: AOA_2_8_0 0x4F9BB0
 // ?UpdateView@CGfxItemBase@@QAEXPAVCGfxKtx@@PAUSView@CDx7Api@@@Z
 void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView) {
-#if AOA_VERSION >= AOA_2_9_2
-  (D3DVECTOR&)m_vToItem =
-      (const D3DVECTOR&)m_cNode.GetPos() - (const D3DVECTOR&)pcViewer->GetPos();
-#else
   m_vToItem = m_cNode.GetPos() - pcViewer->GetPos();
-#endif
   m_fDist = m_vToItem.GetLength();
   m_vToItem /= m_fDist;
   float fEdge = Abs(m_fDist - m_fRadius);
   m_fEdgeDist = fEdge;
   CMatrix* pcFrame = pcViewer->GetMatrix();
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   CVector vDir;
   (D3DVECTOR&)vDir = pcFrame->m_vDir;
@@ -324,11 +323,7 @@ void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView) {
   CVector vDir;
   vDir.Set(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
 #endif
-#if AOA_VERSION >= AOA_2_9_2
   m_fCos = vDir.Dot(m_vToItem);
-#else
-  m_fCos = m_vToItem.Dot(vDir);
-#endif
   m_fDepth = m_fCos * m_fDist;
   if (m_fDist != 0.0f) {
     m_fSize = m_fRadius + m_fRadius;
@@ -469,13 +464,8 @@ void CGfxItemBase::Write(CDataStream& rcStream) {
   rcStream.Write(m_fMinSize);
   rcStream.Write(m_fMaxSize);
   rcStream.Write(m_cText);
-#if AOA_VERSION >= AOA_2_9_2
-  // The code shows one variable more than before; what used the size has left
-  // nothing.
+  // the code of 2.9.2 has room for this variable, though nothing uses it
   uint32 uSize = rcStream.EndBlock(uMark);
-#else
-  rcStream.EndBlock(uMark);
-#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4FA900

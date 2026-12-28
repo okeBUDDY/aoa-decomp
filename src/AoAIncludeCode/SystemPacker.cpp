@@ -23,9 +23,6 @@
 // control bits that a short packet leaves out
 #define PACK_CONTROLS_HIGH 0xFFFF0000u
 
-extern CTimer* g_pcTime;     // 0x5E350C
-extern CRandom* g_pcRandom;  // 0x5E34EC
-
 // How a difference to the last state is sent: smaller ones than these as a char
 // or short, the parts of an axis in units of 1 / 2,000,000
 #define PACK_CHAR_LIMIT 0x7Fu
@@ -39,14 +36,6 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 void SSentState::Reset() {
   memset(this, 0, offsetof(SSentState, m_pdwIntervals));
   m_pdwIntervals = NULL;
-}
-
-#define AXIS_PART (1.0f / 3.0f)  // of the sum of three axes
-
-// GUESS: not in the exe, the linker dropped it. Known from: the number 1/3
-// stands in front of this file's numbers. Made up: the rest.
-float GetAxisMean(const CVector& rvPlace) {
-  return (rvPlace.x + rvPlace.y + rvPlace.z) * AXIS_PART;
 }
 
 // FUNCTION: AOA_2_8_0 0x495EE0
@@ -141,6 +130,9 @@ static inline bool IsDue(int i) {
     pbOut += sizeof(*pdwFlags); \
   }
 
+// Packs what has changed of a ship since the last update, many values as a
+// smaller type if they fit; the flags say what is in it. Decode is the other
+// side.
 // FUNCTION: AOA_2_8_0 0x495F10
 // ?PackSystemInfo@CSystemPacker@@QAEXPAEPAK1PAUSPositionData@@PAUSSentState@@@Z
 void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
@@ -730,6 +722,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
   *pdwLen = pbOut - pbStart;
 }
 
+// Unpacks the data of PackSystemInfo and returns its length.
 // FUNCTION: AOA_2_8_0 0x497B90
 // ?Decode@CSystemPacker@@QAEHPAEPAUSPositionData@@K@Z
 int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
@@ -757,7 +750,6 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     pbData += sizeof(float);
     if (pcShip->m_bSnapToServer) psState->SetPos(rvPos.x, rvPos.y, rvPos.z);
   }
-  // most vectors come whole, or as a difference in 16 or 8 bits
   if (dwFlags & PACK_VELOCITY) {
     psState->m_vVelocity.x = *(float*)pbData;
     pbData += sizeof(float);

@@ -381,7 +381,7 @@ AoAClientCode/AoAScene.h
 - CAOAScene::CheckLoginName() 0x455500
 - CAOAScene::IsPilotOn() 0x4554F0
 - CAOAScene::StartWakeupTimer() 0x454C30
-- CAOAScene::GetEntry()
+- CAOAScene::GetTextWin()
 - CAOAScene::SetDefaultKeys() 0x451910
 
 AoAClientCode/AoAWndProc.cpp
@@ -439,7 +439,7 @@ AoAClientCode/AoA_Scene.cpp
 - g_dwUnread10 0x5E3534
 - s_fSeeRangeSq 0x5E35B0
 - CShipVector
-- s_bShipFlag 0x5C6D8E
+- s_bShowAlways 0x5C6D8E
 - s_bPicked
 
 AoAClientCode/ArenaInfo.cpp
@@ -910,7 +910,7 @@ GfxCode/GfxDummy.cpp
 GfxCode/GfxItemBase.hpp
 
 - CGfxItemBase::GetTopParent() 0x4B8F90
-- CGfxBoxItem 0x4F8A70
+- CGfxCam 0x4F8A70
 - CGfxItemBase::CheckSize() (2.9.2)
 
 GfxCode/GfxKtx.hpp

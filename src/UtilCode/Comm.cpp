@@ -14,7 +14,6 @@
 #define USEC_PER_MS 1000
 // what an Ethernet packet can hold; no socket buffer gets less
 #define MIN_SOCKET_ROOM 1460
-#define CIPHER_KEY_SIZE 256  // read from scrty.bin
 
 #define DUMP_LINE_LEN 100
 #define DUMP_LINE_BYTES 20
@@ -146,7 +145,7 @@ CComm::CComm() {
   memset(abKey, 0, sizeof(abKey));
 
   sprintf(m_acLocalHost, "127.0.0.1");
-  m_ulLocalAddr = INADDR_LOOPBACK;  // INADDR_LOOPBACK
+  m_ulLocalAddr = INADDR_LOOPBACK;
   m_bStarted = true;
 }
 
@@ -209,7 +208,7 @@ void CComm::SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody) {
   pcPacket->m_uSize += sizeof(SPacketTrailer);
   m_pcCompress->CompressInPlace(pcPacket->m_abData, &pcPacket->m_uSize, false,
                                 false, true);
-  m_pcCipher->Encrypt(pcPacket->m_abData, pcPacket->m_uSize, 0);
+  m_pcCipher->Encrypt(pcPacket->m_abData, pcPacket->m_uSize, NULL);
   m_uLastSentSize = pcPacket->m_uSize;
   sendto(s, (const char*)pcPacket->m_abData, pcPacket->m_uSize, 0,
          (sockaddr*)&pcPacket->m_cAddr, sizeof(sockaddr_in));
@@ -230,7 +229,7 @@ bool CComm::RecvPacket(SOCKET s, CSockAddr* pcPacket) {
   if (pcPacket->m_uSize == SOCKET_ERROR) return false;
 
   m_uLastRecvSize = pcPacket->m_uSize;
-  m_pcCipher->Decrypt(pcPacket->m_abData, pcPacket->m_uSize, 0);
+  m_pcCipher->Decrypt(pcPacket->m_abData, pcPacket->m_uSize, NULL);
   m_pcCompress->Decompress(pcPacket->m_abData, &pcPacket->m_uSize,
                            PACKET_MAX_DATA);
   pcPacket->m_uSize -= sizeof(SPacketTrailer);

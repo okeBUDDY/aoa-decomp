@@ -115,6 +115,8 @@ void CDxGunshot::SetTarget(CDx3DSurface* pcTarget) {
   SetTexture(SHOT_TEXTURE, true);
 }
 
+// Makes what is drawn for the shots in sight, beams or blobs as the grade of
+// the gun has it.
 // FUNCTION: AOA_2_8_0 0x5318C0
 // ?Update@CDxGunshot@@QAEXPAVCGameShip@@PAV?$CLinkIDNode@VCGunshotItem@@I@@PAUSView@CDx7Api@@@Z
 void CDxGunshot::Update(CGameShip* pcSelf,

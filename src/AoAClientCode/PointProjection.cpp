@@ -13,6 +13,9 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+// the axes are kept as whole numbers of this unit
+#define WHOLE_NUMBER_SCALE 600
+
 // FUNCTION: AOA_2_8_0 0x47C2F0
 // ??0CPointProjection@@QAE@XZ
 CPointProjection::CPointProjection() {
@@ -33,6 +36,9 @@ void CPointProjection::SetSize(unsigned int uWidth, unsigned int uHeight) {
   m_iCenterY = uHeight / 2u;
 }
 
+// Turns points of the world into points of the screen, or without bPerspective
+// into the camera's axes. z gets the distance; points behind the camera get 0
+// for x and y.
 // FUNCTION: AOA_2_8_0 0x47C330
 // ?Project@CPointProjection@@QAEXPAVCVector@@I_N@Z
 void CPointProjection::Project(CVector* pvPoints, unsigned int uCount,
@@ -77,5 +83,54 @@ void CPointProjection::Project(CVector* pvPoints, unsigned int uCount,
     pvPoints[i].x = fX;
     pvPoints[i].y = fY;
     pvPoints[i].z = fZ;
+  }
+}
+
+struct SIntPoint {
+  int x;
+  int y;
+  int z;
+};
+
+// GUESS: not in the exe, the linker dropped it. Known from: the number 600
+// stands between those of OuterchangeDlg.cpp and MentorGoal.cpp. The text is
+// that of build 2.7.1 (0x4BEB20): Project for points of whole numbers. Made up:
+// that it is no member of the class, and the names.
+void ProjectInts(CPointProjection* pcProjection, SIntPoint* psPoints,
+                 unsigned int uCount, bool bPerspective) {
+  SShipState* m_psK = pcProjection->m_psK;
+#line 90
+  AOA_ASSERT(m_psK);
+  int iRightX = (int)(m_psK->m_aafAxis[0][0] * WHOLE_NUMBER_SCALE + 0.5f);
+  int iUpX = (int)(m_psK->m_aafAxis[0][1] * WHOLE_NUMBER_SCALE + 0.5f);
+  int iDirX = (int)(m_psK->m_aafAxis[0][2] * WHOLE_NUMBER_SCALE + 0.5f);
+  int iRightY = (int)(m_psK->m_aafAxis[1][0] * WHOLE_NUMBER_SCALE + 0.5f);
+  int iUpY = (int)(m_psK->m_aafAxis[1][1] * WHOLE_NUMBER_SCALE + 0.5f);
+  int iDirY = (int)(m_psK->m_aafAxis[1][2] * WHOLE_NUMBER_SCALE + 0.5f);
+  int iRightZ = (int)(m_psK->m_aafAxis[2][0] * WHOLE_NUMBER_SCALE + 0.5f);
+  int iUpZ = (int)(m_psK->m_aafAxis[2][1] * WHOLE_NUMBER_SCALE + 0.5f);
+  int iDirZ = (int)(m_psK->m_aafAxis[2][2] * WHOLE_NUMBER_SCALE + 0.5f);
+  int iPosX = (int)m_psK->m_vPos.x;
+  int iPosY = (int)m_psK->m_vPos.y;
+  int iPosZ = (int)m_psK->m_vPos.z;
+  int iViewDist = (int)pcProjection->m_fViewDist;
+  for (unsigned int i = 0u; i < uCount; i++) {
+    int iX = 0;
+    int iY = 0;
+    int iDz = psPoints[i].z - iPosZ;
+    int iDy = psPoints[i].y - iPosY;
+    int iDx = psPoints[i].x - iPosX;
+    int iZ = iDx * iDirX + iDy * iDirY + iDz * iDirZ;
+    if (iZ > 0) {
+      iY = -(iDx * iUpX + iDy * iUpY + iDz * iUpZ);
+      iX = iDx * iRightX + iDy * iRightY + iDz * iRightZ;
+      if (bPerspective) {
+        iX = iX * iViewDist / iZ + pcProjection->m_iCenterX;
+        iY = iY * iViewDist / iZ + pcProjection->m_iCenterY;
+      }
+    }
+    psPoints[i].x = iX;
+    psPoints[i].y = iY;
+    psPoints[i].z = (iZ + WHOLE_NUMBER_SCALE / 2) / WHOLE_NUMBER_SCALE;
   }
 }

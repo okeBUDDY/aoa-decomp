@@ -8,6 +8,7 @@
 // the headers below need these first
 #include <math.h>
 #include "AoAAssert.hpp"
+#include "AoAGame.h"
 #include "GfxItemBase.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -23,6 +24,17 @@
 struct CDiffVector : public CVector {
   float GetSquare() const { return (float)(y * y) + x * x + z * z; }
 };
+
+// rvWorld seen from a ship with these axes; y points down as on the screen
+inline void ToShipAxes(CVector& rvTo, const CVector& rvWorld,
+                       const float aafAxis[3][3]) {
+  rvTo.x = rvWorld.x * aafAxis[0][0] + rvWorld.y * aafAxis[1][0] +
+           rvWorld.z * aafAxis[2][0];
+  rvTo.y = -(rvWorld.x * aafAxis[0][1] + rvWorld.y * aafAxis[1][1] +
+             rvWorld.z * aafAxis[2][1]);
+  rvTo.z = rvWorld.x * aafAxis[0][2] + rvWorld.y * aafAxis[1][2] +
+           rvWorld.z * aafAxis[2][2];
+}
 
 // FUNCTION: AOA_2_8_0 0x4C4390
 // ??0CShotPredictor@@QAE@XZ
@@ -41,14 +53,47 @@ void CShotPredictor::SetView(float fWidth, float fHeight, float fScale) {
   m_fScale = fScale;
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: this file's name
-// stands in front of the texts of Predict, so an assert came first. Made up:
-// the rest.
-float GetShotDistance(const CVector* pvFrom, const CVector* pvTo) {
-#line 45
-  AOA_ASSERT(pvFrom && pvTo);
-  CVector vWay = *pvTo - *pvFrom;
-  return vWay.GetLength();
+// Not in the exe, the linker dropped it: the text is that of build 2.7.1
+// (0x5235D0), which names the two states in its asserts (docs/guesses.md).
+// There it is a second Predict of the class; one more name in ShotPredictor.hpp
+// would turn functions of other files.
+// Where to aim is worked out in the shooter's own axes. A target behind it is
+// not looked for, and the point's place in the world is not stored.
+void PredictFromStates(CShotPredictor* pcPredictor, SShotPrediction* psResult,
+                       SShipState* psSelfKtx, SShipState* psTgtKtx,
+                       float fSpeed) {
+#line 28
+  AOA_ASSERT(psSelfKtx);
+  AOA_ASSERT(psTgtKtx);
+  CVector vDiff(psTgtKtx->m_vTargetPos.x - psSelfKtx->m_vPos.x,
+                psTgtKtx->m_vTargetPos.y - psSelfKtx->m_vPos.y,
+                psTgtKtx->m_vTargetPos.z - psSelfKtx->m_vPos.z);
+  CVector vTo;
+  ToShipAxes(vTo, vDiff, psSelfKtx->m_aafAxis);
+  if (vTo.z < 0) {
+    psResult->Clear();
+    return;
+  }
+  vDiff.Set(psTgtKtx->m_vTargetVelocity.x - psSelfKtx->m_vVelocity.x,
+            psTgtKtx->m_vTargetVelocity.y - psSelfKtx->m_vVelocity.y,
+            psTgtKtx->m_vTargetVelocity.z - psSelfKtx->m_vVelocity.z);
+  CVector vVel;
+  ToShipAxes(vVel, vDiff, psSelfKtx->m_aafAxis);
+  float fCenterX = pcPredictor->m_fCenterX;
+  float fCenterY = pcPredictor->m_fCenterY;
+  float fScale = fCenterX / vTo.z;
+  psResult->SetResult(SShotPrediction::SHOT_FAR);
+  float fTime = vTo.z / (fSpeed - vVel.z);
+  psResult->SetTime(fTime);
+  if (fTime >= 0) {
+    if (fTime <= pcPredictor->m_fMaxTime)
+      psResult->SetResult(SShotPrediction::SHOT_INRANGE);
+    else if (pcPredictor->m_fMaxTime + NEAR_RANGE_TIME > fTime)
+      psResult->SetResult(SShotPrediction::SHOT_NEAR);
+  }
+  psResult->m_vScreen.x = (fTime * vVel.x + vTo.x) * fScale + fCenterX - 1.0f;
+  psResult->m_vScreen.y = (fTime * vVel.y + vTo.y) * fScale + fCenterY - 1.0f;
+  psResult->m_vScreen.z = pcPredictor->m_fScale;
 }
 
 // The shot leaves the shooter at fSpeed while the target keeps its velocity, so

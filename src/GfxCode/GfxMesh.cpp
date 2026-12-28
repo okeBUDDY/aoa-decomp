@@ -5,10 +5,8 @@
 #include <new>  // its operator delete can't throw
 #endif
 #include <math.h>
-#if AOA_VERSION < AOA_2_9_2
 // not used here: it only sets how many names VC6 has seen (docs/pch.md)
 #include <memory.h>
-#endif
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
 #include "Random.hpp"
@@ -84,7 +82,7 @@ CGfxMesh::CGfxMesh(const char* pcName)
   m_pcActiveRenderConfig = AddConfig();
   m_pcActiveRenderConfig->m_cName.Set("SimpleTextured");
 #if AOA_VERSION >= AOA_2_9_2
-  // left empty
+  // the exe sets no values in the new ones
   CMeshStates& rcStates = m_pcActiveRenderConfig->m_cStageStates[0];
   rcStates.Add(SIMPLE_STATES, NULL);
 #else
@@ -140,7 +138,7 @@ void CGfxMesh::SetStageState(int iStage, DWORD dwType, DWORD dwValue) {
 void CGfxMesh::RemoveStageState(int iStage, DWORD dwType) {
   CMeshStates& rcStates =
       m_pcActiveRenderConfig->m_cStageStates.m_pacList[iStage];
-  if (dwType != 0u) {
+  if (dwType != ALL_STATE_TYPES) {
     for (unsigned int i = 0u; i < rcStates.GetCount(); i++) {
       if (rcStates.m_pacList[i].m_dwType == dwType) {
         rcStates.Remove(i, i);
@@ -456,6 +454,7 @@ void CGfxMesh::Read(CDataStream& rcStream) {
   if (uFaces) {
     m_cFaces.SetSize(uFaces);
     rcStream.ReadData(m_cFaces.m_pacList,
+    // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
                       m_cFaces.m_uCount * sizeof(SMeshFace));
 #else
@@ -546,13 +545,13 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
   // the oldest form: groups of faces, of which only the name of the first one's
   // material is kept
   if (uVersion == 0u) {
-    uint32 uTemp;
+    uint32 uCount;
     rcStream.ReadData(&m_cAxes, sizeof(m_cAxes));
     SetAxes(m_cAxes);
-    rcStream.Read(uTemp);
-    m_cVertices.SetSize(uTemp);
-    rcStream.Read(uTemp);
-    m_cFaces.SetSize(uTemp);
+    rcStream.Read(uCount);
+    m_cVertices.SetSize(uCount);
+    rcStream.Read(uCount);
+    m_cFaces.SetSize(uCount);
     uint32 uGroups;
     rcStream.Read(uGroups);
     rcStream.ReadData(m_cVertices.m_pacList,
@@ -572,14 +571,14 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
   }
   // the next one: a material name, and a single set of texture stages
   if (uVersion == VERSION_1_1) {
-    uint32 uTemp;
+    uint32 uCount;
     rcStream.ReadData(&m_cAxes, sizeof(m_cAxes));
     SetAxes(m_cAxes);
     rcStream.Read(m_cMatName);
-    rcStream.Read(uTemp);
-    m_cVertices.SetSize(uTemp);
-    rcStream.Read(uTemp);
-    m_cFaces.SetSize(uTemp);
+    rcStream.Read(uCount);
+    m_cVertices.SetSize(uCount);
+    rcStream.Read(uCount);
+    m_cFaces.SetSize(uCount);
     rcStream.ReadData(m_cVertices.m_pacList,
                       m_cVertices.GetCount() * sizeof(SMeshVertex));
     rcStream.ReadData(m_cFaces.m_pacList,
@@ -589,9 +588,9 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
     CMeshConfigNode* pcNode = m_cConfigs.AddNode();
     SetActiveConfig(pcNode->GetItem());
     ACTIVE_CONFIG->m_cName.Set("SimpleTextured");
-    rcStream.Read(uTemp);
+    rcStream.Read(uCount);
     ACTIVE_CONFIG->m_cMat.RemoveStages();
-    for (uint32 i = 0u; i < uTemp; i++)
+    for (uint32 i = 0u; i < uCount; i++)
       ReadStage(m_pcActiveRenderConfig->m_cMat.SetStage(NULL, -1), rcStream);
     // the states of each stage
     uint32 uStages;
@@ -657,6 +656,8 @@ static inline void MeasureSides(SMeshFace* psFace, const CVector& rvA,
 }
 #endif
 
+// Works out what HitTest needs of a triangle: its normal, its sides, and two
+// corners at the ends of the longest one.
 // FUNCTION: AOA_2_8_0 0x5005C0
 // ?UpdatePlane@CGfxMesh@@QAE?AVCVector@@G@Z
 CVector CGfxMesh::UpdatePlane(WORD wFace) {
@@ -747,6 +748,8 @@ static inline void TurnBack(const CMatrix* pcMatrix, CVector& rvVec) {
                 (pcMatrix->m_vDir.z * fZ));
 }
 
+// Whether a ray hits the mesh, as exactly as pcTest wants it: its ball, its
+// ellipsoid, its box or its triangles.
 // FUNCTION: AOA_2_8_0 0x500A00
 // ?HitTest@CGfxMesh@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir,
@@ -758,6 +761,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir,
   if (!CGfxItemBase::HitTest(vStart, vDir, fMaxDist, pcTest)) return false;
   if (pcTest->IsEllipsoid()) {
     CVector vHit;
+    // a mistake of the original: HitEllipsoid gives -1 for a miss, not 0
     if (m_cBox.HitEllipsoid(&vHit, vStart, vDir, fMaxDist, true) == 0.0f)
       return false;
     SGfxHit* psHit =

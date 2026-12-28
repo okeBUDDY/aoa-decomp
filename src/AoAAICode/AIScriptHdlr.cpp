@@ -2,9 +2,6 @@
 // directory D:\dv\aoa\src\AoAAICode).
 
 // the headers below need these first
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
 #include <ctype.h>
 #include "LogFile.hpp"
 #include "Str.hpp"
@@ -12,14 +9,12 @@
 
 #include "AIScript.hpp"
 #include "AoA_Notify.hpp"
+#include "StrUtil.hpp"
 #include "TerrainNames.hpp"
 
 #define QUOTED_TEXT_LEN 0x1000
 
 #define MODE_LIMIT 15  // INITIALMODE is checked against it, not all are used
-
-void StrUpper(char* pcStr);    // 0x56D610
-long GetFileLength(FILE* pf);  // 0x56D650
 
 // The keywords of each kind of block; "~" ends a table.
 // GLOBAL: AOA_2_8_0 0x5DAE18

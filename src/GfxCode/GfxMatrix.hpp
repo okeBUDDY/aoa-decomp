@@ -44,12 +44,13 @@ class CFrame {
     pvVec->y = fY;
     pvVec->z = fZ;
   }
-  // and moves it to the frame's position
+  // sets a vector to a point given from the frame's position
   void MoveTo(CVector* pvVec, float fX, float fY, float fZ) const {
     pvVec->x = fX + m_vPos.x;
     pvVec->y = fY + m_vPos.y;
     pvVec->z = fZ + m_vPos.z;
   }
+  // Transform, and moves the vector to the frame's position
   void TransformPos(CVector* pvVec) {
     MoveTo(pvVec,
            m_vRight.x * pvVec->x + m_vUp.x * pvVec->y + m_vDir.x * pvVec->z,

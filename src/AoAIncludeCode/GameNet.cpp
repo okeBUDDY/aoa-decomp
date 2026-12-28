@@ -5,8 +5,6 @@
 #include "Timer.hpp"
 #include "WinTypes.hpp"
 
-extern CTimer* g_pcTime;  // 0x5E350C
-
 // FUNCTION: AOA_2_8_0 0x4C2350
 // ??0CGameNet@@QAE@XZ
 CGameNet::CGameNet() {

@@ -61,10 +61,10 @@ BOOL CStationChatDlg::OnInitDialog() {
   return TRUE;
 }
 
-// FUNCTION: AOA_2_8_0 0x408350
-// ?OnChatText@CStationChatDlg@@UAEXXZ
 // Appends the received text to the list box in lines of CHAT_LINE_LEN
 // characters and selects the last line.
+// FUNCTION: AOA_2_8_0 0x408350
+// ?OnChatText@CStationChatDlg@@UAEXXZ
 void CStationChatDlg::OnChatText() {
 #if AOA_VERSION >= AOA_2_8_2
   char* pcText = g_pcComm->GetChatText();
@@ -107,10 +107,10 @@ void CStationChatDlg::OnChatText() {
   pcList->SetCurSel(iCount - 1);
 }
 
-// FUNCTION: AOA_2_8_0 0x408460
-// ?OnChangeChatEdit@CStationChatDlg@@QAEXXZ
 // Enter in the multi-line edit box adds a second line: send the text (without
 // its CR/LF) to the station server and clear the box.
+// FUNCTION: AOA_2_8_0 0x408460
+// ?OnChangeChatEdit@CStationChatDlg@@QAEXXZ
 void CStationChatDlg::OnChangeChatEdit() {
   CEdit* pcEdit = (CEdit*)GetDlgItem(IDC_CHAT_EDIT);
   if (pcEdit->GetLineCount() > 1) {
@@ -147,9 +147,9 @@ ON_EVENT(CStationChatDlg, IDC_CHAT_SKIN, DISPID_SKIN_CLICK, OnClickSkin,
          VTS_DISPATCH)
 END_EVENTSINK_MAP()
 
+// The skin's "Send" button presses Enter in the edit box.
 // FUNCTION: AOA_2_8_0 0x408660
 // ?OnClickSkin@CStationChatDlg@@QAEXPAUIDispatch@@@Z
-// The skin's "Send" button presses Enter in the edit box.
 void CStationChatDlg::OnClickSkin(LPDISPATCH SkinObject) {
   ISkinFormPtr pForm = GetDlgItem(IDC_CHAT_SKIN)->GetControlUnknown();
 

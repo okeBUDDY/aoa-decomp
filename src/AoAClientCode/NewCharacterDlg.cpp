@@ -171,6 +171,8 @@ void CNewCharacterDlg::OnRaceText(const char* pcText) {
   if (pcText) SetDlgItemText(IDC_RACE_TEXT, pcText);
 }
 
+// Sends the new character with the race and nation that were chosen to the
+// server.
 // FUNCTION: AOA_2_9_2 0x40DB10
 // ?OnCreate@CNewCharacterDlg@@QAEXXZ
 void CNewCharacterDlg::OnCreate() {

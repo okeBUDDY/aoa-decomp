@@ -22,8 +22,6 @@
 #define DEFAULT_WIN_TEXT_COLOR 0u, 0u, 0u, 0xFFu
 #define DEFAULT_WIN_BACK_COLOR 0xFFu, 0xFFu, 0xFFu, 0xFFu
 
-extern CTimer* g_pcTime;  // 0x5E350C
-
 #define WIN_STREAM_ID 0x7317BA2Eu
 #define WIN_STREAM_VERSION 0x00010001u
 
@@ -470,6 +468,8 @@ bool CGfxWin::OnKey(CKeyMgr* pcKeyMgr) {
   return bUsed;
 }
 
+// Handles the mouse over the window: hovering, a click, dragging. Returns the
+// window that takes it, one inside this one first; 0 for none.
 // FUNCTION: AOA_2_8_0 0x5124A0
 // ?OnMouse@CGfxWin@@UAEPAV1@PAVCGameWndMgr@@@Z
 CGfxWin* CGfxWin::OnMouse(CGameWndMgr* pcMouse) {

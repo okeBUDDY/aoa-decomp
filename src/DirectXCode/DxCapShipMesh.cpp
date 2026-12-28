@@ -33,8 +33,6 @@
 #endif
 #define ERROR_BEEP 100u, 100u  // Hz, ms
 
-extern CAOAWorld* g_pcWorld;                // 0x5E34F4
-extern CResMgr g_cResMgr;                   // 0x5E4200
 void ShowSceneMessage(const char* pcText);  // 0x449CD0
 
 #define RGBA_OF(r, g, b, a) \
@@ -104,7 +102,7 @@ CDxCapShipMesh::CDxCapShipMesh() : m_cBlock(0) {
   m_dwUnused = 0u;
   m_pcSystems = NULL;
   m_pcObj = NULL;
-  m_cBlock.Setup(false, true, false, 0u);
+  m_cBlock.Setup(VERTEX_WORLD_COLOR);
   m_uWarningId = 0u;
   m_iWarningItem = 0;
 }
@@ -118,6 +116,8 @@ CDxCapShipMesh::CDxCapShipMesh() : m_cBlock(0) {
 // ??1CDxCapShipMesh@@UAE@XZ
 CDxCapShipMesh::~CDxCapShipMesh() {}
 
+// Lets the shields that were hit fade, moves the pictures and objects fixed to
+// the ship, and warns when the own ship is about to fly into it.
 // FUNCTION: AOA_2_8_0 0x5214C0
 // ?OnFrame@CDxCapShipMesh@@UAEXK@Z
 void CDxCapShipMesh::OnFrame(DWORD dwView) {
@@ -194,6 +194,8 @@ void CDxCapShipMesh::OnFrame(DWORD dwView) {
   }
 }
 
+// Lights up the shield pcItem around pvPos, the brighter the nearer it is
+// (fNear 0), and shows the warning when it is another shield than before.
 // FUNCTION: AOA_2_8_0 0x5218B0
 // ?WarnCollision@CDxCapShipMesh@@QAEXPAVCGfxItemBase@@PBVCVector@@M@Z
 void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos,
@@ -288,6 +290,8 @@ void CDxCapShipMesh::SetShip(CSceneObj* pcSystems, CGfxObj* pcObj) {
   }
 }
 
+// Shows a hit: sparks at the place, other ones for a turret, a shield and the
+// hull; a shield also lights up there.
 // FUNCTION: AOA_2_8_0 0x521EF0
 // ?OnHit@CDxCapShipMesh@@QAEXKKPAUSGfxHit@@@Z
 void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit) {
@@ -295,6 +299,7 @@ void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit) {
   pcObj->GetWorldMatrix();
   pcObj->GetWorldPos();
   CVector vNormal = psHit->m_vLocalNormal;
+  // 2.9.2 asks the view for its axes, since it knows which one is up
 #if AOA_VERSION >= AOA_2_9_2
   CVector vRight = g_pcGfx->m_cView.GetRightAxis();
 #else
@@ -357,6 +362,8 @@ inline const CGfxBox* GetDummyBox(const CGfxDummy* pcDummy) {
 // the name of the object that belongs at a dummy's place
 inline CStr& GetDummyFile(CGfxDummy* pcDummy) { return pcDummy->m_cObjName; }
 
+// Makes what is drawn for the dummies of the ship's model: the balls of the
+// shields, other objects fixed to it and flat pictures.
 // FUNCTION: AOA_2_8_0 0x522180
 // ?BuildDummies@CDxCapShipMesh@@QAEXXZ
 void CDxCapShipMesh::BuildDummies() {
@@ -434,6 +441,7 @@ void CDxCapShipMesh::BuildDummies() {
           float fHeight =
               pcDummy->m_cBox.m_vMax.y - pcDummy->m_cBox.m_vMin.y + 1.0f;
           pcQuad->SetSize(fWidth, fHeight);
+          // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
           const CVector& rvRight =
               (const CVector&)pcDummy->m_cNode.m_cFrame.m_vRight;
@@ -500,11 +508,17 @@ void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj,
 // TEMPLATE: AOA_2_9_2 0x4F2F60
 // ?_Inc@const_iterator@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAEXXZ
 
-#if AOA_VERSION >= AOA_2_9_2
 // here and not in the header, where one more name turns functions of other
 // files
+#if AOA_VERSION >= AOA_2_9_2
 typedef char
     CDxCapShipMeshSizeCheck[sizeof(CDxCapShipMesh) == 0x200u &&
+                                    sizeof(CDxCapShipMesh::SShield) == 0x20u
+                                ? 1
+                                : -1];
+#else
+typedef char
+    CDxCapShipMeshSizeCheck[sizeof(CDxCapShipMesh) == 0x2CCu &&
                                     sizeof(CDxCapShipMesh::SShield) == 0x20u
                                 ? 1
                                 : -1];

@@ -133,10 +133,10 @@ class CDxRoundBox : public CGfxList {
     *rpwIndex++ = wEdgeBNext;
     *rpwIndex++ = wEdgeB;
   }
-  // the triangles between an edge and the border of a face beside it
   void SetEdgeColor(const SGfxColor& rsColor) {
     SetColor(0, m_wFirstFace, rsColor.GetARGB());
   }
+  // the triangles between an edge and the border of a face beside it
   void AddEdge(WORD*& rpwIndex, WORD wFrom, WORD wTo, WORD wCount) {
     WORD i = 0u;
     while (i < wCount) {

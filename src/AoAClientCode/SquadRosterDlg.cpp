@@ -95,6 +95,7 @@ void CAoA_Roster_mfc::ShowSquad(CString strSquad) {
 CAoA_Roster_mfc::~CAoA_Roster_mfc() { g_pcComm->RemoveChatListener(this); }
 #endif
 
+// Sets up the list of members and gives the buttons their skin.
 // FUNCTION: AOA_2_8_0 0x4041A0
 BOOL CAoA_Roster_mfc::OnInitDialog() {
   CDialog::OnInitDialog();
@@ -379,6 +380,7 @@ void CAoA_Roster_mfc::SetCurrentPrivLevel(int iRank) {
   m_iRank = iRank;
 }
 
+// Lists the members of a squad with their ranks.
 // FUNCTION: AOA_2_9_2 0x4056D0
 // FUNCTION: AOA_2_8_2 0x404A80
 // ?DoSquadRosterReturned@CAoA_Roster_mfc@@UAEXPAUSSquadRosterHeader@@PAUSSquadRosterRecord@@I@Z

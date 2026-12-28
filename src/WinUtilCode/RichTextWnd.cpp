@@ -27,7 +27,8 @@ inline void CopyText(char* pcTo, const char* pcFrom) {
 #define TAG_COLOR "clr"
 #define TAG_FONT "font"
 #define TAG_SIZE "size"
-#define FONT_TWIPS 1400  // for 100 steps of the size
+#define FULL_TAG_SIZE 100  // <size 100> is a font of this height:
+#define FULL_TAG_SIZE_TWIPS 1400
 
 // FUNCTION: AOA_2_8_0 0x5664A0
 // ??0CRichTextWnd@@QAE@XZ
@@ -85,6 +86,7 @@ void CRichTextWnd::Move(int iX, int iY, int iWidth, int iHeight) {
                  SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+// Adds a text at the end, in the format of its marks or in the standard one.
 // FUNCTION: AOA_2_8_0 0x566650
 // ?AddText@CRichTextWnd@@QAEXPBDHH@Z
 void CRichTextWnd::AddText(const char* pcText, int iUnusedA, int iUnusedB) {
@@ -114,6 +116,7 @@ void CRichTextWnd::AddText(const char* pcText, int iUnusedA, int iUnusedB) {
   SendMessage(m_hWnd, EM_LINESCROLL, 0u, 1);
 }
 
+// Adds a text at the end as a link that can be clicked.
 // FUNCTION: AOA_2_8_0 0x5667F0
 // ?AddLink@CRichTextWnd@@QAEXPBD@Z
 void CRichTextWnd::AddLink(const char* pcText) {
@@ -200,7 +203,7 @@ bool CRichTextWnd::ParseMarks(const char* pcText, CStr* pcOut,
         while (*pc && *pc != '>') pc++;
         bMarked = true;
         psFormat->dwMask |= CFM_SIZE;
-        psFormat->yHeight = iSize * FONT_TWIPS / 100;
+        psFormat->yHeight = iSize * FULL_TAG_SIZE_TWIPS / FULL_TAG_SIZE;
         while (*pc && pc[1] == ' ') pc++;
         pcText = pc;
       }

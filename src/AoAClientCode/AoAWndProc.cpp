@@ -14,16 +14,14 @@
 #include "AoAClient.h"
 #include "AoAGame.h"
 #include "AoAMainWnd.h"
-#include "TerrainNames.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#include "Localization.hpp"
-#include "MissionProcessHdlr.hpp"
-#endif
 #include "AoAScene.h"
 #include "AoA_Gunshot.hpp"
 #include "ClientComm.h"
 #include "Joystick.hpp"
+#include "Localization.hpp"
+#include "MissionProcessHdlr.hpp"
 #include "Params.hpp"
+#include "TerrainNameTable.hpp"
 
 // Bytes of a block that only moves what is allocated behind it (its size is a
 // matter of chance)
@@ -146,6 +144,9 @@ bool InitGameWindow(const char* pcClass, const char* pcTitle,
   return true;
 }
 
+// The main window's messages: keys and the mouse go to the scene, the socket's
+// messages to the connection. Returns WNDPROC_NOT_HANDLED for all that it
+// leaves to MFC.
 // FUNCTION: AOA_2_8_0 0x448030
 LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
                             LPARAM lParam) {
@@ -241,8 +242,6 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
   return 0;
 }
 
-extern CInputDx g_cJoystick;  // 0x607C50
-
 #if AOA_VERSION >= AOA_2_9_2
 typedef char CheckGame[sizeof(CAOAWorld) == 0xDF1F0u ? 1 : -1];
 #elif AOA_VERSION >= AOA_2_8_2
@@ -258,6 +257,8 @@ typedef char CheckSound[sizeof(CAOASound) == 0x29Cu ? 1 : -1];
 #endif
 typedef char CheckRandom[sizeof(CRandom) == 0x228u ? 1 : -1];
 
+// Makes the objects that live as long as the program: the world, the scene, the
+// connection, the sound and the joystick. FreeAppResources frees them.
 // FUNCTION: AOA_2_8_0 0x4483A0
 // ?InitAppResources@@YAXXZ
 void InitAppResources() {
@@ -313,6 +314,8 @@ void InitAppResources() {
   g_cLog.Printf("(LoginTrace) InitAppResources()... Exit");
 }
 
+// Frees what InitAppResources made. The numbered log lines show how far a crash
+// at the end got.
 // FUNCTION: AOA_2_8_0 0x448770
 // ?FreeAppResources@@YAXXZ
 void FreeAppResources() {

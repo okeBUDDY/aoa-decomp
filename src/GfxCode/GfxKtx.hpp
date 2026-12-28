@@ -1,6 +1,8 @@
 // The node of a model: where it is, which node it hangs on and its key frames
 // (original: D:\dv\aoa\Src\GfxCode\GfxKtx.cpp, 0x4FAE70-0x4FC4CF). The
-// original's names here: m_eNodeType, EType and pcNode.
+// original's names here: m_eNodeType, EType and pcNode; m_dwNumber,
+// m_uLastEventKey, m_dwKeysPerSecond and m_dwEventStartTick are the words that
+// build 2.7.1 writes for them (0x5702A0).
 #ifndef GFXKTX_HPP
 #define GFXKTX_HPP
 
@@ -21,8 +23,9 @@ struct SGfxKey {
 #endif
 
   DWORD m_dwTime;  // +0x00
-  DWORD m_dwUnused;
-  // which of the values are set, by the files (14: all); never used
+  DWORD m_dwNumber;
+  // which of the values are set: bit 1 the turn, 2 the place, 3 the scale; only
+  // the log of 2.7.1 (0x5702A0) uses it, in the files it is 14: all
   DWORD m_dwParts;
   CVector m_vPos;    // +0x0C
   CVector m_vScale;  // +0x18
@@ -30,14 +33,15 @@ struct SGfxKey {
   float m_fRotY;
   float m_fRotZ;
   float m_fRotW;           // +0x30
-  BYTE m_abPadding[0x80];  // 0 in all of the game's files, as m_dwUnused
+  BYTE m_abPadding[0x80];  // 0 in all of the game's files, as m_dwNumber
 };
 
 // A key frame in the first file format (0x30 bytes).
 struct SGfxOldKey {
   DWORD m_dwTime;  // +0x00
-  DWORD m_dwUnused;
-  // which of the values are set, by the files (14: all); never used
+  DWORD m_dwNumber;
+  // which of the values are set: bit 1 the turn, 2 the place, 3 the scale; only
+  // the log of 2.7.1 (0x5702A0) uses it, in the files it is 14: all
   DWORD m_dwParts;
   CVector m_vScale;  // +0x0C
   CVector m_vPos;    // +0x18
@@ -52,7 +56,7 @@ class CGfxKtx {
     ceNodeDummy = 0,
     ceNodeMesh = 1,
     ceNodeLight = 2,
-    ceNodeBox = 3,
+    ceNodeCam = 3,
     ceNodeObj = 4,
     ceNodeNone = 5
   };
@@ -85,17 +89,17 @@ class CGfxKtx {
   void ClearKeys() { m_cKeys.Fill(0u); }
   void ReadOld(CDataStream& rcStream, unsigned int uVersion);  // 0x4FBBC0
 
-  EType m_eNodeType;           // +0x04
-  unsigned int m_uId;          // +0x08
-  unsigned int m_uParentId;    // +0x0C
-  EType m_eParentType;         // +0x10
-  DWORD m_dwTime;              // +0x14 of the last SetTime
-  CGfxKtx* m_pcParent;         // +0x18
-  unsigned int m_uReserved;    // 0 in all of the game's files
-  CVarArray<SGfxKey> m_cKeys;  // +0x20
-  DWORD m_dwFramesPerSecond;   // 30
-  DWORD m_dwUnusedA;
-  DWORD m_dwUnusedB;
+  EType m_eNodeType;             // +0x04
+  unsigned int m_uId;            // +0x08
+  unsigned int m_uParentId;      // +0x0C
+  EType m_eParentType;           // +0x10
+  DWORD m_dwTime;                // +0x14 of the last SetTime
+  CGfxKtx* m_pcParent;           // +0x18
+  unsigned int m_uLastEventKey;  // 0 in all of the game's files
+  CVarArray<SGfxKey> m_cKeys;    // +0x20
+  DWORD m_dwKeysPerSecond;       // 30
+  DWORD m_dwEventStartTick;
+  DWORD m_dwUnused;
   CVector m_vPivot;      // +0x40
   CModelFrame m_cFrame;  // +0x4C
   CVector m_vVelocity;   // +0xD0

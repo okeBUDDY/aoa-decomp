@@ -12,8 +12,6 @@
 #include "WinTypes.hpp"
 #include "WingmanAI.hpp"
 
-extern CRandom* g_pcRandom;  // 0x5E34EC of build 2.8.0
-
 #define FULL_SPEED 30000u     // of the ship's limits
 #define PILOT_SPEED 64000.0f  // the most the auto pilot may fly
 #define FORMATION_SPREAD 999  // how far off its leader it may fly

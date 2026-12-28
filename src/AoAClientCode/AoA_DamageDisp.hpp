@@ -31,7 +31,7 @@ struct SDamageState  // 0x14 bytes
   }
 
   float m_fDamage;     // +0x00 part of it that is lost
-  float m_fLevel;      // +0x04
+  float m_fLevel;      // +0x04 what is left of it, in points
   int m_iState;        // +0x08
   bool m_bAuto;        // +0x0C CShipSystem::m_bAutoRepair
   bool m_bRepair;      // +0x0D CShipSystem::m_bRepair
@@ -109,8 +109,8 @@ class CDamageDisp : public CGfxWinBase,
     pcNode->SetNodeID(dwRow);
   }
   void AddState(CShipSystem* pcSystem) { m_cStates.AddItem(pcSystem); }
-  void SetMax(int iMax) { m_iMax = iMax; }
-  void SetAuto(int iAuto) { m_iAuto = iAuto; }
+  void SetMaxRepair(int iPoints) { m_iMaxRepair = iPoints; }
+  void SetAutoPoint(int iPoints) { m_iAutoPoint = iPoints; }
   void SetObject(CSceneObj* pcObj);           // 0x40BE90
   void UpdateSystems();                       // 0x40C480
   void UpdateSystem(CShipSystem* pcSystem);   // 0x40C4B0
@@ -152,38 +152,38 @@ class CDamageDisp : public CGfxWinBase,
   CLinkIDList<SDamageState, CShipSystem*> m_cStates;  // +0x9B0
   int m_iColsWidth;  // +0x9C0 of all but the first
   // parts of the picture
-  SRect m_rcTopLeft;               // +0x9C4
-  SRect m_rcTopRight;              // +0x9D4
-  SRect m_rcBottomLeft;            // +0x9E4
-  SRect m_rcBottomRight;           // +0x9F4
-  SRect m_rcGround;                // +0xA04 on the window: behind the table
-  SRect m_rcTitle;                 // +0xA14
-  SRect m_rcTable;                 // +0xA24 on the window
-  SRect m_rcScroll;                // +0xA34 on the window
-  SRect m_rcDetails;               // +0xA44
-  SRect m_rcSide;                  // +0xA54
-  SRect m_rcBar;                   // +0xA64 what is left of a system
-  SRect m_rcAutoOff;               // +0xA74
-  SRect m_rcAutoOn;                // +0xA84
-  SRect m_rcRepairOff;             // +0xA94
-  SRect m_rcRepairOn;              // +0xAA4
-  SRect m_rcActiveOn;              // +0xAB4
-  SRect m_rcActiveOff;             // +0xAC4
-  SRect m_rcCurrentSlider;         // +0xAD4 on the window
-  SRect m_rcAutoSlider;            // +0xAE4 on the window
-  CGdiFont m_cSmallFont;           // +0xAF4
-  int m_iMax;                      // +0xF30
-  int m_iAuto;                     // +0xF34
-  CPoint m_ptDetails;              // +0xF38 on the window
-  SIZE m_sBtnSize;                 // +0xF40
-  CPoint m_ptTitle;                // +0xF48 on the window
-  SGfxPackedColor m_sGroundColor;  // +0xF50
+  SRect m_rcTopLeft;        // +0x9C4
+  SRect m_rcTopRight;       // +0x9D4
+  SRect m_rcBottomLeft;     // +0x9E4
+  SRect m_rcBottomRight;    // +0x9F4
+  SRect m_rcGround;         // +0xA04 on the window: behind the table
+  SRect m_rcTitle;          // +0xA14
+  SRect m_rcTable;          // +0xA24 on the window
+  SRect m_rcScroll;         // +0xA34 on the window
+  SRect m_rcDetails;        // +0xA44
+  SRect m_rcSide;           // +0xA54
+  SRect m_rcBar;            // +0xA64 what is left of a system
+  SRect m_rcAutoOff;        // +0xA74
+  SRect m_rcAutoOn;         // +0xA84
+  SRect m_rcRepairOff;      // +0xA94
+  SRect m_rcRepairOn;       // +0xAA4
+  SRect m_rcActiveOn;       // +0xAB4
+  SRect m_rcActiveOff;      // +0xAC4
+  SRect m_rcCurrentSlider;  // +0xAD4 on the window
+  SRect m_rcAutoSlider;     // +0xAE4 on the window
+  CGdiFont m_cSmallFont;    // +0xAF4
+  int m_iMaxRepair;         // +0xF30 the most repair points the ship can have
+  int m_iAutoPoint;         // +0xF34 below it repairs begin by themselves
+  CPoint m_ptDetails;       // +0xF38 on the window
+  SIZE m_sBtnSize;          // +0xF40
+  CPoint m_ptTitle;         // +0xF48 on the window
+  SGfxPackedColor m_sGroundColor;        // +0xF50
   CVarArray<SGfxPackedColor> m_cColors;  // +0xF58
   bool m_bReady;                         // +0xF6C
   bool m_bAdjust;            // +0xF6D fit the window before it is drawn
   bool m_bDetails;           // +0xF6E
   CDxSurface* m_pcImgFrame;  // +0xF70 the picture
-  CSceneObj* m_pcObject;     // +0xF74
+  CSceneObj* m_pcSceneObj;   // +0xF74 of the ship shown
 };
 
 #if AOA_VERSION >= AOA_2_9_2

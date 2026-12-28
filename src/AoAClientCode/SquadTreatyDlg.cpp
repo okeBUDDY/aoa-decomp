@@ -82,10 +82,10 @@ CSquadTreatyDlg::CSquadTreatyDlg(CWnd* pcParent)
 CSquadTreatyDlg::~CSquadTreatyDlg() { g_pcComm->RemoveChatListener(this); }
 #endif
 
-// FUNCTION: AOA_2_8_0 0x4010F0
-// ?DoDataExchange@CSquadTreatyDlg@@UAEXPAVCDataExchange@@@Z
 // The linker keeps this copy for every dialog whose override only calls
 // CDialog's (empty, inline) DoDataExchange.
+// FUNCTION: AOA_2_8_0 0x4010F0
+// ?DoDataExchange@CSquadTreatyDlg@@UAEXPAVCDataExchange@@@Z
 void CSquadTreatyDlg::DoDataExchange(CDataExchange* pDX) {
   CDialog::DoDataExchange(pDX);
 }
@@ -222,6 +222,7 @@ void CSquadTreatyDlg::OnTreatyCanceled(CVarArray<struct STreaty>* pcList,
   if (bNotify) MessageBox("Treaty was canceled");
 }
 
+// Lists the treaties that the squad has offered to others.
 // FUNCTION: AOA_2_8_0 0x401B60
 void CSquadTreatyDlg::OnTreatiesTo(CVarArray<STreaty>* pcList) {
   HWND hList = GetDlgItem(IDC_TREATY_TO_LIST)->m_hWnd;
@@ -457,6 +458,8 @@ void CSquadTreatyDlg::OnShowWindow(BOOL bShow, UINT nStatus) {
   ((CListCtrl*)GetDlgItem(IDC_TREATY_SQUAD_LIST))->DeleteAllItems();
 }
 
+// Cancels the selected treaty. The only one of these that doesn't ask for the
+// rank.
 // FUNCTION: AOA_2_8_0 0x402350
 void CSquadTreatyDlg::OnMenuCancelTreaty() {
   CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_TREATY_WITH_LIST);
@@ -581,6 +584,7 @@ BOOL CSquadTreatyDlg::OnCommand(WPARAM wParam, LPARAM lParam) {
   return CDialog::OnCommand(wParam, lParam);
 }
 
+// Accepts the selected offer of another squad.
 // FUNCTION: AOA_2_8_0 0x402850
 void CSquadTreatyDlg::OnAcceptTreaty() {
   if (m_iRank == RANK_SQUAD_LEADER) {
@@ -617,6 +621,7 @@ void CSquadTreatyDlg::OnAcceptTreaty() {
     MessageBox(LEADERS_ONLY_TEXT);
 }
 
+// Ends the selected treaty.
 // FUNCTION: AOA_2_8_0 0x402A60
 void CSquadTreatyDlg::OnBreakTreaty() {
   if (m_iRank == RANK_SQUAD_LEADER) {
@@ -729,6 +734,7 @@ void CSquadTreatyDlg::OnPartnership() {
     MessageBox(LEADERS_ONLY_TEXT);
 }
 
+// Turns the selected offer of another squad down.
 // FUNCTION: AOA_2_8_0 0x402EF0
 // ?OnRefuseTreaty@CSquadTreatyDlg@@QAEXXZ
 void CSquadTreatyDlg::OnRefuseTreaty() {

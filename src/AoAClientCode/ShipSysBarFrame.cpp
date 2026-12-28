@@ -285,6 +285,8 @@ void CShipSysBarFrame::Setup() {
 // ??1CShipSysBarFrame@@UAE@XZ
 CShipSysBarFrame::~CShipSysBarFrame() {}
 
+// Creates the parts of the row: name, bar, order and the two arrows that change
+// the order.
 // FUNCTION: AOA_2_8_0 0x42CD20
 // ?InitParts@CShipSysBarFrame@@UAEXXZ
 void CShipSysBarFrame::InitParts() {

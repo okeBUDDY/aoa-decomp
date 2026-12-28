@@ -38,7 +38,7 @@ class CGameWndMgr;
 // exe converts the member's pointer at each use (as in DrawImage's callers).
 class CGfxWinSurface : public CDxSurface {};
 
-struct SGfxColor;  // AoA_Gfx.hpp
+struct SGfxColor;  // GfxColor.hpp
 
 // Window list in GfxWinMgr.cpp (ctor 0x4F1610, 0x24 bytes).
 // Each window is in at most one list (CGfxWinBase::m_pcWinMgr).

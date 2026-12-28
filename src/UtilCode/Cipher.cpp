@@ -12,7 +12,7 @@
 
 // The key that Encrypt and Decrypt take when they get none.
 // GLOBAL: AOA_2_8_0 0x5E1548
-BYTE g_abCipherKey[256] = {
+BYTE g_abCipherKey[CIPHER_KEY_SIZE] = {
     0x2Au, 0x40u, 0x28u, 0x1Cu, 0xF9u, 0x26u, 0x3Au, 0x9Eu, 0xF3u, 0xC4u, 0xA6u,
     0xC6u, 0xF1u, 0x53u, 0x6Fu, 0xA1u, 0x1Bu, 0x3Cu, 0xA8u, 0x94u, 0x1Eu, 0x30u,
     0xD0u, 0x12u, 0x29u, 0xECu, 0xBBu, 0xB9u, 0x5Cu, 0x7Fu, 0x0Du, 0xDEu, 0xB4u,
@@ -41,9 +41,9 @@ void CCipher::Init(const BYTE* pbKey) {
     // every value once, shuffled
     CRandom cRandom;
     int i;
-    for (i = 0; i < 256; i++) m_abState[i] = i;
-    for (i = 0; i < 256; i++) {
-      BYTE byOther = cRandom.RandRange(i, 255);
+    for (i = 0; i < CIPHER_KEY_SIZE; i++) m_abState[i] = i;
+    for (i = 0; i < CIPHER_KEY_SIZE; i++) {
+      BYTE byOther = cRandom.RandRange(i, CIPHER_KEY_SIZE - 1);
       SwapBytes(m_abState[i], m_abState[byOther]);
     }
   } else

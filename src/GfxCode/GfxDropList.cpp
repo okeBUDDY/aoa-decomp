@@ -73,6 +73,7 @@ static inline CDropNode* FirstNode(
   return rcList.m_pcFirstNode ? rcList.m_pcFirstNode : NULL;
 }
 
+// Draws the lines that fit, each as it is: pressed, under the mouse, up or off.
 // FUNCTION: AOA_2_8_0 0x4EA3F0
 // ?DrawContent@CGfxDropList@@UAE_NXZ
 bool CGfxDropList::DrawContent() {
@@ -213,6 +214,8 @@ void CGfxDropList::Hide() {
   CGfxWinBase::Hide();
 }
 
+// Opens and closes the list, and picks a line when the button is pressed or let
+// go over it.
 // FUNCTION: AOA_2_8_0 0x4EA860
 // ?MouseHit@CGfxDropList@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxDropList::MouseHit(CGameWndMgr* pcMouse) {

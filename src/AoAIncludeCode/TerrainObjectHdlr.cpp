@@ -6,9 +6,6 @@
 // D:\dv\aoa\Src\AoAIncludeCode\TerrainObjectHdlr.cpp, 0x4984B0-0x49AF5F).
 
 // the headers below need these first
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
 #include <stdio.h>
 #include "LogFile.hpp"
 #include "Str.hpp"
@@ -26,12 +23,6 @@
 #include "TerrainNames.hpp"
 #include "Timer.hpp"
 #include "ZoneHandler.hpp"
-
-extern CTimer* g_pcTime;                 // 0x5E350C
-extern CFlightEngine* g_pcFlightEngine;  // 0x5E34E0
-extern CResMgr g_cResMgr;                // 0x5E4200
-
-extern CRandom* g_pcRandom;  // 0x5E34EC
 
 // What a placeholder item of a terrain stands for (CGfxDummy::GetCategory).
 enum {
@@ -296,7 +287,6 @@ static inline DWORD GetVariant(CGfxDummy* pcDummy) {
   return pcDummy->m_dwVariant;
 }
 #endif
-#if AOA_VERSION >= AOA_2_9_2
 // Cuts off the number at the end of a name.
 static inline void CutNumber(CStr& rcName) {
   if (rcName.GetLength()) {
@@ -310,8 +300,9 @@ static inline void CutNumber(CStr& rcName) {
     }
   }
 }
-#endif
 
+// Makes the arena's objects from the dummies in its model; pcMatrix places a
+// model that stands inside another one.
 // FUNCTION: AOA_2_8_0 0x498630
 // ?CreateTerrainFromGfxInfo@CTerrainObjectHandler@@QAEXPAVCGfxItemBase@@PBVCMatrix@@@Z
 void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
@@ -496,6 +487,8 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
   }
 }
 
+// Reads the terrain file that WriteOutTerrain makes: the objects and which of
+// them belong together.
 // FUNCTION: AOA_2_8_0 0x499030
 // ?ReadInTerrain@CTerrainObjectHandler@@QAEXPBD@Z
 void CTerrainObjectHandler::ReadInTerrain(const char* pcFile) {
@@ -643,6 +636,9 @@ void CTerrainObjectHandler::WriteOutTerrain(const char* pcFile) {
   g_cLog.Printf("Terrain written to [%s]", pcFile);
 }
 
+// Adds an object of a given kind to the arena; bSave also writes the terrain
+// file. Returns NULL for zones, which are not objects, and online for what only
+// the server makes.
 // FUNCTION: AOA_2_8_0 0x499A50
 // ?AddTerrainObject@CTerrainObjectHandler@@QAEPAVCGameShip@@PBD0PAUSTerrainExtraInfo@@_N@Z
 CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
@@ -874,6 +870,8 @@ void CTerrainObjectHandler::Align(SShipState* psState) {
     g_cLog.Printf("No terrain selected");
 }
 
+// Gives the turrets and docks of each group to the team that holds its flags
+// and tells the players about it.
 // FUNCTION: AOA_2_8_0 0x49A250
 // ?UpdateTurretGroups@CTerrainObjectHandler@@QAEXXZ
 void CTerrainObjectHandler::UpdateTurretGroups() {
@@ -1138,6 +1136,8 @@ CGameShip* CTerrainObjectHandler::FindTerrain(SShipState* psState) {
   return NULL;
 }
 
+// Adds the gates, docks and cubes that stand in tables here and not in the
+// model of the arena.
 // FUNCTION: AOA_2_8_0 0x49AC30
 // ?AddArenaObjects@CTerrainObjectHandler@@QAEXXZ
 void CTerrainObjectHandler::AddArenaObjects() {

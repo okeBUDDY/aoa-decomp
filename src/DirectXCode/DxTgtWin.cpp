@@ -19,10 +19,7 @@
 #include "AoA_SceneObj.hpp"
 #include "AoA_ShipSystem.hpp"
 #include "DataFile.hpp"
-#include "TerrainNames.hpp"
-#if AOA_VERSION >= AOA_2_8_2
 #include "DataHandler.hpp"
-#endif
 #include "DataStream.hpp"
 #include "Dx3DSurface.hpp"
 #include "DxErrorString.hpp"
@@ -31,6 +28,7 @@
 #include "Point.hpp"
 #include "StrParser.hpp"
 #include "TargetBase.hpp"
+#include "TerrainNames.hpp"
 #include "Timer.hpp"
 
 #define TARGET_TEXT_COLOR 0x796C59
@@ -72,9 +70,6 @@
 #define SKIN_WORD_LEN 128
 #define HEIGHT_WORD 3  // the last of four numbers: left, top, width, height
 #define ALPHA_WORD 3u  // red, green, blue, alpha
-
-extern CAOAWorld* g_pcWorld;  // 0x5E34F4
-extern CTimer* g_pcTime;      // 0x5E350C
 
 #define KM_DIST 1200  // meters, from there on kilometers are shown
 #define TARGET_TEXTURE_SIZE 256
@@ -223,7 +218,7 @@ CDxTgtWin::CDxTgtWin() : CGfxWin(NULL) {
   SetRGB(m_sDamageColor.m_sColor, DAMAGE_COLOR);
   m_sSelBackColor.m_sColor.Set(SELECTED_BACK_COLOR);
   SetRGB(m_sTitleColor.m_sColor, TITLE_TEXT_COLOR);
-  m_cBlock.Setup(true, true, false, 1u);
+  m_cBlock.Setup(VERTEX_SCREEN_COLOR_PICTURE);
   m_cTexts.SetSize(ceTextCount);
   m_iGraphPos = 0;
   m_dwGraphTime = 0u;
@@ -364,6 +359,8 @@ void CDxTgtWin::Place(SRect* psScreen) {
   }
 }
 
+// Makes the texture and the rectangles that the window is drawn with, reads the
+// file of its look and makes the list of signs to choose from.
 // FUNCTION: AOA_2_8_0 0x55A1F0
 // ?Setup@CDxTgtWin@@QAEXPAVCDx7Api@@@Z
 void CDxTgtWin::Setup(CDx7Api* pcGfx) {
@@ -531,6 +528,7 @@ static inline void ReadColor(CStrParser& rcParser, unsigned int uWord,
   psColor->m_ucAlpha = atoi(GetText(cText));
 }
 
+// Reads from a text file where each part of the window is and how it looks.
 // FUNCTION: AOA_2_8_0 0x55A800
 // ?LoadConfig@CDxTgtWin@@QAEXPBD@Z
 void CDxTgtWin::LoadConfig(const char* pcFile) {
@@ -695,6 +693,7 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
 // FUNCTION: AOA_2_8_0 0x55C350
 // ?SetPosSize@SRect@@QAEXHHHH@Z
 
+// Copies the background from a picture file into the texture.
 // FUNCTION: AOA_2_8_0 0x55C380
 // ?LoadSkin@CDxTgtWin@@QAEXPBD@Z
 void CDxTgtWin::LoadSkin(const char* pcFile) {
@@ -747,6 +746,7 @@ static inline void GetDirAxis(const CFrame* pcFrame, CVector& rvVec) {
 // whether a number is 0
 static inline bool IsZero(float f) { return f == 0; }
 
+// Turns the picture of the target to the side that the player sees of it.
 // FUNCTION: AOA_2_8_0 0x55C540
 // ?UpdateView@CDxTgtWin@@QAEXXZ
 // Looks along the way to the target, turned so that the own ship's up is up.
@@ -802,6 +802,7 @@ void CDxTgtWin::UpdateView() {
   m_cView.SetAxes(vDir, vRight, vUp, &vPos);
 }
 
+// Adds the present shields and damage to the two curves and draws them.
 // FUNCTION: AOA_2_8_0 0x55CA70
 // ?UpdateGraph@CDxTgtWin@@QAEXXZ
 // Three times a second another point of the target's shields and damage.
@@ -887,6 +888,8 @@ void CDxTgtWin::SetCurrent(bool bCurrent) {
   }
 }
 
+// Shows a ship, or nothing with NULL. Called again and again for the same ship,
+// too, to update the texts.
 // FUNCTION: AOA_2_8_0 0x55CFB0
 // ?SetTarget@CDxTgtWin@@QAEXPAVCGameShip@@_N@Z
 void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
@@ -970,11 +973,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   float f = pcGfxObj->m_fTimeToMeet;
   psText->m_dwInset = TIME_INSET;
   if (f < TGTWIN_MAX_SHOWN && f >= 0) {
-#if AOA_VERSION >= AOA_2_8_2
     if (pcGfxObj->GetDist() < pcGfxObj->GetRadius()) {
-#else
-    if (pcGfxObj->m_fRadius > pcGfxObj->m_fDist) {
-#endif
       cText = "ins";
       psText->m_dwInset -= TIME_INSIDE_INSET;
     } else {

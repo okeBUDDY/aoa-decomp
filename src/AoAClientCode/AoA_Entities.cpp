@@ -27,10 +27,8 @@
 #include "GfxItemBase.hpp"
 #include "GunSystemData.hpp"
 #include "MissileSystemData.hpp"
-#include "Random.hpp"
-#if AOA_VERSION >= AOA_2_9_2
 #include "PlayerCharacter.hpp"
-#endif
+#include "Random.hpp"
 
 #if AOA_VERSION >= AOA_2_9_2
 #define AUTOPILOT_IS_ON m_pcAutoPilot
@@ -38,11 +36,7 @@
 #define AUTOPILOT_IS_ON m_pcAutoPilot && m_pcAutoPilot->m_bOn
 #endif
 #define SAFE_ZONE_SHIELD_SCALE_I 6
-#if AOA_VERSION >= AOA_2_9_2
-#define LEVEL_OF_ALL NULL, NULL
-#else
 #define LEVEL_OF_ALL
-#endif
 #define SAFE_ZONE_SHIELD_SCALE 6.0f  // shields recharge so much faster there
 // loaded torpedoes cost the ship acceleration: each a tenth, but
 // the first three 0.3, 0.2 and 0.1
@@ -56,9 +50,6 @@
 #define ECCM_ENERGY_PER_RANGE_SQ 25.0f
 #define RETRY_IDS_KEPT 30u
 
-extern CTimer* g_pcTime;     // 0x5E350C
-extern CResMgr g_cResMgr;    // 0x5E4200
-extern CRandom* g_pcRandom;  // 0x5E34EC
 extern int g_iVersionMajor;  // 0x5D16DC
 extern int g_iVersionMinor;  // 0x5D16E0
 extern int g_iVersionBuild;  // 0x5E3B40
@@ -291,10 +282,8 @@ void CGameShip::SetTerrainType(int iType) {
 }
 #endif
 
-#if AOA_VERSION >= AOA_2_9_2
 #define VIEW_SHIP_STEP_TIME 20.0f  // ms per unit
 #define RUN_SPEED_MARGIN 1.01f
-#endif
 
 // One frame of the ship. The own ship flies by its controls, all others are
 // predicted.
@@ -324,7 +313,7 @@ void CGameShip::Update(DWORD dwFrameTime) {
     m_dwLastAttacker = 0u;
   }
   if (AUTOPILOT_IS_ON && m_bActive && m_bEnabled) m_pcAutoPilot->Update(this);
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   g_fShieldScale = (float)(m_bInSafeZone ? SAFE_ZONE_SHIELD_SCALE_I : 1);
 #else
   if (m_bInSafeZone)
@@ -436,6 +425,8 @@ void CGameShip::Update(DWORD dwFrameTime) {
   SyncModel(g_pcTime->m_dwNow);
 }
 
+// Counts down the times of the ship: a dormant object wakes up, and one that
+// was gone for a while comes back.
 // FUNCTION: AOA_2_8_0 0x49D070
 // ?UpdateTimers@CGameShip@@QAEXK@Z
 void CGameShip::UpdateTimers(DWORD dwTime) {
@@ -485,10 +476,25 @@ void CGameShip::UpdateTimers(DWORD dwTime) {
 #define DOCK_REPAIR_POINTS 50.0f
 #define CARE_DISTANCE 10000.0f
 
-#if AOA_VERSION >= AOA_2_8_2
 // Whether the guns fire one after the other.
 static inline bool FiresInTurn(const CGameShip* pcShip) {
   return pcShip->m_bSequentialFire || pcShip->m_bSimpleDamage;
+}
+
+// A gun fires, one of the own ship or one of another ship (functions of their
+// own from 2.9.2 on, further down).
+#if AOA_VERSION >= AOA_2_9_2
+#define FIRE_GUN(pcGun) FireGun(pcGun)
+#else
+#define FIRE_GUN(pcGun) FireGunOf(this, pcGun)
+static inline void FireGunOf(CGameShip* pcShip, CGunSystemData* pcGun) {
+  pcGun->ResetReload();
+  int iGrade = (signed char)pcGun->m_iGrade;
+  g_pcGunShotsMgr->Add(pcShip, pcGun);
+  if (g_pcSound->SetSoundByKinetics(g_asGunGrades[iGrade].cSound,
+                                    &g_pcWorld->GetSelf()->m_sState,
+                                    &pcShip->m_sState))
+    g_pcSound->Play(g_asGunGrades[iGrade].cSound, SOUND_ONCE);
 }
 #endif
 
@@ -516,7 +522,7 @@ void CGameShip::TriggerPCGunshots() {
         int iSound = g_pcSound->GetNames()->Find(&pcGun->m_cFireSound);
         g_pcSound->SetVolume(iSound, GUN_VOLUME);
         g_pcSound->SetPan(iSound, 0);
-        g_pcSound->Play(iSound, false, true);
+        g_pcSound->Play(iSound, SOUND_ONCE);
         if (m_bInvulnerable) pcGun->Cool(GUN_COOL_ALL);
 #endif
       }
@@ -578,7 +584,7 @@ void CGameShip::TriggerPCGunshots() {
       int iSound = g_pcSound->GetNames()->Find(&pcBest->m_cFireSound);
       g_pcSound->SetVolume(iSound, GUN_VOLUME);
       g_pcSound->SetPan(iSound, 0);
-      g_pcSound->Play(iSound, false, true);
+      g_pcSound->Play(iSound, SOUND_ONCE);
       if (m_bInvulnerable) pcBest->Cool(GUN_COOL_ALL);
 #endif
     } else
@@ -601,7 +607,7 @@ void CGameShip::TriggerPCGunshots() {
         int iSound = g_pcSound->GetNames()->Find(&pcGun->m_cFireSound);
         g_pcSound->SetVolume(iSound, GUN_VOLUME);
         g_pcSound->SetPan(iSound, 0);
-        g_pcSound->Play(iSound, false, true);
+        g_pcSound->Play(iSound, SOUND_ONCE);
         if (m_bInvulnerable) pcGun->Cool(GUN_COOL_ALL);
 #endif
       }
@@ -622,17 +628,7 @@ void CGameShip::TriggerNonPCGunshots() {
          pcGun = (CGunSystemData*)m_pcSceneObj->GetNext()) {
       if (pcGun->m_dwGunType == ceSystemTurret && pcGun->m_bTurretFire &&
           pcGun->IsReloaded()) {
-#if AOA_VERSION >= AOA_2_9_2
-        FireGun(pcGun);
-#else
-        pcGun->ResetReload();
-        int iGrade = (signed char)pcGun->m_iGrade;
-        g_pcGunShotsMgr->Add(this, pcGun);
-        if (g_pcSound->SetSoundByKinetics(g_asGunGrades[iGrade].cSound,
-                                          &g_pcWorld->GetSelf()->m_sState,
-                                          &m_sState))
-          g_pcSound->Play(g_asGunGrades[iGrade].cSound, false, true);
-#endif
+        FIRE_GUN(pcGun);
       }
     }
   }
@@ -683,17 +679,7 @@ void CGameShip::TriggerNonPCGunshots() {
     CGunSystemData* pcLast = NULL;
     for (; pcGun; pcGun = (CGunSystemData*)m_pcSceneObj->GetNext()) {
       if (pcGun->IsReloaded() && pcGun->m_fLevel > 0.0f) {
-#if AOA_VERSION >= AOA_2_9_2
-        FireGun(pcGun);
-#else
-        pcGun->ResetReload();
-        int iGrade = (signed char)pcGun->m_iGrade;
-        g_pcGunShotsMgr->Add(this, pcGun);
-        if (g_pcSound->SetSoundByKinetics(g_asGunGrades[iGrade].cSound,
-                                          &g_pcWorld->GetSelf()->m_sState,
-                                          &m_sState))
-          g_pcSound->Play(g_asGunGrades[iGrade].cSound, false, true);
-#endif
+        FIRE_GUN(pcGun);
         if (pcLast) {
           DWORD dwNext = pcLast->m_dwNextShot + dwStep;
           pcGun->SetNextShot(max(dwNext, pcGun->m_dwNextShot));
@@ -727,7 +713,7 @@ void CGameShip::TriggerNonPCGunshots() {
           if (g_pcSound->SetSoundByKinetics(g_asGunGrades[iGrade].cSound,
                                             &g_pcWorld->GetSelf()->m_sState,
                                             &m_sState))
-            g_pcSound->Play(g_asGunGrades[iGrade].cSound, false, true);
+            g_pcSound->Play(g_asGunGrades[iGrade].cSound, SOUND_ONCE);
           pcGun->SetNextShot(g_pcTime->m_dwNow + iStep * iGun++);
         }
       }
@@ -738,17 +724,7 @@ void CGameShip::TriggerNonPCGunshots() {
     for (pcGun = (CGunSystemData*)m_pcSceneObj->Get(ceSystemGun); pcGun;
          pcGun = (CGunSystemData*)m_pcSceneObj->GetNext()) {
       if (pcGun->IsReloaded()) {
-#if AOA_VERSION >= AOA_2_9_2
-        FireGun(pcGun);
-#else
-        pcGun->ResetReload();
-        int iGrade = (signed char)pcGun->m_iGrade;
-        g_pcGunShotsMgr->Add(this, pcGun);
-        if (g_pcSound->SetSoundByKinetics(g_asGunGrades[iGrade].cSound,
-                                          &g_pcWorld->GetSelf()->m_sState,
-                                          &m_sState))
-          g_pcSound->Play(g_asGunGrades[iGrade].cSound, false, true);
-#endif
+        FIRE_GUN(pcGun);
       }
     }
   }
@@ -779,7 +755,7 @@ void CGameShip::FireOwnGun(CGunSystemData* pcGun) {
   int iSound = g_pcSound->GetNames()->Find(&pcGun->m_cFireSound);
   g_pcSound->SetVolume(iSound, GUN_VOLUME);
   g_pcSound->SetPan(iSound, 0);
-  g_pcSound->Play(iSound, false, true);
+  g_pcSound->Play(iSound, SOUND_ONCE);
   if (m_bInvulnerable) pcGun->Cool(GUN_COOL_ALL);
 }
 
@@ -801,7 +777,7 @@ void CGameShip::FireGun(CGunSystemData* pcGun) {
   SShipState* psSelf = &g_pcWorld->GetSelf()->m_sState;
   if (g_pcSound->SetSoundByKinetics(g_asGunGrades[iGrade].cSound, psSelf,
                                     &m_sState))
-    g_pcSound->Play(g_asGunGrades[iGrade].cSound, false, true);
+    g_pcSound->Play(g_asGunGrades[iGrade].cSound, SOUND_ONCE);
 }
 #endif
 
@@ -859,6 +835,7 @@ void CGameShip::SyncModel(DWORD dwTime) {
   m_pcGfxObj->SetTime(dwTime);
 }
 
+// Sets everything back to what a new ship starts with.
 // FUNCTION: AOA_2_8_0 0x49DAF0
 // ?Reset@CGameShip@@UAEXXZ
 void CGameShip::Reset() {
@@ -1046,10 +1023,10 @@ void CGameShip::DoMissileImpact(CGameShip* pcObj) {
     pcObj->DoDamage(pcWarhead->GetCracking(), pcWarhead->GetDeharm());
     g_pcSound->SetVolume(ceSoundGUN2, SOUND_VOLUME_FULL);
     g_pcSound->SetPan(ceSoundGUN2, 0);
-    g_pcSound->Play(ceSoundGUN2, false, true);
+    g_pcSound->Play(ceSoundGUN2, SOUND_ONCE);
   } else if (g_pcSound->SetSoundByKinetics(
                  ceSoundGUN2, &g_pcWorld->GetSelf()->m_sState, &m_sState))
-    g_pcSound->Play(ceSoundGUN2, false, true);
+    g_pcSound->Play(ceSoundGUN2, SOUND_ONCE);
 }
 
 // All systems whole, shields full and every rack loaded.
@@ -1115,7 +1092,7 @@ void CGameShip::DoDamage(float fCracking, float fDetune) {
     m_pcSceneObj->DoDamage(fCracking, fDetune);
     CShipSystem* pcShield = m_pcSceneObj->FindByName("Shield");
     if (pcShield && pcShield->m_fLevel / pcShield->m_fMax < m_fDamageAlarm) {
-      if (!m_bDamageAlarm) g_pcSound->Play(ceSoundALARM1, false, true);
+      if (!m_bDamageAlarm) g_pcSound->Play(ceSoundALARM1, SOUND_ONCE);
       m_bDamageAlarm = true;
     } else
       m_bDamageAlarm = false;
@@ -1264,6 +1241,8 @@ int CGameShip::GetShields() {
   return m_iShields;
 }
 
+// The state of the ship in percent: from its systems where they are known, from
+// the shield for a ship with simple damage, else as the server has told it.
 // FUNCTION: AOA_2_8_0 0x49E970
 // ?GetDamageLevel@CGameShip@@QAECXZ
 signed char CGameShip::GetDamageLevel() {
@@ -1549,6 +1528,9 @@ void CGameShip::SetShieldPercent(float fPercent) {
   if (fPercent > m_fMaxShield) m_fMaxShield = fPercent;
 }
 
+// The own ship's part of a frame: bounty, movement, torpedo, engine power, ECM
+// of the targets, the speed of the target if it has to be matched, and repairs
+// in a dock.
 // FUNCTION: AOA_2_8_0 0x49F1F0
 // ?UpdateSelf@CGameShip@@QAEXXZ
 void CGameShip::UpdateSelf() {
@@ -1707,7 +1689,7 @@ void CGameShip::UpdateSelf() {
         }
       }
     }
-    if (bRepaired) g_pcSound->Play(ceSoundGASUP, false, true);
+    if (bRepaired) g_pcSound->Play(ceSoundGASUP, SOUND_ONCE);
   }
 }
 
@@ -1810,6 +1792,8 @@ void CPlayer::Reset() {
 }
 
 #if AOA_VERSION < AOA_2_9_2
+// Takes the list of the player's squads; one of them has the flag for the
+// active squad.
 // FUNCTION: AOA_2_8_0 0x49FD40
 // ?SetSquadList@CPlayer@@QAEXPAKH@Z
 void CPlayer::SetSquadList(DWORD* padwSquads, int iCount) {

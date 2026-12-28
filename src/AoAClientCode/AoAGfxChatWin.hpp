@@ -107,7 +107,7 @@ class CGfxChatWin : public CGfxWinBase,
   bool m_bUnusedA;     // +0x9F0
   bool m_bUnusedB;     // +0x9F1
   bool m_bUnusedC;     // +0x9F2
-  bool m_bScrollLock;  // +0x9F3
+  bool m_bScrollLock;  // +0x9F3 the key is on: a typed line keeps the focus
   // parts of the picture
   SRect m_rcTopLeft;               // +0x9F4
   SRect m_rcTopRight;              // +0xA04
@@ -124,7 +124,7 @@ class CGfxChatWin : public CGfxWinBase,
   SRect m_rcEdit;    // +0xA9C
   BYTE m_abPadding[0x2C];
   bool m_bUnusedOption;  // +0xAD8
-  bool m_bKeepFocus;     // +0xAD9
+  bool m_bKeepFocus;     // +0xAD9 only set
   // the window opens and closes in steps
   int m_iFirstStep;    // +0xADC
   int m_iLastStep;     // +0xAE0

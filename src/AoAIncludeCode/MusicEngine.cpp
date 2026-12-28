@@ -6,9 +6,6 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-extern CAOASound* g_pcSound;  // 0x5E34F0
-extern CRandom* g_pcRandom;   // 0x5E34EC
-
 // of the 44.1 kHz stereo original the tables count in
 #define MUSIC_BYTES_PER_SEC 176400
 
@@ -188,6 +185,8 @@ void CMusicEngine::StartPiece(int iSound, int iPiece) {
   if (m_iFillPos > m_iBufferSize) m_iFillPos -= m_iBufferSize;
 }
 
+// Chooses the next piece of the music: from a fixed sequence, the one that
+// follows in the file, or by chance one that fits the mood.
 // FUNCTION: AOA_2_8_0 0x4C1600
 // ?GetNextInSequence@CMusicEngine@@QAEHXZ
 int CMusicEngine::GetNextInSequence() {

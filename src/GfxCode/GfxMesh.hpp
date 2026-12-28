@@ -57,6 +57,7 @@ struct SMeshOldVertex {
 };
 
 #define FACE_NO_CORNER 3
+#define ALL_STATE_TYPES 0u  // CGfxMesh::RemoveStageState: the whole stage
 
 #if AOA_VERSION >= AOA_2_9_2
 // not used here: it only sets how many names VC6 has seen (docs/pch.md)

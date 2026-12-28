@@ -6,7 +6,6 @@
 #include "AoA_MissionData.hpp"
 #include "WinTypes.hpp"
 
-#if AOA_VERSION >= AOA_2_9_2
 #define MAX_MISSION_RUNS 100
 
 class CAutoPilot;
@@ -73,6 +72,5 @@ class CMissionProcessHdlr {
 };
 
 extern CMissionProcessHdlr* g_pcMissionHdlr;  // 0x5E6DF4 of 2.9.2
-#endif
 
 #endif

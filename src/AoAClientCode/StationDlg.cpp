@@ -148,9 +148,9 @@ ON_EVENT(CStationDlg, IDC_SKIN_PROFILE_PASSWORD, DISPID_BUTTON_CLICK,
          OnClickProfilePassword, VTS_NONE)
 END_EVENTSINK_MAP()
 
+// A click on one of the skin's lobby buttons switches page or opens a window.
 // FUNCTION: AOA_2_8_0 0x408970
 // ?OnClickSkin@CStationDlg@@QAEXPAUIDispatch@@@Z
-// A click on one of the skin's lobby buttons switches page or opens a window.
 void CStationDlg::OnClickSkin(LPDISPATCH SkinObject) {
   ISkinFormPtr pForm = GetDlgItem(IDC_STATION_SKIN)->GetControlUnknown();
 
@@ -206,6 +206,8 @@ void CStationDlg::OnClickSkin(LPDISPATCH SkinObject) {
   if (SkinObject == pChat) m_pcChatDlg->ShowWindow(SW_SHOW);
 }
 
+// Opens the chat below the window, gives all controls their skin and shows the
+// page with the servers.
 // FUNCTION: AOA_2_8_0 0x408C80
 BOOL CStationDlg::OnInitDialog() {
   SetWindowPos(NULL, 0, 0, STATION_WIDTH, STATION_HEIGHT,
@@ -375,10 +377,10 @@ BOOL CStationDlg::OnInitDialog() {
   return TRUE;
 }
 
-// FUNCTION: AOA_2_8_0 0x40A370
-// ?OnShowAll@CStationDlg@@QAEXXZ
 // The three list-mode tabs act as radio buttons: pick the mode, release the
 // others.
+// FUNCTION: AOA_2_8_0 0x40A370
+// ?OnShowAll@CStationDlg@@QAEXXZ
 void CStationDlg::OnShowAll() {
   if (g_pcAOAStationDlg) g_pcAOAStationDlg->SetListMode(PLAYERLIST_ALL);
   ISkinFormPtr pForm = GetDlgItem(IDC_STATION_SKIN)->GetControlUnknown();

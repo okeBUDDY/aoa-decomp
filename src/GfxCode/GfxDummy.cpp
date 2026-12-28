@@ -1,8 +1,5 @@
 // Placeholder items (original: D:\dv\aoa\src\GfxCode\GfxDummy.cpp).
 #include "GfxDummy.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#include <new>  // its operator delete can't throw
-#endif
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
@@ -229,6 +226,8 @@ static inline void SetHitNormal(SGfxHit* psHit, const CVector& rvNormal) {
   psHit->m_vNormal = rvNormal;
 }
 
+// Whether a ray hits the dummy's shape, a box or a ball; adds the hit to the
+// list of pcTest.
 // FUNCTION: AOA_2_8_0 0x50FAF0
 // ?HitTest@CGfxDummy@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir,

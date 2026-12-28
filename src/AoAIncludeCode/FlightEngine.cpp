@@ -15,8 +15,6 @@
 #endif
 #include "Random.hpp"
 
-extern CRandom* g_pcRandom;  // 0x5E34EC
-
 #define NO_WAY_SQ 0.001f   // controls that cancel each other out
 #define SHAKE_ANGLE 45     // degrees at full strength
 #define TURN_STEP 0.0031f  // a turn rate's unit in radians per second
@@ -79,11 +77,9 @@ struct SShipMotion {
 #define STRAIGHT_SLACK 0.01f  // so little difference is flying straight on
 // Turns the ship's speed toward the wanted one; only 2.8.0 does it this way
 #define STEER_ALONG_GOAL 0
-#if AOA_VERSION >= AOA_2_9_2
 // While a torpedo is armed the ship flies slowly and nearly straight
 #define TORPEDO_RUN_TURN_DIVISOR 10
 #define TORPEDO_RUN_ACCEL_DIVISOR 5.0f
-#endif
 
 // FUNCTION: AOA_2_8_0 0x48D3E0
 CFlightEngine::CFlightEngine() {
@@ -129,8 +125,7 @@ static inline bool Differs(const D3DVECTOR& rvA, const D3DVECTOR& rvB) {
   return !Same(rvA, rvB);
 }
 
-// More vector helpers, also with the terms in order.
-#if AOA_VERSION >= AOA_2_8_2
+// How strong the ship's shake is.
 static inline float GetStrength(SShipState* psState) {
   return psState->m_sShake.m_fStrength;
 }
@@ -149,7 +144,6 @@ static inline void SetSpeed(SShipState* psState, const D3DVECTOR& v) {
   psState->m_vVelocity.y = v.y;
   psState->m_vVelocity.z = v.z;
 }
-#endif
 static inline void VClear(D3DVECTOR& r) { r.x = r.y = r.z = 0.0f; }
 static inline void VCopy(D3DVECTOR& r, const D3DVECTOR& a) {
   r.x = a.x;
@@ -188,14 +182,12 @@ static inline float GetSide(float fSpeed, float fAlong) {
   return fSide;
 }
 
-#if AOA_VERSION >= AOA_2_9_2
 // A change of speed along one axis, but not more than the engines can do
 static inline void LimitInto(float& rfLimited, const float& rfWanted,
                              float fMost) {
   rfLimited = rfWanted;
   if (ABS(rfLimited) > fMost) rfLimited = rfLimited < 0.0f ? -fMost : fMost;
 }
-#endif
 
 // Brings the ship's place nearer to the server's
 static inline void NearServer(SShipState* psState, float fPart) {
@@ -214,7 +206,7 @@ static inline void KeepSpeed(SShipState* psState) {
   psState->m_vTargetVelocity.z = psState->m_vVelocity.z;
 }
 
-// The same, but nothing where the ship flies straight along the direction
+// As GetSide, but 0 where the ship flies straight along the direction
 static inline float GetSideOf(float fSpeed, float fAlong) {
   float fRest = fSpeed * fSpeed - fAlong * fAlong;
   float fSide = 0.0f;
@@ -321,7 +313,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   psState->m_dwTime = dwNow;
 
   // a ship that neither moves nor turns needs nothing
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   if (!psState->m_dwControls && psState->m_vVelocity.x == 0.0f &&
 #else
   DWORD dwControls = psState->m_dwControls;
@@ -446,23 +438,15 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
     bool bStrafe = false;
     CVector vAlong;
     VClear(vAlong);
-#if AOA_VERSION >= AOA_2_9_2
     CVector vMove;
     CVector vOrth;
     VClear(vMove);
     vMove.Clear();
     vOrth.Clear();
-#else
-    CVector vOrth;
-    CVector vMove;
-    VClear(vMove);  // (cleared twice: with one of the two the operands
-    vMove.Clear();  // of a later sum change places)
-    vOrth.Clear();
-#endif
     // sideways and up or down: vMove is the way to go
     if (dwControls & CONTROL_LEFT) {
       bMove = bStrafe = true;
-#if AOA_VERSION >= AOA_2_8_2
+#if AOA_VERSION >= AOA_2_8_2  // the same, worded otherwise
       vMove -= vRight;
 #else
       vMove.Set(-vRight.x, -vRight.y, -vRight.z);
@@ -485,13 +469,8 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       vMove -= vUp;
       vOrth += vRight;
     }
-#if AOA_VERSION >= AOA_2_9_2
-    fMoveSq = vMove.GetLengthSq();
-    fOrthSq = vOrth.GetLengthSq();
-#else
     fMoveSq = DotInOrder(vMove, vMove);
     fOrthSq = DotInOrder(vOrth, vOrth);
-#endif
     if (bMove && (fMoveSq < NO_WAY_SQ || fOrthSq < NO_WAY_SQ)) bMove = false;
     bMoved = bMove;
     if (bMove) {
@@ -514,7 +493,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
         CVector vAside;
         vAside.Clear();
         vAside.Cross(vAlong, vMove);
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
         fLength = vAside.GetLenRoot();
 #else
         fLength = vAside.GetLenDot();
@@ -598,7 +577,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       // then speed up along it
       CVector vDrift;
       VCross(vDrift, vOrth, vMove);
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
       fLengthAhead = vDrift.GetLenRoot();
 #else
       fLengthAhead = vDrift.GetLenDot();
@@ -630,7 +609,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       vVel += vMove * fPart;
     }
     if (bMoved) {
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
       SetSpeed(psState, vVel);
 #else
       VCopy(psState->m_vVelocity, vVel);
@@ -647,7 +626,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   bool bChange = Differs(vVel, vGoal);
   if (bChange && !bBraked) {
 #if AOA_VERSION >= AOA_2_8_2
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
     CVector vDiff = vGoal - vVel;
 #else
     CVector vDiff;
@@ -663,7 +642,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       if (fGoal != 0.0f) {
         VDiv(vGoal, vGoal, fGoal);
       } else if (fSpeedNow != 0.0f) {
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
         VCopy(vGoal, vVel);
         vGoal /= fSpeedNow;
 #else
@@ -687,7 +666,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       if (fNow != 0.0f && fGoal > 0.0f) {
         if (vDrift.Dot(vVel) <= 0.0f) {
           vVel += vDrift * fNow;
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
         } else {
           CVector vStep;
           vStep = vDrift * fNow;
@@ -823,7 +802,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       if ((fDist > 0.0f &&
            fLengthPos > fDist * JUMP_DIST_PART + JUMP_LEAST_DIST) ||
           fLengthPos > m_fMaxPosError) {
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
         VCopy(psState->m_vPos, psState->m_vTargetPos);
 #else
         psState->m_vPos.x = psState->m_vTargetPos.x;
@@ -927,7 +906,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   bool bTurn = false;
   if (fRoll != 0.0f) {
     bTurn = true;
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
     fSideX = (float)cos(-fRoll);
     fSideY = (float)sin(-fRoll);
 #else
@@ -1140,7 +1119,7 @@ void CFlightEngine::Advance(SShipState* psState, float fTime) {
   UpdateTargetAxes(psState);
 }
 
-// The same through fabs().
+// The size of a number, through fabs().
 static inline float AbsFloat(float f) { return (float)fabs(f); }
 
 // Works out the attitude matrix from the ship's nose and right side.
@@ -1455,11 +1434,10 @@ float CFlightEngine::GetNoseCosine(SShipState* psFrom, SShipState* psTo) {
 void CFlightEngine::FixAxes(SShipState* psState) {
   float fLength;
   SShipMotion* psMotion = (SShipMotion*)&psState->m_vPos;
-  // the nose and the right wing as they are
+  // the nose and the right side as they are
   psMotion->m_aafAxis[0][2] = psState->m_vDir.x;
   psMotion->m_aafAxis[1][2] = psState->m_vDir.y;
   psMotion->m_aafAxis[2][2] = psState->m_vDir.z;
-  // then right upright on up and the nose
   psMotion->m_aafAxis[0][0] = psState->m_vRight.x;
   psMotion->m_aafAxis[1][0] = psState->m_vRight.y;
   psMotion->m_aafAxis[2][0] = psState->m_vRight.z;
@@ -1484,6 +1462,7 @@ void CFlightEngine::FixAxes(SShipState* psState) {
     psMotion->m_aafAxis[2][1] /= fLength;
   }
 
+  // the right side upright on up and the nose
   psMotion->m_aafAxis[0][0] =
       psMotion->m_aafAxis[1][1] * psMotion->m_aafAxis[2][2] -
       psMotion->m_aafAxis[1][2] * psMotion->m_aafAxis[2][1];
@@ -1524,6 +1503,9 @@ void CFlightEngine::FixAxes(SShipState* psState) {
   }
 }
 
+// Makes the server's axes for a ship a proper matrix again: from its direction
+// and right vector it calculates up, right and direction anew, each at a right
+// angle to the other two and of length 1.
 // FUNCTION: AOA_2_8_0 0x4907D0
 // ?FixTargetAxes@CFlightEngine@@SAXPAUSShipState@@@Z
 void CFlightEngine::FixTargetAxes(SShipState* psState) {

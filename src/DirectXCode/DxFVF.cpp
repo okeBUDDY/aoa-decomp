@@ -233,12 +233,8 @@ void CGfxList::SetupStrip(bool bRHW, bool bDiffuse, bool bNormal,
 // ?SetupLines@CGfxList@@QAEX_N0@Z
 void CGfxList::SetupLines(bool bStrip, bool bRHW) {
   m_ePrimType = bStrip ? D3DPT_LINESTRIP : D3DPT_LINELIST;
-#if AOA_VERSION >= AOA_2_9_2
   m_uFlags = bRHW ? D3DFVF_XYZRHW : D3DFVF_XYZ;
   SetDiffuse(true);
-#else
-  m_uFlags = (bRHW ? D3DFVF_XYZRHW : D3DFVF_XYZ) | D3DFVF_DIFFUSE;
-#endif
   Rebuild();
 }
 
@@ -310,6 +306,8 @@ void CGfxList::ClearTex() {
   m_uVertexUVCount = 0u;
 }
 
+// Works out for a new vertex format how long a vertex is and where its parts
+// are. The vertices are lost.
 // FUNCTION: AOA_2_8_0 0x52AA80
 // ?Rebuild@CGfxList@@QAEXXZ
 void CGfxList::Rebuild() {
@@ -563,6 +561,7 @@ WORD CGfxList::AddFrame(bool bKeep) {
   return wFirst;
 }
 
+// Puts the eight corners of a panel with cut corners around prc.
 // FUNCTION: AOA_2_8_0 0x52B620
 // ?SetFramePosition@CGfxList@@QAEXHPBUSRect@@MMM@Z
 void CGfxList::SetFramePosition(int iVertex, const SRect* prc, float fBevel,
@@ -758,6 +757,7 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
                        const SDxTexSize& cSegments) {
 #line 891
   AOA_ASSERT(cSegments.lx >= 1 && cSegments.ly >= 1);
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   int iVertexRows = cSegments.ly + 1;
   unsigned int uVertices = iVertexRows * (cSegments.lx + 1);
@@ -785,6 +785,7 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
 
   // the upper left corner, and the steps to the next vertex
   SFVFUV sPart = rsSize;
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   float fHalfU = sPart.u * 0.5f;
   sPart.u = fHalfU;
@@ -804,6 +805,7 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   // the vertices, row by row
   unsigned int uColumns = cSegments.lx + 1;
   int uStride = m_uStride;
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   unsigned int uFirstValue = m_uStride * iFirst;
   float* pfRow = &m_cDataArray[uFirstValue];
@@ -833,6 +835,7 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   int iColumns = cSegments.lx + 1;
   const int& riRows = cSegments.ly + 1;
   int iBands = riRows - 1;
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   int iBandIndices = (iColumns - 1) * INDICES_PER_RECT;
   int iIndices = iBandIndices * iBands;
@@ -840,6 +843,7 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   int iIndices = (iColumns * INDICES_PER_RECT - INDICES_PER_RECT) * iBands;
 #endif
   int iIndex = m_cIndices.Add(iIndices, NULL);
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   for (iRow = 0; iRow < riRows - 1; iRow++) {
 #else
@@ -852,6 +856,7 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
       m_cIndices[iIndex++] = sVertex;
       m_cIndices[iIndex++] = sVertex + 1;
       int iColumn = sVertex - wRow;
+      // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
       int iHalf = cSegments.lx >> 1;
       if (iColumn == iHalf) bFlip = bFlip == false;
@@ -944,6 +949,15 @@ void CGfxList::SetPosition(int iVertex, const SRect* prc, float fZ,
   *pfPos = fRhw;
 }
 
+// where a vertex has its place in the picture of a stage
+#if AOA_VERSION >= AOA_2_9_2
+#define TEX_COORD_INDEX(iVertex, iStage) \
+  (m_uStride * (iVertex) + m_cTexCoordSets[iStage].m_uIndex)
+#else
+#define TEX_COORD_INDEX(iVertex, iStage) \
+  (m_uStride * (iVertex) + m_uTex1Index + (iStage) * TEX_COORD_BYTES)
+#endif
+
 // FUNCTION: AOA_2_8_0 0x52C050
 // ?SetTexRect@CGfxList@@QAEXHHPBUSRect@@MM@Z
 void CGfxList::SetTexRect(int iVertex, int iStage, const SRect* prc,
@@ -955,13 +969,7 @@ void CGfxList::SetTexRect(int iVertex, int iStage, const SRect* prc,
   float fRight = (prc->right + 1.0f) / fWidth;
   float fTop = prc->top / fHeight;
   float fBottom = (prc->bottom + 1.0f) / fHeight;
-#if AOA_VERSION >= AOA_2_9_2
-  float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex +
-                                      m_cTexCoordSets[iStage].m_uIndex];
-#else
-  float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex + m_uTex1Index +
-                                      iStage * TEX_COORD_BYTES];
-#endif
+  float* pfUV = (float*)&m_cDataArray[TEX_COORD_INDEX(iVertex, iStage)];
   unsigned int uSkip = m_uStride - 1u;
   *pfUV++ = fLeft;
   *pfUV = fTop;
@@ -987,13 +995,7 @@ void CGfxList::SetTexCoords(int iVertex, int iStage, const float* pfMin,
   float fTop = pfMin[1];
   float fRight = pfMax[0];
   float fBottom = pfMax[1];
-#if AOA_VERSION >= AOA_2_9_2
-  float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex +
-                                      m_cTexCoordSets[iStage].m_uIndex];
-#else
-  float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex + m_uTex1Index +
-                                      iStage * TEX_COORD_BYTES];
-#endif
+  float* pfUV = (float*)&m_cDataArray[TEX_COORD_INDEX(iVertex, iStage)];
   unsigned int uSkip = m_uStride - 1u;
   *pfUV++ = fLeft;
   *pfUV = fTop;
@@ -1034,9 +1036,7 @@ void CGfxList::SetVertexColor(int iVertex, DWORD dwColor) {
   AOA_ASSERT(m_uFlags & D3DFVF_DIFFUSE);
 #line 1155
   AOA_ASSERT(m_cDataArray.GetCount() > 0);
-#if AOA_VERSION >= AOA_2_9_2
   if (!(m_uFlags & D3DFVF_DIFFUSE)) return;
-#endif
   *(DWORD*)&m_cDataArray[m_uStride * iVertex + m_uDiffuseIndex] = dwColor;
 }
 

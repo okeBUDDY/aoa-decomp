@@ -2,7 +2,7 @@
 // unknown, directory ..\..\Src\AoAAICode).
 #include <math.h>
 #include "AoAGame.h"
-#include "GfxItemBase.hpp"
+#include "GfxObj.hpp"
 #include "GunSystemData.hpp"
 #include "ObjectAI.hpp"
 #include "Str.hpp"
@@ -63,7 +63,7 @@ bool CTurretAI::ChangeTarget(CGameShip* pcTarget) {
       pcGun->SetTriggered(false);
       pcGun->m_bTurretFire = false;
       if (m_bShipGun) {
-        CGfxItemBase* pcGfx = (CGfxItemBase*)GetGfxLink(pcGun);
+        CGfxItemBase* pcGfx = GetGfxLink(pcGun);
         if (pcGfx) {
           CModelFrame* pcFrame = &pcGfx->m_cNode.m_cFrame;
           pcFrame->m_vSpeed.y = 0.0f;
@@ -87,12 +87,13 @@ CGfxItemBase* CTurretAI::GetGfx() {
   if (m_bShipGun) {
     if (m_pcSystem) return (CGfxItemBase*)GetGfxLink(m_pcSystem);
   } else if (m_pcObjControlling)
-    return (CGfxItemBase*)m_pcObjControlling->m_pcGfxObj;
+    return m_pcObjControlling->m_pcGfxObj;
   return NULL;
 }
 
 // turns a vector into the frame's own axes
 inline void ToLocal(const CFrame* pcFrame, CVector* pvVec) {
+// the same sums; the order of the terms shows in the compiled code
 #if AOA_VERSION >= AOA_2_9_2
   pvVec->Set(((*pvVec).x * pcFrame->m_vRight.x) +
                  (*pvVec).y * pcFrame->m_vRight.y +
@@ -148,7 +149,7 @@ void CTurretAI::DoTick() {
       return;
     }
   }
-  CGfxItemBase* pcGfx = (CGfxItemBase*)GetGfxLink(pcGun);
+  CGfxItemBase* pcGfx = GetGfxLink(pcGun);
 
   // Now and then: let go of a target that the gun cannot hit any more or has
   // had for long enough
@@ -204,13 +205,11 @@ void CTurretAI::DoTick() {
     // a gun on a ship: only the gun turns, and the shot starts with the ship's
     // velocity
     if (m_bShipGun) {
-      CGfxKtx* pcShipNode = &((CGfxItemBase*)pcShip->GetGfxObj())->m_cNode;
-      CVector& rvTargetSpeed =
-          ((CGfxItemBase*)pcTarget->GetGfxObj())->m_cNode.m_vVelocity;
+      CGfxKtx* pcShipNode = &pcShip->GetGfxObj()->m_cNode;
+      CVector& rvTargetSpeed = pcTarget->GetGfxObj()->m_cNode.m_vVelocity;
       pcGfx->m_cNode.m_vVelocity = pcShipNode->m_vVelocity;
       SShotPrediction sShot;
-      m_cPredictor.Predict(&sShot, pcGfx, (CGfxItemBase*)pcTarget->GetGfxObj(),
-                           fSpeed);
+      m_cPredictor.Predict(&sShot, pcGfx, pcTarget->GetGfxObj(), fSpeed);
       if (sShot.m_iResult == SShotPrediction::SHOT_NEAR ||
           sShot.m_iResult == SShotPrediction::SHOT_INRANGE) {
         CVector vDir;
@@ -258,13 +257,11 @@ void CTurretAI::DoTick() {
     } else {
       // a turret of its own turns as a whole and fires by its controls
       SShotPrediction sShot;
-      m_cPredictor.Predict(&sShot, pcGfx, (CGfxItemBase*)pcTarget->GetGfxObj(),
-                           fSpeed);
+      m_cPredictor.Predict(&sShot, pcGfx, pcTarget->GetGfxObj(), fSpeed);
       if (sShot.m_iResult == SShotPrediction::SHOT_NEAR ||
           sShot.m_iResult == SShotPrediction::SHOT_INRANGE) {
         CVector vDir;
-        vDir.SetDiff(sShot.m_vPos,
-                     ((CGfxItemBase*)pcShip->GetGfxObj())->m_cNode.GetPos());
+        vDir.SetDiff(sShot.m_vPos, pcShip->GetGfxObj()->m_cNode.GetPos());
         float fDist = vDir.NormalizeSafe();
         if (fDist >= MIN_VECTOR_LEN) {
           m_cTurn.TurnShip(pcShip, &vDir);
@@ -315,7 +312,7 @@ void CTurretAI::SetObjectControlling(CGameShip* pcShip) {
   }
   SetTargeting(pcTargeting);
   if (pcTargeting) {
-    CGfxItemBase* pcShipGfx = (CGfxItemBase*)pcShip->m_pcGfxObj;
+    CGfxItemBase* pcShipGfx = pcShip->m_pcGfxObj;
     CGfxItemBase* pcGfx =
         pcSystem ? (CGfxItemBase*)GetGfxLink(pcSystem) : pcShipGfx;
     if (pcShipGfx && pcGfx) {

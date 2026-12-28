@@ -2,9 +2,6 @@
 // D:\dv\aoa\src\AoAAICode).
 
 // the headers below need these first
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
 #include <math.h>
 #include "LogFile.hpp"
 #include "Str.hpp"
@@ -17,9 +14,6 @@
 #include "TerrainNames.hpp"
 #include "Timer.hpp"
 
-extern CTimer* g_pcTime;      // 0x5E350C
-extern CAOAWorld* g_pcWorld;  // 0x5E34F4
-
 // Where the target will be is worked out as on a screen this far ahead
 #define AIM_SCALE 500.0f
 #define AIM_UNIT 0.002f
@@ -31,9 +25,7 @@ extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 // more for a ship that points at this one, twice that while it fires
 #define THREAT_FACING 15.0f
 #define INTERCEPT_DIST 100.0f
-#if AOA_VERSION >= AOA_2_9_2
 #define MAX_HOSTILE_RANGE 100000.0f  // a target may be this far away
-#endif
 #define PREDICT_SHOT_SPEED 4600.0f
 
 // how much a ship that faces this one counts, when it fires or not

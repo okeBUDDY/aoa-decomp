@@ -268,11 +268,4 @@ class CFighterSelectWin : public CGfxWin,
   int m_iPage;                         // +0x1F7C
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
-typedef char CFighterSelectWinSizeCheck[sizeof(CFighterSelectWin) == 0x1F80u &&
-                                                sizeof(CFighterItem) == 0x2A4u
-                                            ? 1
-                                            : -1];
-#endif
-
 #endif

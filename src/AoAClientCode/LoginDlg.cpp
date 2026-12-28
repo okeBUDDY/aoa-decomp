@@ -81,9 +81,9 @@ ON_EVENT(CLoginDlg, IDC_LOGIN_SKIN, DISPID_SKIN_CLICK, OnClickSkin,
          VTS_DISPATCH)
 END_EVENTSINK_MAP()
 
+// A click on a skin object presses the dialog button it stands for.
 // FUNCTION: AOA_2_8_0 0x403AA0
 // ?OnClickSkin@CLoginDlg@@QAEXPAUIDispatch@@@Z
-// A click on a skin object presses the dialog button it stands for.
 void CLoginDlg::OnClickSkin(LPDISPATCH SkinObject) {
   ISkinFormPtr pForm = GetDlgItem(IDC_LOGIN_SKIN)->GetControlUnknown();
 

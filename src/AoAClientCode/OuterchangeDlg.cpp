@@ -10,7 +10,7 @@
 #include "OCHangerDlg.hpp"
 #include "OCStoreDlg.hpp"
 #include "OuterchangeDlg.hpp"
-#include "TerrainNames.hpp"
+#include "TerrainNameTable.hpp"
 
 // The pages of the window.
 #define OCTAB_ACCOUNT 0
@@ -107,6 +107,7 @@ void COuterchangeDlg::Open(const char* pcTitle, HWND hParent, int iUnused) {
   }
 }
 
+// Sets up the tabs with their pages and asks the server for all that they show.
 // FUNCTION: AOA_2_8_0 0x47A810
 // ?OnInitDialog@COuterchangeDlg@@QAEXPAUHWND__@@@Z
 void COuterchangeDlg::OnInitDialog(HWND hWnd) {

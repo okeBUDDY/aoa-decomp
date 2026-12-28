@@ -38,34 +38,36 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 | `AoAClientCode/AoAWndProc.cpp` | `InitGameWindow` | 0x4774F0 | not counted | the imports CreateWindowExA and RegisterClassA, the seven more of USER32.dll and the one of COMCTL32.dll that the import table counts, and three variables that nothing reads |
 | `UtilCode/Comm.cpp` | `SetSendRoom` to `WaitForData`, eight functions | 0x60DFC0 to 0x60E1F5 | not counted | the imports listen, accept, getsockname, select and WSAGetLastError, and the two more of WSOCK32.dll |
 | `DirectXCode/DxEffectMgr.cpp` | `GetRandomPart` | 0x5A7090 | not counted | rand is the one of MSVCRT.dll that the import table counts |
+| `AoAClientCode/AoA_StationDlg.cpp` | `CAOAStationDlg::Create` | 0x48C790 | all | the import CreateDialogParamA, and the file's name in front of the texts of Activate, from its assert |
+| `AoAClientCode/AoA_StationDlg.cpp` | `HideRosterWindow`, `SetRosterColors` | 0x492F50, 0x492F70 | all | the import SetBkColor |
+| `AoAClientCode/AoA_UsrLstWin.cpp` | `UserListUnfinished` | 0x43FAD0 | all | "false" of an assert. It holds only that assert, so nothing else about it is known |
+| `AoAIncludeCode/TableReader.cpp` | the class `CTableReader` | 0x4E07E0 to 0x4E0A2F | all but one | the import atof. The file is one of those that left nothing else (below). Two more functions of it in 2.7.1 can't have been in 2.8.0 as they were: a text buffer of 256 bytes that they use has no place among the variables there |
 | `GfxCode/3dsRdr.cpp` | the walk through a file of 3D Studio, and the reader for the name of a material | 0x590470 to 0x598F00 | a small part of it | the import strchr; "pcMat" between the texts of TgaReader.cpp and GfxDummy.cpp, where 2.7.1 has this file |
+| `AoAClientCode/AoA_Scene.cpp` | `CHudDropList` with its constructor and `Setup` | 0x479B90, 0x47AD00 | 87% | "m_pcTexture" of an assert in front of the texts of the scene's constructor, and the copies of ~CDxDropList and of the seven destructors under it (0x449D80 to 0x44A6E0); 2.9.2 runs the same class. Its OnSelect (0x47AF70) is left out |
+| `AoAClientCode/AoA_KeyConfig.cpp` | `CKeyWin`, six functions | 0x42B1E0, 0x42B910, 0x42BD00, 0x42C8E0, 0x42D540, 0x42DFE0 | 79% to all; the constructor and SetGfxEngine only in part | "pcKeyMgr" of an assert, "unable to create comm win frame", "Description", "General", and ~CKeyInfo (0x414150) among the functions; ~CKeyView stands in front of its deleting destructor |
+| `AoAClientCode/HyBattle.cpp` | `CHyBattle` with its wings, six functions | 0x4A57C0 to 0x4A6220 | 64% to all | "scripts.aoa", "robot_ai.scr", "WARNING CAOAWorld::AddAI bad b", the number 3000; the exe's copy of CRandomGen::Ran1 (0x46A2D0) stands here, and the 4 bytes of Random.hpp's s_lSeedCount |
+| `UtilCode/LogFile.cpp` | the constructor of `CLogFile` with a file name | 0x60A800 | not counted | the header line of a new log in front of the text of Close |
+| `AoAClientCode/PointProjection.cpp` | `ProjectInts` | 0x4BEB20 | 98% | the number 600 between those of OuterchangeDlg.cpp and MentorGoal.cpp |
+| `AoAIncludeCode/ScoreHdlr.cpp` | `ComputeRating`, named by its log text | 0x4E59E0 | 94% | the number 1/3 in front of those of SystemPacker.cpp |
+| `AoAAICode/ScriptElement.cpp` | `COldFighterAI::AimGuns` | 0x550F90 | 90% | the number 0.86 in front of those of TimeEvent.cpp; from 2.8.2 on without its random part |
+| `AoAClientCode/PracticeDrones.cpp` | `AddEnemy`, `StartWingmen` | 0x4CC020, 0x4CC180 | 87%, 93% | "Wraith", "Phantom", "eagle", "Ghost" in this order in front of the texts of Reset |
+| `AoAClientCode/PracticeDrones.cpp` | `EnableAI` (from 2.8.2 on), named by its log text | 0x4CCCB0 | 82% | "robot_ai.scr" between the texts of Reset and OnObjectRemoved |
+| `AoAIncludeCode/AoA_World.cpp` | `CollideMissile`, named by its log texts | 0x4FD4A0 | 87% | "::CollideMissile Offline collision" |
+| `AoAIncludeCode/ShotPredictor.cpp` | `PredictFromStates` | 0x5235D0 | 83% | the file's name in front of the texts of Predict |
+| `AoADBaseCode/AoA_ShipSystem.cpp` | `SetSystemLink` | 0x53D9B0 | 93% | "bLinkFound", the assert of SetLinkData, between "%sPower" and "pcSystem" |
+| `AoADBaseCode/AoA_ObjDBase.cpp` | `SOdbRecord::Write`, `GetOdbExt` | 0x5320D0, 0x532810 | 80% | "Sco", "Gob", "Shs", "Msn" in front of the texts of Read |
+| `AoADBaseCode/AoA_SceneObj.cpp`, `AoA_ShipSystem.cpp` | `CSceneObj::Write`, `CShipSystemManager::Write` | 0x537860, 0x53E730 | 63%, all | called by the function above; both write the same values in the same order there |
 | `GfxCode/ImgFx.cpp` (2.9.2 only) | the whole class | 0x58EC10 to 0x58F8A5 | not counted | the graphics library |
 
 ## Known by their texts, numbers or an assert
 
 | File | Function | Trace |
 |---|---|---|
-| `AoAClientCode/AoA_KeyConfig.cpp` | `GetKeyColumnName` | "pcKeyMgr" of an assert, "unable to create comm win frame", "Description", "General", and ~CKeyInfo (0x414150) among the functions; ~CKeyView in front of its deleting destructor shows that the constructor of `CKeyWin` did something, too |
-| `AoAClientCode/AoA_StationDlg.cpp` | `ClearListWnd` | the file's name in front of the texts of Activate, so an assert came first |
-| `AoAClientCode/AoA_UsrLstWin.cpp` | `CheckRow` | "false" of an assert |
-| `AoAClientCode/AoA_Scene.cpp` | `STextureHolder::HasTexture` | "m_pcTexture" of an assert in front of the texts of the constructor |
-| `AoAClientCode/HyBattle.cpp` | `AttachRobot` | "scripts.aoa", "robot_ai.scr", "WARNING CAOAWorld::AddAI bad b", the number 3000; the exe's copy of CRandomGen::Ran1 (0x46A2D0) stands here, and the 4 bytes of Random.hpp's s_lSeedCount |
-| `AoAClientCode/PracticeDrones.cpp` | `AddWingmen` | "eagle", "Phantom", "Wraith" |
-| `AoAClientCode/PracticeDrones.cpp` | `EnableAI` (from 2.8.2 on) | "robot_ai.scr" between the texts of Reset and OnObjectRemoved; 2.7.1 has the function at 0x4CCCB0 and calls it `CWingman::EnableAI` in a log text |
 | `AoAAICode/ScriptElement.cpp` | `WarnDamageMode` (from 2.8.2 on) | "Unhandled case in OnObjDamaged" in front of the file's texts; 2.7.1 has a second fighter AI there whose `OnObjDamaged` (0x551370) ends with it |
-| `AoAClientCode/MentorGoal.cpp` | `IsNearGoal` | the number 600; may have stood in PlayerLoginInfo.cpp or PointProjection.cpp in front of it |
-| `AoAIncludeCode/AoA_World.cpp` | `HitOffline` | "::CollideMissile Offline collision" |
 | `AoAIncludeCode/AoA_World.cpp` | `AddGuards` | "Mkulat", "Kafic"; not in 2.9.2 |
-| `AoAIncludeCode/ShotPredictor.cpp` | `GetShotDistance` | the file's name in front of the texts of Predict |
-| `AoAIncludeCode/SystemPacker.cpp` | `GetAxisMean` | the number 1/3; may have stood up to six files earlier |
-| `AoAAICode/ScriptElement.cpp` | `GetWantedSpeed` | the number 0.86; may have stood in a file beside this one |
-| `AoADBaseCode/AoA_ShipSystem.cpp` | `SetSystemLink` | "bLinkFound", the assert of SetLinkData, between "%sPower" and "pcSystem" |
 | `AoADBaseCode/AoA_ShipSystem.cpp`, in 2.9.2 `GunSystemData.cpp` | `SetECMName` | "ECM" behind the texts of DoDamage; in 2.9.2 among those of GunSystemData.cpp |
-| `AoADBaseCode/AoA_ObjDBase.cpp` | `SOdbRecord::Write` | "Sco", "Gob", "Shs", "Msn" in front of the texts of Read |
-| `AoADBaseCode/AoA_SceneObj.cpp`, `AoA_ShipSystem.cpp` | `CSceneObj::Write`, `CShipSystemManager::Write` | only by the function above, which has to call something like them |
 | `GfxCode/3dsRdr.cpp` | `FindTextureMat` | "Texture" behind "pcMat"; 2.7.1 has no such text in this file. May have stood at the start of GfxDummy.cpp |
-| `UtilCode/LogFile.cpp` | `WriteLogStart` | the header line of a new log in front of the text of Close; probably a constructor that took a file name |
-| `WinUtilCode/MyDialog.cpp` | `SetListText` | the file's name in front of the texts of OnCtrlCommand |
+| `WinUtilCode/MyDialog.cpp` | `SetListText` | the file's name in front of the texts of OnCtrlCommand. In 2.7.1 five small functions stand there that write a number or a text into a control, none with an assert yet, so one of them may have got one |
 
 Only in 2.9.2, where the texts of the linked exe were compared one by one:
 
@@ -91,7 +93,6 @@ files in 2.9.2 shows two references that no function in the exe makes. Which fun
 
 | File | Function | Trace |
 |---|---|---|
-| `AoAClientCode/AoA_Scene.cpp` | `TryDropLists` | the exe's copies of ~CDxDropList and of the four destructors under it (0x449D80 to 0x44A6E0) stand here, though nothing else in the file destroys a drop list. It brings .text to the original's size |
 | `AoAClientCode/ShipSysBarFrame.cpp` | a second constructor of `CShipSysBarFrame` | the order of the class's two vtables (0x594D34, 0x594DC0), and its deleting destructor in front of the constructor |
 | `AoAIncludeCode/AoA_World.cpp` | `ClearSquad` | ~CSquadInfo (0x4B1550) stands in front of UpdateSquadRoster, the first function that needs it |
 | `DirectXCode/DxGunHeatDisplay.hpp` | `GetTextPos` | 0x441FB0 matches only with a member more in the class. The functions of this file in 2.7.1 show none that is missing in ours |
@@ -109,9 +110,6 @@ What is left are functions known by a name alone, for which 2.7.1 has not been s
 |---|---|---|
 | `AoAClientCode/CharacterDlg.cpp` (from 2.9.2 on) | `GetPageRect` | GetWindowRect stands in front of EnableWindow, and no import of MFC42.DLL came with it |
 | `GfxCode/GdiFont.cpp` (from 2.9.2 on) | `CountCharWidths` | FormatMessageA and LocalFree between the imports of the Xaudio library and of Dx7Api.cpp, and one more of GDI32.dll. Up to 2.8.2 `CGdiFont::Create` has these lines |
-| `AoAClientCode/AoA_StationDlg.cpp` | `MakeSquadMgrWnd` | CreateDialogParamA, between DestroyWindows and InitControls |
-| `AoAClientCode/OCHangerDlg.cpp` | `SetListColors` | SetBkColor; from the end of AoA_StationDlg.cpp to here |
-| `AoAIncludeCode/AoAComm.cpp` | `ReadInterval` | atof; may have stood up to PingStats.cpp |
 
 ## Lines inside a function that the game runs
 
@@ -123,14 +121,15 @@ What is left are functions known by a name alone, for which 2.7.1 has not been s
 
 ## Files that left nothing but a count
 
-The tool stamp ("Rich header") of the exe counts the object files that the linker read, by compiler. In 2.8.0 and 2.8.2 it has 11 C++ files
-and one C file more than we could recover, in 2.9.2 18 C++ files and the C file. No code, data, text or import of most of them is in the exe, so all their
+The tool stamp ("Rich header") of the exe counts the object files that the linker read, by compiler. In 2.8.0 and 2.8.2 it has 10 C++ files
+and one C file more than we could recover, in 2.9.2 17 C++ files and the C file. No code, data, text or import of most of them is in the exe, so all their
 functions were never called, or they were empty like the `StdAfx.cpp` that Visual C++ makes for a project. `src/Unrecovered/` holds files with only a
 comment in their place. The count is proven. Names, contents and places are not, except that the C file can't be the first of the project, since the
 import tables would then have another order. If another build of the game shows what they were, they should be replaced. That happened to some of the
 first ones: in 2.9.2 every file that included the header with the terrain types has its own copy of their names, which showed that the range display and
 three actions of the AI scripts were files of their own, and asserts in 2.7.1 name `ImgFx.cpp` and `3dsRdr.cpp`, whose functions the linker of 2.8.0 dropped.
-`3dsRdr.cpp` takes the place of one of them in 2.8.0 and 2.8.2. That it was still in the project then is likely: the text "pcMat" stands at its place. `ImgFx.cpp` can't have been
+`3dsRdr.cpp` takes the place of one of them in 2.8.0 and 2.8.2. That it was still in the project then is likely: the text "pcMat" stands at its place. `TableReader.cpp`
+takes the place of another in all builds, since atof stands at its place. `ImgFx.cpp` can't have been
 among the objects linked there as 2.7.1 has it: it refers to OffsetRect and SetRectEmpty, and the import tables count only seven more functions of
 USER32.dll, which `InitGameWindow` uses up. In 2.9.2 both would have been in the graphics library, from which nothing takes them.
 

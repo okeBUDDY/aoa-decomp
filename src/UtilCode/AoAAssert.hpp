@@ -59,6 +59,10 @@ extern CLogFile g_cLog;  // 0x608D38
                   __FILE__, __LINE__);                                  \
     _exit(2);                                                           \
   }
+// the same without the end of the program; only Missile_AI.cpp has one
+#define AOA_WARN_IF_NOT(exp) \
+  if (!(exp))                \
+  g_cLog.Printf("[DEBUG WARNING] Msg[%s] %s:%d", #exp, __FILE__, __LINE__)
 #endif
 
 // The exe shows only what these expand to; the names are the usual ones.

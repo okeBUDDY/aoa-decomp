@@ -9,14 +9,12 @@
 #define SOCKADDR_SAMPLES 10
 #define PACKET_MAX_DATA 0x200
 
-#if AOA_VERSION >= AOA_2_9_2
 // what CSockAddr::GetRate works out
 #define TRAFFIC_RECV_PACKETS 0
 #define TRAFFIC_SENT_PACKETS 1
 #define TRAFFIC_RECV_BYTES 2
 #define TRAFFIC_SENT_BYTES 3
 #define TRAFFIC_KINDS 4
-#endif
 
 // Three bytes appended to every packet body before it is compressed.
 #pragma pack(push, 1)

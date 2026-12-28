@@ -124,6 +124,8 @@ SWinTableCol* CWinTable::GetLastColumn() {
   return pcNode->m_pcItem;
 }
 
+// Scrolls with the wheel, finds the cell under the mouse and tells when it is
+// another one or was clicked.
 // FUNCTION: AOA_2_8_0 0x5160B0
 // ?OnMouse@CWinTable@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse) {
@@ -228,6 +230,7 @@ static inline void DrawCell(ITableDrawNotify* pcNotify, int iId,
   pcNotify->OnDrawCell(iId, psDraw);
 }
 
+// Tells the owner which cells to draw, and what has changed in each.
 // FUNCTION: AOA_2_8_0 0x5164E0
 // ?Update@CWinTable@@UAEXXZ
 void CWinTable::Update() {

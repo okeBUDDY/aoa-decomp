@@ -104,9 +104,9 @@ class CPlayerLoginInfo {
   DWORD GetPlayerDisposition(int iId);      // 0x47B2C0
   DWORD GetPlayerBlipType(int iId);         // 0x47B320
 
-  // index of iId's record, remembered in m_iId; -1 if there is none
+  // index of iId's record, remembered in m_iLastRecord; -1 if there is none
   int FindRecord(int iId) {
-    int iIndex = m_iId;
+    int iIndex = m_iLastRecord;
     int iCount = m_cPlayerMarks.m_uCount;
     if (iIndex >= 0 && iIndex < iCount &&
         m_cPlayerMarks.m_pacList[iIndex].m_iId == iId)
@@ -118,13 +118,13 @@ class CPlayerLoginInfo {
         break;
       }
     }
-    if (iFound) m_iId = iFound;
+    if (iFound) m_iLastRecord = iFound;
     return iFound;
   }
 
   // like FindRecord, but adds a record for iId when there is none
   int FindOrAddRecord(int iId) {
-    int iIndex = m_iId;
+    int iIndex = m_iLastRecord;
     int iCount = m_cPlayerMarks.m_uCount;
     if (iIndex >= 0 && iIndex < iCount &&
         m_cPlayerMarks.m_pacList[iIndex].m_iId == iId)
@@ -140,7 +140,7 @@ class CPlayerLoginInfo {
       iFound = m_cPlayerMarks.Add(1u, NULL);
       m_cPlayerMarks.m_pacList[iFound].m_iId = iId;
     }
-    if (iFound) m_iId = iFound;
+    if (iFound) m_iLastRecord = iFound;
     return iFound;
   }
 
@@ -191,7 +191,7 @@ class CPlayerLoginInfo {
 
   float GetJoyCurve() const { return m_fJoyCurve; }
 
-  int m_iId;  // +0x00 cached record index (-1 after Reset)
+  int m_iLastRecord;  // +0x00 index that FindRecord found last, or -1
   CVarArray<SPlayerMark> m_cPlayerMarks;  // +0x04
   // These four are of the form for a new account that build 2.7.1 still has.
   int m_iTimeZoneBias;           // +0x18

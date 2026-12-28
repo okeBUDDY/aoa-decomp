@@ -72,7 +72,7 @@
 // FUNCTION: AOA_2_8_0 0x420870
 // ??0CWeaponGroupDisp@@QAE@XZ
 CWeaponGroupDisp::CWeaponGroupDisp() {
-  m_pcObject = NULL;
+  m_pcShip = NULL;
   m_iTopHeight = 0;
   m_iTableHeight = 0;
   m_pcImgFrame = NULL;
@@ -80,7 +80,7 @@ CWeaponGroupDisp::CWeaponGroupDisp() {
   m_iGapTop = GUNS_GAP_TOP;
   m_iGapBottom = GUNS_GAP_BOTTOM;
   m_iUnusedMargin = UNUSED_MARGIN;
-  m_iGuns = 0;
+  m_lWeapCount = 0;
   m_iGunWidth = 0;
   m_iGunHeight = 0;
   m_rcInner.SetAll(0, 0, 0, 0);
@@ -106,18 +106,18 @@ CWeaponGroupDisp::CWeaponGroupDisp() {
   rcTable.SetPadding(NAME_INDENT, 0);
   rcTable.SetRowGap(WEAPONS_ROW_GAP);
   rcTable.SetNotify(this);
-#if AOA_VERSION >= AOA_2_9_2
+#if AOA_VERSION >= AOA_2_9_2  // the same, worded otherwise
   m_cTable.Show();
 #else
   rcTable.Show();
 #endif
   m_bReady = false;
 
-  m_cBtns.SetSize(MAX_GUN_BTNS);
-  for (unsigned int i = 0u; i < m_cBtns.GetCount(); i++) {
-    AddChild(&m_cBtns[i], false);
-    m_cBtns[i].SetMode(false, true);
-    m_cBtns[i].AddListener(this, this);
+  m_cBtnArray.SetSize(MAX_GUN_BTNS);
+  for (unsigned int i = 0u; i < m_cBtnArray.GetCount(); i++) {
+    AddChild(&m_cBtnArray[i], false);
+    m_cBtnArray[i].SetMode(false, true);
+    m_cBtnArray[i].AddListener(this, this);
   }
   m_sOnColor.m_sColor.SetRGB(GUN_ON_COLOR);
   m_sOffColor.m_sColor.SetRGB(GUN_OFF_COLOR);
@@ -131,6 +131,8 @@ CWeaponGroupDisp::CWeaponGroupDisp() {
 // FUNCTION: AOA_2_8_0 0x420CB0
 // ??1CWeaponGroupDisp@@UAE@XZ
 
+// Shows the guns of a ship, a button for each. A ship with more guns than there
+// are buttons is not shown.
 // FUNCTION: AOA_2_8_0 0x420D60
 // ?LinkToObject@CWeaponGroupDisp@@QAEXPAVCGameShip@@@Z
 void CWeaponGroupDisp::LinkToObject(CGameShip* pcObject) {
@@ -138,34 +140,36 @@ void CWeaponGroupDisp::LinkToObject(CGameShip* pcObject) {
   AOA_ASSERT(pcObject);
   Unlink(0u);
   CShipSystemManager* pcSystems = pcObject->m_pcSceneObj;
-  m_iGuns = pcSystems->GetGroupSize(ceSystemGun);
-  if (m_iGuns > (int)m_cBtns.GetCount()) {
-    m_pcObject = NULL;
+  m_lWeapCount = pcSystems->GetGroupSize(ceSystemGun);
+  if (m_lWeapCount > (int)m_cBtnArray.GetCount()) {
+    m_pcShip = NULL;
     g_cLog.Printf(
         "Warning (CWeaponGroupDisp::LinkToObject) Too many guns(%d) for "
         "display.",
-        m_iGuns);
+        m_lWeapCount);
     return;
   }
-  m_pcObject = pcObject;
+  m_pcShip = pcObject;
   SetLinker(pcSystems, 0u);
   UpdateMinSize();
   int iHeight = m_rcWin.GetHeight();
   int iWidth = m_rcWin.GetWidth();
   SetSize(iWidth, iHeight, true);
   int i;
-  for (i = m_iGuns; i < (int)m_cBtns.GetCount(); i++) {
-    m_cBtns[i].Hide();
-    m_cBtns[i].SetTag(-1);
+  for (i = m_lWeapCount; i < (int)m_cBtnArray.GetCount(); i++) {
+    m_cBtnArray[i].Hide();
+    m_cBtnArray[i].SetTag(-1);
   }
-  for (i = 0; i < m_iGuns; i++) {
-    m_cBtns[i].Show();
-    m_cBtns[i].SetTag(i);
+  for (i = 0; i < m_lWeapCount; i++) {
+    m_cBtnArray[i].Show();
+    m_cBtnArray[i].SetTag(i);
   }
   UpdateBtns(m_cTable.GetSelectedRow());
   SetGroup(pcSystems->GetGunGroup());
 }
 
+// Loads the pictures of the frame and of a gun and places the parts of the
+// window.
 // FUNCTION: AOA_2_8_0 0x421060
 // ?SetGfxEngine@CWeaponGroupDisp@@UAEXPAX@Z
 void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine) {
@@ -206,9 +210,9 @@ void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine) {
   rcDown.SetPosSize(0, 0, m_iGunWidth, m_iGunHeight);
   rcUp = rcDown;
   rcUp.Offset(m_iGunWidth, 0);
-  for (int i = 0; i < (int)m_cBtns.GetCount(); i++) {
-    m_cBtns[i].SetUpImage((CGfxWinSurface*)m_pcImgGunA, &rcUp);
-    m_cBtns[i].SetDownImage((CGfxWinSurface*)m_pcImgGunA, &rcDown);
+  for (int i = 0; i < (int)m_cBtnArray.GetCount(); i++) {
+    m_cBtnArray[i].SetUpImage((CGfxWinSurface*)m_pcImgGunA, &rcUp);
+    m_cBtnArray[i].SetDownImage((CGfxWinSurface*)m_pcImgGunA, &rcDown);
   }
 
   m_rcTopLeft.SetPos(0, 0);
@@ -265,17 +269,19 @@ bool CWeaponGroupDisp::SetSize(int iWidth, int iHeight, bool bForce) {
     m_cTable.SetSize(m_rcInner.GetWidth(), m_rcInner.GetHeight() - m_iTopHeight,
                      true);
     m_cTable.SetColumnWidth(0, m_cTable.m_rcClient.GetWidth());
-    int iLeft =
-        ((m_rcInner.GetWidth() - m_iGuns * m_iGunWidth) >> 1) + m_rcInner.left;
+    int iLeft = ((m_rcInner.GetWidth() - m_lWeapCount * m_iGunWidth) >> 1) +
+                m_rcInner.left;
     int iTop = m_rcInner.top + m_iGapTop;
-    for (int i = 0; i < (int)m_cBtns.GetCount(); i++) {
-      m_cBtns[i].SetSize(m_iGunWidth, m_iGunHeight, true);
-      m_cBtns[i].SetWinPos(m_iGunWidth * i + iLeft, iTop, true);
+    for (int i = 0; i < (int)m_cBtnArray.GetCount(); i++) {
+      m_cBtnArray[i].SetSize(m_iGunWidth, m_iGunHeight, true);
+      m_cBtnArray[i].SetWinPos(m_iGunWidth * i + iLeft, iTop, true);
     }
   }
   return true;
 }
 
+// Draws the frame in any size: the four corners from the picture, the edges in
+// between from the corners' last pixels. Then the guns.
 // FUNCTION: AOA_2_8_0 0x421A50
 // ?DrawBackground@CWeaponGroupDisp@@UAE_NXZ
 bool CWeaponGroupDisp::DrawBackground() {
@@ -339,22 +345,25 @@ static inline void MovePoint(POINT& rpt, int iX, int iY) {
   rpt.y += iY;
 }
 
+// Draws the wire that joins the guns, their plugs and below them the names of
+// their grades. The guns of the group are lit.
 // FUNCTION: AOA_2_8_0 0x421CF0
 // ?DrawGuns@CWeaponGroupDisp@@QAEXXZ
 void CWeaponGroupDisp::DrawGuns() {
-  if (!m_pcObject) return;
+  if (!m_pcShip) return;
   CDxSurface* pcSurface = m_pcSurface;
   POINT ptStart, ptEnd;
   int iHalf = m_iGunWidth >> 1;
-  SetPoint(ptStart, m_cBtns[0u].m_rcWin.left, m_cBtns[0u].m_rcWin.bottom);
+  SetPoint(ptStart, m_cBtnArray[0u].m_rcWin.left,
+           m_cBtnArray[0u].m_rcWin.bottom);
   MovePoint(ptStart, iHalf, WIRE_TOP);
-  SetPoint(ptEnd, m_cBtns[m_iGuns - 1].m_rcWin.left, ptStart.y);
+  SetPoint(ptEnd, m_cBtnArray[m_lWeapCount - 1].m_rcWin.left, ptStart.y);
   MovePoint(ptEnd, iHalf, 0);
   int i;
-  for (i = 0; i < m_iGuns; i++) {
+  for (i = 0; i < m_lWeapCount; i++) {
     int iGunX = i * m_iGunWidth + ptStart.x;
     DWORD dwColor;
-    if (m_cBtns.GetList()[i].m_bDown)
+    if (m_cBtnArray.GetList()[i].m_bDown)
       dwColor = m_sOnColor.m_dwPacked;
     else
       dwColor = m_sWireColor.m_dwPacked;
@@ -378,13 +387,13 @@ void CWeaponGroupDisp::DrawGuns() {
   cText.m_pcDefFont = GetFont();
   cText.SetFont(GetFont());
   CStr cName(GUN_NAME_LEN);
-  for (i = 0; i < m_iGuns; i++) {
+  for (i = 0; i < m_lWeapCount; i++) {
     cName.Empty();
     int iGunX = i * m_iGunWidth + ptStart.x;
     CGunSystemData* pcGun =
         (CGunSystemData*)pcSystems->GetSystem(ceSystemGun, i);
     if (pcGun) pcGun->AddGradeName(cName);
-    if (m_cBtns[i].m_bDown)
+    if (m_cBtnArray[i].m_bDown)
       cText.SetColor(m_sOnColor.m_sColor.GetRef());
     else
       cText.SetColor(m_sOffColor.m_sColor.GetRef());
@@ -405,7 +414,7 @@ bool CWeaponGroupDisp::DrawContent() {
 // ?OnSelect@CWeaponGroupDisp@@UAEXKHK@Z
 void CWeaponGroupDisp::OnSelect(unsigned long dwTag, int iRow,
                                 unsigned long dwData) {
-  if (iRow < WEAPON_GROUPS && m_pcObject) ShowGroupGuns(iRow);
+  if (iRow < WEAPON_GROUPS && m_pcShip) ShowGroupGuns(iRow);
 }
 
 // FUNCTION: AOA_2_8_0 0x422260
@@ -433,13 +442,13 @@ void CWeaponGroupDisp::OnRelease(unsigned long dwTag) {
 void CWeaponGroupDisp::OnDrawBtnDown(unsigned long dwTag,
                                      CGfxWinSurface* pcSurface,
                                      SRect* prcClient) {
-  if (dwTag < m_iGuns) DrawGuns();
+  if (dwTag < m_lWeapCount) DrawGuns();
 }
 
 void CWeaponGroupDisp::OnDrawBtnUp(unsigned long dwTag,
                                    CGfxWinSurface* pcSurface,
                                    SRect* prcClient) {
-  if (dwTag < m_iGuns) DrawGuns();
+  if (dwTag < m_lWeapCount) DrawGuns();
 }
 
 // FUNCTION: AOA_2_8_0 0x4223E0

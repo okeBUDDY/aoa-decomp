@@ -1,9 +1,6 @@
 // Original: Z:\Src\AoAIncludeCode\AoA_Gunshot.cpp
 // CGunshot (g_pcGunShotsMgr): shots in flight and the shot tunables.
 // clang-format off: functions change places otherwise (docs/pch.md)
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // its operator delete throws nothing
-#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 // clang-format on
@@ -179,8 +176,6 @@ float CGunshot::GetHitRadius(CGunshotItem* pcShot, CGameShip* pcShip) {
 // FUNCTION: AOA_2_8_0 0x491110
 // ?InReach@CGunshot@@QAE_NPAVCGunshotItem@@PAVCGameShip@@@Z
 // Whether the ship can come into the shot's way before the shot expires.
-// CVector::Set stays a call here because six or more inline calls follow the
-// subtraction.
 bool CGunshot::InReach(CGunshotItem* pcShot, CGameShip* pcShip) {
   CGfxObj* pcGfxObj = pcShip->m_pcGfxObj;
   if (pcGfxObj != NULL && pcShip->m_bActive && !pcShip->m_bChaseTarget &&
@@ -275,7 +270,6 @@ void CGunshot::Advance(DWORD dwTime) {
       float fZ = pcShot->m_vPos.z - pcShot->m_vLastPos.z;
       pcShot->m_dwLastProcess = dwTime;
       pcShot->m_bProcess = true;
-      // this grouping is what reproduces the original's FPU order
       pcShot->m_fTravel = (float)sqrt(fY * fY + (fZ * fZ + fX * fX));
     }
 #if AOA_VERSION < AOA_2_8_2
@@ -294,7 +288,7 @@ void CGunshot::Add(CGameShip* pcShooter, CGunSystemData* pcGun) {
         pcShooter, pcGun);
     return;
   }
-  CGfxItemBase* pcItem = (CGfxItemBase*)GetGfxLink(pcGun);
+  CGfxItemBase* pcItem = GetGfxLink(pcGun);
   if (pcItem == NULL) {
     g_cLog.Printf(
         "PANIC[CGunshot::Add]:: Gun system is NOT linked to any gfx item. "
@@ -381,6 +375,8 @@ void CGunshot::Add(CGameShip* pcShooter, CGunSystemData* pcGun) {
 // FUNCTION: AOA_2_8_0 0x492930
 // ??1CGunshotItem@@QAE@XZ
 
+// Tests the shots in flight against their possible targets and deals the
+// damage. A shot goes on until its cracking power is used up.
 // FUNCTION: AOA_2_8_0 0x491B70
 // ?Update@CGunshot@@QAEXXZ
 void CGunshot::Update() {
@@ -435,7 +431,7 @@ void CGunshot::Update() {
       if (g_pcSound->SetSoundByKinetics(ceSoundIMPACT1,
                                         &g_pcWorld->GetSelf()->m_sState,
                                         &pcObj->m_sState))
-        g_pcSound->Play(ceSoundIMPACT1, false, true);
+        g_pcSound->Play(ceSoundIMPACT1, SOUND_ONCE);
       pcObj->SetAttacker(pcShot->m_dwOwner);
       pcObj->m_dwLastAttacker = pcShot->m_dwOwner;
       ShakeShip(pcObj);

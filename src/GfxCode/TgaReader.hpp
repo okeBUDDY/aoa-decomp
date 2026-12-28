@@ -21,6 +21,7 @@ struct STgaHeader {
 };
 #pragma pack(pop)
 
+#define TGA_BITS_TO_BYTES_SHIFT 3
 #define TGA_TRUECOLOR 2  // m_ucImageType: uncompressed true color
 // m_ucDescriptor
 #define TGA_BOTTOM_UP 0    // the last row first
@@ -33,9 +34,7 @@ struct STgaHeader {
 #define TGA_TRUE_COLOR_BITS 24
 #define TGA_ALPHA_COLOR_BITS 32
 
-#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char STgaHeaderSizeCheck[sizeof(STgaHeader) == 0x12u ? 1 : -1];
-#endif
 
 class CTgaInfo {
  public:
@@ -65,7 +64,7 @@ class CTgaInfo {
     m_iDescriptor = sHdr.m_ucDescriptor;
     m_iWidth = sHdr.m_usWidth;
     m_iHeight = sHdr.m_usHeight;
-    m_iBytes = m_iBits >> 3;
+    m_iBytes = m_iBits >> TGA_BITS_TO_BYTES_SHIFT;
     m_iPitch = m_iWidth * m_iBytes;
     m_iSize = m_iPitch * m_iHeight;
     m_bHdrOk = true;
@@ -84,8 +83,6 @@ class CTgaInfo {
   bool m_bHdrOk;      // +0x20
 };
 
-#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CTgaInfoSizeCheck[sizeof(CTgaInfo) == 0x24u ? 1 : -1];
-#endif
 
 #endif

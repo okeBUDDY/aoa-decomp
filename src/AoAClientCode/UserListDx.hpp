@@ -286,7 +286,7 @@ struct SUserEntry  // 0x60 bytes
   CVarArray<DWORD> m_cSegments;  // +0x4C
 };
 
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
+#if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp
 typedef char CheckUserPanel[sizeof(CUserPanel) == 0x164u ? 1 : -1];
 typedef char CheckUserEntry[sizeof(SUserEntry) == 0x60u ? 1 : -1];
 typedef char CheckUserListDx[sizeof(CUserListDx) == 0x4F4u ? 1 : -1];

@@ -100,7 +100,7 @@
 #define LOCAL_TEXT(uId, pcEnglish) pcEnglish
 #endif
 
-#if AOA_VERSION >= AOA_2_9_2
+// from 2.9.2 on:
 // One text.
 struct SLocalText {
   unsigned int m_uId;  // LTEXT_*
@@ -116,6 +116,5 @@ class CLocalization {
 };
 
 extern CLocalization* g_pcLocale;  // 0x5E6DE4 of 2.9.2
-#endif
 
 #endif

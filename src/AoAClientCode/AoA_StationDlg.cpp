@@ -28,30 +28,25 @@
 #include "Dx7Api.hpp"
 #include "AOAStationDlg.h"
 // clang-format on
+#include "AIScript.hpp"
 #include "AoAAssert.hpp"
 #include "AoAClient.h"
 #include "AoAGame.h"
 #include "AoAScene.h"
 #include "ClientComm.h"
-#include "TerrainNames.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-#include "AIScript.hpp"
 #include "FighterAI.hpp"
-#include "ResMgr.hpp"
-#endif
 #include "MotdDlg.hpp"
 #include "OuterchangeDlg.hpp"
+#include "ResMgr.hpp"
+#include "TerrainNameTable.hpp"
 #if AOA_VERSION >= AOA_2_11_1
 #pragma hdrstop
 #endif
 #include "PlayerLoginInfo.hpp"
 #include "Timer.hpp"
 #if AOA_VERSION >= AOA_2_11_1
+#include <search.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #line 56 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_StationDlg.cpp"
-#endif
-
-#if AOA_VERSION >= AOA_2_9_2
-extern CResMgr g_cResMgr;
 #endif
 
 #define NOTIFY_SOUND_FILE "NotifySound.wav"
@@ -64,8 +59,10 @@ extern CResMgr g_cResMgr;
 #define MAX_HANDLES 10  // of an account
 #define REPORT_LEN 0x200
 #define CHAT_LINE_ROOM 40  // a line of the message list, with the end
+#define LINE_END_LEN 2u    // "\r\n"
 #define STATION_COLUMN_WIDTH 100
 #define STATION_LIST_BACK_COLOR RGB(0, 0, 0x32)
+#define STATION_LIST_TEXT_COLOR RGB(0x64, 0x64, 0xC8)
 #define MAX_STATION_OBJECTS 200u
 #define CONNECT_SLEEP 50u  // ms between two looks at the connection
 #define MODE_CHANGE_SLEEP 100u
@@ -95,9 +92,9 @@ extern CResMgr g_cResMgr;
 #define NAMES_COLUMN_WIDTH 150  // of the names that a search found
 #define STATISTIC_COLUMN_WIDTH 152
 
-extern CTimer* g_pcTime;  // 0x5E350C
-
-// Dialog procedures of the squad window and its panes.
+// Dialog procedures of the station window, of the squad window and its panes.
+LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
+                                LPARAM lParam);  // 0x45A220
 BOOL CALLBACK SquadMgrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
                               LPARAM lParam);  // 0x45BCA0
 BOOL CALLBACK RosterPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
@@ -266,13 +263,16 @@ void CAOAStationDlg::Shutdown() {
   DeleteObject(m_hRosterBrush);
 }
 
-// GUESS: not in the exe, the linker dropped it. Known from: this file's name
-// stands in front of the texts of Activate, so an assert came first. Made up:
-// the rest.
-void ClearListWnd(HWND hListWnd) {
-#line 237
-  AOA_ASSERT(hListWnd);
-  ListView_DeleteAllItems(hListWnd);
+// Nothing calls it, and the linker dropped it from 2.8.0 on, but the name of
+// this file in its assert still stands in front of the texts of Activate.
+// Written after build 2.7.1 (0x48C790); the name is ours.
+void CAOAStationDlg::Create(HINSTANCE hInstance, HWND hParent, int iShow) {
+#line 279
+  AOA_ASSERT(g_pcAOAStationDlg == NULL);
+  g_pcAOAStationDlg = this;
+  m_hWnd =
+      CreateDialog(GetWindowInstance(hParent), MAKEINTRESOURCE(IDD_STATION),
+                   hParent, (DLGPROC)StationDlgProc);
 }
 
 // FUNCTION: AOA_2_8_0 0x457770
@@ -315,16 +315,11 @@ void CAOAStationDlg::ReceiveRemoteLogData(SStationText* pMsg,
 #define IDD_ST_SQUAD_MGR 0xBB
 #define IDB_ST_HANDLES 0x81  // loaded and freed again, unused
 
-// GUESS: not in the exe, the linker dropped it. Known from: the place of
-// CreateDialogParamA among the exe's imports. Made up: the rest.
-HWND MakeSquadMgrWnd(HWND hDlg) {
-  return CreateDialog(GetWindowInstance(hDlg),
-                      MAKEINTRESOURCE(IDD_ST_SQUAD_MGR), hDlg, SquadMgrDlgProc);
-}
-
+// Fills the station dialog when it opens: the squad windows, the text, the
+// lists of players and arenas. Then the server is told that the player is in
+// the station.
 // FUNCTION: AOA_2_8_0 0x457810
 // ?InitControls@CAOAStationDlg@@QAEXPAUHWND__@@@Z
-// Create the squad panes and fill the lists (WM_INITDIALOG).
 void CAOAStationDlg::InitControls(HWND hDlg) {
   g_cLog.Printf("(LoginTrace) initializing station dialog..Begin");
   m_hWnd = hDlg;
@@ -486,10 +481,10 @@ inline void CAOAStationDlg::StoreDisplay() {
 // ?Close@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::Close() { StoreDisplay(); }
 
-// FUNCTION: AOA_2_8_0 0x457E80
-// ?FillDisplayCombos@CAOAStationDlg@@QAEXXZ
 // Show the display options in the station window's controls: the option boxes,
 // the throttle list, the gamma buttons, and the device and mode lists.
+// FUNCTION: AOA_2_8_0 0x457E80
+// ?FillDisplayCombos@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::FillDisplayCombos() {
   if (!m_hWnd) return;
   CheckDlgButton(m_hWnd, IDC_OPT_SOUND, g_cLoginInfo.m_sFlags.m_bSound);
@@ -550,6 +545,8 @@ void CAOAStationDlg::FillDisplayCombos() {
 // this name, so here the player never sees it.
 #define LOGIN_ERR_DIALOG "IDD_LOGIN_ERR"
 
+// Enters the arena that is selected. Offline a small battle (from 2.9.2 on) is
+// set up instead. Returns false if the server does not let the player in.
 // FUNCTION: AOA_2_8_0 0x458150
 // ?LoginArena@CAOAStationDlg@@QAE_N_N@Z
 bool CAOAStationDlg::LoginArena(bool bFullScreen) {
@@ -873,10 +870,10 @@ connected:
 #define IDC_ST_CHAT_EDIT 0x473
 #define IDC_ST_MESSAGE_LIST 0x485  // the chat, up to 2.3.1
 
-// FUNCTION: AOA_2_8_0 0x458970
-// ?Resize@CAOAStationDlg@@QAEXXZ
 // WM_SIZE: keep the measured controls at their distance from the bottom-right
 // corner, and stretch the message list's one column to its new width.
+// FUNCTION: AOA_2_8_0 0x458970
+// ?Resize@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::Resize() {
   RECT rc;
   RECT rcList;
@@ -905,10 +902,10 @@ void CAOAStationDlg::Resize() {
   ListView_SetColumnWidth(hMessages, 0, rcList.right - rcList.left);
 }
 
-// FUNCTION: AOA_2_8_0 0x458AF0
-// ?MeasureLayout@CAOAStationDlg@@QAEXXZ
 // Record the dialog's client rect and initial size, and where the controls
 // that follow the bottom-right corner sit relative to it.
+// FUNCTION: AOA_2_8_0 0x458AF0
+// ?MeasureLayout@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::MeasureLayout() {
   RECT rcWnd;
   RECT rcSkin;
@@ -963,9 +960,9 @@ void CAOAStationDlg::SetListMode(int iMode) {
     ListAllPlayers();
 }
 
+// List every player the station has sent, from the comm object's store.
 // FUNCTION: AOA_2_8_0 0x458D40
 // ?ListAllPlayers@CAOAStationDlg@@QAEXXZ
-// List every player the station has sent, from the comm object's store.
 void CAOAStationDlg::ListAllPlayers() {
   if (m_hWnd && m_hNotifyListWnd && g_pcComm) {
     CAOANotify* pNotify = g_pcComm->m_pcNotify;
@@ -984,9 +981,9 @@ void CAOAStationDlg::ListAllPlayers() {
   }
 }
 
+// Lists the players of the notify list that the mode lets through (AddPlayer).
 // FUNCTION: AOA_2_8_0 0x458E40
 // ?ListOnlinePlayers@CAOAStationDlg@@QAEXXZ
-// Lists the players of the notify list that the mode lets through (AddPlayer).
 void CAOAStationDlg::ListOnlinePlayers() {
   if (m_hWnd && m_hNotifyListWnd && g_pcComm) {
     CAOANotify* pNotify = g_pcComm->m_pcNotify;
@@ -1042,8 +1039,7 @@ void CAOAStationDlg::ClearPlayers() {
 }
 
 // Adds a player's row to the notify list or updates the columns that
-// iWhat names (PLAYERCHANGE_*), then keeps
-// the list sorted.
+// iWhat names (PLAYERCHANGE_*), then keeps the list sorted.
 // FUNCTION: AOA_2_8_0 0x459080
 // ?AddPlayer@CAOAStationDlg@@UAEXPAUSNotifyRecord@@H@Z
 void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat) {
@@ -1177,10 +1173,10 @@ void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat) {
   if (bAdded && !bSorted) SortPlayers(m_dwSortColumn);
 }
 
-// FUNCTION: AOA_2_8_0 0x459510
-// ?RemovePlayer@CAOAStationDlg@@UAEXK@Z
 // In the station list mode the record is fetched again and re-added (the
 // list view updates the existing row); otherwise the row is dropped.
+// FUNCTION: AOA_2_8_0 0x459510
+// ?RemovePlayer@CAOAStationDlg@@UAEXK@Z
 void CAOAStationDlg::RemovePlayer(DWORD dwId) {
   if (m_hNotifyListWnd) {
     if (m_iListMode == PLAYERLIST_ALL) {
@@ -1201,10 +1197,11 @@ void CAOAStationDlg::RemovePlayer(DWORD dwId) {
 
 // Arena list controls (OnArenaUpdate).
 
-// FUNCTION: AOA_2_8_0 0x459600
-// ?OnArenaUpdate@CAOAStationDlg@@UAEXPAUSArenaInfo@@_N@Z
 // Show an arena's row (name, address, number of players) in the arena list,
 // adding it when new; the first one added becomes the selected server.
+// The entry with number 0 brings only the number of all players.
+// FUNCTION: AOA_2_8_0 0x459600
+// ?OnArenaUpdate@CAOAStationDlg@@UAEXPAUSArenaInfo@@_N@Z
 void CAOAStationDlg::OnArenaUpdate(SArenaInfo* pcArena, bool bNew) {
   if (m_hWnd) {
     if (pcArena->m_dwId == 0u) {
@@ -1274,10 +1271,10 @@ void CAOAStationDlg::RemoveArena(SArenaInfo* pcArena) {
   }
 }
 
-// FUNCTION: AOA_2_8_0 0x459900
-// ?OnDataReceived@CAOAStationDlg@@UAEXHPBXIH@Z
 // The messages of the day (SSavedMotd records): append them to
 // <name>\\<name>.motd.
+// FUNCTION: AOA_2_8_0 0x459900
+// ?OnDataReceived@CAOAStationDlg@@UAEXHPBXIH@Z
 void CAOAStationDlg::OnDataReceived(int iUnused, const void* pvData,
                                     unsigned int uSize, int iType) {
   if (iType == JOB_MOTD) {
@@ -1366,7 +1363,6 @@ BOOL CALLBACK OuterchangeDlgProc(HWND, UINT, WPARAM, LPARAM);  // 0x45F8F0
 SAccountInfo g_sAcctInfo;
 #include "AOALoginDlg.h"
 #include "Joystick.hpp"
-extern CInputDx g_cJoystick;
 
 // GLOBAL: AOA_2_8_0 0x5E36E8
 int g_eStationRadio;
@@ -1413,6 +1409,7 @@ inline void CAOAStationDlg::InitMessages(HWND hWnd) {
   ListView_InsertColumn(m_hMessageList, 0, &cColumn);
 }
 
+// The station dialog: arenas, players, chat and the settings.
 // FUNCTION: AOA_2_8_0 0x459A50
 // ?StationDlgProc@@YGJPAUHWND__@@IIJ@Z
 LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
@@ -1462,8 +1459,9 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
         if (g_cLoginInfo.IsJoystick())
           SendDlgItemMessage(hWnd, IDC_OPT_FLIGHT_CONTROL, CB_SETCURSEL, 0u, 0);
         else
-          SendDlgItemMessage(hWnd, IDC_OPT_FLIGHT_CONTROL, CB_SETCURSEL,
-                             g_cLoginInfo.IsMouseFlight() ? 1u : 2u, 0);
+          SendDlgItemMessage(
+              hWnd, IDC_OPT_FLIGHT_CONTROL, CB_SETCURSEL,
+              g_cLoginInfo.IsMouseFlight() ? FLIGHT_MOUSE : FLIGHT_KEYBOARD, 0);
       } else
         SendDlgItemMessage(hWnd, IDC_OPT_FLIGHT_CONTROL, CB_SETCURSEL,
                            !g_cLoginInfo.IsMouseFlight(), 0);
@@ -1868,9 +1866,10 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
               SendDlgItemMessage(hWnd, LOWORD(wParam), EM_GETLINECOUNT, 0u, 0) >
                   1) {
             char acText[TEXT_LEN];
-            GetDlgItemText(hWnd, LOWORD(wParam), acText, TEXT_LEN - 2);
-            if (strlen(acText) > 2u) {
-              acText[strlen(acText) - 2u] = '\0';
+            GetDlgItemText(hWnd, LOWORD(wParam), acText,
+                           TEXT_LEN - LINE_END_LEN);
+            if (strlen(acText) > LINE_END_LEN) {
+              acText[strlen(acText) - LINE_END_LEN] = '\0';
               g_pcComm->SendChatTextToStation(
                   g_pcWorld->GetSelf()->GetPlayer()->m_dwId, acText, 0u);
             }
@@ -2051,6 +2050,8 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 #define IDC_RPT_MAX 0x43B
 #define RPT_MAX_CHARS 490u
 
+// The dialog for a bug report, which is sent to the server. It counts the
+// characters while the player writes.
 // FUNCTION: AOA_2_8_0 0x45B4C0
 // ?BugReportDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK BugReportDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
@@ -2149,10 +2150,10 @@ void CAOAStationDlg::RefreshSquadCombos() {
   FillSquadCombo(m_ahSquadCombo[SQUADCOMBO_MAIN - 1]);
 }
 
-// FUNCTION: AOA_2_8_0 0x45B990
-// ?FillSquadCombo@CAOAStationDlg@@QAEXPAUHWND__@@@Z
 // Refill a squad combo box with the own player's squads (item data: the squad
 // id) and select the player's current one; "<No Squad>" when there are none.
+// FUNCTION: AOA_2_8_0 0x45B990
+// ?FillSquadCombo@CAOAStationDlg@@QAEXPAUHWND__@@@Z
 void CAOAStationDlg::FillSquadCombo(HWND hCombo) {
   unsigned int uCount = 0u;
   m_pdwSquads = g_pcWorld->m_acSelf[0].GetEligibleSquadList(&uCount);
@@ -2535,6 +2536,18 @@ void CAOAStationDlg::ShowRosterWindow(DWORD dwSquad) {
     EnableWindow(hCtl, FALSE);
     ShowWindow(hCtl, SW_HIDE);
   }
+}
+
+// Nothing calls these two, and the linker dropped them from 2.8.0 on.
+// SetBkColor still stands in their place among the exe's imports. Written after
+// build 2.7.1 (0x492F50 and 0x492F70); the names are ours.
+void CAOAStationDlg::HideRosterWindow() { ShowWindow(m_hRosterWnd, SW_HIDE); }
+
+// The colors of the roster's controls (WM_CTLCOLOR..).
+HBRUSH CAOAStationDlg::SetRosterColors(HDC hDC) {
+  SetBkColor(hDC, STATION_LIST_BACK_COLOR);
+  SetTextColor(hDC, STATION_LIST_TEXT_COLOR);
+  return m_hRosterBrush;
 }
 
 // Squad pane, roster page. Its check box makes the own squad
@@ -3365,8 +3378,8 @@ void CAOAStationDlg::OnHandleMissing(const char* pcHandle,
   delete pcNewPassword;
 }
 
-// The more-options dialog. The gamma buttons are only
-// looked for among the combo box's notifications, so they never work here.
+// The more-options dialog. The gamma buttons are only looked for among the
+// combo box's notifications, so they never work here.
 // FUNCTION: AOA_2_8_0 0x45F220
 // ?OptionsDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK OptionsDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,

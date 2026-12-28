@@ -21,4 +21,6 @@ class CTimer {
   DWORD m_dwDelta;   // +0x10 m_dwNow - m_dwPrev
 };
 
+extern CTimer* g_pcTime;  // 0x5E350C the game's clock
+
 #endif

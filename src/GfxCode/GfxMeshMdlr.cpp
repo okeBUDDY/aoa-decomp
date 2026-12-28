@@ -97,6 +97,7 @@ void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges,
     uint32 uNew = cMerged.Add(cVertices[i]);
     for (uint32 j = i + 1u; j < uVertices; j++) {
       if (cUsed[j]) continue;
+      // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
       if (Distance(cVertices[j].m_vPos, cMerged[uNew].m_vPos) <= fDistance) {
 #else
@@ -113,6 +114,7 @@ void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges,
   rcEdges.SetSize(uFaces);
   rcEdges.Fill(0u);
   for (uint32 uFace = 0u; uFace < uFaces; uFace++) {
+    // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
     const SMeshFace& rsOwn = cFaces.GetList()[uFace];
     int iA = GetIndex(rsOwn, 0);
@@ -187,7 +189,6 @@ void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges,
 // The function below needs objects; the ones above were compiled without them.
 #include "GfxObj.hpp"
 
-extern CRandom* g_pcRandom;                                  // 0x5E34EC
 CGfxMesh* AddNamedMesh(CGfxObj* pcObj, const char* szName);  // GfxObj.cpp
 
 #define SEGMENT_WIDTH 22.0f  // half of it, across the way it flies

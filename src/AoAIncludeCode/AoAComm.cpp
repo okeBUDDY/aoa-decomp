@@ -27,7 +27,6 @@
 #define MOTD_SIZE 0x1F1u          // bytes of a message of the day as it is sent
 #define STATIONCHAT_MAX 300u      // characters of a chat line to the station
 
-extern CTimer* g_pcTime;     // 0x5E350C
 extern int g_iVersionMajor;  // 0x5D16DC
 extern int g_iVersionMinor;  // 0x5D16E0
 extern int g_iVersionBuild;  // 0x5E3B40
@@ -2301,10 +2300,6 @@ void CAOAComm::SendQuitToStation(CPlayer* pcObj, const char* pcCenter) {
   } else
     g_cLog.Printf("CAOAComm::SendQuitToStation bad pcObj");
 }
-
-// GUESS: not in the exe, the linker dropped it. Known from: the place of
-// atof among the exe's imports. Made up: the rest.
-float ReadInterval(const char* pcText) { return (float)atof(pcText); }
 
 // FUNCTION: AOA_2_8_0 0x48C4C0
 void CAOAComm::CancelAccount(SAccountInfo* pInfo) {

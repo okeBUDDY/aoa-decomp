@@ -51,8 +51,5 @@ class CSpeedDisplay : public CGfxWin,
   DWORD m_dwMaxText;        // +0x1A4 items of the text manager
   DWORD m_dwSpeedText;      // +0x1A8
 };
-#if AOA_VERSION < AOA_2_9_2  // the sizes there are not all known yet
-typedef char CheckPointProjection[sizeof(CSpeedDisplay) == 0x1ACu ? 1 : -1];
-#endif
 
 #endif

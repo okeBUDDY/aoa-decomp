@@ -342,9 +342,8 @@ class CTurretAI : public CObjectAI,
   CTurnMath m_cTurn;            // +0x2D0
   CShotPredictor m_cPredictor;  // +0x2D4
   bool m_bShipGun;              // +0x2E4 a gun of a ship
-#if AOA_VERSION >= AOA_2_9_2
-  bool m_bTeamChosen;  // it has the enemies of the base that is nearer
-#endif
+  // it has the enemies of the base that is nearer (used from 2.9.2 on)
+  bool m_bTeamChosen;
 };
 
 typedef char CheckTurretAI[sizeof(CTurretAI) == 0x2E8u ? 1 : -1];

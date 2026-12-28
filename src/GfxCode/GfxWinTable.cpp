@@ -5,7 +5,7 @@
 // Table window (original: D:\dv\aoa\src\GfxCode\GfxWinTable.cpp).
 // clang-format off: the headers need each other in this order
 #if AOA_VERSION >= AOA_2_9_2
-#include "Timer.hpp"  // not used here, it only sets the number of declarations
+#include <stddef.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -244,6 +244,7 @@ void CGfxWinTable::ScrollToEnd() {
   }
 }
 
+// Adds a column at the right. With an iWidth below 0 it keeps the usual width.
 // FUNCTION: AOA_2_8_0 0x4F34E0
 // ?AddColumn@CGfxWinTable@@QAEPAUSGfxTableCol@@ABVCStr@@H@Z
 SGfxTableCol* CGfxWinTable::AddColumn(const CStr& rcText, int iWidth) {
@@ -287,6 +288,7 @@ SGfxTableCol* CGfxWinTable::AddColumn(const CStr& rcText, int iWidth) {
   return psColumn;
 }
 
+// Finds a row by its number, or adds it with bCreate; the rows are sorted.
 // FUNCTION: AOA_2_8_0 0x4F3640
 // ?GetRowNode@CGfxWinTable@@QAEPAV?$CLinkIDNode@USGfxTableRow@@I@@I_N@Z
 CGfxTableRowNode* CGfxWinTable::GetRowNode(unsigned int uRow, bool bCreate) {
@@ -326,6 +328,7 @@ CGfxTableRowNode* CGfxWinTable::GetRowNode(unsigned int uRow, bool bCreate) {
   return pcRowNode;
 }
 
+// Finds the cell of a row in a column, or adds it with bCreate.
 // FUNCTION: AOA_2_8_0 0x4F38C0
 // ?GetCellNode@CGfxWinTable@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@PAUSGfxTableRow@@I_N@Z
 CGfxTableCellNode* CGfxWinTable::GetCellNode(SGfxTableRow* psRowInfo,
@@ -578,6 +581,7 @@ inline RECT ToRect(const SRect& rrc) {
 // Folded with 0x4F0BC0 in the exe.
 bool CGfxWinTable::DrawBackground() { return true; }
 
+// Draws the header and the rows that fit, only the columns that have changed.
 // FUNCTION: AOA_2_8_0 0x4F46B0
 // ?DrawContent@CGfxWinTable@@UAE_NXZ
 bool CGfxWinTable::DrawContent() {
@@ -824,6 +828,7 @@ inline int MeasureText(HDC hDC, const CStr& rcText, int iLeft, int iTop,
   rc.bottom = iBottom;
   return DrawText(hDC, rcText, rcText.GetLength(), &rc, uFormat);
 }
+// How high the header is: as high as its highest title.
 // FUNCTION: AOA_2_8_0 0x4F5450
 // ?MeasureHeader@CGfxWinTable@@QAEHXZ
 int CGfxWinTable::MeasureHeader() {
@@ -879,6 +884,7 @@ int CGfxWinTable::MeasureHeader() {
   return m_iHeaderText;
 }
 
+// How high a row is: as high as its highest text.
 // FUNCTION: AOA_2_8_0 0x4F57B0
 // ?MeasureRow@CGfxWinTable@@QAEHPAUSGfxTableRow@@@Z
 int CGfxWinTable::MeasureRow(SGfxTableRow* psRow) {
@@ -1027,6 +1033,8 @@ void CGfxWinTable::SelectRow(int iRow) {
     }
 }
 
+// Opens the text field over a cell, after the one before is done; with NULL it
+// only closes it.
 // FUNCTION: AOA_2_8_0 0x4F5FF0
 // ?EditCell@CGfxWinTable@@QAEXPAUSGfxTableCell@@@Z
 void CGfxWinTable::EditCell(SGfxTableCell* psCell) {
@@ -1094,6 +1102,7 @@ inline bool CGfxWinTable::PickCell(SGfxTableRow* psRow, int iColX, int iX,
   return true;
 }
 
+// Finds the cell under the mouse, selects its row or edits it.
 // FUNCTION: AOA_2_8_0 0x4F61D0
 // ?MouseHit@CGfxWinTable@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxWinTable::MouseHit(CGameWndMgr* pcMouse) {

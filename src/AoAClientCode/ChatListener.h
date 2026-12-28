@@ -123,11 +123,10 @@ struct SOCRequest {
 #define JOB_ONLINE 11u
 #define JOB_SQUAD 12u
 #define JOB_DOWNLOADS 14u
-#if AOA_VERSION >= AOA_2_8_2
+// the next two from 2.8.2 on
 #define JOB_OWN_SQUADS 15u      // SSquadListRecord
 #define JOB_SQUAD_MESSAGES 16u  // SSquadMessageRecord
-#endif
-#if AOA_VERSION >= AOA_2_9_2
+// from 2.9.2 on:
 #define JOB_CHARACTERS 17u        // SCharacterEntry
 #define JOB_CHARACTER 18u         // SCharacter, the own one
 #define JOB_NATIONS 19u           // those of a race, or all
@@ -149,7 +148,6 @@ struct SOCRequest {
 #define JOB_PERK_TEXT 35u
 #define JOB_WARP_TARGETS 36u   // SWarpTarget
 #define JOB_NEW_CHARACTER 65u  // SCharacter, sent along with the request
-#endif
 
 // A request to the station server, sent over its own TCP socket.
 struct SStationRequest {
@@ -172,10 +170,10 @@ struct SStationRequest {
   BYTE m_byType;                       // +0x98 JOB_..
   BYTE m_byPlayerAccess;               // +0x99
   BYTE m_abUnused[0xC];                // +0x9A
-  SOCRequest m_cData;                  // +0xA6
+  SOCRequest m_sOCRequest;             // +0xA6
 };
 
-#if AOA_VERSION >= AOA_2_9_2
+// from 2.9.2 on:
 struct SCharacter;  // (Character.hpp)
 struct SCharacterEntry;
 struct STraitEntry;
@@ -189,7 +187,6 @@ struct SAttributeKind  // 0x108 bytes
   DWORD m_dwId;                       // +0x100
   unsigned int m_uCost;               // +0x104
 };
-#endif
 
 // VTABLE: AOA_2_8_0 0x592A90
 class IChatListener {

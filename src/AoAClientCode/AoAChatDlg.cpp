@@ -6,9 +6,6 @@
 // It stands in for the game's own chat window when there are no graphics.
 
 // the headers below need these first
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // 2.8.2 has a header of the C++ library here
-#endif
 #include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -110,6 +107,9 @@ void CAOAChatDlg::IncomingMessage(SChatSender* pSender, const char* pcText) {
   }
 }
 
+// The chat dialog, a window beside the game: Enter in its edit box sends the
+// line, its check box brings the game to the front, and closing it ends the
+// program.
 // FUNCTION: AOA_2_8_0 0x4618F0
 // ?ChatDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam) {

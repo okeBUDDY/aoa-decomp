@@ -28,7 +28,7 @@ class CDxImageMgr;  // DxImageMgr.cpp
 // iFlags of CDxImageMgr::Alloc and CDxTexView::Resize
 #define ALLOC_NEW_TEXTURE 1u  // a texture of its own, not room in another
 
-struct SDxFVFLook;  // these three: DxFVFGroupMgr.hpp
+struct SDxFVFLook;  // DxFVFGroupMgr.hpp
 struct SDxFVFItem;
 class IDxFVFSource;  // DxQuad.hpp
 class CMatrix;
@@ -61,10 +61,10 @@ class CDxFVFGroupMgr  // 0x98 bytes
 #if AOA_VERSION >= AOA_2_9_2
   // bAdd is always true and never read
   SDxFVFLook* GetLook(const SDxFVFLook& rsLook, bool bAdd);  // 2.9.2: 0x56F300
-  unsigned int GetItem(DWORD dwFVF, bool bAdd);              // 2.9.2: 0x56F530
+  unsigned int GetItemNumber(DWORD dwFVF, bool bAdd);        // 2.9.2: 0x56F530
 #else
   SDxFVFLook* GetLook(const SDxFVFLook& rsLook);
-  unsigned int GetItem(DWORD dwFVF);
+  unsigned int GetItemNumber(DWORD dwFVF);
 #endif
   void Draw(unsigned int uLook, SDxFVFItem* psItem, WORD wFirstVertex,
             WORD wVertices, WORD wFirstIndex, WORD wIndices);  // 0x52EED0
@@ -171,7 +171,6 @@ class CDxImageMgr  // 0x88 bytes
   DWORD m_dwTextSurface;  // +0x84 number of the surface of the texts
 };
 
-// One glyph of a font (0x18 bytes).
 class CDxTexView;
 class CGfxMatStage;  // GfxMat.hpp
 
@@ -186,6 +185,7 @@ struct SDxCells {
   bool operator<=(const SDxCells& r) const { return cx <= r.cx && cy <= r.cy; }
 };
 
+// One glyph of a font (0x18 bytes).
 struct SDxGlyph {
   SRect m_rc;        // +0x00 its place in the font's picture
   SDxCells m_sSize;  // +0x10
@@ -314,12 +314,12 @@ class CDxTexView {
   // whether pcSurface has this texture's format, size and kind
   bool IsCompatible(CDxSurface* pcSurface);  // 0x54E8D0
 
-  // deletes the frames with handle dwHandle (0: all), detaching them from
-  // their frame first when bDetach; clears slot 0
 #if AOA_VERSION >= AOA_2_9_2
   // adds the IDs of its blocks to rcIds
   void GetFrameIds(CVarArray<unsigned int>& rcIds);  // 2.9.2: 0x562DC0
 #endif
+  // stops using the frame with handle dwHandle (0: all of them); with bDetach
+  // the frames are told first. Clears the first slot.
   void RemoveFrames(DWORD dwHandle, bool bDetach);  // 0x54EE40
   // adds frame psDesc->m_dwId of pFrame unless it is there
   void AddFrame(CDxTex* pFrame, SDxFrameUse* psDesc);  // 0x54EDA0
@@ -366,9 +366,8 @@ struct CDxTex {
 #if AOA_VERSION < AOA_2_9_2
   bool IsUsedBy(const unsigned int& ruId) { return m_cUses.Find(ruId) != NULL; }
 #endif
-  // drops texture dwId's use of this frame
-  // false when texture dwId does not use the frame; frees the frame on its
-  // last use, removing it from the texture first when bRemove
+  // one reference less to block dwId, false if there is none; the last one
+  // frees the block, with bRemove its texture view forgets it too
   bool Release(DWORD dwId, bool bRemove);  // 0x54F640
   void Free();                      // 0x54F1E0 its uses, blocks and surface
   void FindFreeBlocks();            // 0x550950
@@ -395,7 +394,7 @@ struct CDxTex {
   // the first free block an iWidth by iHeight pixel image fits in
   bool FindBlock(int iWidth, int iHeight,
                  SDxBlockReq* psReq);  // 0x54F880
-  // takes a block of free block sReqBlock.uId for pcTex
+  // cuts a block for pcTex out of the free block sReqBlock.uId
 #if AOA_VERSION >= AOA_2_9_2
   SDxFrameUse* AllocBlock(CDxTexView* pcTex, const SDxBlockReq& sReqBlock,
                           const char* pcOwnerName = NULL);  // 2.9.2: 0x563290

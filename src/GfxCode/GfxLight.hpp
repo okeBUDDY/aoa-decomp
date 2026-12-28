@@ -13,29 +13,31 @@
 // VTABLE: AOA_2_8_0 0x59ECF0
 class CGfxLight : public CGfxItemBase {
  public:
-  // as stored in the model file
+  // As stored in the model file. The members of both are named after the words
+  // that build 2.7.1 writes for them when it logs a light (0x572160).
   struct SData {
     void Reset() {
       memset(this, 0, sizeof(*this));
-      m_fUnused = 1.0f;
+      m_fMultiplier = 1.0f;
     }
 
-    CVector m_vTarget;  // +0x00 what it shines at
-    float m_fRange;     // +0x0C
-    DWORD m_dwUnused;
-    float m_fUnused;
-    float m_fInner;  // +0x18 the angles of its cone, in degrees
-    float m_fOuter;  // +0x1C
+    CVector m_vTarget;    // +0x00 what it shines at
+    float m_fOuterRange;  // +0x0C
+    float m_fInnerRange;  // nothing uses it, nor the multiplier
+    float m_fMultiplier;
+    float m_fInnerCone;  // +0x18 the angles of its cone, in radians
+    float m_fOuterCone;  // +0x1C
   };
-  struct SFade {
-    void Set(float fConstant, float fLinear, float fSquare, float fFalloff) {
+  struct SAttenuation {
+    void Set(float fConstant, float fLinear, float fQuadratic,
+             float fSpotFalloff) {
       m_fConstant = fConstant;
       m_fLinear = fLinear;
-      m_fSquare = fSquare;
-      m_fFalloff = fFalloff;
+      m_fQuadratic = fQuadratic;
+      m_fSpotFalloff = fSpotFalloff;
     }
 
-    float m_fConstant, m_fLinear, m_fSquare, m_fFalloff;
+    float m_fConstant, m_fLinear, m_fQuadratic, m_fSpotFalloff;
   };
 
   CGfxLight(const CStr& rcName = CStr(""),
@@ -45,10 +47,10 @@ class CGfxLight : public CGfxItemBase {
   virtual void Write(CDataStream& rcStream);       // 0x4FC650
   virtual void Read(CDataStream& rcStream);        // 0x4FC7F0
 
-  DWORD m_dwLightType;  // +0x204 GFXLIGHT_..
-  CRGB_f m_cColor;      // +0x208
-  SData m_sData;        // +0x214
-  SFade m_sFade;        // +0x234
+  DWORD m_dwLightType;          // +0x204 GFXLIGHT_..
+  CRGB_f m_cColor;              // +0x208
+  SData m_sData;                // +0x214
+  SAttenuation m_sAttenuation;  // +0x234
 };
 
 #endif

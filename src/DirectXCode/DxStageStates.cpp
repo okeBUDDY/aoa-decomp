@@ -9,6 +9,13 @@
 #define KNOWN_STAGES 3u
 #define STAGE_STATE_COUNT 32u
 
+// the device as the functions below use it: 2.9.2 copies the member first
+#if AOA_VERSION >= AOA_2_9_2
+typedef IDirect3DDevice7* CDevicePtr;
+#else
+typedef IDirect3DDevice7*& CDevicePtr;
+#endif
+
 inline int CDxStageStates::FindChanged(DWORD dwStage, DWORD dwType) {
   if (dwStage >= m_cChanged.m_uCount) return -1;
   CMeshStates& rcChanged = m_cChanged[dwStage];
@@ -29,11 +36,7 @@ void CDxStageStates::Init(IDirect3DDevice7* pDevice) {
 // FUNCTION: AOA_2_8_0 0x55ECA0
 // ?Reset@CDxStageStates@@QAEXK@Z
 void CDxStageStates::Reset(DWORD dwStage) {
-#if AOA_VERSION >= AOA_2_9_2
-  IDirect3DDevice7* piDevice = m_piDevice;
-#else
-  IDirect3DDevice7*& piDevice = m_piDevice;
-#endif
+  CDevicePtr piDevice = m_piDevice;
   if (piDevice == NULL || dwStage >= m_cDefaults.m_uCount) return;
   CMeshStates& rcChanged = m_cChanged[dwStage];
   CMeshStates& rcDefaults = m_cDefaults[dwStage];
@@ -52,11 +55,7 @@ void CDxStageStates::Reset(DWORD dwStage) {
 int CDxStageStates::SetAll(DWORD dwStage, CVarArray<SMeshState>* pcStates,
                            bool bReset) {
   int iPlace = 0;
-#if AOA_VERSION >= AOA_2_9_2
-  IDirect3DDevice7* piDevice = m_piDevice;
-#else
-  IDirect3DDevice7*& piDevice = m_piDevice;
-#endif
+  CDevicePtr piDevice = m_piDevice;
   if (piDevice == NULL || dwStage >= m_cDefaults.m_uCount) return 0;
   int iChanges = 0;
   CMeshStates& rcDefaults = m_cDefaults[dwStage];
@@ -98,11 +97,7 @@ int CDxStageStates::SetAll(DWORD dwStage, CVarArray<SMeshState>* pcStates,
 // ?Set@CDxStageStates@@QAEHKW4_D3DTEXTURESTAGESTATETYPE@@K@Z
 BOOL CDxStageStates::Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType,
                          DWORD dwValue) {
-#if AOA_VERSION >= AOA_2_9_2
-  IDirect3DDevice7* piDevice = m_piDevice;
-#else
-  IDirect3DDevice7*& piDevice = m_piDevice;
-#endif
+  CDevicePtr piDevice = m_piDevice;
   if (piDevice == NULL || dwStage >= m_cDefaults.m_uCount) return FALSE;
   CMeshStates& rcDefaults = m_cDefaults[dwStage];
   CMeshStates& rcChanged = m_cChanged[dwStage];
@@ -122,7 +117,7 @@ BOOL CDxStageStates::Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType,
 // FUNCTION: AOA_2_8_0 0x55F180
 // ?MakeList@CDxStageStates@@SAXPAV?$CVarArray@USMeshState@@@@_N111@Z
 void CDxStageStates::MakeList(CVarArray<SMeshState>* pcStates, bool bModulate,
-                              bool bLinear, bool bMip, bool bWrap) {
+                              bool bLinear, bool bClamp, bool bAlpha) {
   if (bModulate) {
     PUT_STATE(pcStates, D3DTSS_COLOROP, D3DTOP_MODULATE);
     PUT_STATE(pcStates, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
@@ -137,12 +132,12 @@ void CDxStageStates::MakeList(CVarArray<SMeshState>* pcStates, bool bModulate,
     PUT_STATE(pcStates, D3DTSS_MAGFILTER, D3DTFG_POINT);
     PUT_STATE(pcStates, D3DTSS_MINFILTER, D3DTFN_POINT);
   }
-  if (bMip) {
+  if (bClamp) {
     PUT_STATE(pcStates, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
   } else {
     PUT_STATE(pcStates, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
   }
-  if (bWrap) {
+  if (bAlpha) {
     if (bModulate) {
       PUT_STATE(pcStates, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
       PUT_STATE(pcStates, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
@@ -214,6 +209,8 @@ void CDxStageStates::SetPlain(DWORD dwStage) {
 }
 #endif
 
+// Sets the states that the game wants as defaults, and notes the values of all
+// states of each stage.
 // FUNCTION: AOA_2_8_0 0x55F900
 // ?ReadDefaults@CDxStageStates@@QAEXXZ
 void CDxStageStates::ReadDefaults() {
@@ -221,11 +218,7 @@ void CDxStageStates::ReadDefaults() {
   m_cChanged.SetSize(m_cDefaults.m_uCount);
   CStr cUnused1;
   CStr cUnused2;
-#if AOA_VERSION >= AOA_2_9_2
-  IDirect3DDevice7* piDevice = m_piDevice;
-#else
-  IDirect3DDevice7*& piDevice = m_piDevice;
-#endif
+  CDevicePtr piDevice = m_piDevice;
   piDevice->SetTextureStageState(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
   piDevice->SetTextureStageState(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
   piDevice->SetTextureStageState(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);

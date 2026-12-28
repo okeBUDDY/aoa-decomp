@@ -5,7 +5,6 @@
 #include "Timer.hpp"
 #include "WinTypes.hpp"
 
-extern CTimer* g_pcTime;  // 0x5E350C
 #include <math.h>
 
 #define KEEP_CONTROLS_TIME 3000u  // ms

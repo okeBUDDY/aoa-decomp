@@ -34,11 +34,7 @@ bool CMatrix::s_bTables = false;
 // FUNCTION: AOA_2_8_0 0x50AF10
 // ??0CMatrix@@QAE@_N@Z
 CMatrix::CMatrix(bool bIdentity) {
-#if AOA_VERSION >= AOA_2_9_2
   if (bIdentity) SetIdentity();
-#else
-  if (bIdentity) memcpy(this, s_aafIdentity, sizeof(s_aafIdentity));
-#endif
   if (!s_bTables) InitTables();
 }
 
@@ -93,6 +89,7 @@ void CMatrix::Apply(CMatrix* pcMatrix) {
       (const float (*)[MATRIX_SIZE]) & m_vRight;
   float (*pafDst)[MATRIX_SIZE] = (float (*)[MATRIX_SIZE]) & pcMatrix->m_vRight;
   memcpy(aafSrc, pcMatrix, sizeof(aafSrc));
+  // both versions do the same, worded differently
 #if AOA_VERSION >= AOA_2_9_2
   pcMatrix->SetZero();
 #else

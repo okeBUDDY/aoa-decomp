@@ -1,8 +1,5 @@
 // Login window logic: LoginDlgProc and the CAOALoginDlg helpers.
 // The file's name is in the asserts of 2.0.0 and 2.3.1; later builds have none.
-#if AOA_VERSION >= AOA_2_8_2
-#include <new>  // 2.8.2 has a header of the C++ library here
-#endif
 // clang-format off: the headers need each other in this order
 #include "StdAfx.h"
 #include <hlink.h>
@@ -154,6 +151,9 @@ int AskLogin(int iUnused, HWND hParent, HINSTANCE hInstance) {
 // ?RefreshUpdateWnd@@YAXXZ
 void RefreshUpdateWnd() { SendMessage(g_hResDlg, WM_UPDATE, 1u, 0); }
 
+// Prepares the dialog: the saved login, and a search for the host as a test of
+// the connection. With "autologin" it presses the login button itself. Ends the
+// program on Windows NT 4 and older.
 // FUNCTION: AOA_2_8_0 0x445AD0
 void CAOALoginDlg::SetLoginWnd(HWND hWnd) {
   g_cLog.Printf("(LoginTrace) initializing login dialog..Enter");
@@ -228,11 +228,11 @@ void CAOALoginDlg::FillFields() {
                  g_cLoginInfo.m_sFlags.m_bSavePassword);
 }
 
-// FUNCTION: AOA_2_8_0 0x445E00
-// ?LoginToStation@CAOALoginDlg@@QAEJ_N@Z
 // Login button handler: connects to the station server and loops until the
 // server accepts the login or the user gives up. Returns LOGINPROC_CONNECTED to
 // end the dialog.
+// FUNCTION: AOA_2_8_0 0x445E00
+// ?LoginToStation@CAOALoginDlg@@QAEJ_N@Z
 LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
   g_cLog.Printf("(LoginTrace) LoginToStation(%d)", bOffline);
   ShowWindow(m_hWnd, SW_HIDE);
@@ -519,6 +519,8 @@ Fail:
   return LOGINPROC_GO_ON;
 }
 
+// The login dialog. SetLoginWnd has asked for the address of the host, and the
+// buttons that need it are enabled when it has come in (WM_HOSTLOOKUP).
 // FUNCTION: AOA_2_8_0 0x446A20
 LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                               LPARAM lParam) {

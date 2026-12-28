@@ -132,7 +132,7 @@ bool CRadarDisplay::DrawBackground() {
 bool CRadarDisplay::DrawContent() {
   if (!m_bDirty) return true;
   DrawShips();
-  m_bDirty = true;
+  m_bDirty = true;  // the ships move, so it is drawn anew each time
   return true;
 }
 
@@ -146,6 +146,7 @@ bool CRadarDisplay::SetSize(int iWidth, int iHeight, bool bForce) {
   return CGfxWinBase::SetSize(iWidth, iHeight, bForce);
 }
 
+// Loads the picture of the radar and places its two discs, front and side.
 // FUNCTION: AOA_2_8_0 0x414BA0
 // ?SetGfxEngine@CRadarDisplay@@UAEXPAX@Z
 void CRadarDisplay::SetGfxEngine(void* pcGfxEngine) {
@@ -199,6 +200,8 @@ void CRadarDisplay::SetSurface(unsigned long dwSurface) {
   pcSurface->PackColor(&m_sBtnCorner);
 }
 
+// Draws a mark for each ship that the scene has placed on the radar; the target
+// of the current window is drawn last, with a frame of its own.
 // FUNCTION: AOA_2_8_0 0x415220
 // ?DrawShips@CRadarDisplay@@QAEXXZ
 void CRadarDisplay::DrawShips() {
@@ -211,13 +214,13 @@ void CRadarDisplay::DrawShips() {
     pcImage->Blit(m_pcSurface, &pt, &m_rcSide);
   }
 
-  DWORD dwCount = g_pcScene->m_dwSlotCount;
-  SSceneSlot* pasSlots = g_pcScene->m_pacSlots;
+  DWORD dwCount = g_pcScene->m_dwRadarMarks;
+  SRadarMark* pasMarks = g_pcScene->m_pasRadarMarks;
   if (!m_pcTargets) return;
   CGameShip* pcTarget = NULL;
   int iTarget = -1;
   for (WORD i = 0u; i < (WORD)dwCount; i++) {
-    CGameShip* pcObject = pasSlots[i].m_pcShip;
+    CGameShip* pcObject = pasMarks[i].m_pcShip;
 #if AOA_VERSION >= AOA_2_9_2
     if (!pcObject) continue;
     int iDisposition = pcObject->m_iDisposition;
@@ -235,13 +238,13 @@ void CRadarDisplay::DrawShips() {
     } else {
       m_pcTargets->HasShip(dwNetId);
       g_cDispMgr.DrawMark(pcObject->m_iBlipType, iDisposition, m_pcSurface,
-                          pasSlots[i].m_wX, pasSlots[i].m_wY);
+                          pasMarks[i].m_wX, pasMarks[i].m_wY);
     }
   }
   if (pcTarget) {
     // a frame around the mark of the target
-    int iX = pasSlots[iTarget].m_wX;
-    int iY = pasSlots[iTarget].m_wY;
+    int iX = pasMarks[iTarget].m_wX;
+    int iY = pasMarks[iTarget].m_wY;
     DWORD dwColor = g_cDispMgr.m_cInfos.m_pacList[pcTarget->m_iDisposition]
                         .m_asColors[DISPCOLOR_PLAIN]
                         .m_dwPacked;

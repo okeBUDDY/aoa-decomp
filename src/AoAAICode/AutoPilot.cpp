@@ -11,11 +11,10 @@
 #include "WinTypes.hpp"
 
 #include "AutoPilot.hpp"
-#include "GfxItemBase.hpp"
+#include "GfxObj.hpp"
 #include "GfxTxtWin.hpp"
 #include "Timer.hpp"
 
-extern CTimer* g_pcTime;                             // 0x5E350C
 float SolveQuadratic(float fA, float fB, float fC);  // SolveQuadratic.cpp
 
 // still closing in this slowly counts as having arrived
@@ -95,8 +94,7 @@ void CAutoPilot::SetTarget(CGameShip* pcTarget) {
   if (m_pcTarget == pcTarget) return;
 #endif
   m_pcTarget = pcTarget;
-  CGfxItemBase* pcGfx =
-      (CGfxItemBase*)(pcTarget ? pcTarget->GetGfxObj() : NULL);
+  CGfxItemBase* pcGfx = (pcTarget ? pcTarget->GetGfxObj() : NULL);
   if (pcGfx)
     m_fTargetSize = GetRadius(pcGfx);
   else
@@ -204,6 +202,7 @@ inline float DotFirstApart(const CVector& rvA, const CVector& rvB) {
 // Turns a vector from the given axes, or from those of a frame, into the world.
 inline void ToWorld(const CVector& rvRight, const CVector& rvUp,
                     const CVector& rvDir, CVector& rv) {
+// the same sums; the order of the terms shows in the compiled code
 #if AOA_VERSION >= AOA_2_9_2
   float fZ = ((rvUp.z * rv.y) + (rvDir.z * rv.z)) + (rvRight.z * rv.x);
   float fY = ((rvUp.y * rv.y) + (rvDir.y * rv.z)) + (rvRight.y * rv.x);
@@ -240,13 +239,13 @@ static inline float GetWaySquare(const CVector& rvWay) {
 // ?Steer@CAutoPilot@@QAEXPAVCGfxObj@@M0@Z
 void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
                        CGfxObj* pcTargetGfxObj) {
-  CGfxItemBase* pcTarget = (CGfxItemBase*)pcTargetGfxObj;
+  CGfxItemBase* pcTarget = pcTargetGfxObj;
   m_bBrake = false;
   m_bAccelerate = false;
   m_bMatch = false;
   // the ship's velocity is read anew only now and then
   if (!m_dwTime || m_dwTime + VELOCITY_KEEP_TIME < g_pcTime->GetNow()) {
-    m_vVelocity = ((CGfxItemBase*)pcGfxObj)->m_cNode.m_vVelocity;
+    m_vVelocity = pcGfxObj->m_cNode.m_vVelocity;
     m_dwTime = g_pcTime->GetNow();
   }
   // the way to the goal: the target with the offset, or a fixed point
@@ -271,10 +270,9 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
       ToWorld(rvRight, (CVector&)cAxes.m_vUp, rvDir, vOffset);
     } else
       ToWorld(pcTarget->m_cNode.GetMatrix(), &vOffset);
-    m_vWay.SetDiff(pcTarget->m_cNode.GetPos(),
-                   ((CGfxItemBase*)pcGfxObj)->m_cNode.GetPos());
+    m_vWay.SetDiff(pcTarget->m_cNode.GetPos(), pcGfxObj->m_cNode.GetPos());
   } else
-    m_vWay.SetDiff(m_vGoal, ((CGfxItemBase*)pcGfxObj)->m_cNode.GetPos());
+    m_vWay.SetDiff(m_vGoal, pcGfxObj->m_cNode.GetPos());
   m_vWay += vOffset;
   float fDist = sqrtf(GetWaySquare(m_vWay));
   m_fDist = fDist;
@@ -342,8 +340,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
   // there
   float fSpeedUp = fTargetSpeed - m_fLastTargetSpeed;
   m_fDistLeft = m_fDist - m_fRange;
-  if (m_bFromEdge)
-    m_fDistLeft -= ((CGfxItemBase*)pcGfxObj)->m_fRadius + m_fTargetSize;
+  if (m_bFromEdge) m_fDistLeft -= pcGfxObj->m_fRadius + m_fTargetSize;
   float fRelative = fClose - fTargetClose;
   m_fClosing = fRelative;
   // the time to stop, and the time until we are there
@@ -407,12 +404,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
     m_pcWindow->SetRow(uRow++, cText.m_pcStr);
     cText.Format("Dist(%.1f) Dp(%.1f) DE(%.1f)", m_fDist / UNITS_PER_METER_F,
                  fOffWay / UNITS_PER_METER_F, fBrake / UNITS_PER_METER_F);
-#if AOA_VERSION >= AOA_2_9_2
-    m_pcWindow->SetRow(uRow, cText.m_pcStr);
-    uRow++;
-#else
     m_pcWindow->SetRow(uRow++, cText.m_pcStr);
-#endif
     cText.Format("Speed  %.1f  %.1f  Match %.1f)", fSpeed / UNITS_PER_METER_F,
                  fTargetSpeed / UNITS_PER_METER_F, fMatchTime);
     m_pcWindow->SetRow(uRow, cText.m_pcStr);

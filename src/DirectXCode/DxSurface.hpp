@@ -260,7 +260,7 @@ class CDxSurface {
     return m_cSurfaceList[m_uActiveSurfaceIndex].m_dwBitCounts;
   }
 
-  // the surface at uIndex, or the current one when uIndex is negative
+  // the surface at iIndex, or the current one when iIndex is negative
   SDxSurfaceBuffer& GetSurface(int iIndex) {
     if (iIndex < 0) iIndex = m_uActiveSurfaceIndex;
     return m_cSurfaceList[iIndex];
@@ -385,7 +385,7 @@ class CDxSurface {
     return ((DWORD*)(m_pbBits + y * m_lPitch))[x];
   }
 #else
-  // packs an 8-bit-per-channel ARGB color into the current surface's format
+  // set a pixel to an 8-bit-per-channel ARGB color
   void SetPixelRGBA16(int x, int y, DWORD dwColor);    // 0x549D50
   void SetPixelRGBA16(unsigned int i, DWORD dwColor);  // 0x549E90
   // Unsupported (0x549D00) is not declared here: its four arguments would swap

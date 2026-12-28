@@ -19,13 +19,12 @@
 #define DATA_VERSION 0x402u
 #define DATA_NO_ENTRY 0xFFFFu
 #define DATA_MAX_ENTRIES 65000u
-#define DATA_KEY_SIZE 0x100u
 
 // GLOBAL: AOA_2_8_0 0x59FA60
 static const WORD s_wVersion = DATA_VERSION;
 
 // The key block, then two words: the number of entries and the version
-#define DATA_HEADER_SIZE (DATA_KEY_SIZE + 2 * sizeof(WORD))
+#define DATA_HEADER_SIZE (CIPHER_KEY_SIZE + 2 * sizeof(WORD))
 
 // FUNCTION: AOA_2_8_0 0x56A980
 CDataHandler::CDataHandler(const char* pcFile, bool bNew) {
@@ -161,7 +160,7 @@ bool CDataHandler::PutData(const char* pcName, const void* pvData, int iCount,
 void CDataHandler::WriteDirectory() {
   unsigned int uSize = m_wEntries * sizeof(SDataEntry);
   BYTE* pbOut = new BYTE[uSize + 2u * sizeof(WORD)];
-  BYTE abKey[DATA_KEY_SIZE];
+  BYTE abKey[CIPHER_KEY_SIZE];
   memcpy(abKey, m_pcCipher->m_abState, sizeof(abKey));
   m_pcCipher->Encrypt(abKey, sizeof(abKey));
   fwrite(abKey, 1u, sizeof(abKey), m_pfFile);
@@ -181,7 +180,7 @@ void CDataHandler::WriteDirectory() {
 // then the entries. All but the key itself is encrypted with that key.
 // FUNCTION: AOA_2_8_0 0x56B180
 bool CDataHandler::ReadDirectory() {
-  BYTE abBuf[DATA_KEY_SIZE];
+  BYTE abBuf[CIPHER_KEY_SIZE];
   fread(abBuf, 1u, sizeof(abBuf), m_pfFile);
   if (!m_bKeepKey) {
     m_pcCipher->Decrypt(abBuf, sizeof(abBuf));

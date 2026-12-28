@@ -80,7 +80,7 @@ void CAoA_SquadSearch_mfc::OnSquadInfo() {}
 BOOL CAoA_SquadSearch_mfc::OnInitDialog() {
   CDialog::OnInitDialog();
 #if AOA_VERSION < AOA_2_8_2
-  CListCtrl* pcList = (CListCtrl*)GetDlgItem(IDC_MESSAGES_LIST);
+  CListCtrl* pcList = (CListCtrl*)GetDlgItem(IDC_SEARCH_RESULTS);
   pcList->SetTextBkColor(SQUADS_BACK_COLOR);
   pcList->SetBkColor(SQUADS_BACK_COLOR);
   pcList->SetTextColor(SQUADS_TEXT_COLOR);
@@ -95,7 +95,7 @@ BOOL CAoA_SquadSearch_mfc::OnInitDialog() {
   g_pcComm->AddChatListener(this);
 
 #if AOA_VERSION < AOA_2_8_2
-  HWND hList = GetDlgItem(IDC_MESSAGES_LIST)->m_hWnd;
+  HWND hList = GetDlgItem(IDC_SEARCH_RESULTS)->m_hWnd;
 #endif
   CButton* pcPlayers = (CButton*)GetDlgItem(IDC_MESSAGES_PLAYERS);
   CButton* pcSquads = (CButton*)GetDlgItem(IDC_MESSAGES_SQUADS);
@@ -135,6 +135,7 @@ BOOL CAoA_SquadSearch_mfc::OnInitDialog() {
   return TRUE;
 }
 
+// Invites the selected player to the squad, if the own rank allows it.
 // FUNCTION: AOA_2_8_0 0x4063C0
 void CAoA_SquadSearch_mfc::OnInvite() {
 #if AOA_VERSION >= AOA_2_8_2
@@ -155,7 +156,7 @@ void CAoA_SquadSearch_mfc::OnInvite() {
   }
 #else
   if (((CButton*)GetDlgItem(IDC_MESSAGES_PLAYERS))->GetCheck()) {
-    HWND hList = GetDlgItem(IDC_MESSAGES_LIST)->m_hWnd;
+    HWND hList = GetDlgItem(IDC_SEARCH_RESULTS)->m_hWnd;
     LVITEM sItem;
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_IMAGE;
@@ -191,7 +192,7 @@ void CAoA_SquadSearch_mfc::OnSolicit() {
   }
 #else
   if (((CButton*)GetDlgItem(IDC_MESSAGES_SQUADS))->GetCheck()) {
-    HWND hList = GetDlgItem(IDC_MESSAGES_LIST)->m_hWnd;
+    HWND hList = GetDlgItem(IDC_SEARCH_RESULTS)->m_hWnd;
     LVITEM sItem;
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_IMAGE;
@@ -299,6 +300,7 @@ void CAoA_SquadSearch_mfc::OnClearRequests() {
 #endif
 }
 
+// Turns the selected request down.
 // FUNCTION: AOA_2_8_0 0x406A80
 // ?OnDenyRequest@CAoA_SquadSearch_mfc@@QAEXXZ
 void CAoA_SquadSearch_mfc::OnDenyRequest() {
@@ -355,6 +357,7 @@ void CAoA_SquadSearch_mfc::OnDenyRequest() {
 #endif
 }
 
+// Deletes the selected messages.
 // FUNCTION: AOA_2_8_0 0x406CC0
 // ?OnBtnDelete@CAoA_SquadSearch_mfc@@QAEXXZ
 void CAoA_SquadSearch_mfc::OnBtnDelete() {
@@ -421,10 +424,11 @@ void CAoA_SquadSearch_mfc::OnSquadsFound() {
   FillList(cList);
 }
 
+// Lists what the search has found.
 // FUNCTION: AOA_2_8_0 0x4070D0
 void CAoA_SquadSearch_mfc::FillList(CVarArray<SSquadListEntry> cList) {
 #if AOA_VERSION >= AOA_2_8_2
-  CListBox* pcList = (CListBox*)GetDlgItem(IDC_MESSAGES_LIST);
+  CListBox* pcList = (CListBox*)GetDlgItem(IDC_SEARCH_RESULTS);
   pcList->ResetContent();
   if (cList.m_uCount == 0u)
     pcList->AddString("No Matches");
@@ -433,7 +437,7 @@ void CAoA_SquadSearch_mfc::FillList(CVarArray<SSquadListEntry> cList) {
       pcList->AddString(cList.m_pacList[i].m_cName.Str());
   }
 #else
-  HWND hList = GetDlgItem(IDC_MESSAGES_LIST)->m_hWnd;
+  HWND hList = GetDlgItem(IDC_SEARCH_RESULTS)->m_hWnd;
   ListView_DeleteAllItems(hList);
   LVITEM sItem;
   for (unsigned int i = 0u; i < cList.m_uCount; i++) {
@@ -522,12 +526,12 @@ void CAoA_SquadSearch_mfc::OnSquadMessagesArrival(
 void CAoA_SquadSearch_mfc::OnShowWindow(BOOL bShow, UINT nStatus) {
   CDialog::OnShowWindow(bShow, nStatus);
 #if AOA_VERSION >= AOA_2_9_2
-  CListBox* pcList = (CListBox*)GetDlgItem(IDC_MESSAGES_LIST);
+  CListBox* pcList = (CListBox*)GetDlgItem(IDC_SEARCH_RESULTS);
   if (pcList) pcList->ResetContent();
 #elif AOA_VERSION >= AOA_2_8_2
-  ((CListBox*)GetDlgItem(IDC_MESSAGES_LIST))->ResetContent();
+  ((CListBox*)GetDlgItem(IDC_SEARCH_RESULTS))->ResetContent();
 #else
-  ((CListCtrl*)GetDlgItem(IDC_MESSAGES_LIST))->DeleteAllItems();
+  ((CListCtrl*)GetDlgItem(IDC_SEARCH_RESULTS))->DeleteAllItems();
 #endif
 }
 

@@ -6,6 +6,9 @@
 #include "TextLengths.hpp"
 #include "XaudioPlayer.h"
 
+// the last arguments of Play: not in a loop, and with a changed pitch
+#define SOUND_ONCE false, true
+
 class CDataHandler;
 class CSoundNames;
 
@@ -72,7 +75,7 @@ class CSoundNames;
 #define ceSoundTORPEDO_FIRE 56
 #endif
 
-// The moods of the background music (CMusicEngine::SetMood) . Most follow the
+// The moods of the background music (CMusicEngine::SetMood). Most follow the
 // strength of the shields in percent; each missile after the own ship takes one
 // off. The two calm ones only come from the station or the command for it.
 #define MUSICMOOD_SHIELDS_UNDER_10 0
