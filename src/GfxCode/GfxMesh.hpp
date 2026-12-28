@@ -46,7 +46,7 @@ struct SMeshVertex {
   SMeshUV m_asUV[MESH_TEX_COORDS];  // +0x0C
   CVector m_vNormal;                // +0x2C
   SGfxColor m_sColor;               // +0x38
-  DWORD m_dwUnused;
+  DWORD m_dwSmoothGroups;  // +0x3C a bit for each, as in 3D Studio; not read
 };
 
 // The vertices of old files (0x20 bytes).
@@ -65,7 +65,7 @@ struct SMeshOldVertex {
 // In 2.9.2 a face copies its data in one piece.
 struct SFaceData {
   WORD m_awVertex[MESH_FACE_CORNERS];  // +0x00
-  WORD m_wUnused;
+  WORD m_wStudioFlags;  // 3D Studio's: bits 0 to 2 show its sides; not read
   CVector m_vUnusedNormal;
   int m_iLongest;                       // +0x14 the longest side
   float m_afLength[MESH_FACE_CORNERS];  // +0x18 of the sides
@@ -107,7 +107,7 @@ struct SMeshFace {
 
 #if AOA_VERSION < AOA_2_9_2
   WORD m_awVertex[MESH_FACE_CORNERS];  // +0x00
-  WORD m_wUnused;
+  WORD m_wStudioFlags;  // 3D Studio's: bits 0 to 2 show its sides; not read
   CVector m_vUnusedNormal;
   int m_iLongest;                       // +0x14 the longest side
   float m_afLength[MESH_FACE_CORNERS];  // +0x18 of the sides

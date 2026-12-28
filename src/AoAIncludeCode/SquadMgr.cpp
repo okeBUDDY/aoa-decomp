@@ -885,7 +885,7 @@ void CSquadMgr::DoTreatyProposedReturn(SSquadReturn* psReturn) {
 void CSquadMgr::OnOwnSquadList() {
   unsigned int uCount;
   DWORD* pdwSquads = g_pcWorld->m_acSelf[0].GetEligibleSquadList(&uCount);
-  CGamePlayer* pPlayer = g_pcWorld->m_acSelf[0].m_pcPlayer;
+  CGamePlayer* pPlayer = g_pcWorld->m_acSelf[0].m_psPlayer;
   DWORD dwSquad = pPlayer->m_dwSquad;
   unsigned int i;
   for (i = 0u; i < uCount; i++)
@@ -895,9 +895,9 @@ void CSquadMgr::OnOwnSquadList() {
     if (uCount) {
       dwSquad = pdwSquads[0];
       if (g_pcWorld->m_acSelf[0].m_dwActiveSquad == dwSquad)
-        g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwFlags |= PLAYER_SQUAD_LEADER;
+        g_pcWorld->m_acSelf[0].m_psPlayer->m_dwFlags |= PLAYER_SQUAD_LEADER;
     }
-    g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwSquad = dwSquad;
+    g_pcWorld->m_acSelf[0].m_psPlayer->m_dwSquad = dwSquad;
   }
   for (i = 0u; i < m_cListeners.GetCount(); i++)
     m_cListeners[i]->OnActiveSquad(dwSquad);

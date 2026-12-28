@@ -888,13 +888,9 @@ class CDx7Api {
     float m_fViewDist;  // +0x98 0 while there is nothing to draw
     float m_fMinCos;    // +0x9C of the widest angle that can be seen
     float m_fNearZ;     // +0xA0 nothing nearer is drawn
-#if AOA_VERSION >= AOA_2_9_2
-    float m_fFarZ;  // +0x14 and nothing farther
-#else
-    BYTE m_abPadding[4];
-#endif
-    int m_iCenterX;  // +0xA8 the middle of the picture
-    int m_iCenterY;  // +0xAC
+    float m_fFarZ;      // +0xA4 and nothing farther; set from 2.9.2 on
+    int m_iCenterX;     // +0xA8 the middle of the picture
+    int m_iCenterY;     // +0xAC
     bool m_bUnusedA;
     bool m_bUnusedB;
 #if AOA_VERSION >= AOA_2_9_2
@@ -954,7 +950,7 @@ struct SDxSettings {
   }
 #endif
   void SetDefaults() {
-    m_dwUnused = 0u;
+    m_dwCardType = 0u;
 #if AOA_VERSION >= AOA_2_9_2
     m_uMaxAlphaBits = SAFE_ALPHA_BITS;
     m_sMaxTexSize.Set(SAFE_MAX_TEXTURE);
@@ -989,7 +985,9 @@ struct SDxSettings {
   };
   // +0x04 most alpha bits a texture format may have
   unsigned int m_uMaxAlphaBits;
-  DWORD m_dwUnused;          // +0x08
+  // +0x08 Always 0. Build 2.0.0 knew some cards by their names: 1 G400, 2 G200,
+  // 3 TNT, 4 TNT2, 5 Voodoo, 6 Voodoo2, 7 Voodoo3, 8 ATI (0x4EF240)
+  DWORD m_dwCardType;
   SDxTexSize m_sMaxTexSize;  // +0x0C
 };
 

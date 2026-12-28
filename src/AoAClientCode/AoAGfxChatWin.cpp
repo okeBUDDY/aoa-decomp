@@ -838,7 +838,7 @@ bool CGfxChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr) {
     if ((pcKeyMgr->m_byModifiers & KEYMOD_ALT) &&
         g_pcWorld->GetSelf()->IsOnline()) {
       // short cuts for the commands of a super moderator
-      if (g_pcWorld->GetSelf()->m_pcPlayer->m_dwAccess == ACCESS_SUPERMOD) {
+      if (g_pcWorld->GetSelf()->m_psPlayer->m_dwAccess == ACCESS_SUPERMOD) {
         const char* pcLast =
             m_cEdits[EDIT_COMMANDS]->GetLastRowText()->GetBuffer();
         bool bEmpty = pcLast ? *pcLast == 0 : true;

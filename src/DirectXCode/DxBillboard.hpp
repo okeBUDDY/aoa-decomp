@@ -63,9 +63,11 @@ class CDxBillboard : public CLifeLinker, public CDxTexView {
   float m_fUnusedWait;
   float m_fSize;    // +0x1CC on the screen, when last drawn
   bool m_bVisible;  // +0x1D0
-  CSimpleVarArray<CVector> m_cUnusedPointsA;
-  CVarArray<CVector> m_cUnusedPointsB;
-  DWORD m_dwUnusedState;
+  // Nothing uses these three any more. In build 2.7.1 a function that nothing
+  // calls (0x5AC940) works them out.
+  CSimpleVarArray<CVector> m_cBoxCorners;  // of the box around its item
+  CVarArray<CVector> m_cScreenCorners;     // the same as the camera sees them
+  float m_fMaxCorner;  // the largest x or y of them and a share of the size
   float m_fTurnRight;  // +0x200 how far it was turned when last drawn
   float m_fTurnDir;    // +0x204
 };

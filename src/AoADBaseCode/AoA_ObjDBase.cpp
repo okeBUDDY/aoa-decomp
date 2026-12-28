@@ -133,12 +133,8 @@ void SOdbRecord::Read(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4CE340
 // ??0CResMgr@@QAE@XZ
 CResMgr::CResMgr() : m_cListeners(true) {
-#if AOA_VERSION >= AOA_2_9_2
   m_pcObjTypeNode = NULL;
-#else
-  m_dwUnused = 0u;
-#endif
-  m_iUnused = -1;
+  m_iStepSystemType = -1;
   m_bClosing = false;
   m_psIndex = NULL;
 }

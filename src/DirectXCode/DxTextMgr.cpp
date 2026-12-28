@@ -596,7 +596,7 @@ void CDxTextMgr::ComposeTextTexture(CStr* pcText, CDxSurface* pcSurface,
   POINT pt;
   pt.x = prc->left;
   pt.y = prc->top;
-  int iHeight = prc->bottom - prc->top + 1;
+  int lFillHeight = prc->bottom - prc->top + 1;
   bool bCut = false;
   int iDotWidth = psFont->m_cGlyphs['.'].m_sSize.cx;
   int iLast = pcText->GetLength() - 1u;
@@ -615,16 +615,16 @@ void CDxTextMgr::ComposeTextTexture(CStr* pcText, CDxSurface* pcSurface,
     }
     SRect rcSource;
     rcSource = psGlyph->m_rc;
-    if (psGlyph->m_sSize.cy > iHeight)
-      rcSource.bottom = rcSource.top + iHeight - 1;
+    if (psGlyph->m_sSize.cy > lFillHeight)
+      rcSource.bottom = rcSource.top + lFillHeight - 1;
     rcSource.bottom &= ~1;
     HRESULT hr = pcFontSurface->Blit(pcSurface, &pt, &rcSource);
     if (hr != DD_OK)
       g_cLog.Printf(
           "(Warning) BltFastToSurface for Text construction failed HRESULT(%s) "
           "lFillHeight(%d) (%c) Rect(%d %d %d %d) btm(%d)",
-          DxErrorString(hr), iHeight, pcChars[i], rcSource.left, rcSource.top,
-          rcSource.right, rcSource.bottom, psGlyph->m_rc.bottom);
+          DxErrorString(hr), lFillHeight, pcChars[i], rcSource.left,
+          rcSource.top, rcSource.right, rcSource.bottom, psGlyph->m_rc.bottom);
     pt.x += iGlyphWidth + psFont->m_iSpacing;
     i++;
   }

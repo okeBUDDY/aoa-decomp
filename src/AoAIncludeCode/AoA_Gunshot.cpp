@@ -608,7 +608,7 @@ void CGunshot::DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fCracking,
 // ?DoFromSelfTrivia@CGunshot@@QAEXPAVCPlayer@@PAVCGameShip@@MM@Z
 void CGunshot::DoFromSelfTrivia(CPlayer* pcSelf, CGameShip* pcTarget,
                                 float fCracking, float fDeharm) {
-  CGamePlayer* pPlayer = pcSelf->m_pcPlayer;
+  CGamePlayer* pPlayer = pcSelf->m_psPlayer;
   if (pPlayer == NULL) {
     g_cLog.Printf("WARNING CGunshot::DoFromSelfTrivia null player info");
     return;

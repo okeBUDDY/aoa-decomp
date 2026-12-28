@@ -172,9 +172,9 @@ bool CGfxMat::ReadOld(CDataStream& rcStream, uint32 uVersion) {
 CGfxMatStage::CGfxMatStage(const char* pcName) {
   if (pcName) m_cName.Set(pcName);
   m_sData.m_wAmount = FULL_PERCENT;
-  m_sData.m_dwUnusedA = 0u;
-  m_sData.m_dwUnusedB = 0u;
-  m_sData.m_wUnused = 0u;
+  m_sData.m_dwTiling = 0u;
+  m_sData.m_dwTextureBlur = 0u;
+  m_sData.m_wBumpPercent = 0u;
   m_uIndex = 0u;
   m_dwType = 0u;
   m_sBump.m_f00 = m_sBump.m_f11 = 1.0f;

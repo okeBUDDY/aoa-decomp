@@ -364,7 +364,7 @@ class CAOAStationDlg : public INotifyListener,
   HBRUSH m_hRosterBrush;   // +0x58
   CVarArray<SSquadRequestEntry> m_cRequests;  // +0x5C
   DWORD* m_pdwSquads;             // +0x70 own squad ids (FillSquadCombo)
-  class CGamePlayer* m_pcPlayer;  // +0x74 the local player (set at 0x45BAE0)
+  class CGamePlayer* m_psPlayer;  // +0x74 the local player (set at 0x45BAE0)
   DWORD m_dwUnusedB;              // +0x78 always 0, never read
   int m_iListMode;                // +0x7C PLAYERLIST_.., set by SetListMode
   int m_iServer;                  // +0x80 selected game server (-1 = none)

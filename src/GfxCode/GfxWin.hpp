@@ -251,7 +251,9 @@ class CGfxWin {
   CWinMgr* m_pcMgr;                  // +0xDC the manager this window is in
   CGfxWin* m_pcParent;               // +0xE0
   CVarArray<IWinNotify*> m_cNotify;  // +0xE4
-  CVarArray<void*> m_cUnused;        // +0xF8
+  // +0xF8 more listeners; only build 2.7.1 has functions for them (0x59B150).
+  // As IWinNotify* two functions of other files no longer match.
+  CVarArray<void*> m_cExtraNotify;
 };
 
 // Button listener.

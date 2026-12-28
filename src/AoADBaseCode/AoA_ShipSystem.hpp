@@ -925,10 +925,10 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
   // +0x90 weighted average over the ready guns (Update)
   unsigned int m_uMuzzleSpeed;
   BYTE m_abPaddingB[0x4];  // +0x94
-  int m_iGunGroup;  // +0x98 without a configuration: the gun group in use, or
-                    // -1
-  BYTE m_abPaddingC[0x4];                // +0x9C
-  DWORD m_dwUnused;                      // +0xA0
+  int m_iGunGroup;   // +0x98 without a configuration: the gun group in use, or
+                     // -1
+  int m_iGuns;       // +0x9C counted by 2.7.1 only (0x542D60)
+  DWORD m_dwUnused;  // +0xA0
   BYTE m_abPaddingD[0x8];                // +0xA4
   CPtrDataList<CShipSystem> m_cSystems;  // +0xAC every system
   CShipSysGroupArray m_cGroups;  // +0xBC the systems of each group (0x30 bytes)

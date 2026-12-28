@@ -45,8 +45,10 @@
 #include "PlayerLoginInfo.hpp"
 #include "Timer.hpp"
 #if AOA_VERSION >= AOA_2_11_1
-#include <search.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#include <errno.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #line 56 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_StationDlg.cpp"
+#elif AOA_VERSION >= AOA_2_9_2
+#include <search.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 
 #define NOTIFY_SOUND_FILE "NotifySound.wav"
@@ -436,7 +438,7 @@ void CAOAStationDlg::InitControls(HWND hDlg) {
   iItem = ComboBox_AddString(hSearchTypeWnd, "Squad");
   ComboBox_SetItemData(hSearchTypeWnd, iItem, PLAYERCOL_SQUAD);
 
-  m_pcPlayer = g_pcWorld->m_acSelf[0].m_pcPlayer;
+  m_psPlayer = g_pcWorld->m_acSelf[0].m_psPlayer;
   m_ahSquadCombo[SQUADCOMBO_MAIN - 1] = GetDlgItem(m_hWnd, IDC_PRF_SQUAD);
   g_pcWorld->GetSquadMgr()->AddListener(this);
   g_pcComm->AddChatListener(this);
@@ -1092,7 +1094,7 @@ void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat) {
                             INDEXTOSTATEIMAGEMASK(CHECKED_IMAGE),
                             LVIS_STATEIMAGEMASK);
     if (m_bHasNotifySound && !m_bFillingList) {
-      CGamePlayer* pSelf = g_pcWorld->m_acSelf[0].m_pcPlayer;
+      CGamePlayer* pSelf = g_pcWorld->m_acSelf[0].m_psPlayer;
       if (pSelf != NULL && pPlayer->GetId() != pSelf->m_dwId)
         PlaySound("NotifyAlert.wav", NULL, SND_FILENAME | SND_ASYNC);
     }
@@ -2171,7 +2173,7 @@ void CAOAStationDlg::FillSquadCombo(HWND hCombo) {
       DWORD dwId = pcSquad->m_dwId;
       int iItem = ComboBox_InsertString(hCombo, i, cName.Str());
       ComboBox_SetItemData(hCombo, iItem, dwId);
-      if (pcSquad->m_dwId == m_pcPlayer->m_dwSquad)
+      if (pcSquad->m_dwId == m_psPlayer->m_dwSquad)
         ComboBox_SetCurSel(hCombo, i);
     }
   }
@@ -2187,7 +2189,7 @@ void CAOAStationDlg::OnSquadLeft() {
 // FUNCTION: AOA_2_8_0 0x45BAE0
 // ?InitSquadMgr@CAOAStationDlg@@QAEXPAUHWND__@@@Z
 void CAOAStationDlg::InitSquadMgr(HWND hPane) {
-  m_pcPlayer = g_pcWorld->GetSelf()->GetPlayer();
+  m_psPlayer = g_pcWorld->GetSelf()->GetPlayer();
   m_hMOTDListWnd = GetDlgItem(hPane, IDC_ST_MOTD_LIST);
 #line LINE_IN_4(2558, 2582, 2803, 2800)
   AOA_ASSERT(m_hMOTDListWnd);
@@ -2197,7 +2199,7 @@ void CAOAStationDlg::InitSquadMgr(HWND hPane) {
   sCol.cx = MOTD_COLUMN_WIDTH;
   ListView_InsertColumn(m_hMOTDListWnd, 0, &sCol);
   m_ahSquadCombo[SQUADCOMBO_PANE - 1] = GetDlgItem(hPane, IDC_ST_SQUAD_COMBO);
-  if ((m_pcPlayer->m_dwFlags & PLAYER_DENIES_INVITES) != 0u)
+  if ((m_psPlayer->m_dwFlags & PLAYER_DENIES_INVITES) != 0u)
     CheckDlgButton(hPane, IDC_ST_DENY_INVITES, BST_CHECKED);
 }
 
@@ -2236,7 +2238,7 @@ inline void EnablePlayerButtons(HWND hPane) {
     HWND hItem = GetDlgItem(hPane, IDC_ST_INVITE);
     EnableWindow(hItem, FALSE);
   }
-  if (pDlg->m_pcPlayer->m_dwFlags & PLAYER_SQUAD_LEADER) {
+  if (pDlg->m_psPlayer->m_dwFlags & PLAYER_SQUAD_LEADER) {
     HWND hItem = GetDlgItem(hPane, IDC_ST_INVITE);
     EnableWindow(hItem, TRUE);
   }
@@ -2247,9 +2249,9 @@ inline void EnablePlayerButtons(HWND hPane) {
 void CAOAStationDlg::ShowSquadMgr() {
   FillSquadCombo(m_ahSquadCombo[SQUADCOMBO_PANE - 1]);
   FillSquadCombo(m_ahSquadCombo[SQUADCOMBO_MAIN - 1]);
-  DWORD dwSquad = m_pcPlayer->m_dwSquad;
+  DWORD dwSquad = m_psPlayer->m_dwSquad;
   if (dwSquad) {
-    if (m_pcPlayer->m_dwFlags & PLAYER_SQUAD_LEADER) {
+    if (m_psPlayer->m_dwFlags & PLAYER_SQUAD_LEADER) {
       HWND hItem = GetDlgItem(m_hSquadMgrWnd, IDC_ST_RETIRE_SQUAD);
       EnableWindow(hItem, TRUE);
     } else {
@@ -2405,9 +2407,9 @@ void CAOAStationDlg::ExpelSelectedMember() {
   SNotifyKey cKey;
   if (g_pcComm->GetAOANotify()->GetFileRecord(&cKey, iPlayer)) {
     CStr cHandle(cKey.m_cName.m_pcStr);
-    if (g_pcWorld->GetSquadMgr()->FindSquadById(m_pcPlayer->m_dwSquad)) {
+    if (g_pcWorld->GetSquadMgr()->FindSquadById(m_psPlayer->m_dwSquad)) {
       CStr cSquad(g_pcWorld->GetSquadMgr()
-                      ->FindSquadById(m_pcPlayer->m_dwSquad)
+                      ->FindSquadById(m_psPlayer->m_dwSquad)
                       ->m_cName);
       if (!(cHandle == g_pcWorld->m_acSelf[0].m_szName)) {
         g_pcWorld->GetSquadMgr()->AddListener(this);
@@ -2434,9 +2436,9 @@ void CAOAStationDlg::SetSelectedLeader() {
   SNotifyKey cKey;
   if (g_pcComm->GetAOANotify()->GetFileRecord(&cKey, iPlayer)) {
     CStr cHandle(cKey.m_cName.m_pcStr);
-    if (g_pcWorld->GetSquadMgr()->FindSquadById(m_pcPlayer->m_dwSquad)) {
+    if (g_pcWorld->GetSquadMgr()->FindSquadById(m_psPlayer->m_dwSquad)) {
       CStr cSquad(g_pcWorld->GetSquadMgr()
-                      ->FindSquadById(m_pcPlayer->m_dwSquad)
+                      ->FindSquadById(m_psPlayer->m_dwSquad)
                       ->m_cName);
       if (!(cHandle == g_pcWorld->m_acSelf[0].m_szName)) {
         g_pcWorld->GetSquadMgr()->AddListener(this);
@@ -2469,8 +2471,8 @@ void CAOAStationDlg::InitRosterPane(HWND hPane) {
   sCol.pszText = "Handle";
   sCol.cx = STATION_COLUMN_WIDTH;
   ListView_InsertColumn(m_hRosterListWnd, 0, &sCol);
-  m_pcPlayer = g_pcWorld->m_acSelf[0].m_pcPlayer;
-  if (m_pcPlayer->m_dwFlags & PLAYER_DENIES_SOLICITATIONS)
+  m_psPlayer = g_pcWorld->m_acSelf[0].m_psPlayer;
+  if (m_psPlayer->m_dwFlags & PLAYER_DENIES_SOLICITATIONS)
     CheckDlgButton(hPane, IDC_ST_DENY_SOLICITATIONS, BST_CHECKED);
 }
 
@@ -2486,7 +2488,7 @@ void CAOAStationDlg::ShowRosterWindow(DWORD dwSquad) {
       CStr cSquad(pSquad->m_cName);
       SetDlgItemText(m_hRosterWnd, IDC_ST_SQUAD_NAME, cSquad);
       cMembers = g_pcWorld->GetSquadMgr()->FindSquadById(dwSquad)->GetMembers();
-      if (m_pcPlayer->m_dwFlags & PLAYER_SQUAD_LEADER) {
+      if (m_psPlayer->m_dwFlags & PLAYER_SQUAD_LEADER) {
         HWND hCtl = GetDlgItem(m_hRosterWnd, IDC_ST_EXPEL_MEMBER);
         EnableWindow(hCtl, TRUE);
         hCtl = GetDlgItem(m_hRosterWnd, IDC_ST_SET_LEADER);
@@ -2651,9 +2653,9 @@ void CAOAStationDlg::InviteFoundPlayer() {
   if (iPlayer != NO_MATCHES_ID &&
       g_pcComm->GetAOANotify()->GetFileRecord(&cKey, iPlayer)) {
     CStr cHandle(cKey.m_cName.m_pcStr);
-    if (g_pcWorld->GetSquadMgr()->FindSquadById(m_pcPlayer->m_dwSquad)) {
+    if (g_pcWorld->GetSquadMgr()->FindSquadById(m_psPlayer->m_dwSquad)) {
       CStr cSquad(g_pcWorld->GetSquadMgr()
-                      ->FindSquadById(m_pcPlayer->m_dwSquad)
+                      ->FindSquadById(m_psPlayer->m_dwSquad)
                       ->m_cName);
       if (!(cHandle == g_pcWorld->m_acSelf[0].m_szName)) {
         g_pcWorld->GetSquadMgr()->AddListener(this);
@@ -2768,7 +2770,7 @@ inline void CAOAStationDlg::EnableInviteButton(HWND hPane) {
   EnableControl(hPane, IDC_ST_SOLICIT, FALSE);
   EnableControl(hPane, IDC_ST_SQUAD_INFO, FALSE);
   EnableControl(hPane, IDC_ST_INVITE, FALSE);
-  if (m_pcPlayer->m_dwFlags & PLAYER_SQUAD_LEADER)
+  if (m_psPlayer->m_dwFlags & PLAYER_SQUAD_LEADER)
     EnableControl(hPane, IDC_ST_INVITE, TRUE);
 }
 
@@ -3150,7 +3152,7 @@ void CAOAStationDlg::DeleteRequests() {
 // FUNCTION: AOA_2_8_0 0x45E310
 // ?InitUserInfo@CAOAStationDlg@@QAEXPAUHWND__@@@Z
 void CAOAStationDlg::InitUserInfo(HWND hDlg) {
-  SetDlgItemText(hDlg, IDC_INFO_HANDLE, m_pcPlayer->m_szName);
+  SetDlgItemText(hDlg, IDC_INFO_HANDLE, m_psPlayer->m_szName);
   if (!g_pcWorld->m_acSelf[0].IsOnline()) {
     HWND hItem = GetDlgItem(hDlg, IDC_ST_CHANGE_PASSWORD);
     EnableWindow(hItem, FALSE);
@@ -3177,29 +3179,29 @@ void CAOAStationDlg::InitUserInfo(HWND hDlg) {
   cNames.Add("Shots Connected");
   cNames.Add("Shot Percentage");
   cNames.Add("Hours Played");
-  itoa(m_pcPlayer->GetScore(), acValue, DECIMAL_RADIX);
+  itoa(m_psPlayer->GetScore(), acValue, DECIMAL_RADIX);
   cValues.Add(acValue);
-  int iRating = (int)m_pcPlayer->GetRating();
+  int iRating = (int)m_psPlayer->GetRating();
   itoa(iRating, acValue, DECIMAL_RADIX);
   cValues.Add(acValue);
-  itoa(m_pcPlayer->GetKills(), acValue, DECIMAL_RADIX);
+  itoa(m_psPlayer->GetKills(), acValue, DECIMAL_RADIX);
   cValues.Add(acValue);
-  itoa(m_pcPlayer->GetDeaths(), acValue, DECIMAL_RADIX);
+  itoa(m_psPlayer->GetDeaths(), acValue, DECIMAL_RADIX);
   cValues.Add(acValue);
-  itoa(m_pcPlayer->GetShotsFired(), acValue, DECIMAL_RADIX);
+  itoa(m_psPlayer->GetShotsFired(), acValue, DECIMAL_RADIX);
   cValues.Add(acValue);
-  itoa(m_pcPlayer->GetShotsHit(), acValue, DECIMAL_RADIX);
+  itoa(m_psPlayer->GetShotsHit(), acValue, DECIMAL_RADIX);
   cValues.Add(acValue);
   int iAccuracy;
-  if (m_pcPlayer->GetShotsFired() != 0u) {
-    iAccuracy = (int)m_pcPlayer->m_dwShotsHit /
-                ((int)m_pcPlayer->m_dwShotsFired / FULL_PERCENT);
+  if (m_psPlayer->GetShotsFired() != 0u) {
+    iAccuracy = (int)m_psPlayer->m_dwShotsHit /
+                ((int)m_psPlayer->m_dwShotsFired / FULL_PERCENT);
   } else {
     iAccuracy = 0;
   }
   itoa(iAccuracy, acValue, DECIMAL_RADIX);
   cValues.Add(acValue);
-  int iHours = m_pcPlayer->m_dwSecondsPlayed / SECONDS_PER_HOUR;
+  int iHours = m_psPlayer->m_dwSecondsPlayed / SECONDS_PER_HOUR;
   itoa(iHours, acValue, DECIMAL_RADIX);
   cValues.Add(acValue);
 
@@ -3341,14 +3343,14 @@ void CAOAStationDlg::OnHandleList(char (*pacHandles)[NAME_LEN]) {
   for (int i = 0; i < MAX_HANDLES; i++) {
     if (pacHandles[i][0]) {
       ComboBox_InsertString(hCombo, 0, pacHandles[i]);
-      if (strcmp(pacHandles[i], g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName) ==
+      if (strcmp(pacHandles[i], g_pcWorld->m_acSelf[0].m_psPlayer->m_szName) ==
           0)
         bFound = true;
       strcpy(acSelect, pacHandles[i]);
     }
   }
-  if (g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName[0] && bFound)
-    strcpy(acSelect, g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName);
+  if (g_pcWorld->m_acSelf[0].m_psPlayer->m_szName[0] && bFound)
+    strcpy(acSelect, g_pcWorld->m_acSelf[0].m_psPlayer->m_szName);
   ComboBox_SelectString(hCombo, -1, acSelect);
 }
 
@@ -3648,7 +3650,7 @@ BOOL CALLBACK OuterchangeDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
 // FUNCTION: AOA_2_8_0 0x45FB50
 // ?GetPlayerId@CAOAStationDlg@@QAEHXZ
 int CAOAStationDlg::GetPlayerId() {
-  return g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwId;
+  return g_pcWorld->m_acSelf[0].m_psPlayer->m_dwId;
 }
 
 #if AOA_VERSION >= AOA_2_8_2
@@ -3656,7 +3658,7 @@ int CAOAStationDlg::GetPlayerId() {
 // FUNCTION: AOA_2_8_2 0x45E790
 // ?GetPlayerName@CAOAStationDlg@@QAEPBDXZ
 const char* CAOAStationDlg::GetPlayerName() {
-  return g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName;
+  return g_pcWorld->m_acSelf[0].m_psPlayer->m_szName;
 }
 #endif
 

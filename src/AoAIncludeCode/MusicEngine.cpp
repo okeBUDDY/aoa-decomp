@@ -66,7 +66,7 @@ CMusicEngine::CMusicEngine() {
   m_iMood = MUSICMOOD_START;
   m_piEnds = NULL;
   m_piStarts = NULL;
-  m_piUnusedList = NULL;
+  m_piTimeOffsets = NULL;
   m_iSequencePos = 0;
   m_iPiece = PIECE_SILENCE;
   m_bFirst = false;
@@ -81,7 +81,7 @@ CMusicEngine::~CMusicEngine() {
   if (m_pfFile) fclose(m_pfFile);
   SAFE_DELETE_ARRAY(m_piEnds);
   SAFE_DELETE_ARRAY(m_piStarts);
-  SAFE_DELETE_ARRAY(m_piUnusedList);
+  SAFE_DELETE_ARRAY(m_piTimeOffsets);
 }
 
 // FUNCTION: AOA_2_8_0 0x4C12B0

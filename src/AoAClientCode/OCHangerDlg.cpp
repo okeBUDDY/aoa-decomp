@@ -348,7 +348,7 @@ void COCHangerDlg::ShowPrice(int iShip) {
 void COCHangerDlg::SaveConfig() {
   char acName[OC_NAME_MAX];
   char acPrice[OC_NAME_MAX];
-  DWORD dwPlayerId = g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwId;
+  DWORD dwPlayerId = g_pcWorld->m_acSelf[0].m_psPlayer->m_dwId;
   GetDlgItemText(m_hWnd, IDC_HANGER_PRICE, acPrice, sizeof(acPrice));
   int iPrice = atoi(acPrice);
   GetDlgItemText(m_hWnd, IDC_OC_CONFIG, acName, sizeof(acName));

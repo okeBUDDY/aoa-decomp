@@ -24,7 +24,7 @@
 #define LOGINVER_SAFE_ZONE 6u
 #define LOGINVER_MARKS 7u
 #define LOGINVER_NOTIFIES 8u
-#define LOGINVER_TEXT_D 9u
+#define LOGINVER_TEXT_B 9u
 #define LOGINVER_OLD_JOYSTICK 10u  // the last one with other joystick options
 #define LOGINVER_JOYSTICK 11u
 #define LOGINVER_RETICLE 13u
@@ -85,13 +85,13 @@ void CPlayerLoginInfo::Reset() {
   m_cName.Empty();
   m_cPassword.Empty();
   m_cLogin.Empty();
+  m_cFirstName.Empty();
   m_cUnusedTextA.Empty();
-  m_cUnusedTextB.Empty();
-  m_cUnusedTextC.Empty();
+  m_cLastName.Empty();
   m_cVessel.Set("Ym Khtat");
   memset(&m_sFlags, 0, sizeof(m_sFlags));
-  m_sFlags.m_bUnusedA = true;
-  m_sFlags.m_bUnusedB = true;
+  m_sFlags.m_bMailUpdates = true;
+  m_sFlags.m_bMailEvents = true;
   m_sFlags.m_bMusic = true;
   m_sFlags.m_bBillboarding = true;
   m_sFlags.m_bNebulae = true;
@@ -182,9 +182,9 @@ void CPlayerLoginInfo::Write(CDataStream& rcStream) {
   rcStream.Write(m_cName);
   rcStream.Write(m_cPassword);
   rcStream.Write(m_cLogin);
+  rcStream.Write(m_cFirstName);
   rcStream.Write(m_cUnusedTextA);
-  rcStream.Write(m_cUnusedTextB);
-  rcStream.Write(m_cUnusedTextC);
+  rcStream.Write(m_cLastName);
   rcStream.WriteData(&m_sFlags, sizeof(m_sFlags));
   rcStream.Write(m_cVessel);
   rcStream.Write(m_cDevice);
@@ -204,7 +204,7 @@ void CPlayerLoginInfo::Write(CDataStream& rcStream) {
   if (uCount)
     rcStream.WriteData(m_cNotifies.GetList(),
                        m_cNotifies.GetCount() * sizeof(SNotifySetting));
-  rcStream.Write(m_cUnusedTextD);
+  rcStream.Write(m_cUnusedTextB);
   rcStream.Write(m_fJoyCurve);
   rcStream.Write(m_uReticle);
 }
@@ -233,9 +233,9 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
   rcStream.Read(m_cName);
   rcStream.Read(m_cPassword);
   rcStream.Read(m_cLogin);
+  rcStream.Read(m_cFirstName);
   rcStream.Read(m_cUnusedTextA);
-  rcStream.Read(m_cUnusedTextB);
-  rcStream.Read(m_cUnusedTextC);
+  rcStream.Read(m_cLastName);
   rcStream.ReadData(&m_sFlags, sizeof(m_sFlags));
   m_sFlags.m_bUnusedC = false;
 
@@ -283,7 +283,7 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
                         m_cNotifies.GetCount() * sizeof(SNotifySetting));
     }
   }
-  if (VERSION_MINOR(uVer) >= LOGINVER_TEXT_D) rcStream.Read(m_cUnusedTextD);
+  if (VERSION_MINOR(uVer) >= LOGINVER_TEXT_B) rcStream.Read(m_cUnusedTextB);
   if (VERSION_MINOR(uVer) <= LOGINVER_OLD_JOYSTICK) {
     m_sFlags.m_bMouseFlight = false;
     m_sFlags.m_bInvertY = false;

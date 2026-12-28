@@ -30,7 +30,6 @@
 #define MAX_SIZE_CHANGE 4.0f     // pixels, then the picture is made again
 // while the billboards are drawn
 #define BILLBOARD_CLIP_RANGE 10.0f, 2000000.0f
-#define UNUSED_POINTS 8u
 #define BILLBOARD_UNUSED_WAIT 10.0f
 
 // GLOBAL: AOA_2_8_0 0x5DD488
@@ -43,7 +42,7 @@ unsigned int CDxBillboardMgr::s_uNextId = 1u;
 // FUNCTION: AOA_2_8_0 0x51C470
 // ??1CDxBillboard@@UAE@XZ
 CDxBillboard::CDxBillboard(unsigned int uId)
-    : m_uId(uId), m_cUnusedPointsB(true) {
+    : m_uId(uId), m_cScreenCorners(true) {
   m_pcMgr = NULL;
   SetDist(0);
   SetEdgeDist(0);
@@ -58,12 +57,12 @@ CDxBillboard::CDxBillboard(unsigned int uId)
   SetVisible(false);
   m_bRemove = false;
   m_cMatrix.SetIdentity();
-  m_cUnusedPointsA.SetSimpleCopy(true);
-  m_cUnusedPointsA.SetSize(UNUSED_POINTS);
-  m_cUnusedPointsB.SetSimpleCopy(true);
-  m_cUnusedPointsB.SetSize(UNUSED_POINTS);
-  DWORD& rdwUnused = m_dwUnusedState;
-  rdwUnused = 0u;
+  m_cBoxCorners.SetSimpleCopy(true);
+  m_cBoxCorners.SetSize(BOX_CORNERS);
+  m_cScreenCorners.SetSimpleCopy(true);
+  m_cScreenCorners.SetSize(BOX_CORNERS);
+  float& rfMaxCorner = m_fMaxCorner;
+  rfMaxCorner = 0.0f;
   Set3DDevice(true);
   m_cList.Setup(VERTEX_WORLD_COLOR_PICTURE);
   m_cList.AddRect(true);

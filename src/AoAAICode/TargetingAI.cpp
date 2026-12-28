@@ -96,7 +96,7 @@ CTargetingAI::CTargetingAI()
       m_cObstacleList(false) {
   m_dwNow = 0u;
   m_dwUnusedB = 0u;
-  m_bUnused = true;
+  m_bPlayers = true;
   m_bTurrets = false;
   m_bMissiles = true;
   m_bScripted = false;

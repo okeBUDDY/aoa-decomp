@@ -95,7 +95,7 @@ struct SWinTableCol {
   int m_iIndex;             // +0x0C
   int m_iWidth;             // +0x10
   int m_iIndent;            // +0x14 text offset from the column's left edge
-  int m_iUnusedAlign;       // +0x18
+  int m_iId;                // +0x18 only build 2.7.1 looks for it (0x5A4AB0)
   bool m_bUnused;           // +0x1C
   SWinColor m_sColor;       // +0x1D
   SWinColor m_sHoverColor;  // +0x21
@@ -227,7 +227,7 @@ class CWinTable : public CGfxWin, public ISliderNotify, public IWinNotify {
   SWinTableCell* GetCell(int iRow, unsigned int uCol,
                          bool bCreate);                        // 0x516C70
   SWinTableCol* GetColumn(int iCol, bool bCreate);             // 0x516D40
-  int AddColumn(const char* pcText, int iWidth, int iUnused);  // 0x516ED0
+  int AddColumn(const char* pcText, int iWidth, int iId);      // 0x516ED0
   void SetColumnWidth(unsigned int uCol, int iWidth);          // 0x516F60
   void SetColumnHover(unsigned int uCol, bool bHover);         // 0x516FE0
   void SetColumnColor(unsigned int uCol, SWinColor* psColor);  // 0x517060

@@ -171,14 +171,15 @@ struct SSquadFound {
 
 // The server's answer to a squad request.
 struct SSquadReturn {
-  char m_cCommand;      // +0x00
-  char m_cResult;       // +0x01 0 when it worked
-  WORD m_wCount;        // +0x02 entries of m_asFound
-  BYTE m_abUnusedA[6];  // +0x04
+  char m_cCommand;  // +0x00
+  char m_cResult;   // +0x01 0 when it worked
+  WORD m_wCount;    // +0x02 entries of m_asFound
+  // +0x04 the command's number (4 bytes), then padding
+  BYTE m_abRequest[6];
   unsigned int GetCount() const { return m_wCount; }
   char m_acOwnSquad[NAME_LEN];    // +0x0A treaties
   char m_acOtherSquad[NAME_LEN];  // +0x2A
-  BYTE m_abUnusedB[0x20];         // +0x4A
+  char m_acSquadText[NAME_LEN];   // +0x4A of a new squad
   union                           // +0x6A
   {
     SSquadRecord m_sSquad;

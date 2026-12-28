@@ -29,7 +29,7 @@ class CGridView {
   }
   unsigned int GetMaxPoints() const { return m_uMaxPoints; }
   void AllocPoints() {
-    m_cUnusedPoints.SetSize(m_uMaxPoints);
+    m_cSpacePoints.SetSize(m_uMaxPoints);
     m_cPoints.SetSize(m_uMaxPoints + 1u);
   }
 
@@ -44,11 +44,13 @@ class CGridView {
   long m_lSize;                 // +0x20 of one side
   long m_lHalfSize;             // +0x24
   long m_lInterval;             // +0x28
-  BYTE m_abPadding[0xC];
-  SShipState* m_psView;                      // +0x38 the ship to look from
-  unsigned int m_uPoints;                    // +0x3C in view
-  CSimpleVarArray<CVector> m_cUnusedPoints;  // +0x40
-  CSimpleVarArray<CVector> m_cPoints;        // +0x54
+  // +0x2C the middle of the grid when m_cSpacePoints were set (2.7.1 0x4707A0)
+  long m_alMiddle[3];
+  SShipState* m_psView;    // +0x38 the ship to look from
+  unsigned int m_uPoints;  // +0x3C in view
+  // +0x40 the points in space; from 2.8.0 on FindPoints works without them
+  CSimpleVarArray<CVector> m_cSpacePoints;
+  CSimpleVarArray<CVector> m_cPoints;  // +0x54
 };
 
 #endif

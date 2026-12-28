@@ -51,7 +51,7 @@ CDxTrails::CDxTrails() {
 // Starts a trail behind a ship, at rvOffset on it.
 // FUNCTION: AOA_2_8_0 0x55DE30
 // ?Add@CDxTrails@@QAEXPAVCGameShip@@_NABVCVector@@@Z
-void CDxTrails::Add(CGameShip* pcShip, bool bUnused, const CVector& rvOffset) {
+void CDxTrails::Add(CGameShip* pcShip, bool bOwnShip, const CVector& rvOffset) {
   STrailInfo* psTrailInfo = Find(pcShip, rvOffset);
   CGfxLinePath* pcPath;
   // the trail of that place on the ship begins anew if there is one
@@ -75,7 +75,7 @@ void CDxTrails::Add(CGameShip* pcShip, bool bUnused, const CVector& rvOffset) {
   AOA_ASSERT(psTrailInfo);
   psTrailInfo->m_pcShip = pcShip;
   psTrailInfo->m_vOffset = rvOffset;
-  psTrailInfo->m_bUnusedArg = bUnused;
+  psTrailInfo->m_bOwnShip = bOwnShip;
   psTrailInfo->m_vLast.Clear();
   psTrailInfo->m_dwLastTime = 0u;
   psTrailInfo->m_bReleased = false;

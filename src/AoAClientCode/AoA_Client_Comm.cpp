@@ -788,7 +788,7 @@ void CClientComm::SendRequestTCPData(const char* pcName, const char* pcPassword,
   if (pcName != NULL) strcpy(m_sTransfer.m_acName, pcName);
   if (pcPassword != NULL) strcpy(m_sTransfer.m_acPassword, pcPassword);
   m_sTransfer.m_byType = (BYTE)iType;
-  CGamePlayer* pcPlayer = g_pcWorld->GetSelf()->m_pcPlayer;
+  CGamePlayer* pcPlayer = g_pcWorld->GetSelf()->m_psPlayer;
   m_sTransfer.m_dwPlayerId = pcPlayer->m_dwId;
   if (pcData != NULL) m_sTransfer.m_sOCRequest = *pcData;
   if (pvExtra != NULL) {
@@ -802,7 +802,7 @@ void CClientComm::SendRequestTCPData(const char* pcName, const char* pcPassword,
   }
   m_sTransfer.m_byType = (BYTE)iType;
   m_sTransfer.m_byPlayerAccess =
-      (BYTE)g_pcWorld->GetSelf()->m_pcPlayer->m_dwAccess;
+      (BYTE)g_pcWorld->GetSelf()->m_psPlayer->m_dwAccess;
   if (pcName != NULL) strcpy(m_sTransfer.m_acName, pcName);
   if (pcPassword != NULL) strcpy(m_sTransfer.m_acPassword, pcPassword);
   m_sTransfer.m_dwState = REQUEST_JOB;
@@ -838,10 +838,10 @@ void CClientComm::SendRequestTCPData(const char* pcName, const char* pcPassword,
     if (pcName != NULL) strcpy(cReq.m_acName, pcName);
     if (pcPassword != NULL) strcpy(cReq.m_acPassword, pcPassword);
     cReq.m_byType = byType;
-    cReq.m_dwPlayerId = g_pcWorld->GetSelf()->m_pcPlayer->m_dwId;
+    cReq.m_dwPlayerId = g_pcWorld->GetSelf()->m_psPlayer->m_dwId;
     if (pcData != NULL) cReq.m_sOCRequest = *pcData;
     cReq.m_byType = byType;
-    cReq.m_byPlayerAccess = (BYTE)g_pcWorld->GetSelf()->m_pcPlayer->m_dwAccess;
+    cReq.m_byPlayerAccess = (BYTE)g_pcWorld->GetSelf()->m_psPlayer->m_dwAccess;
     if (pcName != NULL) strcpy(cReq.m_acName, pcName);
     if (pcPassword != NULL) strcpy(cReq.m_acPassword, pcPassword);
     cReq.m_dwState = REQUEST_JOB;
@@ -2235,11 +2235,11 @@ void CClientComm::ReceiveSquadList() {
   if (pcSelf != NULL) {
 #if AOA_VERSION >= AOA_2_8_2
     pcSelf->SetSquadName(pMsg->m_acSquad);
-    pcSelf->m_pcPlayer->m_dwSquad = pMsg->m_dwSquad;
+    pcSelf->m_psPlayer->m_dwSquad = pMsg->m_dwSquad;
     if (pMsg->m_bLeader)
-      pcSelf->m_pcPlayer->m_dwFlags |= PLAYER_SQUAD_LEADER;
+      pcSelf->m_psPlayer->m_dwFlags |= PLAYER_SQUAD_LEADER;
     else
-      pcSelf->m_pcPlayer->m_dwFlags &= ~PLAYER_SQUAD_LEADER;
+      pcSelf->m_psPlayer->m_dwFlags &= ~PLAYER_SQUAD_LEADER;
 #else
     pcSelf->SetSquadList(pMsg->m_adwSquads, pMsg->m_iCount);
     if (pcSelf == &g_pcWorld->m_acSelf[0])
@@ -2259,7 +2259,7 @@ void CClientComm::ReceiveSquadMOTD() {
   g_pcWorld->GetSquadMgr()->AddMessage(pMsg);
 #if AOA_VERSION >= AOA_2_8_2
   SendRequestTCPData(NULL, NULL, JOB_OWN_SQUADS, NULL);
-  SendGetSquadRoster(g_pcWorld->m_acSelf[0].m_pcPlayer->m_acSquad);
+  SendGetSquadRoster(g_pcWorld->m_acSelf[0].m_psPlayer->m_acSquad);
 #endif
   if (pMsg->m_bShowNow) {
     m_bSquadNoticeShown = true;
@@ -2755,7 +2755,7 @@ void CClientComm::SendPositionUpdate() {
   sData.m_cEcm = (char)pcSelf->GetECM();
   sData.m_cEccm = (char)pcSelf->GetECCM();
   sData.m_psStats = &sStats;
-  g_pcWorld->GetScores()->GetStats(pcSelf->m_pcPlayer, &sStats);
+  g_pcWorld->GetScores()->GetStats(pcSelf->m_psPlayer, &sStats);
   sData.m_sBounty = (short)pcSelf->m_fBounty;
   sData.m_bHasChecksum = false;
   CSockAddr* pcPacket = &pcSelf->m_pcNet->m_cServer;
@@ -3003,7 +3003,7 @@ void CClientComm::SendSwitchToAlias(const char* szAlias) {
   SSwitchToAlias* pMsg = (SSwitchToAlias*)m_pcPeerAddr->m_abData;
   memset(pMsg, 0, sizeof(SSwitchToAlias));
   strcpy(pMsg->m_acHandle, szAlias);
-  pMsg->m_dwRecord = g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwRecord;
+  pMsg->m_dwRecord = g_pcWorld->m_acSelf[0].m_psPlayer->m_dwRecord;
   SendRetry(m_pcPeerAddr, sizeof(SSwitchToAlias), cePacketSwitchToAlias, 0u,
             true);
 }

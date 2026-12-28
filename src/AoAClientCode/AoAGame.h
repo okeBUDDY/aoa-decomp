@@ -209,7 +209,8 @@ class CGameNet {
   unsigned short GetServerPort() { return ntohs(m_cServer.m_cAddr.sin_port); }
   void SetLastHeard(DWORD dwTime);  // 0x4C24E0 only if it is later
 
-  DWORD m_dwUnusedB;    // +0x5A0
+  // +0x5A0 since when the traffic is counted; only 2.0.0 uses it (0x48BBD0)
+  DWORD m_dwCountStart;
   DWORD m_dwLastHeard;  // +0x5A4 can lie ahead (AoA_StationDlg.cpp)
   DWORD m_dwUnusedC;    // +0x5A8
 };
@@ -620,8 +621,8 @@ enum {
 // What a ship does in a mission (its +0x328, 0x2C bytes).
 struct SShipMission {
   SShipMission() {
-    m_dwUnusedA = 0u;
-    m_dwUnusedB = 0u;
+    m_dwMode = 0u;
+    m_dwTickTime = 0u;
     m_dwUnusedC = 0u;
 #if AOA_VERSION >= AOA_2_9_2
     m_iWaypoint = 0;
@@ -632,8 +633,9 @@ struct SShipMission {
     m_psGroup = NULL;
   }
 
-  DWORD m_dwUnusedA;
-  DWORD m_dwUnusedB;
+  // The next two are read by the mission AI of 2.7.1 only (0x553C20).
+  DWORD m_dwMode;      // +0x00 which of its three ways to act
+  DWORD m_dwTickTime;  // +0x04 when it last acted
   DWORD m_dwUnusedC;
   int m_iWaypoint;  // +0x0C the waypoint it flies to, -1 before the start
 #if AOA_VERSION < AOA_2_9_2
@@ -946,7 +948,7 @@ class CGameShip {
 
 // A player record as the server sends it: a 4-byte header, then the player.
 struct SYouHaveMadeAKill {
-  DWORD m_dwUnused;
+  DWORD m_dwObjectId;     // +0x00 set by 2.7.1 (0x4D6700), not read
   CGamePlayer m_cPlayer;  // +0x04
 };
 
@@ -1000,10 +1002,10 @@ class CPlayer : public CGameShip {
   virtual bool IsOnline();                  // 0x49FFB0
   virtual void UpdateWatching();            // 0x448020 (folded)
   CGameNet* GetPeer() { return m_pcNet; }
-  CGamePlayer* GetPlayer() { return m_pcPlayer; }
-  // m_pcPlayer->m_dwLoginTime; called by nothing, so only build 2.7.1 has it
+  CGamePlayer* GetPlayer() { return m_psPlayer; }
+  // m_psPlayer->m_dwLoginTime; called by nothing, so only build 2.7.1 has it
   DWORD GetLoginTime();
-  // Logs "CPlayer::SetPlayerInfo" and stores a copy as m_pcPlayer.
+  // Logs "CPlayer::SetPlayerInfo" and stores a copy as m_psPlayer.
   void SetPlayerInfo(CGamePlayer* pPlayer);  // 0x49FE80
   // SQUAD_ACTIVE in an entry marks the active squad.
   // until 2.8.2:
@@ -1018,7 +1020,7 @@ class CPlayer : public CGameShip {
   BYTE m_ucLastSender;
   float m_fCareDistance;    // +0x358 10000 as MINCAREDISTANCE, 3000 while
                             // watching another (inferred)
-  CGamePlayer* m_pcPlayer;  // +0x35C the local player
+  CGamePlayer* m_psPlayer;  // +0x35C the local player (name: 2.7.1)
   CGameShip* m_pcTarget;    // +0x360
   bool m_bOnline;           // +0x364 in the game of a server that answers
   bool m_bUnusedA;          // +0x365
@@ -1269,7 +1271,7 @@ struct SPacketObjectToTeam {
 
 // An entry of the member list that a team frees.
 struct STeamMember {
-  DWORD m_dwUnused;       // +0x00
+  DWORD m_dwMember;       // +0x00 who it is; 2.7.1 looks for it (0x52C230)
   STeamMember* m_pcNext;  // +0x04
 };
 
@@ -1325,6 +1327,13 @@ class CTeamHdlr {
   DWORD m_dwLastTag;  // +0x04 the highest tag given out
 };
 
+// How a game is won (CGameRuleHdlr::m_dwGameType, from the texts of 2.7.1).
+#define GAMETYPE_NONE 0u
+#define GAMETYPE_TIME 1u       // the highest score when the time is up
+#define GAMETYPE_SCORE 2u      // the first team to a score
+#define GAMETYPE_LAST_TEAM 3u  // the last team standing
+#define GAMETYPE_FLAG 4u       // the other team's flag
+
 // The teams of a game with rules and their players (+0xDDCD4; the name is
 // from its log texts).
 class CGameRuleHdlr {
@@ -1334,16 +1343,16 @@ class CGameRuleHdlr {
     SPlayer() {
       m_pcNext = NULL;
       m_pcShip = NULL;
-      m_dwUnused = 0u;
+      m_dwDeaths = 0u;
       m_lScore = 0;
-      m_bUnused = false;
+      m_bSpectating = false;
     }
 
     CGameShip* m_pcShip;  // +0x00
-    DWORD m_dwUnused;
-    long m_lScore;  // +0x08 when it joined the team
-    bool m_bUnused;
-    SPlayer* m_pcNext;  // +0x10
+    DWORD m_dwDeaths;     // +0x04 counted by 2.7.1 only (0x513D90)
+    long m_lScore;        // +0x08 when it joined the team
+    bool m_bSpectating;   // +0x0C set by 2.7.1 only (0x5140B0): it is out
+    SPlayer* m_pcNext;    // +0x10
   };
   struct STeam {
     STeam() {
@@ -1364,12 +1373,13 @@ class CGameRuleHdlr {
   void Remove(CGameShip* pcShip);                    // 0x4B9140
   bool HasTeam(CTeam* pcTeam);                       // 0x4B91D0
 
-  DWORD m_dwUnusedA;
-  bool m_bActive;  // +0x04
-  DWORD m_dwUnusedB;
-  DWORD m_dwUnusedC;
-  DWORD m_dwUnusedD;
-  STeam* m_pcTeams;  // +0x14
+  // The rules themselves are in 2.7.1 only (0x513CE0-0x514390).
+  DWORD m_dwGameType;       // +0x00 GAMETYPE_*
+  bool m_bActive;           // +0x04
+  DWORD m_dwEndTime;        // +0x08 of GAMETYPE_TIME
+  DWORD m_dwScoreToWin;     // +0x0C of GAMETYPE_SCORE
+  DWORD m_dwDeathsAllowed;  // +0x10 of GAMETYPE_LAST_TEAM
+  STeam* m_pcTeams;         // +0x14
 };
 
 // cePacketRemoteLogout: asks to leave private mode, or says so. Packed.
@@ -2277,8 +2287,8 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
                                                  // remote commands
   char m_szObjectFile[OBJECT_FILE_LEN];          // +0x0DDB90 "AoAObjects.odb"
   char m_szUnusedNation[OBJECT_FILE_LEN];        // +0x0DDBE0
-  CVarArray<void*> m_cUnusedA;                   // +0x0DDC30
-  class CCollisions* m_pcCollisions;             // +0x0DDC44
+  CVarArray<void*> m_cMaskedPlayers;  // +0x0DDC30 list of 2.7.1 (0x4FE3A0)
+  class CCollisions* m_pcCollisions;  // +0x0DDC44
   // +0x0DDC48 hits by the own ship
   class CPerceivedDamage* m_pcHitLog;
   // +0x0DDC4C hits on the own ship
@@ -2289,18 +2299,20 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   bool m_bSoundOn;                            // +0x0DDC6C the chat command mute
   // +0x0DDC70 what the controls fly, NULL for the own ship
   SShipState* m_psFlight;
-  SShipState* m_psQueuedState;   // +0x0DDC74 of the terrain object that the QT
-                                 // command found
-  DWORD m_dwUnusedC;             // +0x0DDC78
-  CIgnore* m_pcIgnoreList;       // +0x0DDC7C
-  CAOAZoneHandler* m_pcZones;    // +0x0DDC80
-  DWORD m_dwUnusedD;             // +0x0DDC84
+  SShipState* m_psQueuedState;  // +0x0DDC74 of the terrain object that the QT
+                                // command found
+  DWORD m_dwUnusedC;            // +0x0DDC78
+  CIgnore* m_pcIgnoreList;      // +0x0DDC7C
+  CAOAZoneHandler* m_pcZones;   // +0x0DDC80
+  // +0x0DDC84 number of the next "Warp%ld" of 2.0.0's chat command (0x47CE12)
+  DWORD m_dwNextWarpGate;
   CParams* m_pcParams;           // +0x0DDC88
   class CScoreHdlr* m_pcScores;  // +0x0DDC8C
   CVector m_vBeforeSpec;  // +0x0DDC90 where the own ship was before it watched
                           // another
-  CAOATarget* m_pcTargets;          // +0x0DDC9C
-  CVarArray<CStr> m_cUnusedB;       // +0x0DDCA0
+  CAOATarget* m_pcTargets;  // +0x0DDC9C
+  // +0x0DDCA0 filled by 2.7.1 only (0x4FBB90)
+  CVarArray<CStr> m_cFighterNames;
   CSpawnObjectHdlr* m_pcSpawnHdlr;  // +0x0DDCB4 told when a ship is removed
   BYTE m_ucSelfSerial;  // +0x0DDCB8 bumped for each new self ship (high word of
                         // its net id)
@@ -2314,13 +2326,14 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   DWORD m_dwMissionSeconds;            // +0x0DDCD0 how long the mission has run
   class CGameRuleHdlr* m_pcGameRules;  // +0x0DDCD4
   bool m_bAnnounceLeader;              // +0x0DDCD8
-  DWORD m_dwUnusedE;                   // +0x0DDCDC
+  // +0x0DDCDC flags in the capture-the-flag game of 2.7.1 (0x507430)
+  DWORD m_dwCaptureFlags;
   float m_fStartRange;       // +0x0DDCE0 how far from m_vStart ships start
-  bool m_bUnusedA;           // +0x0DDCE4
+  bool m_bCaptureFlagGame;   // +0x0DDCE4 that game of 2.7.1 is on
   D3DVECTOR m_vStart;        // +0x0DDCE8
   int m_iMaxFlags;           // +0x0DDCF4 server param "FlagsCanCarryAtOnce"
   long m_lCarryFlagTime;     // +0x0DDCF8 server param "CarryFlagTimer"
-  bool m_bUnusedB;           // +0x0DDCFC
+  bool m_bTeamFlagGame;      // +0x0DDCFC read by 2.7.1 only (0x5086C0)
   DWORD m_adwUnused[6];      // +0x0DDD00
   CGameShip* m_apcFlags[2];  // +0x0DDD18
   CGameShip* m_apcFlagCarriers[2];            // +0x0DDD20 who has them
@@ -2331,7 +2344,9 @@ class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener {
   bool m_bAllArenas;                          // +0x0DDD55 the list holds "_all"
   void SetArenaMinLevel(int iLevel) { m_iArenaMinLevel = iLevel; }
   int m_iArenaMinLevel;  // +0x0DDD58 level limit of the selected arena
-  DWORD m_dwUnusedF;     // +0x0DDD5C
+  // +0x0DDD5C how many of m_iTargetingAIs may still run in this frame (2.7.1,
+  // 0x5570D0)
+  DWORD m_dwTargetingAIsLeft;
   int m_iTargetingAIs;   // +0x0DDD60 server param
                          // "TargettingAIProcessCountPerFrame"
   float m_fMarkX;        // +0x0DDD64 where the DMARK command was given

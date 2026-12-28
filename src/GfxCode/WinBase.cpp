@@ -83,7 +83,7 @@ CGfxWin::CGfxWin(const char* pcName) {
   m_pcMgr = 0;
   m_pcParent = 0;
   m_cNotify.SetSimpleCopy(true);
-  m_cUnused.SetSimpleCopy(true);
+  m_cExtraNotify.SetSimpleCopy(true);
 }
 
 // FUNCTION: AOA_2_8_0 0x511020

@@ -644,7 +644,7 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
   CStrParser cParser;
   cParser.SetSeparators(" ");
   cParser.SetText(m_cDrivers.m_acDescs[iDevice].Str());
-  g_cDxSettings.m_dwUnused = 0u;
+  g_cDxSettings.m_dwCardType = 0u;
   m_cModes.m_sMax.cx = MAX_SCREEN_WIDTH;
   m_cModes.m_sMax.cy = MAX_SCREEN_HEIGHT;
   g_cDxSettings.m_bBillboarding = true;

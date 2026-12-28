@@ -2280,7 +2280,7 @@ void CAOAGfx::SwitchToNewNebulae(const char* pcName) {
 void CAOAGfx::DrawStars(bool bScene) {
   CVector vCenter;
   unsigned int uPoints = 0u;
-  m_cUnusedList.Empty();
+  m_cDustPoints.Empty();
   float fViewDist = m_c3DSurface.GetViewDist();
   m_cDustView.SetViewDist(fViewDist);
   s_cSpaceDust.HideAll();

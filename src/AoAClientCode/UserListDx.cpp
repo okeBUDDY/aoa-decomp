@@ -158,7 +158,7 @@ bool SUserEntry::Update(unsigned int uColumn) {
   CStr cText;
   CGamePlayer* pPlayer;
   if (GetShip()->IsPlayer())
-    pPlayer = ((CPlayer*)m_pcShip)->m_pcPlayer;
+    pPlayer = ((CPlayer*)m_pcShip)->m_psPlayer;
   else
     pPlayer = NULL;
   for (unsigned int i = 0u; i <= USERCOL_SCORE; i++) {
@@ -1945,27 +1945,28 @@ void CUserListDx::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
         ClearHidden();
         if (g_pcGfx && g_pcGfx->IsActive()) {
           // the lines that aren't used any more
-          int iSegLines = USERLIST_SEG_SIZE / m_iLineHeight;
-          int iSegment = (int)m_cEntries.m_uNodeCount / iSegLines;
-          int iUsed = (int)m_cEntries.m_uNodeCount % iSegLines;
+          int lVisRowPerSeg = USERLIST_SEG_SIZE / m_iLineHeight;
+          int lStartSeg = (int)m_cEntries.m_uNodeCount / lVisRowPerSeg;
+          int lUsedRowCount = (int)m_cEntries.m_uNodeCount % lVisRowPerSeg;
           g_cLog.Printf(
               "Debug (ResizingDisplay) clearing offscreen texture space. "
               "lStartSeg(%d) lUsedRowCount(%d) lVisRowPerSeg(%d) SegCount(%d)",
-              iSegment, iUsed, iSegLines, m_cBody.GetCount());
+              lStartSeg, lUsedRowCount, lVisRowPerSeg, m_cBody.GetCount());
           CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
-          if (iSegment < (int)m_cBody.GetCount()) {
+          if (lStartSeg < (int)m_cBody.GetCount()) {
             CDxSurface* pcTextTexture = pcImageMgr->GetTextureSurface(
-                m_cBody[iSegment].m_dwTexture, NULL);
+                m_cBody[lStartSeg].m_dwTexture, NULL);
 #line LINE_IN(2341, 2341, 2344)
             AOA_ASSERT(pcTextTexture);
             SRect sRect;
-            sRect.SetPosSize(0, m_iLineHeight * iUsed, USERLIST_TEX_SIZE,
-                             (iSegLines - iUsed) * m_iLineHeight);
+            sRect.SetPosSize(0, m_iLineHeight * lUsedRowCount,
+                             USERLIST_TEX_SIZE,
+                             (lVisRowPerSeg - lUsedRowCount) * m_iLineHeight);
             g_pcGfx->m_pcTextMgr->ClearTextSurface(pcTextTexture, &sRect);
             sRect.Offset(0, USERLIST_SEG_SIZE);
             g_pcGfx->m_pcTextMgr->ClearTextSurface(pcTextTexture, &sRect);
           }
-          for (unsigned int i = iSegment + 1; i < m_cBody.GetCount(); i++) {
+          for (unsigned int i = lStartSeg + 1; i < m_cBody.GetCount(); i++) {
             CDxSurface* pcTextTexture =
                 pcImageMgr->GetTextureSurface(m_cBody[i].m_dwTexture, NULL);
 #line LINE_IN(2353, 2353, 2356)

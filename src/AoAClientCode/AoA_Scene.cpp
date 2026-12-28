@@ -1886,12 +1886,12 @@ bool CAOAScene::SetupFlightMode() {
   m_bFlightModeActive = true;
   g_pcComm->SetNextEvent(EVENT_REFRESH_WORLD_INTERNALS);
   m_pfnMouse = &CAOAScene::HandleMouse;
-  CGamePlayer* pcPlayer = g_pcWorld->GetSelf()->m_pcPlayer;
+  CGamePlayer* pcPlayer = g_pcWorld->GetSelf()->m_psPlayer;
 #if AOA_VERSION >= AOA_2_9_2
   if (pcPlayer) {
     g_cLog.Printf("Setting player to [%.0f] [%.0f] [%.0f]", pcPlayer->m_fX,
                   pcPlayer->m_fY, pcPlayer->m_fZ);
-    pcPlayer = g_pcWorld->GetSelf()->m_pcPlayer;
+    pcPlayer = g_pcWorld->GetSelf()->m_psPlayer;
 #else
   if (pcPlayer)
 #endif
@@ -2034,7 +2034,7 @@ void CAOAScene::OnPlayerLoaded(CGameShip* pcShip, bool bSelf) {
   cText.Format("%s entering scene", pcShip->m_szName);
   MessageFrom(0, NULL, cText.m_pcStr);
   if (bSelf)
-    m_pcUserListDx->ShowDetails(((CPlayer*)pcShip)->m_pcPlayer->m_dwAccess >=
+    m_pcUserListDx->ShowDetails(((CPlayer*)pcShip)->m_psPlayer->m_dwAccess >=
                                 ACCESS_REF);
   m_pcUserListDx->Refresh(pcShip);
 }

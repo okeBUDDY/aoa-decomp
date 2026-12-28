@@ -112,7 +112,9 @@ class CDxObj : public CLifeLinkItem, public CGfxNamed {
   bool m_bUseMatrix;       // +0x33 passed on to the meshes
   bool m_bHideBoxes;       // +0x34
   bool m_bHideMeshes;      // +0x35
-  DWORD m_adwUnused[4];
+  // the part of the screen that it was drawn on; only build 2.0.0 sets it
+  // (Draw)
+  SRect m_rcExtents;
   CVarArray<CDxMesh*> m_cMeshes;  // +0x48
   CVarArray<CDxMat*> m_cMats;     // +0x5C
   CVarArray<DWORD> m_cCams;  // +0x70 nothing is ever added to these two; named

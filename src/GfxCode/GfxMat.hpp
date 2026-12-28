@@ -17,9 +17,11 @@ class CGfxMatStage : public CGfxNamed {
   // both as stored in the model file
   struct SData {
     WORD m_wAmount;  // percent
-    WORD m_wUnused;
-    DWORD m_dwUnusedA;
-    DWORD m_dwUnusedB;
+    // Nothing reads these three. The names are from the texts of the 3D Studio
+    // reader in build 2.7.1 (0x595A10).
+    WORD m_wBumpPercent;
+    DWORD m_dwTiling;
+    DWORD m_dwTextureBlur;
   };
   struct SBump {
     float m_f00;  // the matrix of a bump map

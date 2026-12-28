@@ -184,8 +184,12 @@ struct SSquadMessageRecord;
 
 // A chain of records the client comm frees on shutdown.
 struct SClientCommRec {
-  BYTE m_abUnused[0x8C];     // +0x00
-  SClientCommRec* m_psNext;  // +0x8C
+  int m_iLine;                     // +0x00 its place in the list, from 1
+  DWORD m_dwSize;                  // +0x04 of the file
+  WORD m_wUnused;                  // +0x08
+  char m_acFile[OBJECT_NAME_LEN];  // +0x0A
+  char m_acName[OBJECT_NAME_LEN];  // +0x4A
+  SClientCommRec* m_psNext;        // +0x8C
 };
 
 class CPlayer;
@@ -376,20 +380,21 @@ struct SPacketRestart {
 // A command for the station's squad database (packet 0x7A); the comm object
 // fills in the header; SSquadReturn is the answer. 0x1D2 bytes.
 struct SPacketSquadCommand {
-  char m_cCommand;  // +0x000 SQUAD_*
-  BYTE m_abPaddingA[3];
-  DWORD m_dwRequest;  // +0x004 a number for each
+  char m_cCommand;      // +0x000 SQUAD_*
+  BYTE m_abAnswerA[3];  // +0x001 result and count (SSquadReturn)
+  DWORD m_dwRequest;    // +0x004 a number for each
   BYTE m_abPaddingB[2];
   char m_acHandle[NAME_LEN];  // +0x00A or the squad, if that is all
   char m_acSquad[NAME_LEN];   // +0x02A
   union {
     char m_acText[SQUAD_REQUEST_TEXT_LEN];  // +0x04A of a new squad
     struct {
-      BYTE m_abUnusedA[0x20];
-      int m_iKind;  // +0x06A of a treaty, or a rank
-      BYTE m_abUnusedB[0x3C];
-      DWORD m_dwSquad;  // +0x0AA
-      BYTE m_abUnusedC[0x124];
+      char m_acSquadText[NAME_LEN];  // +0x04A
+      // From here on the answer has a squad's record or what a search found.
+      int m_iKind;              // +0x06A of a treaty, or a rank
+      BYTE m_abAnswerB[0x3C];   // +0x06E a record's name and text
+      DWORD m_dwSquad;          // +0x0AA the record's number
+      BYTE m_abAnswerC[0x124];  // +0x0AE its leader; the rest of the finds
     };
   };
 };
@@ -700,7 +705,7 @@ class CClientComm : public CAOAComm {
   char m_acLocalFile[LOCAL_FILE_LEN];         // +0x1106
   char* m_pcHttpHeader;  // +0x1120 the HTTP reply's header (0x1000 bytes)
   char* m_pcRecvBuffer;  // +0x1124 receive buffer (0x2000 bytes)
-  BYTE m_abPaddingA[4];  // +0x1128
+  char* m_pcJobData;     // +0x1128 what a job got (2.3.1: 0x432600)
   CMutex m_cTcpMutex;    // +0x112C
   // +0x1130 the list has a new client, so the game must start again; read up to
   // 2.3.1
@@ -708,12 +713,14 @@ class CClientComm : public CAOAComm {
   // +0x1131 whether to fillet the data files after the update (see
   // CPackResourceList); read up to 2.3.1
   bool m_bFilletArchives;
-  HWND m_hActiveWnd;             // +0x1134 set on WM_ACTIVATE
-  int m_iTCPJob;                 // +0x1138
-  BYTE m_abUnusedB[0x80];        // +0x113C
-  SGameServer* m_psGameServers;  // +0x11BC
-  DWORD m_dwGameServerCount;     // +0x11C0 the entries of m_psGameServers
-  bool m_bToStation;             // +0x11C4
+  HWND m_hActiveWnd;  // +0x1134 set on WM_ACTIVATE
+  int m_iTCPJob;      // +0x1138
+  // Whose data the job gets, and the data file for it; read up to 2.3.1.
+  char m_acJobName[OBJECT_NAME_LEN];      // +0x113C
+  char m_acJobDataFile[OBJECT_NAME_LEN];  // +0x117C
+  SGameServer* m_psGameServers;           // +0x11BC
+  DWORD m_dwGameServerCount;  // +0x11C0 the entries of m_psGameServers
+  bool m_bToStation;          // +0x11C4
   // +0x11C5 what OnLoadStep was told last; never read
   BYTE m_byLoadStep;
   long m_lWatchdog;                // +0x11C8 CLIENTWATCHDOG (1000)

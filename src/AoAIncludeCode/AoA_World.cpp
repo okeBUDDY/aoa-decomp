@@ -115,7 +115,7 @@ static SLoadPlayer s_sLastLoadPlayer;
 
 #define DEFAULT_SELF_RANGE 150000.0f
 #define UNUSED_WAIT 2000u
-#define UNUSED_LIST_GROW_BY 20u
+#define MASKED_PLAYERS_GROW_BY 20u
 // the preferences when settings.aoa has none
 #define DEFAULT_EC_FALLOFF 10u
 #define DEFAULT_MAX_PINGS 5u
@@ -174,7 +174,7 @@ CAOAWorld::CAOAWorld() {
   m_dwSavedThrottle = 0u;
   m_pcWarningIndicatorNotify = NULL;
   m_ppcNames = NULL;
-  m_dwUnusedD = 0u;
+  m_dwNextWarpGate = 0u;
   m_bSelfOnAI = false;
   m_bSoundOn = true;
   m_dwUnusedC = 0u;
@@ -208,7 +208,7 @@ CAOAWorld::CAOAWorld() {
     sPlayer.m_dwAccess = ACCESS_SUPERMOD;
     pcSelf->SetPlayerInfo(&sPlayer);
   }
-  m_cUnusedA.m_uGrowBy = UNUSED_LIST_GROW_BY;
+  m_cMaskedPlayers.m_uGrowBy = MASKED_PLAYERS_GROW_BY;
   strcpy(m_szObjectFile, OBJECT_DATABASE_FILE);
   strcpy(m_szUnusedNation, "ym");
   m_psQueuedState = NULL;
@@ -226,12 +226,12 @@ CAOAWorld::CAOAWorld() {
   m_pcGameRules = NULL;
   m_bAnnounceLeader = true;
   m_fAIFastFactor = 0.0f;
-  m_bUnusedA = false;
-  m_bUnusedB = false;
+  m_bCaptureFlagGame = false;
+  m_bTeamFlagGame = false;
   m_pcMissions = NULL;
   m_fNearDockRange = 0.0f;
   m_lMaxPerTeam = 0;
-  m_dwUnusedF = 0u;
+  m_dwTargetingAIsLeft = 0u;
   m_iTargetingAIs = 0;
   m_bArenaListSet = false;
   m_apcFlags[0] = NULL;
@@ -2627,7 +2627,8 @@ static SAsCommand g_asCommands[] = {
 };
 
 // The names of the parameters with the passwords of the special ranks. Nothing
-// in the exe reads them.
+// in the exe reads them; 2.7.1 (0x505AE0) keeps their values in
+// CAOAComm::m_aacRankPasswords.
 // GLOBAL: AOA_2_8_0 0x5D2C64
 static char* s_apcRankPasswords[] = {"CommandPasswordCoach",
                                      "CommandPasswordRef",
@@ -4304,21 +4305,21 @@ void CAOAWorld::PlayerSquadTransfer(
   g_cLog.Printf("CAOAWorld::PlayerSquadTransfer");
   for (int i = 0; i < m_ucMaxPlayers; i++) {
     CPlayer* pcSelf = &m_acSelf[i];
-    if (pcSelf->m_bActive && pcSelf->m_pcPlayer &&
-        pcSelf->m_pcPlayer->m_dwId == psPlayerSquadTransfer->m_dwPlayer) {
-      pcSelf->m_pcPlayer->m_dwSquad = psPlayerSquadTransfer->m_dwSquad;
-      pcSelf->m_pcPlayer->m_dwFlags &= ~PLAYER_SQUAD_LEADER;
+    if (pcSelf->m_bActive && pcSelf->m_psPlayer &&
+        pcSelf->m_psPlayer->m_dwId == psPlayerSquadTransfer->m_dwPlayer) {
+      pcSelf->m_psPlayer->m_dwSquad = psPlayerSquadTransfer->m_dwSquad;
+      pcSelf->m_psPlayer->m_dwFlags &= ~PLAYER_SQUAD_LEADER;
       if (psPlayerSquadTransfer->m_dwSquad) {
 #if AOA_VERSION < AOA_2_8_2
         g_pcComm->SetSquad(psPlayerSquadTransfer->m_dwSquad);
 #endif
-        if (psPlayerSquadTransfer->m_dwLeader == pcSelf->m_pcPlayer->m_dwId)
-          pcSelf->m_pcPlayer->m_dwFlags |= PLAYER_SQUAD_LEADER;
+        if (psPlayerSquadTransfer->m_dwLeader == pcSelf->m_psPlayer->m_dwId)
+          pcSelf->m_psPlayer->m_dwFlags |= PLAYER_SQUAD_LEADER;
       }
       break;
     }
   }
-  if (psPlayerSquadTransfer->m_dwPlayer == GetSelf()->m_pcPlayer->m_dwId)
+  if (psPlayerSquadTransfer->m_dwPlayer == GetSelf()->m_psPlayer->m_dwId)
     g_pcComm->SendRequestSquadListByPlayer();
 }
 
@@ -4510,7 +4511,7 @@ void CAOAWorld::SetupSpecMode(CPlayer* pcSelf, CGameShip* pcTarget, bool bOn) {
     if (!pcSelf->m_bChaseTarget && !pcSelf->m_bInSafeZone) {
       // it dies, to whoever hit it in the last 15 seconds
       if (pcSelf->m_dwKillerTime + KILLER_TIME < g_pcTime->m_dwNow) {
-        if (pcSelf->m_pcPlayer) pcSelf->m_pcPlayer->m_iDeaths++;
+        if (pcSelf->m_psPlayer) pcSelf->m_psPlayer->m_iDeaths++;
       } else
         DoHaveDiedTrivia(pcSelf, FindSelfByNetId(pcSelf->m_dwKiller));
     }
@@ -4595,14 +4596,14 @@ void CAOAWorld::SetSelfPlayerInfo(SYouHaveMadeAKill* psMsg) {
 // FUNCTION: AOA_2_8_0 0x4B1230
 // ?IncShotsFired@CAOAWorld@@QAEXXZ
 void CAOAWorld::IncShotsFired() {
-  CGamePlayer* pPlayer = GetSelf()->m_pcPlayer;
+  CGamePlayer* pPlayer = GetSelf()->m_psPlayer;
   if (pPlayer) pPlayer->m_dwShotsFired++;
 }
 
 // FUNCTION: AOA_2_8_0 0x4B1240
 // ?IncShotsHit@CAOAWorld@@QAEXXZ
 void CAOAWorld::IncShotsHit() {
-  CGamePlayer* pPlayer = GetSelf()->m_pcPlayer;
+  CGamePlayer* pPlayer = GetSelf()->m_psPlayer;
   if (pPlayer) pPlayer->m_dwShotsHit++;
 }
 
@@ -4615,14 +4616,14 @@ void CAOAWorld::ShiftScore(DWORD dwId, long lShift) {
     g_cLog.Printf("WARNING ::ShiftScore Could not locate [0x%08X]", dwId);
     return;
   }
-  if (!pcSelf->m_pcPlayer) {
+  if (!pcSelf->m_psPlayer) {
     g_cLog.Printf("WARNING ::ShiftScore null player info");
     return;
   }
-  long lOld = pcSelf->m_pcPlayer->m_lScore;
-  pcSelf->m_pcPlayer->m_lScore = lShift + lOld;
+  long lOld = pcSelf->m_psPlayer->m_lScore;
+  pcSelf->m_psPlayer->m_lScore = lShift + lOld;
   g_cLog.Printf("%s's score shift old[%d] new[%d]", pcSelf->m_szName, lOld,
-                pcSelf->m_pcPlayer->m_lScore);
+                pcSelf->m_psPlayer->m_lScore);
 }
 
 // FUNCTION: AOA_2_8_0 0x4B1330
@@ -4687,7 +4688,7 @@ void CAOAWorld::SetNewSquadLeader(SNewSquadLeader* psNewSquadLeader) {
   for (BYTE i = 0u; i < m_ucMaxPlayers; i++) {
     CPlayer* pcSelf = &m_acSelf[i];
     if (pcSelf->m_bActive) {
-      CGamePlayer* pPlayer = pcSelf->m_pcPlayer;
+      CGamePlayer* pPlayer = pcSelf->m_psPlayer;
       if (pPlayer && pPlayer->m_dwSquad == psNewSquadLeader->m_dwSquad) {
         if (pPlayer->m_dwId == psNewSquadLeader->m_dwOldLeader)
           pPlayer->m_dwFlags &= ~PLAYER_SQUAD_LEADER;
@@ -4706,7 +4707,7 @@ void CAOAWorld::SetNewSquadLeader(SNewSquadLeader* psNewSquadLeader) {
 void CAOAWorld::SetSquadLeader(DWORD dwSquad, DWORD dwLeader) {
   for (char i = 0; i < m_ucMaxPlayers; i++) {
     if (m_acSelf[i].m_bActive) {
-      CGamePlayer* pPlayer = m_acSelf[i].m_pcPlayer;
+      CGamePlayer* pPlayer = m_acSelf[i].m_psPlayer;
       if (pPlayer && pPlayer->m_dwSquad == dwSquad) {
         if (pPlayer->m_dwId == dwLeader)
           pPlayer->m_dwFlags |= PLAYER_SQUAD_LEADER;
@@ -5260,7 +5261,7 @@ CPlayer* CAOAWorld::FindSelfByName(CStr cName, bool bWild) {
 CPlayer* CAOAWorld::FindSelfById(DWORD dwId) {
   if (dwId) {
     for (BYTE i = 0u; i < m_ucMaxPlayers; i++) {
-      CGamePlayer* pPlayer = m_acSelf[i].m_pcPlayer;
+      CGamePlayer* pPlayer = m_acSelf[i].m_psPlayer;
       if (pPlayer && pPlayer->m_dwId == dwId) return &m_acSelf[i];
     }
   }
@@ -5700,7 +5701,7 @@ void CAOAWorld::LoadObjectMissiles(CGameShip* pcObject, const char* pcTypeName,
 void CAOAWorld::LoadMissionGroupSquadMembers(SMissionGroup* psGroup,
                                              DWORD dwMissionId) {
   if (m_bServer || GetSelf()->m_psMissionGroup) return;
-  CGamePlayer* pcPlayer = GetSelf()->m_pcPlayer;
+  CGamePlayer* pcPlayer = GetSelf()->m_psPlayer;
   CSquadInfo* psSquad = GetSquadMgr()->FindSquadById(pcPlayer->m_dwSquad);
   if (!psSquad) return;
   CPlayer* pcSelf = GetSelf();

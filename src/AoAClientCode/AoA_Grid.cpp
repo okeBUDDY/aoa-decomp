@@ -35,7 +35,7 @@ void CGridView::SetGranularity(unsigned int uGranularity) {
     m_uGranularity = uGranularity;
     m_bChanged = true;
     m_uMaxPoints = uGranularity * uGranularity * uGranularity;
-    m_cUnusedPoints.Remove(-1, -1);
+    m_cSpacePoints.Remove(-1, -1);
     m_cPoints.Remove(-1, -1);
     AllocPoints();
   }

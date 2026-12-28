@@ -56,9 +56,10 @@ struct SNotifySetting {
 
 // Login option bits (+0xBC). Default after Reset is 0x22FB.
 struct SLoginFlags {
-  unsigned m_bUnusedA : 1;
-  unsigned m_bUnusedB : 1;
-  unsigned m_bUnusedC : 1;  // cleared on read
+  // The boxes under "E-Mail:" of the account form that 2.3.1 still has.
+  unsigned m_bMailUpdates : 1;  // "Notify me of major game updates."
+  unsigned m_bMailEvents : 1;   // "Notify me for game events."
+  unsigned m_bUnusedC : 1;      // cleared on read
   // passed to the scene on entering the arena (0x455370)
   unsigned m_bMusic : 1;
   unsigned m_bBillboarding : 1;
@@ -205,13 +206,13 @@ class CPlayerLoginInfo {
   CStr m_cName;                  // +0x2C player name
   CStr m_cPassword;              // +0x38
   CStr m_cLogin;                 // +0x44 e-mail address used to log in
-  CStr m_cUnusedTextA;           // +0x50
-  CStr m_cUnusedTextB;           // +0x5C
-  CStr m_cUnusedTextC;           // +0x68
+  CStr m_cFirstName;             // +0x50 "Real Name:" of that form
+  CStr m_cUnusedTextA;           // +0x5C
+  CStr m_cLastName;              // +0x68
   CStr m_cResolution;            // +0x74 "1024x768"
   CStr m_cDevice;                // +0x80 "Primary"
   CStr m_cVessel;                // +0x8C "Ym Khtat"
-  CStr m_cUnusedTextD;           // +0x98
+  CStr m_cUnusedTextB;           // +0x98
   DWORD m_dwUnused;              // +0xA4
   unsigned int m_uVersionMajor;  // +0xA8 game version that wrote the file
   unsigned int m_uVersionMinor;  // +0xAC

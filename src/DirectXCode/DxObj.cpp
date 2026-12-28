@@ -34,10 +34,10 @@ CDxObj::CDxObj() {
   m_bHideBoxes = false;
   m_bShown = true;
   m_bHideMeshes = g_bHideMeshes;
-  m_adwUnused[0] = 0u;
-  m_adwUnused[1] = 0u;
-  m_adwUnused[2] = 0u;
-  m_adwUnused[3] = 0u;
+  m_rcExtents.left = 0;
+  m_rcExtents.top = 0;
+  m_rcExtents.right = 0;
+  m_rcExtents.bottom = 0;
   m_cMeshes.SetGrowBy(MESHES_STEP);
   m_cMats.SetGrowBy(MATERIALS_STEP);
   m_cCams.SetGrowBy(CAMERAS_STEP);

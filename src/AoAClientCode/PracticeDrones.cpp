@@ -32,8 +32,8 @@
 // SYNTHETIC: AOA_2_8_0 0x485820
 // ??_GCWingman@@UAEPAXI@Z
 CWingman::CWingman() {
-  m_dwUnusedB = 0u;
-  m_dwUnusedA = 0u;
+  m_dwTickTime = 0u;
+  m_dwNextEnemy = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x485840
@@ -80,10 +80,10 @@ void StartWingmen(CWingman* pcWingmen) {
   CWingman::SDrone sDrone;
   sDrone.m_pcShip = pcWingmen->AddShip("Ghost", "shrike", 0, 0,
                                        -DRONE_START_AHEAD, DRONE_SHIELD);
-  sDrone.m_dwUnusedA = 0u;
-  sDrone.m_dwUnusedB = 0u;
-  sDrone.m_iMode = 4;
-  sDrone.m_bUnused = false;
+  sDrone.m_pcEscorted = NULL;
+  sDrone.m_pcTarget = NULL;
+  sDrone.m_iMode = WINGMODE_CLOSEST;
+  sDrone.m_bTakesOrders = false;
   sDrone.m_bActive = true;
   sDrone.m_cPilot.SetRange(0);
   sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
@@ -92,10 +92,10 @@ void StartWingmen(CWingman* pcWingmen) {
   pcWingmen->m_cDrones.Add(sDrone);
   sDrone.m_pcShip = pcWingmen->AddShip("Phantom", DRONE_VESSEL, 0, 0,
                                        -2 * DRONE_START_AHEAD, DRONE_SHIELD);
-  sDrone.m_dwUnusedA = 0u;
-  sDrone.m_dwUnusedB = 0u;
-  sDrone.m_iMode = 0;
-  sDrone.m_bUnused = false;
+  sDrone.m_pcEscorted = NULL;
+  sDrone.m_pcTarget = NULL;
+  sDrone.m_iMode = WINGMODE_IN_LINE;
+  sDrone.m_bTakesOrders = false;
   sDrone.m_bActive = true;
   sDrone.m_cPilot.SetRange(0);
   sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
@@ -104,10 +104,10 @@ void StartWingmen(CWingman* pcWingmen) {
   pcWingmen->m_cDrones.Add(sDrone);
   sDrone.m_pcShip = pcWingmen->AddShip("Wraith", DRONE_VESSEL, 0, 0,
                                        -3 * DRONE_START_AHEAD, DRONE_SHIELD);
-  sDrone.m_dwUnusedA = 0u;
-  sDrone.m_dwUnusedB = 0u;
-  sDrone.m_iMode = 0;
-  sDrone.m_bUnused = false;
+  sDrone.m_pcEscorted = NULL;
+  sDrone.m_pcTarget = NULL;
+  sDrone.m_iMode = WINGMODE_IN_LINE;
+  sDrone.m_bTakesOrders = false;
   sDrone.m_bActive = true;
   sDrone.m_cPilot.SetRange(0);
   sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
@@ -134,10 +134,10 @@ void CWingman::Reset() {
   SDrone sDrone;
   sDrone.m_pcShip =
       AddShip("Ghost", DRONE_VESSEL, 0, 0, -DRONE_START_AHEAD, DRONE_SHIELD);
-  sDrone.m_dwUnusedA = 0u;
-  sDrone.m_dwUnusedB = 0u;
-  sDrone.m_iMode = 0;
-  sDrone.m_bUnused = false;
+  sDrone.m_pcEscorted = NULL;
+  sDrone.m_pcTarget = NULL;
+  sDrone.m_iMode = WINGMODE_IN_LINE;
+  sDrone.m_bTakesOrders = false;
   sDrone.m_bActive = true;
   sDrone.m_cPilot.SetRange(0);
   sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
@@ -146,10 +146,10 @@ void CWingman::Reset() {
   m_cDrones.Add(sDrone);
   sDrone.m_pcShip = AddShip("Phantom", DRONE_VESSEL, 0, 0,
                             -2 * DRONE_START_AHEAD, DRONE_SHIELD);
-  sDrone.m_dwUnusedA = 0u;
-  sDrone.m_dwUnusedB = 0u;
-  sDrone.m_iMode = 0;
-  sDrone.m_bUnused = false;
+  sDrone.m_pcEscorted = NULL;
+  sDrone.m_pcTarget = NULL;
+  sDrone.m_iMode = WINGMODE_IN_LINE;
+  sDrone.m_bTakesOrders = false;
   sDrone.m_bActive = true;
   sDrone.m_cPilot.SetRange(0);
   sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
@@ -158,10 +158,10 @@ void CWingman::Reset() {
   m_cDrones.Add(sDrone);
   sDrone.m_pcShip = AddShip("Wraith", DRONE_VESSEL, 0, 0,
                             -3 * DRONE_START_AHEAD, DRONE_SHIELD);
-  sDrone.m_dwUnusedA = 0u;
-  sDrone.m_dwUnusedB = 0u;
-  sDrone.m_iMode = 0;
-  sDrone.m_bUnused = false;
+  sDrone.m_pcEscorted = NULL;
+  sDrone.m_pcTarget = NULL;
+  sDrone.m_iMode = WINGMODE_IN_LINE;
+  sDrone.m_bTakesOrders = false;
   sDrone.m_bActive = true;
   sDrone.m_cPilot.SetRange(0);
   sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
@@ -210,8 +210,8 @@ void CWingman::OnObjectRemoved(CGameShip* pcShip) {
   for (i = 0u; i < m_cDrones.m_uCount; i++) {
     if (pcShip == m_cDrones[i].m_pcShip) {
       m_cDrones[i].m_pcShip = NULL;
-      m_cDrones[i].m_dwUnusedB = 0u;
-      m_cDrones[i].m_dwUnusedA = 0u;
+      m_cDrones[i].m_pcTarget = NULL;
+      m_cDrones[i].m_pcEscorted = NULL;
       m_cDrones[i].m_bActive = false;
       m_cDrones[i].m_cPilot.SetActive(false, m_cDrones[i].m_pcShip);
       if (g_pcWorld->GetAIScripts()->FindParams(m_cDrones[i].m_pcShip))

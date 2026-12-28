@@ -383,6 +383,7 @@ AoAClientCode/AoAScene.h
 - CAOAScene::StartWakeupTimer() 0x454C30
 - CAOAScene::GetTextWin()
 - CAOAScene::SetDefaultKeys() 0x451910
+- CAOAScene::m_dwNextSecond (2.0.0: 0x446A90)
 
 AoAClientCode/AoAWndProc.cpp
 
@@ -427,6 +428,7 @@ AoAClientCode/AoA_Gfx.hpp
 - CAOAGfx::AddShip() 0x43AEB0
 - CAOAGfx::GetShipTag()
 - CAOAGfx::FindShipTag()
+- CAOAGfx::m_cDustPoints (2.3.1: 0x43AD70)
 
 AoAClientCode/AoA_Grid.hpp
 
@@ -661,6 +663,7 @@ AoAIncludeCode/FlightEngine.cpp
 - LimitInto()
 - TORPEDO_RUN_TURN_DIVISOR
 - TORPEDO_RUN_ACCEL_DIVISOR
+- SShipMotion
 
 AoAIncludeCode/Joystick.hpp
 

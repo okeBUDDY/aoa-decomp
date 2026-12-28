@@ -222,10 +222,10 @@ class CAOAScene : public IKeyNotify, public CGameView {
       CAOAScene::*m_pfnMouse)();   // +0x018 (pointer to member, like m_pfnDraw)
   void (CAOAScene::*m_pfnDraw)();  // +0x020 draws the 3D view each frame
 #if AOA_VERSION >= AOA_2_9_2
-  int m_iWarpMenu;    // +0x028 1 while the menu of a warp gate is open
-  DWORD m_dwUnusedB;  // +0x02C
+  int m_iWarpMenu;       // +0x028 1 while the menu of a warp gate is open
+  DWORD m_dwNextSecond;  // +0x02C of UpdateTime in 2.0.0 (0x446A90)
 #else
-  DWORD m_dwUnusedB;  // +0x028
+  DWORD m_dwNextSecond;  // +0x028 of UpdateTime in 2.0.0 (0x446A90)
 #endif
   DWORD m_dwLastTick;     // +0x02C g_pcTime time of the last frame
   DWORD m_dwFrameTime;    // +0x030 ms since the last frame

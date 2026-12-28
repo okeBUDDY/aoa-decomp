@@ -92,9 +92,20 @@ struct SPacketRetry {
 
 // The squads whose records were asked for.
 struct SSquadQuery {
-  char m_acUnused[OBJECT_NAME_LEN];  // +0x00
-  DWORD m_dwSquad;                   // +0x40
+  char m_acName[OBJECT_NAME_LEN];  // +0x00 or by its name (2.7.1: 0x4D2DE0)
+  DWORD m_dwSquad;                 // +0x40
 };
+
+// The passwords with which a player gets a special rank, in the order of
+// s_apcRankPasswords; the fifth has no parameter of its own.
+#define RANK_PASSWORDS 5
+#define RANK_PASSWORD_LEN 0x14
+
+// CAOAComm::m_adwReceived. 2.0.0 leaves the third alone.
+#define RECEIVED_BYTES 0
+#define RECEIVED_PACKETS 1
+#define RECEIVED_COUNTS 3
+
 // How often the parts of a position update go out depends on the range to the
 // player who gets them.
 #define UPDATE_RANGES 7
@@ -388,12 +399,13 @@ class CAOAComm : public CComm {
   DWORD* m_apdwUnusedIntervalsA[UPDATE_RANGES];  // +0x9B4 filled like it, but
   DWORD* m_apdwUnusedIntervalsB[UPDATE_RANGES];  // +0x9D0 nothing reads these
   DWORD* m_apdwUnusedIntervalsC[UPDATE_RANGES];  // +0x9EC
-  BYTE m_abUnusedA[0x64];                        // +0xA08
-  DWORD m_dwTimeout;                             // +0xA6C tick count
-  DWORD m_dwNextConnectTry;                      // +0xA70 when to ask again
-  CSockAddr* m_pcPeerAddr;  // +0xA74 the station's address (may be NULL)
-  DWORD m_dwLastRequest;    // +0xA78 number of the last squad request
-  int m_iGameServer;        // +0xA7C
+  // +0xA08 set from the parameters up to 2.7.1
+  char m_aacRankPasswords[RANK_PASSWORDS][RANK_PASSWORD_LEN];
+  DWORD m_dwTimeout;         // +0xA6C tick count
+  DWORD m_dwNextConnectTry;  // +0xA70 when to ask again
+  CSockAddr* m_pcPeerAddr;   // +0xA74 the station's address (may be NULL)
+  DWORD m_dwLastRequest;     // +0xA78 number of the last squad request
+  int m_iGameServer;         // +0xA7C
   char m_acServerHost[SERVER_HOST_LEN];  // +0xA80
   bool m_bConnecting;                    // +0xA98
   class CRemoteMsgQueue* m_pcMsgQueue;   // +0xA9C the MOTD messages
@@ -405,9 +417,11 @@ class CAOAComm : public CComm {
   CMutex m_cReceiveMutex;   // +0xEC8
   CIDQueue<SSquadQuery> m_cSquadQueries;  // +0xECC
   bool m_bPingStation;  // +0xEE0 cleared while files download, set when done
-  BYTE m_abUnusedB[0xF];
-  DWORD m_dwUnusedC;                     // +0xEF0
-  DWORD m_dwUnusedD;                     // +0xEF4
+  DWORD m_adwReceived[RECEIVED_COUNTS];  // +0xEE4 counted up to 2.0.0
+  // How many percent of our packets the other side did not get, and of its
+  // packets we did not; worked out by BouncePing up to 2.0.0.
+  float m_fSendLoss;                     // +0xEF0
+  float m_fReceiveLoss;                  // +0xEF4
   float m_afRangeSquare[UPDATE_RANGES];  // +0xEF8 of m_apdwIntervals
   DWORD m_dwNextRetry;        // +0xF14 id of the next packet to be confirmed
   SPacketRetry* m_psRetries;  // +0xF18

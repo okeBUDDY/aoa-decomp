@@ -29,7 +29,7 @@ SGfxKey::SGfxKey() { memset(this, 0, sizeof(SGfxKey)); }
 // ??0CGfxKtx@@QAE@W4EType@0@@Z
 CGfxKtx::CGfxKtx(EType eType) : m_eNodeType(eType) {
   m_dwEventStartTick = 0u;
-  m_dwUnused = 0u;
+  m_dwEventEndTick = 0u;
   m_uLastEventKey = 0u;
   m_dwKeysPerSecond = KEYS_PER_SECOND;
   m_uId = KTX_NO_NODE;

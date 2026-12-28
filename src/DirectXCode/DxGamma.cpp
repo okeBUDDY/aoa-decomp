@@ -23,8 +23,8 @@
 // FUNCTION: AOA_2_8_0 0x52FA30
 // ??0CDxGamma@@QAE@XZ
 CDxGamma::CDxGamma() {
-  m_dwUnusedA = 0u;
-  m_dwUnusedB = 0u;
+  m_piDirectDraw = NULL;
+  m_piSurface = NULL;
   m_piControl = NULL;
   m_bActive = false;
   memset(&m_sRamp, 0, sizeof(m_sRamp));

@@ -44,7 +44,7 @@ class CDxBox : public CGfxNamed, public CLifeLinker {
     pcItem->SetLinkData(this, CGfxItemBase::ceLinkDxMesh);
   }
 
-  int m_iUnusedIsSet;                   // +0x2C 1 after SetBox
+  int m_iHasBox;  // +0x2C 1 after SetBox; only build 2.7.1 reads it (0x5AF1B0)
   CVarArray<SDxLitVertex> m_cVertices;  // +0x30
   // no WORDs, which the lists of m_cAxes have, as the destructor of an owner
   // (0x443420) shows

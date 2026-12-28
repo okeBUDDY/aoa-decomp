@@ -23,7 +23,7 @@ struct STrailInfo {
   CGameShip* m_pcShip;   // +0x00
   CGfxList m_cLines;     // +0x04
   CGfxList m_cStrip;     // +0x6C
-  bool m_bUnusedArg;     // +0xD4
+  bool m_bOwnShip;       // +0xD4 the player's own; nothing reads it
   CVector m_vOffset;     // +0xD8 in the ship's frame
   CVector m_vLast;       // +0xE4 where the point was
   DWORD m_dwLastTime;    // +0xF0 and when
@@ -40,7 +40,7 @@ class CDxTrails {
  public:
   CDxTrails();  // 0x55DE10
 
-  void Add(CGameShip* pcShip, bool bUnused,
+  void Add(CGameShip* pcShip, bool bOwnShip,
            const CVector& rvOffset);      // 0x55DE30
   void Release(CGameShip* pcShip);        // 0x55E050
   void Update(CDx7Api::SView* psView);    // 0x55E090

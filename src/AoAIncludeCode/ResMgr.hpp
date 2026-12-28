@@ -151,13 +151,12 @@ class CResMgr : public CLifeLinker {
   CVarArray<IOdbListener*> m_cListeners;             // +0x30
   CPtrIDList<class CDataHandler, CStr>
       m_cHandlers;  // +0x44 the open data files, by name
-#if AOA_VERSION >= AOA_2_9_2
-  CLinkIDNode<SOdbRecord, unsigned int>*
-      m_pcObjTypeNode;  // where GetNextObjType goes on
-#else
-  DWORD m_dwUnused;  // +0x54
-#endif
-  int m_iUnused;               // +0x58
+  // +0x54 where the search for the next record of a type goes on (from 2.9.2 on
+  // GetNextObjType, up to 2.7.1 five more)
+  CLinkIDNode<SOdbRecord, unsigned int>* m_pcObjTypeNode;
+  // +0x58 the type of ship system that such a search is for, -1 for any; read
+  // by GetNextSystem up to 2.7.1
+  int m_iStepSystemType;
   bool m_bClosing;             // +0x5C no notices while the records go
   unsigned int m_uIndexCount;  // +0x60
   SOdbIndexEntry* m_psIndex;   // +0x64

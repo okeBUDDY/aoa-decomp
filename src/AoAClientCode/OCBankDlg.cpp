@@ -128,7 +128,7 @@ bool COCBankDlg::Transfer() {
   GetDlgItemText(m_hWnd, IDC_OC_TRANSFER_TO, acTo, sizeof(acTo));
   if (acTo != NULL)
     g_pcComm->m_pcOCHdlr->TransferCredits(
-        iCredits, g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwId, acTo, 0);
+        iCredits, g_pcWorld->m_acSelf[0].m_psPlayer->m_dwId, acTo, 0);
   else {
     MessageBox(NULL, "Unable to Transfer credits cannot find Player or Squad",
                "Transaction", MB_OK);

@@ -27,8 +27,9 @@ class CDxGamma  // 0x640 bytes
     int m_iMax;
   };
 
-  DWORD m_dwUnusedA;                     // +0x00
-  DWORD m_dwUnusedB;                     // +0x04
+  // these two are always NULL; build 2.0.0 kept them (0x4CD8F0)
+  IDirectDraw7* m_piDirectDraw;          // +0x00
+  IDirectDrawSurface7* m_piSurface;      // +0x04
   IDirectDrawGammaControl* m_piControl;  // +0x08
   SRange m_sRed;                         // +0x0C
   SRange m_sGreen;                       // +0x14

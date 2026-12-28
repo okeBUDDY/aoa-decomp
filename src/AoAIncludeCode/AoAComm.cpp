@@ -48,8 +48,9 @@ struct SPing  // 0x08 and 0x09
   WORD m_wPing;    // +0x04 how long the last one took
   BYTE ubPlayer;   // +0x06
   BYTE m_byPadding;
-  WORD m_wReservedA;  // +0x08
-  WORD m_wReservedB;  // +0x0A
+  // How many packets the sender has got and sent; filled up to 2.0.0.
+  WORD m_wReceived;  // +0x08
+  WORD m_wSent;      // +0x0A
 };
 
 struct SConnectReq  // 0x1BD bytes
@@ -454,8 +455,8 @@ void CAOAComm::Init(WORD wPort) {
   m_pcNotify = new CAOANotify;
   m_pcNotify->Init("notify.dat");
   m_bAcceptPackets = false;
-  m_dwUnusedC = 0u;
-  m_dwUnusedD = 0u;
+  m_fSendLoss = 0.0f;
+  m_fReceiveLoss = 0.0f;
   m_psRetries = NULL;
   m_dwNextRetry = 1u;
   m_dwTimeout = 0u;
@@ -919,7 +920,7 @@ inline void CAOAComm::ReceiveRemoteXmit() {
                 ((SStationText*)m_cPeer.m_abData)->m_iType,
                 ((SStationText*)m_cPeer.m_abData)->m_acText);
   for (i = 0u; i < m_cListeners.GetCount(); i++)
-    m_cListeners[i]->ReceiveRemoteLogData(psMsg, m_pcSender->m_pcPlayer);
+    m_cListeners[i]->ReceiveRemoteLogData(psMsg, m_pcSender->m_psPlayer);
 }
 
 // Turns the protection from damage on or off.
@@ -1145,10 +1146,10 @@ void CAOAComm::BouncePing() {
   // P is named in the warning below
   SPing* P = (SPing*)m_cPeer.m_abData;
   if (m_pcSender->m_pcNet == NULL) {
-    m_dwUnusedC = 0u;
-    m_dwUnusedD = 0u;
-    P->m_wReservedB = 0u;
-    P->m_wReservedA = 0u;
+    m_fSendLoss = 0.0f;
+    m_fReceiveLoss = 0.0f;
+    P->m_wSent = 0u;
+    P->m_wReceived = 0u;
   }
   P->ubPlayer = (BYTE)g_pcWorld->GetSelf()->m_dwNetId;
   CPlayer* pcSelf = &g_pcWorld->m_acSelf[m_bySender];
@@ -2476,7 +2477,7 @@ void CAOAComm::SendStationPing() {
   if (m_pcPeerAddr != NULL && m_bPingStation) {
     SPacketStationPing* psMsg = STATION_MSG(SPacketStationPing);
     memset(psMsg, 0, sizeof(*psMsg));
-    psMsg->m_dwId = g_pcWorld->GetSelf()->m_pcPlayer->m_dwId;
+    psMsg->m_dwId = g_pcWorld->GetSelf()->m_psPlayer->m_dwId;
     strcpy(psMsg->m_acName, g_pcWorld->GetSelf()->m_szName);
     psMsg->m_acName[NAME_LEN] = '\0';
     psMsg->m_iMajor = g_iVersionMajor;

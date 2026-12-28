@@ -299,7 +299,7 @@ class CAOAGfx : public CAoAGfxBase {
   DWORD m_dwNextItemId;        // +0x2B38 the next number in m_cPreRenderItems
   DWORD m_dwSpotLight;         // +0x2B3C its number in m_pcLightMgr
   CGfxList m_cShieldBar;       // +0x2B40
-  CGfxList m_cUnusedList;      // +0x2BA8
+  CGfxList m_cDustPoints;      // +0x2BA8 filled up to 2.7.1 (2.3.1 0x43AD70)
   CGridView m_cDustView;       // +0x2C10
   SRect m_rcCursor;            // +0x2C78 its picture, from the point it is at
   CDxBillboardMgr* m_pcBillboardMgr;  // +0x2C88

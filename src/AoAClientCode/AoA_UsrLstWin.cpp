@@ -151,14 +151,14 @@ void CUserListWin::AddPlayer(CPlayer* pcPlayer) {
   m_cTable.SetRowData(m_uRow, pcPlayer->GetNetId());
 
   CStr cText((unsigned int)NAME_LEN);
-  if (pcPlayer->m_pcPlayer)
-    cText.Format("%.3f", pcPlayer->m_pcPlayer->m_fRating * RATING_SHOWN);
+  if (pcPlayer->m_psPlayer)
+    cText.Format("%.3f", pcPlayer->m_psPlayer->m_fRating * RATING_SHOWN);
   else
     cText.Format("n/a");
   m_cTable.SetCell(ceRating, m_uRow, cText, 0u);
-  if (pcPlayer->m_pcPlayer)
-    cText.Format("%d/%d", pcPlayer->m_pcPlayer->m_iKills,
-                 pcPlayer->m_pcPlayer->m_iDeaths);
+  if (pcPlayer->m_psPlayer)
+    cText.Format("%d/%d", pcPlayer->m_psPlayer->m_iKills,
+                 pcPlayer->m_psPlayer->m_iDeaths);
   else
     cText.Format("n/a");
   m_cTable.SetCell(ceWinLoss, m_uRow, cText, 0u);
@@ -193,9 +193,9 @@ void CUserListWin::AddPlayer(CPlayer* pcPlayer) {
 // FUNCTION: AOA_2_8_0 0x41F670
 // ?ShowDetails@CUserListWin@@QAEXPAVCPlayer@@@Z
 void CUserListWin::ShowDetails(CPlayer* pcSelf) {
-  if (!pcSelf->m_pcPlayer) return;
-  if (pcSelf->m_pcPlayer->m_dwAccess == ACCESS_MOD ||
-      pcSelf->m_pcPlayer->m_dwAccess == ACCESS_SUPERMOD) {
+  if (!pcSelf->m_psPlayer) return;
+  if (pcSelf->m_psPlayer->m_dwAccess == ACCESS_MOD ||
+      pcSelf->m_psPlayer->m_dwAccess == ACCESS_SUPERMOD) {
     if (!m_bDetails) {
       m_cTable.ShowColumn(CStr("Shield"));
       m_cTable.ShowColumn(CStr("FPS"));

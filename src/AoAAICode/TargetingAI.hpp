@@ -123,9 +123,10 @@ class CTargetingAI : public CLifeLinker  // 0x174 bytes, 0x59E798
   CRadixSort m_cByDist;                  // +0x0DC m_cTargets' distances
   CVarArray<DWORD> m_cRules;             // +0x110
   CVarArray<DWORD> m_cTeams;             // +0x124 friends
-  bool m_bUnused;                        // +0x138
-  bool m_bTurrets;                       // +0x139 aims at turrets too
-  bool m_bMissiles;                      // +0x13A aims at missiles too
+  // +0x138 aims at player ships too; only 2.7.1 reads it (0x557610)
+  bool m_bPlayers;
+  bool m_bTurrets;      // +0x139 aims at turrets too
+  bool m_bMissiles;     // +0x13A aims at missiles too
   bool m_bScripted;     // +0x13B aims at ships with a script too
   DWORD m_dwMinRadius;  // +0x13C
   DWORD m_dwRange;      // +0x140

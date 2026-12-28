@@ -41,6 +41,7 @@ class CGfxDummy : public CGfxItemBase
     DWORD m_bPassable : 1;
     DWORD m_bUpright : 1;  // as the camera is
     DWORD m_bTurns : 1;    // towards the camera
+    // bit 3 is set in the files on turrets, launchers, bays and logo pictures
     DWORD m_uUnused : 29;
   };
 

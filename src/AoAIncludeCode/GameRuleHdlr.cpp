@@ -11,10 +11,10 @@
 // ??0CGameRuleHdlr@@QAE@XZ
 CGameRuleHdlr::CGameRuleHdlr() {
   m_pcTeams = NULL;
-  m_dwUnusedB = 0u;
-  m_dwUnusedC = 0u;
-  m_dwUnusedD = 0u;
-  m_dwUnusedA = 0u;
+  m_dwEndTime = 0u;
+  m_dwScoreToWin = 0u;
+  m_dwDeathsAllowed = 0u;
+  m_dwGameType = GAMETYPE_NONE;
   m_bActive = false;
 }
 
@@ -33,9 +33,9 @@ void CGameRuleHdlr::RemoveAll() {
     delete m_pcTeams;
     m_pcTeams = pcNext;
   }
-  m_dwUnusedB = 0u;
-  m_dwUnusedC = 0u;
-  m_dwUnusedD = 0u;
+  m_dwEndTime = 0u;
+  m_dwScoreToWin = 0u;
+  m_dwDeathsAllowed = 0u;
   m_bActive = false;
 }
 
@@ -64,7 +64,7 @@ void CGameRuleHdlr::AddToTeam(CTeam* pcTeam, CGameShip* pcShip) {
       pcPlayer->m_pcShip = pcShip;
       g_cLog.Printf("CGameRuleHdlr::AddToTeam adding [%s] to [%s]",
                     pcShip->m_szName, pcTeam->m_szName);
-      CGamePlayer* pcInfo = ((CPlayer*)pcShip)->m_pcPlayer;
+      CGamePlayer* pcInfo = ((CPlayer*)pcShip)->m_psPlayer;
       if (!pcInfo)
         g_cLog.Printf("WARNING CGameRuleHdlr::AddToTeam null player info [%s]",
                       pcShip->m_szName);

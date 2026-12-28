@@ -21,7 +21,7 @@ CDxBox::CDxBox(const CGfxBox* pcBox) : m_cPlace(true) {
   m_cVertices.SetSimpleCopy(true);
   m_cLines.SetSimpleCopy(true);
   m_cPairs.SetSimpleCopy(true);
-  m_iUnusedIsSet = 0;
+  m_iHasBox = 0;
   m_bShowAxes = false;
   m_cAxes.SetupLines(false, false);
   m_cPlace.SetIdentity();
@@ -50,7 +50,7 @@ CDxBox& CDxBox::operator=(const CDxBox& rcOther) {
   CopyList(m_cPairs, rcOther.m_cPairs);
   m_bShowAxes = rcOther.m_bShowAxes;
   m_cAxes = rcOther.m_cAxes;
-  m_iUnusedIsSet = rcOther.m_iUnusedIsSet;
+  m_iHasBox = rcOther.m_iHasBox;
   return *this;
 }
 
@@ -99,7 +99,7 @@ void CDxBox::SetAxes(const CGfxBox* pcBox) {
 // FUNCTION: AOA_2_8_0 0x51DF40
 // ?SetBox@CDxBox@@QAEXPBVCGfxBox@@K@Z
 void CDxBox::SetBox(const CGfxBox* pcBox, DWORD dwColor) {
-  m_iUnusedIsSet = 1;
+  m_iHasBox = 1;
   // nine edges in one strip, the other three as pairs
   m_cLines.SetSize(LINE_STRIP_LEN);
   m_cLines[0u] = BOX_LOW_Y;

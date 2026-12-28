@@ -128,10 +128,10 @@ void CMatrix::SetQuaternion(float fW, float fX, float fY, float fZ) {
   m_vUp.z = fYZ + fWX;
   m_vDir.z = 1.0f - (fXX + fYY);
   m_vPos.z = 0.0f;
-  m_fUnusedRightW = 0.0f;
-  m_fUnusedUpW = 0.0f;
-  m_fUnusedDirW = 0.0f;
-  m_fUnusedPosW = 1.0f;
+  m_fRightW = 0.0f;
+  m_fUpW = 0.0f;
+  m_fDirW = 0.0f;
+  m_fPosW = 1.0f;
 }
 
 // the table entry for an angle, whatever its sign

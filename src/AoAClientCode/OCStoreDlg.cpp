@@ -7,8 +7,15 @@
 #include <new>  // 2.8.2 has a header of the C++ library here
 #endif
 // clang-format off: the headers need each other in this order
-#if AOA_VERSION < AOA_2_9_2
+#if AOA_VERSION < AOA_2_8_2
+#include <errno.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
+#if AOA_VERSION == AOA_2_8_2
 #include <memory.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+#include <sys/stat.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#include <direct.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 #include "StdAfx.h"
 #include "ClientComm.h"
@@ -780,7 +787,7 @@ BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
           HWND& rhWnd = s_pStoreDlg->m_hWnd;
           GetDlgItemText(rhWnd, IDC_OC_ITEM, acItem, sizeof(acItem));
           g_pcComm->m_pcOCHdlr->Buy(
-              g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwId, acItem,
+              g_pcWorld->m_acSelf[0].m_psPlayer->m_dwId, acItem,
               GetDlgItemInt(rhWnd, IDC_OC_QUANTITY, NULL, FALSE));
           return TRUE;
         }
@@ -789,7 +796,7 @@ BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
           HWND& rhWnd = s_pStoreDlg->m_hWnd;
           GetDlgItemText(rhWnd, IDC_OC_ITEM, acItem, sizeof(acItem));
           g_pcComm->m_pcOCHdlr->Sell(
-              g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwId, acItem,
+              g_pcWorld->m_acSelf[0].m_psPlayer->m_dwId, acItem,
               GetDlgItemInt(rhWnd, IDC_OC_QUANTITY, NULL, FALSE));
         }
       }

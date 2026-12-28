@@ -879,8 +879,8 @@ void CAoATgtWin::OnDown(unsigned long dwTag, SDropItem* pcItem) {
       m_pcTarget->m_iBlipType = m_iShape;
       if (m_pcTarget->IsPlayer() && !g_pcWorld->m_bServer) {
         CPlayer* pcPlayer = (CPlayer*)m_pcTarget;
-        if (pcPlayer->m_pcPlayer)
-          g_cLoginInfo.StorePlayerBlipType(pcPlayer->m_pcPlayer->m_dwId,
+        if (pcPlayer->m_psPlayer)
+          g_cLoginInfo.StorePlayerBlipType(pcPlayer->m_psPlayer->m_dwId,
                                            m_iShape);
       }
     }

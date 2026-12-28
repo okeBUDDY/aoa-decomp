@@ -99,10 +99,10 @@ class CGfxKtx {
   CVarArray<SGfxKey> m_cKeys;    // +0x20
   DWORD m_dwKeysPerSecond;       // 30
   DWORD m_dwEventStartTick;
-  DWORD m_dwUnused;
-  CVector m_vPivot;      // +0x40
-  CModelFrame m_cFrame;  // +0x4C
-  CVector m_vVelocity;   // +0xD0
+  DWORD m_dwEventEndTick;  // only build 2.7.1 sets it (0x56FDF0)
+  CVector m_vPivot;        // +0x40
+  CModelFrame m_cFrame;    // +0x4C
+  CVector m_vVelocity;     // +0xD0
 };
 
 #if AOA_VERSION < AOA_2_9_2  // its sizes are checked in the .cpp

@@ -31,8 +31,9 @@ class CDxPoster {
   // if there is none
   SDxPosterGroup* FindGroup(unsigned int uId, const char* pcName,
                             bool bAdd);  // 0x53DE30
+  // nothing uses dwShape any more; in build 2.7.1 it went to SetShape
   CDxQuad* Add(const char* pcName, const char* pcTexture,
-               DWORD dwUnused);           // 0x53DF20
+               DWORD dwShape);            // 0x53DF20
   CDxQuad* AddDummy(CGfxDummy* pcDummy);  // 0x53E190
   CDxQuad* GetQuad(unsigned int uId) { return uId ? m_cQuads.Get(uId) : NULL; }
   void Clear();                                          // 0x53E5A0
@@ -47,8 +48,9 @@ class CDxPoster {
 #endif
   CVarArray<SDxPosterGroup> m_cGroups;  // +0x00
   DWORD m_dwFrame;                      // +0x14 of the last Update
-  CVector m_vUnusedA;
-  CVector m_vUnusedB;
+  // the camera at the last Update; only build 2.7.1 sets them
+  CVector m_vLastDir;
+  CVector m_vLastPos;
   DWORD m_dwUnused;
   bool m_bChanged;               // +0x34
   CIndexList<CDxQuad> m_cQuads;  // +0x38 by their number less one

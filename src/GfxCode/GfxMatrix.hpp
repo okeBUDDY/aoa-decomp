@@ -144,11 +144,11 @@ class CFrame {
   }
 
   D3DVECTOR m_vRight;  // +0x00
-  float m_fUnusedRightW;
+  float m_fRightW;
   D3DVECTOR m_vUp;  // +0x10
-  float m_fUnusedUpW;
+  float m_fUpW;
   D3DVECTOR m_vDir;  // +0x20
-  float m_fUnusedDirW;
+  float m_fDirW;
   D3DVECTOR m_vPos;  // +0x30
 };
 
@@ -270,7 +270,7 @@ class CMatrix : public CFrame {
     m_vPos.z = fZ;
   }
 
-  float m_fUnusedPosW;  // +0x3C
+  float m_fPosW;  // +0x3C
 
   static float s_afSin[MATRIX_ANGLES];  // 0x5E4524
   static float s_afCos[MATRIX_ANGLES];  // 0x5F5E64

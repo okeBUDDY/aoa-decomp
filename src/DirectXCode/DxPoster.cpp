@@ -411,7 +411,7 @@ SDxPosterGroup* CDxPoster::FindGroup(unsigned int uId, const char* pcName,
 // FUNCTION: AOA_2_8_0 0x53DF20
 // ?Add@CDxPoster@@QAEPAVCDxQuad@@PBD0K@Z
 CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture,
-                        DWORD dwUnused) {
+                        DWORD dwShape) {
   unsigned int uSlot;
   CDxQuad* pcQuad = m_cQuads.AddNew(&uSlot);
   uSlot++;

@@ -159,19 +159,19 @@ void CDxMesh::ToD3DMatrix(D3DMATRIX* psOut, const CMatrix* pcMatrix) {
   psOut->_11 = pcMatrix->m_vRight.x;
   psOut->_12 = pcMatrix->m_vRight.y;
   psOut->_13 = pcMatrix->m_vRight.z;
-  psOut->_14 = pcMatrix->m_fUnusedRightW;
+  psOut->_14 = pcMatrix->m_fRightW;
   psOut->_21 = pcMatrix->m_vUp.x;
   psOut->_22 = pcMatrix->m_vUp.y;
   psOut->_23 = pcMatrix->m_vUp.z;
-  psOut->_24 = pcMatrix->m_fUnusedUpW;
+  psOut->_24 = pcMatrix->m_fUpW;
   psOut->_31 = pcMatrix->m_vDir.x;
   psOut->_32 = pcMatrix->m_vDir.y;
   psOut->_33 = pcMatrix->m_vDir.z;
-  psOut->_34 = pcMatrix->m_fUnusedDirW;
+  psOut->_34 = pcMatrix->m_fDirW;
   psOut->_41 = pcMatrix->m_vPos.x;
   psOut->_42 = pcMatrix->m_vPos.y;
   psOut->_43 = pcMatrix->m_vPos.z;
-  psOut->_44 = pcMatrix->m_fUnusedPosW;
+  psOut->_44 = pcMatrix->m_fPosW;
 }
 
 // the three axes of a matrix (these four are expanded)

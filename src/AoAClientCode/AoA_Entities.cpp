@@ -816,18 +816,18 @@ void CGameShip::SyncModel(DWORD dwTime) {
     cMatrix.m_vRight.x = m_sState.m_aafAxis[0][0];
     cMatrix.m_vRight.y = m_sState.m_aafAxis[1][0];
     cMatrix.m_vRight.z = m_sState.m_aafAxis[2][0];
-    cMatrix.m_fUnusedRightW = 0.0f;
+    cMatrix.m_fRightW = 0.0f;
     cMatrix.m_vUp.x = m_sState.m_aafAxis[0][1];
     cMatrix.m_vUp.y = m_sState.m_aafAxis[1][1];
     cMatrix.m_vUp.z = m_sState.m_aafAxis[2][1];
-    cMatrix.m_fUnusedUpW = 0.0f;
+    cMatrix.m_fUpW = 0.0f;
     cMatrix.m_vDir.x = m_sState.m_aafAxis[0][2];
     cMatrix.m_vDir.y = m_sState.m_aafAxis[1][2];
     cMatrix.m_vDir.z = m_sState.m_aafAxis[2][2];
-    cMatrix.m_fUnusedDirW = 0.0f;
+    cMatrix.m_fDirW = 0.0f;
     ((CVector&)cMatrix.m_vPos)
         .Set(m_sState.m_vPos.x, m_sState.m_vPos.y, m_sState.m_vPos.z);
-    cMatrix.m_fUnusedPosW = 1.0f;
+    cMatrix.m_fPosW = 1.0f;
     m_pcGfxObj->m_cNode.SetMatrix(&cMatrix, true);
     m_pcGfxObj->m_cNode.m_vVelocity.Set(
         m_sState.m_vVelocity.x, m_sState.m_vVelocity.y, m_sState.m_vVelocity.z);
@@ -1698,7 +1698,7 @@ void CGameShip::UpdateSelf() {
 CPlayer::CPlayer() {
   m_pvUnusedBuffer = NULL;
   m_ucLastSender = 0u;
-  m_pcPlayer = NULL;
+  m_psPlayer = NULL;
   m_pcNet = NULL;
   m_fCareDistance = CARE_DISTANCE;
   m_pcTarget = NULL;
@@ -1730,7 +1730,7 @@ CPlayer::CPlayer() {
 // ??1CPlayer@@UAE@XZ
 CPlayer::~CPlayer() {
   SAFE_DELETE(m_pcNet);
-  SAFE_DELETE(m_pcPlayer);
+  SAFE_DELETE(m_psPlayer);
   SAFE_DELETE(m_pvUnusedBuffer);
   SAFE_DELETE(m_pcRetryIds);
   SAFE_DELETE_ARRAY(m_pdwSquads);
@@ -1811,9 +1811,9 @@ void CPlayer::SetSquadList(DWORD* padwSquads, int iCount) {
         m_dwActiveSquad = padwSquads[i] & ~SQUAD_ACTIVE;
       m_pdwSquads[i] = padwSquads[i] & ~SQUAD_ACTIVE;
     }
-  } else if (m_pcPlayer) {
-    m_pcPlayer->m_dwSquad = 0u;
-    m_pcPlayer->m_dwFlags &= ~PLAYER_SQUAD_LEADER;
+  } else if (m_psPlayer) {
+    m_psPlayer->m_dwSquad = 0u;
+    m_psPlayer->m_dwFlags &= ~PLAYER_SQUAD_LEADER;
   }
 }
 #endif
@@ -1845,10 +1845,10 @@ void CPlayer::SetPlayerInfo(CGamePlayer* pPlayer) {
 #if AOA_VERSION < AOA_2_8_2
   g_cLog.Printf("CPlayer::SetPlayerInfo squad[%ld]", pPlayer->m_dwSquad);
 #endif
-  SAFE_DELETE(m_pcPlayer);
-  m_pcPlayer = new CGamePlayer;
-  *m_pcPlayer = *pPlayer;
-  SetName(m_pcPlayer->m_szName, SETNAME_TELL_VIEWS);
+  SAFE_DELETE(m_psPlayer);
+  m_psPlayer = new CGamePlayer;
+  *m_psPlayer = *pPlayer;
+  SetName(m_psPlayer->m_szName, SETNAME_TELL_VIEWS);
 #if AOA_VERSION < AOA_2_8_2
   if (pPlayer->m_dwSquad) {
     CSquadInfo* psSquad =

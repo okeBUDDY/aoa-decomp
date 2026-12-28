@@ -47,7 +47,7 @@ static inline float GetLenXyz(const D3DVECTOR& rvVec) {
 // guess.)
 struct SShipMotion {
   D3DVECTOR m_avVectors[5];  // position, turning, velocity
-  float m_fPadding;
+  float m_fEngineOutput;
   D3DVECTOR m_vTargetPos;
   D3DVECTOR m_vRight;  // as the server sent them
   D3DVECTOR m_vDir;
@@ -394,8 +394,8 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   float fDot;
   float fLength;
   float fSide;
-  float fMoveSq;
-  float fOrthSq;
+  float fMovAxisSqMag;
+  float fOrthUpSqMag;
   float fDotAhead;
   float fDotGoal;
   float fSideGoal;
@@ -469,25 +469,26 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       vMove -= vUp;
       vOrth += vRight;
     }
-    fMoveSq = DotInOrder(vMove, vMove);
-    fOrthSq = DotInOrder(vOrth, vOrth);
-    if (bMove && (fMoveSq < NO_WAY_SQ || fOrthSq < NO_WAY_SQ)) bMove = false;
+    fMovAxisSqMag = DotInOrder(vMove, vMove);
+    fOrthUpSqMag = DotInOrder(vOrth, vOrth);
+    if (bMove && (fMovAxisSqMag < NO_WAY_SQ || fOrthUpSqMag < NO_WAY_SQ))
+      bMove = false;
     bMoved = bMove;
     if (bMove) {
-      if (fMoveSq > 0.0f) {
-        fLength = (float)sqrt(fMoveSq);
+      if (fMovAxisSqMag > 0.0f) {
+        fLength = (float)sqrt(fMovAxisSqMag);
         vMove /= fLength;
       } else
         g_cLog.Printf(
             "PANIC-- CFlightEngine::2.ProcessKinetics fMovAxisSqMag [%f]",
-            fMoveSq);
-      if (fOrthSq > 0.0f) {
-        fLength = (float)sqrt(fOrthSq);
+            fMovAxisSqMag);
+      if (fOrthUpSqMag > 0.0f) {
+        fLength = (float)sqrt(fOrthUpSqMag);
         vOrth /= fLength;
       } else
         g_cLog.Printf(
             "PANIC-- CFlightEngine::2.ProcessKinetics fOrthUpSqMag [%f]",
-            fOrthSq);
+            fOrthUpSqMag);
       if (fSpeed != 0.0f) {
         VDiv(vAlong, vVel, fSpeed);
         CVector vAside;
@@ -548,8 +549,8 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       }
     }
     fPart = DotInOrder(vMove, vMove);
-    fOrthSq = DotProduct(vOrth, vOrth);
-    if (bMove && (fPart < NO_WAY_SQ || fOrthSq < NO_WAY_SQ)) bMove = false;
+    fOrthUpSqMag = DotProduct(vOrth, vOrth);
+    if (bMove && (fPart < NO_WAY_SQ || fOrthUpSqMag < NO_WAY_SQ)) bMove = false;
     bMoved |= bMove;
     if (bMove) {
       if (fPart > 0.0f) {
@@ -558,13 +559,13 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       } else
         g_cLog.Printf(
             "PANIC-- CFlightEngine::ProcessKinetics fMovAxisSqMag [%f]", fPart);
-      if (fOrthSq > 0.0f) {
-        fLengthAhead = (float)sqrt(fOrthSq);
+      if (fOrthUpSqMag > 0.0f) {
+        fLengthAhead = (float)sqrt(fOrthUpSqMag);
         vOrth /= fLengthAhead;
       } else
         g_cLog.Printf(
             "PANIC-- CFlightEngine::ProcessKinetics fOrthUpSqMag [%f]",
-            fOrthSq);
+            fOrthUpSqMag);
       if (fSpeed != 0.0f) {
         CVector vAlong = vVel / fSpeed;
         vAside.Cross(vAlong, vMove);

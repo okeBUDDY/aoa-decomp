@@ -29,18 +29,19 @@ class CMusicEngine {
   SWaveHeader* m_psHeader;  // +0x10
   int* m_piEnds;            // +0x14 file offsets of the pieces
   int* m_piStarts;          // +0x18
-  int* m_piUnusedList;      // +0x1C
-  FILE* m_pfFile;           // +0x20
-  int m_iUnused;            // +0x24
-  int m_iPieceDone;         // +0x28 bytes of the piece already streamed
-  int m_iPieceSize;         // +0x2C
-  int m_iFillPos;           // +0x30 where the stream buffer is filled next
-  int m_iChunk;             // +0x34
-  int m_iBufferSize;        // +0x38
-  int m_iMargin;            // +0x3C
-  int m_iSequencePos;       // +0x40
-  int m_iPiece;             // +0x44 the piece being streamed
-  int m_iCurrent;           // +0x48 the piece chosen last
+  // +0x1C places in the file about 2.1 s apart; made by Init up to 2.0.0
+  int* m_piTimeOffsets;
+  FILE* m_pfFile;      // +0x20
+  int m_iUnused;       // +0x24
+  int m_iPieceDone;    // +0x28 bytes of the piece already streamed
+  int m_iPieceSize;    // +0x2C
+  int m_iFillPos;      // +0x30 where the stream buffer is filled next
+  int m_iChunk;        // +0x34
+  int m_iBufferSize;   // +0x38
+  int m_iMargin;       // +0x3C
+  int m_iSequencePos;  // +0x40
+  int m_iPiece;        // +0x44 the piece being streamed
+  int m_iCurrent;      // +0x48 the piece chosen last
 };
 
 #endif

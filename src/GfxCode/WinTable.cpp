@@ -455,7 +455,7 @@ SWinTableCol* CWinTable::GetColumn(int iCol, bool bCreate) {
     if (pcNode) pcNew->MoveBefore(pcNode);
     SWinTableCol* pcCol = pcNew->m_pcItem;
     pcCol->m_iIndex = iCol;
-    pcCol->m_iUnusedAlign = 0;
+    pcCol->m_iId = 0;
     pcCol->m_bVisible = true;
     pcCol->m_iWidth = DEFAULT_WIDTH;
     return pcCol;
@@ -465,14 +465,14 @@ SWinTableCol* CWinTable::GetColumn(int iCol, bool bCreate) {
 
 // FUNCTION: AOA_2_8_0 0x516ED0
 // ?AddColumn@CWinTable@@QAEHPBDHH@Z
-int CWinTable::AddColumn(const char* pcText, int iWidth, int iUnused) {
+int CWinTable::AddColumn(const char* pcText, int iWidth, int iId) {
   CWinTableColNode* pcNode = m_cCols.AddNode();
 #line 599
   AOA_ASSERT(pcNode);
   SWinTableCol* pcCol = pcNode->m_pcItem;
   pcCol->m_iIndex = m_cCols.m_uNodeCount - 1u;
   pcCol->m_iWidth = iWidth;
-  pcCol->m_iUnusedAlign = iUnused;
+  pcCol->m_iId = iId;
   pcCol->m_bVisible = true;
   pcCol->m_sColor.Set(COLUMN_COLOR);
   pcCol->m_sHoverColor.Set(COLUMN_HOVER_COLOR);
