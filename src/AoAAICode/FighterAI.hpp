@@ -34,15 +34,15 @@ class CFighterAI : public CObjectAI, public IChatListener {
   CGameShip* m_pcPrey;          // +0x330
   CVector m_vMiss;              // +0x334 by how much it aims beside the prey
   DWORD m_dwMissTime;           // +0x340 when m_vMiss was chosen
-  DWORD m_adwUnknownA[3];       // +0x344
-  bool m_bUnknownA;             // +0x350
-  bool m_bUnknownB;             // +0x351
-  DWORD m_dwUnknownB;           // +0x354 the constructor leaves it out
+  DWORD m_adwUnusedA[3];        // +0x344
+  bool m_bUnusedB;              // +0x350
+  bool m_bUnusedC;              // +0x351
+  DWORD m_dwUnusedD;            // +0x354 the constructor leaves it out
   DWORD m_dwThinkWait;          // +0x358 ms from one DoTick to the next
   DWORD m_dwThinkTime;          // +0x35C of the last DoTick
-  DWORD m_adwUnknownC[3];       // +0x360
-  DWORD m_dwUnknownD;           // +0x36C 300000
-  char m_cUnknownE;             // +0x370 the constructor leaves it out
+  DWORD m_adwUnusedE[3];        // +0x360
+  DWORD m_dwUnusedF;            // +0x36C 300,000, maybe also a time in ms
+  char m_cUnusedG;              // +0x370 the constructor leaves it out
   char m_cMode;                 // +0x371 FIGHTER_..
   // From here on nothing reads the numbers but for the three chances; most look
   // like times in ms, a pair of them for each mode.

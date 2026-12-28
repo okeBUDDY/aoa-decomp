@@ -38,6 +38,11 @@ CAoA_Character_mfc::~CAoA_Character_mfc() {
   g_pcComm->RemoveChatListener(this);
 }
 
+// (folded with the one of CSquadTreatyDlg)
+void CAoA_Character_mfc::DoDataExchange(CDataExchange* pDX) {
+  CDialog::DoDataExchange(pDX);
+}
+
 // FUNCTION: AOA_2_9_2 0x401240
 // ?GetMessageMap@CAoA_Character_mfc@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CAoA_Character_mfc, CDialog)
@@ -121,6 +126,8 @@ void CAoA_Character_mfc::OnCharacterListReturned(SCharacterEntry* psEntries,
                                                  unsigned int uCount) {
   g_cLog.Printf("CAoA_Character_mfc::OnCharacterListReturned DEFUNCT");
 }
+
+void CAoA_Character_mfc::OnUnusedEventB(DWORD dwUnused) {}
 
 // FUNCTION: AOA_2_9_2 0x401690
 // ?OnShowAttributes@CAoA_Character_mfc@@QAEXXZ

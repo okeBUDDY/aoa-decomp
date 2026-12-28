@@ -51,6 +51,11 @@ CCharacterSkills::~CCharacterSkills() {
   m_iBackgrounds = 0;
 }
 
+// (folded with the one of CSquadTreatyDlg)
+void CCharacterSkills::DoDataExchange(CDataExchange* pDX) {
+  CDialog::DoDataExchange(pDX);
+}
+
 // The buttons of perks and backgrounds have the wrong numbers here, so only
 // those of the skills work.
 // FUNCTION: AOA_2_9_2 0x40BF30

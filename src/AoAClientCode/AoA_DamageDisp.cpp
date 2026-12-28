@@ -1,6 +1,10 @@
 // AoAClientCode\AoA_DamageDisp.cpp: the window that lists what is left of the
 // systems of a ship.
-#if AOA_VERSION >= AOA_2_8_2
+#if AOA_VERSION >= AOA_2_9_2
+// not used here; the place of a hidden flag in .bss shows that this or another
+// big header of the C++ library was here
+#include <locale>
+#elif AOA_VERSION >= AOA_2_8_2
 #include <new>  // 2.8.2 has a header of the C++ library here
 #endif
 // clang-format off: the headers need each other in this order

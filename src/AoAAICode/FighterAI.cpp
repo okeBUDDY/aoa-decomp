@@ -26,8 +26,12 @@
 extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 extern CRandom* g_pcRandom;   // 0x5E34EC
 
-#define THINK_WAIT 20u             // ms
-#define ACQUIRE_RANGE2 1.0E7f      // squared
+#define THINK_WAIT 20u           // ms
+#define ACQUIRE_RANGE_SQ 1.0E7f  // squared
+// How often it goes on with what it does instead of dodging
+#define STAY_ATTACKING_PERCENT 40u
+#define STAY_CHASING_PERCENT 30u
+#define STAY_RETREATING_PERCENT 95u
 #define PATH_MIN_BEND 0.52359878f  // 30 degrees
 #define PATH_MAX_SPAN 99999999u
 #define PATH_MAX_AGE 10000u  // ms
@@ -67,15 +71,15 @@ extern CRandom* g_pcRandom;   // 0x5E34EC
 // FUNCTION: AOA_2_9_2 0x4E2B60
 // ??1CFighterAI@@UAE@XZ
 CFighterAI::CFighterAI() {
-  m_bUnknownA = false;
-  m_bUnknownB = false;
-  m_adwUnknownA[0] = 0u;
-  m_adwUnknownA[1] = 0u;
-  m_adwUnknownA[2] = 0u;
-  m_adwUnknownC[0] = 0u;
-  m_adwUnknownC[1] = 0u;
-  m_adwUnknownC[2] = 0u;
-  m_sParams.m_fMaxAcquireRange2 = ACQUIRE_RANGE2;
+  m_bUnusedB = false;
+  m_bUnusedC = false;
+  m_adwUnusedA[0] = 0u;
+  m_adwUnusedA[1] = 0u;
+  m_adwUnusedA[2] = 0u;
+  m_adwUnusedE[0] = 0u;
+  m_adwUnusedE[1] = 0u;
+  m_adwUnusedE[2] = 0u;
+  m_sParams.m_fMaxAcquireRangeSq = ACQUIRE_RANGE_SQ;
   m_cMode = FIGHTER_CHASE;
   m_dwUnusedTimeA = 60000u;
   m_dwUnusedTimeB = 5000u;
@@ -95,11 +99,11 @@ CFighterAI::CFighterAI() {
   m_adwUnusedM[1] = 100000u;
   m_adwUnusedM[2] = 100000u;
   m_adwUnusedM[3] = 100000u;
-  m_dwUnknownD = 300000u;
+  m_dwUnusedF = 300000u;
   m_fUnusedN = 0.01f;
-  m_dwStayAttacking = 40u;
-  m_dwStayChasing = 30u;
-  m_dwStayRetreating = 95u;
+  m_dwStayAttacking = STAY_ATTACKING_PERCENT;
+  m_dwStayChasing = STAY_CHASING_PERCENT;
+  m_dwStayRetreating = STAY_RETREATING_PERCENT;
   m_dwUnusedP = 0u;
   m_dwUnusedR = 4000u;
   m_dwUnusedQ = 1u;
@@ -254,15 +258,15 @@ void CFighterAI::OnUnusedEvent(DWORD dwUnused) {
   if ((CGameShip*)dwUnused != m_pcObjControlling) return;
   switch (m_cMode) {
     case FIGHTER_ATTACK:
-      if ((DWORD)g_pcRandom->RandRange(0, 100) > m_dwStayAttacking)
+      if ((DWORD)g_pcRandom->RandRange(0, FULL_PERCENT) > m_dwStayAttacking)
         m_cMode = FIGHTER_DODGE;
       break;
     case FIGHTER_CHASE:
-      if ((DWORD)g_pcRandom->RandRange(0, 100) > m_dwStayChasing)
+      if ((DWORD)g_pcRandom->RandRange(0, FULL_PERCENT) > m_dwStayChasing)
         m_cMode = FIGHTER_DODGE;
       break;
     case FIGHTER_RETREAT:
-      if ((DWORD)g_pcRandom->RandRange(0, 100) > m_dwStayRetreating)
+      if ((DWORD)g_pcRandom->RandRange(0, FULL_PERCENT) > m_dwStayRetreating)
         m_cMode = FIGHTER_DODGE;
       break;
     case FIGHTER_DODGE:

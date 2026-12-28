@@ -5,7 +5,7 @@ usage: tools/link.py [--strict] [--plain]
 Objects are taken from build/obj and compiled where they are missing or old. The order of the objects is tools/link_order.txt (2.9.2: docs/versions/2.9.2/link_order.txt).
 The resources come out of orig/AoAClient.exe and xaudio.lib out of the folder library
 beside the clone (or LIBRARY=...). Nothing of that goes into the repo.
-The functions are put in the original's order (tools/linkorder.py) if build/check_full.log is there, unless --plain is given.
+The functions, those of the libraries too, are put in the original's order (tools/linkorder.py) if build/check_full.log is there, unless --plain is given.
 Without --strict the linker writes an exe even if symbols are missing (/FORCE).
 The exe gets the original's build time, so two links of the same objects are equal byte for byte.
 Prints the missing and the doubled symbols; the full output is build/link/link.log."""
@@ -23,6 +23,8 @@ OPTIONS = ['/nologo', '/subsystem:windows', '/machine:I386', '/incremental:no', 
            '/nodefaultlib:libc', '/nodefaultlib:libcmt']
 # further libraries come from the /DEFAULTLIB entries in the objects
 LIBS = version.libraries()
+ALIGN_MASK, ALIGN_4, ALIGN_8 = 0xF00000, 0x300000, 0x400000     # of a section's flags
+LATER_GUID_STAMP = 0x1D << 16 | 9178                            # kind of tool and its build
 
 def tool(name, args):
     """run a tool of the toolchain; the one next to cl, since plain "link" may be the one of coreutils"""
@@ -81,6 +83,29 @@ def old_import_library(name):
     with open(out, 'rb') as f: data = f.read()
     with open(out, 'wb') as f: f.write(re.sub(rb'(@comp\.id)....', rb'\1\0\0\0\0', data, flags=re.S))
 
+def later_guid_library(name):
+    """make build/link/NAME, a stand-in for the dxguid.lib of a DirectX SDK later than 7, which we don't have. The exe shows what was
+    different in its one object: a stamp of compiler 1D build 9178, which 7's lacks, and ids aligned to 4 bytes, not 8. The ids that
+    the game takes from it are the same."""
+    out = os.path.join(OUT, name)
+    if os.path.exists(out): return
+    with open(os.path.join(os.path.dirname(os.path.dirname(shutil.which('cl'))), 'dx7sdk', 'lib', name), 'rb') as f: data = f.read()
+    pos = 8
+    while data[pos:pos + 2] in (b'/ ', b'//'):              # the library's own tables
+        size = int(data[pos + 48:pos + 58]); pos += 60 + size + size % 2
+    size = int(data[pos + 48:pos + 58]); body = bytearray(data[pos + 60:pos + 60 + size])
+    if data[pos + 60 + size + size % 2:]: sys.exit('%s has more than one object' % name)
+    sections, symbols, count, option_size = struct.unpack_from('<2xH4xIIH', body)
+    for i in range(sections):
+        flags = 20 + option_size + 40 * i + 36
+        value, = struct.unpack_from('<I', body, flags)
+        if value & ALIGN_MASK == ALIGN_8: struct.pack_into('<I', body, flags, value & ~ALIGN_MASK | ALIGN_4)
+    end = symbols + 18 * count
+    body[end:end] = struct.pack('<8sIhHBB', b'@comp.id', LATER_GUID_STAMP, -1, 0, 3, 0)     # an absolute, static symbol
+    struct.pack_into('<I', body, 12, count + 1)
+    header = data[pos:pos + 48] + b'%-10d' % len(body) + data[pos + 58:pos + 60]
+    with open(out, 'wb') as f: f.write(data[:pos] + header + body + b'\n' * (len(body) % 2))
+
 def stamp(path):
     """give the exe the original's build time (2002-01-03 09:53:12 UTC) and the checksum that goes with it"""
     exe = pefile.PE(check.EXE, fast_load=True)
@@ -93,15 +118,21 @@ def stamp(path):
     struct.pack_into('<I', data, header + 88, total + len(data))
     with open(path, 'wb') as f: f.write(data)
 
-def in_order(exe, opts, objs):
+def in_order(exe, opts, objs, libs):
     """link once more, with the functions in the original's order"""
     log = os.path.join(ROOT, 'build', 'check_full.log'); map_file = os.path.join(OUT, 'AoAClient.map')
     if not os.path.exists(log): print('no build/check_full.log (tools/checkall.sh): functions not put in order'); return True
     funcs = linkorder.functions(log)
-    objs, names = linkorder.rename_initialisers(objs, funcs, os.path.join('build', 'link', 'obj'))
-    linkorder.write_list(os.path.join(OUT, 'order.txt'), funcs, objs, names, exediff.Map(map_file))
+    names, more, libs_now, plain = {}, (), LIBS, exediff.Map(map_file); folder = os.path.join('build', 'link', 'obj')
+    objs = linkorder.rename_statics(objs, funcs, names, folder)
+    if len(libs) > 1:       # own libraries behind Xaudio's
+        libraries({name: linkorder.rename_statics(members, None, names, folder) for name, members in libs.items()}, 'link')
+        linkorder.rename_code_sections(os.path.join(OUT, 'xaudio.lib'), os.path.join(OUT, 'xaudioq.lib'))
+        libs_now = [l.replace('xaudio.lib', 'xaudioq.lib') for l in LIBS]
+        more = linkorder.library_lines(log, names, plain)
+    linkorder.write_list(os.path.join(OUT, 'order.txt'), funcs, objs, names, plain, more)
     os.remove(exe)
-    out = tool('link', opts + ['/order:@build\\link\\order.txt'] + objs + LIBS + ['build/link/AoAClient.res'])
+    out = tool('link', opts + ['/order:@build\\link\\order.txt'] + objs + libs_now + ['build/link/AoAClient.res'])
     for l in out.splitlines():
         if 'LNK' in l and 'LNK4089' not in l and 'LNK4097' not in l: print(l)      # 4097: a "*object" line and a name, the name counts
     if not os.path.exists(exe): return False
@@ -121,6 +152,7 @@ def main():
     opts = OPTIONS + ['/map:build\\link\\AoAClient.map', '/out:build\\link\\AoAClient.exe']
     if '--strict' not in sys.argv: opts.append('/force')
     for name in version.old_libraries(): old_import_library(name); opts.append('/libpath:build\\link')
+    if version.later_guid_library(): later_guid_library('dxguid.lib')
     log = libraries(libs, 'link')
     log += tool('link', opts + objs + LIBS + ['build/link/AoAClient.res'])
     with open(os.path.join(OUT, 'link.log'), 'w') as f: f.write(log)
@@ -137,7 +169,7 @@ def main():
     for s, who in sorted(double.items()): print('  %s  %s' % (s, ', '.join([who[0][0]] + [w[1] for w in who])))
     for l in other: print(l)
     ok = os.path.exists(exe)
-    if ok and '--plain' not in sys.argv: ok = in_order(exe, opts, objs)
+    if ok and '--plain' not in sys.argv: ok = in_order(exe, opts, objs, libs)
     if ok: stamp(exe)
     print('%s' % ('%s, %d bytes' % (os.path.relpath(exe, ROOT), os.path.getsize(exe)) if ok else 'NOT LINKED'))
     return 0 if ok and not missing and not double else 1

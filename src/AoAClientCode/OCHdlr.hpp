@@ -40,9 +40,9 @@ enum {
 // The start of every reply.
 struct SOCReply {
 #if AOA_VERSION >= AOA_2_9_2
-  BYTE m_cType;      // +0x00 OC_*
+  BYTE m_cType;  // +0x00 OC_*
 #else
-  char m_cType;      // +0x00 OC_*
+  char m_cType;  // +0x00 OC_*
 #endif
   bool m_bFailed;    // +0x01
   DWORD m_dwConfig;  // +0x02 the number of a saved configuration

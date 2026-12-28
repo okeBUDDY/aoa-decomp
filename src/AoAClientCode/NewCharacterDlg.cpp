@@ -40,6 +40,11 @@ CNewCharacterDlg::~CNewCharacterDlg() {
   }
 }
 
+// (folded with the one of CSquadTreatyDlg)
+void CNewCharacterDlg::DoDataExchange(CDataExchange* pDX) {
+  CDialog::DoDataExchange(pDX);
+}
+
 // FUNCTION: AOA_2_9_2 0x40D610
 // ?GetMessageMap@CNewCharacterDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CNewCharacterDlg, CDialog)

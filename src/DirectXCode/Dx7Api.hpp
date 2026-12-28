@@ -729,6 +729,12 @@ HRESULT CALLBACK EnumDevicesCallback(LPSTR pcDesc, LPSTR pcName,
 extern class CDx7Api* g_pcGfx;
 #endif
 
+#if AOA_VERSION >= AOA_2_9_2
+// not used here, it only sets the number of declarations (docs/pch.md):
+// SRowFormat below counts for nine, and with 55 more VC6 is where it was
+#include <mgmtapi.h>
+#endif
+
 // VTABLE: AOA_2_8_0 0x59F0BC
 class CDx7Api {
  public:
@@ -803,11 +809,20 @@ class CDx7Api {
   bool m_bActive;                 // +0x24C5
   unsigned int m_uWidth;          // +0x24C8 display width
   unsigned int m_uHeight;         // +0x24CC display height
-  DWORD m_dwPitch;                // +0x24D0 bytes per row
-  unsigned int m_uBitCount;       // +0x24D4 display bits per pixel
-  DWORD m_uBytesPerPixel;         // +0x24D8
-  POINT m_ptCenter;               // +0x24DC the middle of the picture
-  bool m_bCenter;                 // +0x24E4 it was set, and nothing is made yet
+#if AOA_VERSION >= AOA_2_9_2
+  // +0x24D0: how the display's rows are stored (our name)
+  struct SRowFormat {
+    DWORD m_dwPitch;           // +0x00 bytes per row
+    unsigned int m_uBitCount;  // +0x04 bits per pixel
+    DWORD m_uBytesPerPixel;    // +0x08
+  } m_sRows;
+#else
+  DWORD m_dwPitch;           // +0x24D0 bytes per row
+  unsigned int m_uBitCount;  // +0x24D4 display bits per pixel
+  DWORD m_uBytesPerPixel;    // +0x24D8
+#endif
+  POINT m_ptCenter;  // +0x24DC the middle of the picture
+  bool m_bCenter;    // +0x24E4 it was set, and nothing is made yet
   // +0x24E8: the part the game hands out as its view (the scene's
   // GetViewTarget returns its address).
   struct SView {

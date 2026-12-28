@@ -20,6 +20,11 @@ CWarningDlg::CWarningDlg(const char* pcText, CWnd* pcParent)
     m_acText[0] = 0;
 }
 
+// (folded with the one of CSquadTreatyDlg)
+void CWarningDlg::DoDataExchange(CDataExchange* pDX) {
+  CDialog::DoDataExchange(pDX);
+}
+
 // FUNCTION: AOA_2_9_2 0x40B480
 // ?GetMessageMap@CWarningDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CWarningDlg, CDialog)

@@ -642,7 +642,7 @@ CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse) {
         cName.Format("Disp-%c",
                      g_cDispMgr.m_cInfos.m_pacList[iDisp].m_acKey[0]);
         pcChat = m_pcChatWin->OpenPrivate(cName.m_pcStr, true, NULL);
-        pcChat->m_cTarget.AddDisp(iDisp);
+        pcChat->m_cTarget.AddDisp((EDisposition)iDisp);
       } else if (uColumn == USERCOL_TEAM) {
         if (psEntry->m_pcShip->m_pcTeam) {
           CStr cName;

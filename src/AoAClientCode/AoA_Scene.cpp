@@ -76,7 +76,7 @@
 #include "NavDisplay.hpp"
 #endif
 #include "SpeedDisplay.hpp"
-#include "TargetWindow.hpp"
+#include "TargetBase.hpp"
 #include "TimeWinDx.hpp"
 #include "UserListDx.hpp"
 #include "WinMgr.hpp"
@@ -381,13 +381,7 @@ static unsigned int s_uLastTimePos;  // counts the entries of the frame times
 CPracticeDrones g_cPracticeShips;  // from 2.8.2 on nothing uses them
 // 0x5E3534 nothing in the exe refers to these
 DWORD g_dwUnread10;
-#if AOA_VERSION >= AOA_2_9_2
-DWORD g_adwUnread3[2];    // 0x5E6F10
-DWORD g_dwUnread47;       // 0x5E6F2C
-DWORD g_adwNotRead1[11];  // 0x5E6F3C
-#else
-DWORD g_adwNotRead1[12];  // 0x5E357C
-#endif
+DWORD g_adwUnread10[12];  // 0x5E357C
 
 // GLOBAL: AOA_2_8_0 0x595424
 static const float s_fMaxRange = 150000.0f;
@@ -1048,7 +1042,8 @@ extern float g_fFramePitch;   // 0x5E3938
 static float s_fChaseDist = 0.0f;
 
 // Moves the view and the ships, and lists the ships in sight.
-inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
+inline void CAOAScene::UpdateActiveEntityList(CPlayer* pcSelf,
+                                              CGfxObj* pcGfxObj) {
   // stop watching a ship that is gone
   CGameShip* pcTarget = pcSelf->m_pcTarget;
   if (pcTarget != NULL && (!pcTarget->m_bActive || pcTarget->m_bDead)) {
@@ -1380,8 +1375,8 @@ inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
 }
 
 // FUNCTION: AOA_2_8_0 0x44C090
-// ?UpdateActiveEntityList@CAOAScene@@QAE_NXZ
-bool CAOAScene::UpdateActiveEntityList() {
+// ?TickScene@CAOAScene@@IAE_NXZ
+bool CAOAScene::TickScene() {
   (this->*m_pfnMouse)();
   g_pcComm->Poll();
   m_dwSlotCount = 0u;
@@ -1389,7 +1384,7 @@ bool CAOAScene::UpdateActiveEntityList() {
 
   CPlayer* pcSelf = g_pcWorld->GetSelf();
   CGfxObj* pcGfxObj = pcSelf->m_pcGfxObj;
-  if (pcGfxObj != NULL) UpdateShips(pcSelf, pcGfxObj);
+  if (pcGfxObj != NULL) UpdateActiveEntityList(pcSelf, pcGfxObj);
   UpdateMusicEngine();
   if (g_pcWorld->m_bTrackTerrain) g_pcWorld->UpdateTerrain();
 
@@ -1513,9 +1508,9 @@ bool CAOAScene::UpdateActiveEntityList() {
     int iPos = g_cJoystick.m_lThrottle - (iRange >> 1);
     // (the place of its flag in .bss counts the blocks in front, so the braces
     // around single statements above stay)
-    static int s_iOldTrim = iPos;  // 0x5E3578
-    if (iPos != s_iOldTrim) {
-      s_iOldTrim = iPos;
+    static int s_iPreviousJoyThrottle = iPos;  // 0x5E3578
+    if (iPos != s_iPreviousJoyThrottle) {
+      s_iPreviousJoyThrottle = iPos;
       if (ABS(iPos) > iDead) {
         if (iPos < 0)
           pcMe->m_sState.m_dwControls =
@@ -1550,7 +1545,7 @@ bool CAOAScene::Frame() {
   UpdateTime();
   m_cInput.SetMenuShown(m_pcOptions->m_bVisible);
   if (!m_pcOptions->m_bVisible) m_pcGfx->m_pcTextMgr->SetLayer(0);
-  if (!UpdateActiveEntityList()) return false;
+  if (!TickScene()) return false;
 
   if (m_dwFrameTime > 0u) {
     g_dwFrameTriangles = 0u;

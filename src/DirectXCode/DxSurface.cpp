@@ -298,21 +298,23 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
   // what to ask DirectDraw for
   m_uWidth = m_ddsd.dwWidth;
   m_uHeight = m_ddsd.dwHeight;
-  if (bSystem) SetSystemMemory();
+  if (bSystem) {
+    m_ddsd.ddsCaps.dwCaps &= ~(DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM);
+    m_ddsd.ddsCaps.dwCaps |= DDSCAPS_SYSTEMMEMORY;
+  }
   if (uSurfaceCount > 1u) {
     m_ddsd.dwBackBufferCount = uSurfaceCount - 1u;
     m_ddsd.dwFlags |= DDSD_BACKBUFFERCOUNT;
     if (!(m_ddsd.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) ||
         g_pcGfx->m_iCoopLevel == GFXMODE_EXCLUSIVE) {
-      m_ddsd.ddsCaps.dwCaps |= DDSCAPS_COMPLEX;
-      m_ddsd.ddsCaps.dwCaps |= DDSCAPS_FLIP;
+      m_ddsd.ddsCaps.dwCaps |= DDSCAPS_COMPLEX | DDSCAPS_FLIP;
     }
   }
   // make the surface; where the card cannot do it, ask for less and try again
   CStr cDesc(SURFACE_DESC_LEN);
   m_cSurfaceList.SetSize(uSurfaceCount);
-  m_cSurfaceList.Fill(0u);
-  SDxSurfaceBuffer* psInfo = m_cSurfaceList.m_pacList;
+  m_cSurfaceList.SetBytes();
+  SDxSurfaceBuffer* psInfo = &m_cSurfaceList[0];
   HRESULT hr;
   do {
     hr = piDD->CreateSurface(&m_ddsd, &psInfo->piDxSurface, NULL);
@@ -332,7 +334,8 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
           m_cSurfaceList.Remove(1, m_cSurfaceList.m_uCount - 1u);
         m_ddsd.dwBackBufferCount = 0u;
         m_ddsd.dwFlags &= ~DDSD_BACKBUFFERCOUNT;
-        m_ddsd.ddsCaps.dwCaps &= ~(DDSCAPS_COMPLEX | DDSCAPS_FLIP);
+        m_ddsd.ddsCaps.dwCaps &= ~DDSCAPS_COMPLEX;
+        m_ddsd.ddsCaps.dwCaps &= ~DDSCAPS_FLIP;
       } else {
         DxLog(g_pcGfx,
               "[ERROR] Attempted to create a multi-surface chain without "
@@ -397,7 +400,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
   if (bBackup && (m_ddsd.ddsCaps.dwCaps & DDSCAPS_ZBUFFER) != DDSCAPS_ZBUFFER &&
       (m_ddsd.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) !=
           DDSCAPS_PRIMARYSURFACE) {
-    for (unsigned int i = 0u; i < m_cSurfaceList.m_uCount; i++) {
+    for (unsigned int i = 0u; i < m_cSurfaceList.GetCount(); i++) {
       if (IsVideoMemory(i)) {
         psInfo = &m_cSurfaceList[i];
         DDSURFACEDESC2 sDesc;
@@ -439,7 +442,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
   SetCurrent(0u);
   InitPixelMaskInfo(0);
   // the same for the back buffers
-  for (unsigned int i = 1u; i < m_cSurfaceList.m_uCount; i++) {
+  for (unsigned int i = 1u; i < m_cSurfaceList.GetCount(); i++) {
     DDSCAPS2 sCaps;
     memset(&sCaps, 0, sizeof(sCaps));
     sCaps.dwCaps = DDSCAPS_BACKBUFFER;
@@ -480,7 +483,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       m_cSurfaceList[m_uActiveSurfaceIndex].sDDSD.ddpfPixelFormat.dwRGBBitCount;
   m_dwSurfWidth = m_cSurfaceList[m_uActiveSurfaceIndex].sDDSD.dwWidth;
   m_dwSurfHeight = m_cSurfaceList[m_uActiveSurfaceIndex].sDDSD.dwHeight;
-  m_uBytesPerPixel = m_uBitCount >> BITS_PER_BYTE_SHIFT;
+  m_uBytesPerPixel = GetPixelBits() >> BITS_PER_BYTE_SHIFT;
   switch (m_uBitCount) {
     case ALPHA_COLOR_BITS:
       m_pfnSetPixel = &CDxSurface::SetPixel32;
@@ -498,7 +501,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       m_pfnVLineRGBA = &CDxSurface::VLine32;
       m_pfnGradient = &CDxSurface::NoGradient;
       m_pfnUnusedFade = &CDxSurface::NoFade;
-      m_pfnCopy16 = (PFN_COPY)&CDxSurface::Unsupported;
+      m_pfnCopy16 = &CDxSurface::Unsupported;
       m_pfnCopy24 = &CDxSurface::SetImage24To32;
       m_pfnCopy32 = &CDxSurface::CopyImage32;
       break;
@@ -518,7 +521,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       m_pfnVLineRGBA = &CDxSurface::VLine24;
       m_pfnGradient = &CDxSurface::NoGradient;
       m_pfnUnusedFade = &CDxSurface::NoFade;
-      m_pfnCopy16 = (PFN_COPY)&CDxSurface::Unsupported;
+      m_pfnCopy16 = &CDxSurface::Unsupported;
       m_pfnCopy24 = &CDxSurface::NoCopy;
       m_pfnCopy32 = &CDxSurface::SetImage32To24;
       break;
@@ -545,15 +548,15 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       AOA_ASSERT(false);
   }
   // where each row begins
-  m_cRowStarts.SetSize(m_dwSurfHeight);
-  for (int y = 0; y < (int)m_dwSurfHeight; y++) m_cRowStarts[y] = y * m_lPitch;
+  m_cRowStarts.SetSize(GetSurfHeight());
+  for (int y = 0; y < (int)GetSurfHeight(); y++) m_cRowStarts[y] = y * m_lPitch;
   m_bAllocated = true;
   return true;
 }
 
 // inlines of DxSurface.hpp
 // FUNCTION: AOA_2_8_0 0x549D00
-// ?Unsupported@CDxSurface@@QAEXXZ
+// ?Unsupported@CDxSurface@@QAEXPBXPAUSRect@@HPAUtagPOINT@@@Z
 // FUNCTION: AOA_2_8_0 0x549D30
 // ?SetPixel16@CDxSurface@@QAEXIIK@Z
 // FUNCTION: AOA_2_8_0 0x549D50
@@ -631,7 +634,11 @@ bool CDxSurface::CreateFrom(const char* pcPixels, int iWidth, int iHeight,
   if (iBits == ALPHA_COLOR_BITS)
     SetFormat(iWidth, iHeight, iBits, b3DDevice);
   else
+#if AOA_VERSION >= AOA_2_9_2
+    SetFormat(iWidth, iHeight, g_pcGfx->m_sRows.m_uBitCount, b3DDevice);
+#else
     SetFormat(iWidth, iHeight, g_pcGfx->m_uBitCount, b3DDevice);
+#endif
   bool bOK = Allocate(1u, bSystem, true);
   if (bOK) {
     SRect rcImage;

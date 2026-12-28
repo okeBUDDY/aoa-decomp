@@ -79,17 +79,17 @@ static const float c_fViewShipMaxX = 100.0f;
 static const float c_fViewShipMinX = -100.0f;
 static const float c_fViewShipMaxY = 150.0f;
 static const float c_fViewShipMinY = 50.0f;
-// GLOBAL: AOA_2_9_2 0x5E7528
 // SYNTHETIC: AOA_2_9_2 0x499F50
 // $E
+// GLOBAL: AOA_2_9_2 0x5E7528
 static float s_fViewShipSide = c_fViewShipX;
-// GLOBAL: AOA_2_9_2 0x5E752C
 // SYNTHETIC: AOA_2_9_2 0x499F60
 // $E
+// GLOBAL: AOA_2_9_2 0x5E752C
 static float s_fViewShipUp = c_fViewShipY;
-// GLOBAL: AOA_2_9_2 0x5E7524
 // SYNTHETIC: AOA_2_9_2 0x499F70
 // $E
+// GLOBAL: AOA_2_9_2 0x5E7524
 static float s_fViewShipBack = c_fViewShipZ;
 #endif
 

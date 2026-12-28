@@ -11,7 +11,7 @@
 #include "SockAddr.hpp"
 
 // WaitForData puts milliseconds where select takes microseconds
-#define MS_PER_SECOND 1000
+#define USEC_PER_MS 1000
 // what an Ethernet packet can hold; no socket buffer gets less
 #define MIN_SOCKET_ROOM 1460
 #define CIPHER_KEY_SIZE 256  // read from scrty.bin
@@ -310,7 +310,7 @@ int WINAPI WaitForData(SOCKET s, int iSeconds) {
   if (iSeconds != 0) {
     timeval cTime;
     cTime.tv_sec = 0;
-    cTime.tv_usec = iSeconds * MS_PER_SECOND;
+    cTime.tv_usec = iSeconds * USEC_PER_MS;
     return select(s + 1u, &cRead, NULL, NULL, &cTime);
   }
   return select(s + 1u, &cRead, NULL, NULL, NULL);

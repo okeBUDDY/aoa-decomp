@@ -43,7 +43,7 @@ struct SAIParams {
   SAIParams() { Clear(); }
   void Clear() {
     m_cInitialMode = 0;
-    m_fMaxAcquireRange2 = AI_ACQUIRE_RANGE * AI_ACQUIRE_RANGE;
+    m_fMaxAcquireRangeSq = AI_ACQUIRE_RANGE * AI_ACQUIRE_RANGE;
     m_iAttackThreat = AI_ATTACK_THREAT;
     m_fPredictorHighThreat = AI_HIGH_THREAT_SIGHT;
     m_fPredictorOpenFire = AI_OPEN_FIRE_SIGHT;
@@ -59,7 +59,7 @@ struct SAIParams {
   void Reset();  // 0x4E5260 the same out of line
 
   char m_cInitialMode;           // +0x00 INITIALMODE
-  float m_fMaxAcquireRange2;     // +0x04 MAXAQUIRERANGE (squared)
+  float m_fMaxAcquireRangeSq;    // +0x04 MAXAQUIRERANGE (squared)
   int m_iAttackThreat;           // +0x08 ATTACKIFTHREATLEVELISLESSTHAN
   float m_fPredictorHighThreat;  // +0x0C PREDICTORSITEDISTTOHIGHTHREAT
   float m_fPredictorOpenFire;    // +0x10 PREDICTORSITEDISTANCETOOPENFIRE

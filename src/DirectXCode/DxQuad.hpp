@@ -13,9 +13,6 @@
 // VTABLE: AOA_2_8_0 0x59F20C
 class IDxFVFSource {
  public:
-#if AOA_VERSION >= AOA_2_9_2
-  IDxFVFSource() {}
-#endif
   // wBase is the value that the indices count from; the numbers of
   // vertices and indices written go to the last two. False when the list has
   // no room for them.

@@ -354,6 +354,7 @@ CDxObjMgr::CDxObjMgr() {
 }
 
 // FUNCTION: AOA_2_8_0 0x53C370
+// FUNCTION: AOA_2_9_2 0x5690A0
 // ??1CDxObjMgr@@QAE@XZ
 CDxObjMgr::~CDxObjMgr() {}
 
@@ -484,10 +485,6 @@ void CDxObjMgr::Add(CDxObj* pcDxObj) {
 // ??_G?$CLinkIDNode@VCDxBox@@I@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59F504
 // class CLinkIDNode<CDxBox, unsigned int>
-
-// only in 2.9.2 at a place of their own
-// TEMPLATE: AOA_2_9_2 0x5690A0
-// ??1?$CLinkIDList@VCDxBox@@I@@QAE@XZ
 
 #if AOA_VERSION >= AOA_2_9_2
 // here and not in the header, where one more name turns functions of other

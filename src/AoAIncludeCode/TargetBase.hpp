@@ -1,7 +1,7 @@
 // What a target window shows of its ship: the ship's systems that pass the
 // window's filters (0x4C8780-0x4C9937). The log texts call a window a channel.
-#ifndef TARGETWINDOW_HPP
-#define TARGETWINDOW_HPP
+#ifndef TARGETBASE_HPP
+#define TARGETBASE_HPP
 
 #include "AoA_ShipSystem.hpp"
 #include "LifeLinker.hpp"
@@ -84,7 +84,7 @@ class CTargetWindow : public CSystemFilters, public CLifeLinker {
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
                         bool bByPartner);  // 0x4C8CE0
   void SetSystems(CSceneObj* pcObj);       // 0x4C8F00
-  void ListSystems(CSceneObj* pcSystems);  // inline in TargetWindow.cpp
+  void ListSystems(CSceneObj* pcSystems);  // inline in TargetBase.cpp
   CShipSystem* GetSystem();                // 0x4C97C0 the first of m_cSystems
   // select the next system and move it to the front of the list
   CShipSystem* SelectNext(bool bUnused);  // 0x4C9320

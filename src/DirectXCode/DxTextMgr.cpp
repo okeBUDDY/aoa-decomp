@@ -246,7 +246,11 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
           }
         } else {
           ucFirst = ucNext;
+#if AOA_VERSION >= AOA_2_9_2
+          ucLast = ucFirst + ucRows - 1u;
+#else
           ucLast = ucNext + ucRows - 1u;
+#endif
         }
         for (BYTE c = ucFirst; c <= ucLast; c++) {
           SDxGlyph& rsGlyph = rsFont.m_cGlyphs[c];
@@ -268,7 +272,11 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
     pcTextSurface->Unlock(-1, NULL);
   }
   // texts that there are already take the new fonts
+#if AOA_VERSION >= AOA_2_9_2
+  for (i = 0u; i < m_cFonts.GetCount(); i++) {
+#else
   for (i = 0u; i < m_cFonts.m_uCount; i++) {
+#endif
     CDxTextNode* pcNode = m_cFonts[i].m_cItems.m_pcFirstNode;
     SDxFont& rsFont = m_cFonts[i];
     CDxSurface* pcCompatibleSurface =

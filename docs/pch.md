@@ -16,7 +16,7 @@ How far the precompiled part reached in a file hangs on the files that were comp
 
 All its files had their headers precompiled: copies of DxSurface.hpp's, DxMat.hpp's and GfxVector.hpp's inlines stand at the end of the objects there,
 in 2.8.x behind their first user. So `tools/check.py` compiles these files with `/YX` for 2.9.2 only (version.precompiled), without a `#pragma hdrstop`.
-Their `#line` row with the file's name stands behind the includes, since one in front leaves nothing precompiled. GfxMesh.cpp and FaceInfo.cpp have a `#pragma hdrstop` in
+Their `#line` row with the file's name stands behind the includes, since one in front leaves nothing precompiled. GfxMesh.cpp and GfxMeshMdlr.cpp have a `#pragma hdrstop` in
 front of the includes: nothing was precompiled there.
 A copy stands at the end only if the headers in front of its own are longer than the rest of the file; that is why DxSurface.cpp and DxSmokeEmitter.cpp
 include `<comdef.h>`, a guess.
@@ -60,3 +60,11 @@ The compiler always compiles the needed function with the smallest place next. T
 - An order can fit every function and still call the wrong copy of an inline one (ExplosionHdlr.cpp, 0x507dd0). Only
   `tools/check_refs.py -a` and reccmp show that.
 - `tools/flipfix.py` moves rows as before and puts them between off and on.
+
+# List members behind their class in 2.9.2
+
+`CVarArray::Set` and `SetSize` stand behind the class in 2.9.2 (`VarArray.hpp`). The compiler writes the copies of a template's
+members in passes: first what plain code calls, one pass later what only another member behind the class calls. In 2.9.2 `Add` comes
+in the later pass in files that only call `SetSize`, and the exe's clean-up code, which the linker leaves in the order of each
+object, has it at that place. The change turned a few bytes in seven files; a small system header as filler or another place of an
+`#include` brought them back.

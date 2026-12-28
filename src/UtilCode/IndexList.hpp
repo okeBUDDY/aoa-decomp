@@ -23,7 +23,7 @@ class CIndexList {
   };
 #endif
 #if AOA_VERSION >= AOA_2_9_2
-  // place 0 stays empty with bNoFirst; m_cFree copies item by item here
+  // place 0 stays empty with bNoFirst
   CIndexList(bool bNoFirst) : m_cPtrList(true) {
     m_cPtrList.SetGrowBy(INDEX_LIST_STEP);
     m_cFree.SetGrowBy(INDEX_LIST_STEP);
@@ -61,7 +61,10 @@ class CIndexList {
     m_bNoFirst = rcOther.m_bNoFirst;
   }
 
-#if AOA_VERSION >= AOA_2_8_2
+#ifdef AOA_GFX_LIBRARY
+  // whether place 0 stays empty, so that 0 is no object's number
+  void SkipFirst(bool bNoFirst = true);
+#elif AOA_VERSION >= AOA_2_8_2
   // whether place 0 stays empty, so that 0 is no object's number
   void SkipFirst(bool bNoFirst = true) {
 #line LINE_IN(115, 116, 171)
@@ -150,14 +153,7 @@ class CIndexList {
       m_cPtrList[uSlot] = NULL;
     }
   }
-  void DeleteFree() {
-    for (unsigned int i = 0u; i < m_cFree.GetCount(); i++) {
-      if (m_cFree[i].m_pcObject != NULL) {
-        delete m_cFree[i].m_pcObject;
-        m_cFree[i].m_pcObject = NULL;
-      }
-    }
-  }
+  void DeleteFree();
   // gives the place up; with bKeep the next object there is the old one
   void Delete(DWORD uSlot, bool bKeep = false) {
     if (uSlot < m_cPtrList.GetCount() && m_cPtrList[uSlot]) {
@@ -187,13 +183,13 @@ class CIndexList {
     return GetNext();
   }
   T* GetNext();
+#if AOA_VERSION >= AOA_2_9_2
+  void DeleteAll();
+#else
   void DeleteAll() {
     for (unsigned int i = 0u; i < m_cPtrList.m_uCount; i++)
       if (m_cPtrList[i] != NULL) delete m_cPtrList[i];
     m_cPtrList.Remove(-1, -1);
-#if AOA_VERSION >= AOA_2_9_2
-    DeleteFree();
-#endif
     m_cFree.Remove(-1, -1);
     m_uCurrent = (unsigned int)-1;
     if (m_bNoFirst) {
@@ -201,6 +197,7 @@ class CIndexList {
       m_cPtrList.Add(1, &pcNone);
     }
   }
+#endif
 
   CVarArray<T*> m_cPtrList;  // +0x00
 #if AOA_VERSION >= AOA_2_9_2
@@ -221,6 +218,25 @@ CIndexList<T>::CIndexList() : m_cPtrList(true), m_cFree(true) {
   SkipFirst(false);
 #endif
 }
+
+#ifdef AOA_GFX_LIBRARY
+// Behind the class, as the order of the copies in the library of 2.9.2 shows.
+// The game's files keep it in the class, one name less.
+template <class T>
+void CIndexList<T>::SkipFirst(bool bNoFirst) {
+#line LINE_IN(115, 116, 171)
+  AOA_ASSERT(0 == m_cPtrList.GetCount());
+  m_bNoFirst = bNoFirst;
+  if (bNoFirst) {
+    m_cPtrList.Add((T*)NULL);
+  } else if (m_cPtrList.GetCount() > 0u) {
+    bool bFree = false;
+    for (unsigned int i = 0u; i < m_cFree.GetCount(); i++)
+      if (m_cFree[i].m_uSlot == 0u) bFree = true;
+    if (!bFree) m_cFree.Add(SFree(0u, NULL));
+  }
+}
+#endif
 
 template <class T>
 CIndexList<T>::~CIndexList() {
@@ -283,6 +299,32 @@ T* CIndexList<T>::MakeAt(unsigned int uIndex) {
   AOA_ASSERT(NULL == m_cPtrList[uIndex]);
   m_cPtrList[uIndex] = new T;
   return m_cPtrList[uIndex];
+}
+
+// Behind MakeAt, as the exe's order of the copies shows; ~CIndexList is
+// compiled before Remove that way.
+template <class T>
+void CIndexList<T>::DeleteAll() {
+  for (unsigned int i = 0u; i < m_cPtrList.m_uCount; i++)
+    if (m_cPtrList[i] != NULL) delete m_cPtrList[i];
+  m_cPtrList.Remove(-1, -1);
+  DeleteFree();
+  m_cFree.Remove(-1, -1);
+  m_uCurrent = (unsigned int)-1;
+  if (m_bNoFirst) {
+    T* pcNone = NULL;
+    m_cPtrList.Add(1, &pcNone);
+  }
+}
+
+template <class T>
+void CIndexList<T>::DeleteFree() {
+  for (unsigned int i = 0u; i < m_cFree.GetCount(); i++) {
+    if (m_cFree[i].m_pcObject != NULL) {
+      delete m_cFree[i].m_pcObject;
+      m_cFree[i].m_pcObject = NULL;
+    }
+  }
 }
 #else
 template <class T>

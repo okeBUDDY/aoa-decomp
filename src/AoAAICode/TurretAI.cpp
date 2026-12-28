@@ -93,6 +93,15 @@ CGfxItemBase* CTurretAI::GetGfx() {
 
 // turns a vector into the frame's own axes
 inline void ToLocal(const CFrame* pcFrame, CVector* pvVec) {
+#if AOA_VERSION >= AOA_2_9_2
+  pvVec->Set(((*pvVec).x * pcFrame->m_vRight.x) +
+                 (*pvVec).y * pcFrame->m_vRight.y +
+                 (*pvVec).z * pcFrame->m_vRight.z,
+             ((*pvVec).x * pcFrame->m_vUp.x) + (*pvVec).y * pcFrame->m_vUp.y +
+                 (*pvVec).z * pcFrame->m_vUp.z,
+             ((*pvVec).x * pcFrame->m_vDir.x) + (*pvVec).y * pcFrame->m_vDir.y +
+                 (*pvVec).z * pcFrame->m_vDir.z);
+#else
   pvVec->Set((*pvVec).x * pcFrame->m_vRight.x +
                  (*pvVec).y * pcFrame->m_vRight.y +
                  (*pvVec).z * pcFrame->m_vRight.z,
@@ -100,6 +109,7 @@ inline void ToLocal(const CFrame* pcFrame, CVector* pvVec) {
                  (*pvVec).z * pcFrame->m_vUp.z,
              (*pvVec).x * pcFrame->m_vDir.x + (*pvVec).y * pcFrame->m_vDir.y +
                  (*pvVec).z * pcFrame->m_vDir.z);
+#endif
 }
 
 // Sets whether the gun points well enough at a target so far away: the nearer
@@ -223,7 +233,7 @@ void CTurretAI::DoTick() {
           ToLocal(pcShipNode->GetMatrix(), &vDir);
 #if AOA_VERSION >= AOA_2_9_2
           float fDegrees = g_pcWorld->m_fTurretOcv * TURN_RATE;
-          float fRate = fDegrees * RADIANS_PER_DEGREE;
+          float fRate = (fDegrees * RADIANS_PER_DEGREE);
 #endif
           m_cTurn.TurnFrame((CGfxObj*)pcGfx,
 #if AOA_VERSION >= AOA_2_9_2

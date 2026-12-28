@@ -495,7 +495,7 @@ int CAIScriptHdlr::ParseParams(SAIParams* psParams) {
       case PARAM_MAX_RANGE:
         if (fValue < 0.0f) return SCRIPT_BAD_PARAM;
         fValue *= UNITS_PER_METER_F;
-        psParams->m_fMaxAcquireRange2 = fValue * fValue;
+        psParams->m_fMaxAcquireRangeSq = fValue * fValue;
         break;
       case PARAM_ATTACK_THREAT:
         if (iValue < 0 || iValue > FULL_PERCENT) return SCRIPT_BAD_PARAM;
@@ -792,7 +792,7 @@ int CAIScriptHdlr::ParseAcquireHostileAction(CTimeEvent* pcEvent) {
   if (!pcAction) return SCRIPT_NULL;
   // divided and not squared, so that hardly any ship is near enough: the
   // original's mistake
-  pcAction->m_fRange2 = fRange;
+  pcAction->m_fRangeSq = fRange;
   pcEvent->AddAction(pcAction);
   return SCRIPT_OK;
 }

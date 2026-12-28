@@ -7,7 +7,7 @@
 #include "Timer.hpp"
 #include "AoA_DispMgr.hpp"
 #include "PlayerLoginInfo.hpp"
-#include "TargetWindow.hpp"
+#include "TargetBase.hpp"
 #include "Str.hpp"
 #include "DxFVF.hpp"
 #include "DataStream.hpp"

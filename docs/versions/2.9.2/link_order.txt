@@ -24,7 +24,7 @@ Unrecovered/Unrecovered12.cpp
 AoAClientCode/AoA_DamageDisp.cpp
 AoAClientCode/AoA_GameInfoDisp.cpp
 AoAClientCode/AoA_InfoWin.cpp
-AoAClientCode/AoA_KeyWin.cpp
+AoAClientCode/AoA_KeyConfig.cpp
 AoAClientCode/AoA_RadarDisp.cpp
 AoAClientCode/AoA_RangeDisp.cpp
 AoAClientCode/AoA_SquadListWin.cpp
@@ -84,7 +84,7 @@ AoAIncludeCode/SystemPacker.cpp
 AoAIncludeCode/TerrainObjectHdlr.cpp
 AoAIncludeCode/AoA_DispMgr.cpp
 AoAIncludeCode/PingStats.cpp
-AoAClientCode/GameShip.cpp
+AoAClientCode/AoA_Entities.cpp
 AoAIncludeCode/ChatMsg.cpp
 AoAIncludeCode/AoA_Notify.cpp
 AoAClientCode/ArenaInfo.cpp
@@ -116,7 +116,7 @@ AoAIncludeCode/ShotPredictor.cpp
 AoAIncludeCode/SoundNames.cpp
 AoAIncludeCode/SpawnObjectHdlr.cpp
 AoAIncludeCode/SquadMgr.cpp
-AoAIncludeCode/TargetWindow.cpp
+AoAIncludeCode/TargetBase.cpp
 AoAIncludeCode/TeamHdlr.cpp
 AoAIncludeCode/WingmanHdlr.cpp
 AoADBaseCode/AoA_MissionData.cpp
@@ -154,7 +154,6 @@ GfxCode/GameWndMgr.cpp
 WinUtilCode/MyDialog.cpp
 DirectXCode/DxBillboard.cpp
 DirectXCode/DxRoundBox.cpp
-DirectXCode/DxCam.cpp
 DirectXCode/DxCapShipMesh.cpp
 DirectXCode/DxCenterAim.cpp
 DirectXCode/DxDropList.cpp
@@ -187,7 +186,7 @@ GfxCode/GfxWinTable.cpp
 GfxCode/WinBase.cpp
 GfxCode/WinBtn.cpp
 GfxCode/WinDropList.cpp
-GfxCode/WinTextBox.cpp
+GfxCode/WinEditBox.cpp
 GfxCode/WinMgr.cpp
 GfxCode/WinSlider.cpp
 GfxCode/WinTable.cpp
@@ -208,6 +207,7 @@ Unrecovered/Unrecovered14.cpp
 Unrecovered/Unrecovered15.cpp
 Unrecovered/Unrecovered16.cpp
 Unrecovered/Unrecovered17.cpp
+Unrecovered/Unrecovered18.cpp
 [UtilCode.lib]
 UtilCode/LogFile.cpp
 UtilCode/Str.cpp
@@ -237,7 +237,7 @@ GfxCode/GfxBoxItem.cpp
 GfxCode/GfxMesh.cpp
 GfxCode/3dsRdr.cpp
 GfxCode/GfxDummy.cpp
-GfxCode/FaceInfo.cpp
+GfxCode/GfxMeshMdlr.cpp
 GfxCode/GfxLinePath.cpp
 GfxCode/GfxMat.cpp
 GfxCode/ImgFx.cpp
@@ -268,8 +268,8 @@ DirectXCode/DxFVFGroupMgr.cpp
 AoAIncludeCode/Joystick.cpp
 DirectXCode/DxSmokeEmitter.cpp
 DirectXCode/DxDynamicMeshMgr.cpp
-DirectXCode/DxQuad.cpp
 DirectXCode/DxPoster.cpp
 DirectXCode/DxGamma.cpp
+DirectXCode/DxCam.cpp
 DirectXCode/DxMat.cpp
 DirectXCode/DxSmokeShape.cpp

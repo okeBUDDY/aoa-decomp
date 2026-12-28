@@ -17,7 +17,7 @@
 #include "GfxMesh.hpp"
 #include "GfxObj.hpp"
 #include "Str.hpp"
-#include "TargetWindow.hpp"
+#include "TargetBase.hpp"
 #include "TerrainNames.hpp"
 #include "WinTypes.hpp"
 

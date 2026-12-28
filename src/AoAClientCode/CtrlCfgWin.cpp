@@ -181,7 +181,7 @@ CCtrlCfgWin::CCtrlCfgWin()
   m_pcKeyMgr = NULL;
   m_uTextureID = 0u;
   m_iTrack = 0;
-  m_iThumb = 0;
+  m_iThumb = m_iTrack;  // GUESS: see docs/guesses.md
   m_bShowHint = true;
   m_iGroup = 0;
   m_sTextColor.Set(CTRLCFG_TEXT_COLOR);
@@ -194,7 +194,7 @@ CCtrlCfgWin::CCtrlCfgWin()
   m_sWarnColor.Set(WARN_COLOR);
   m_uRows = 0u;
   m_iFrame = 0;
-  m_iRowBacks = 0;
+  m_iRowBacks = m_iFrame;  // GUESS: as above
   m_cBlock.Setup(true, true, false, 1u);
   m_cBtnBlock.Setup(true, true, false, 1u);
   SetCanActivate(true);
@@ -217,10 +217,14 @@ CCtrlCfgWin::CCtrlCfgWin()
   m_cEdit.AddListener(this, this);
   m_cEdit.m_bHidesUnfocused = true;
   m_cEdit.SetMargins(EDIT_LEFT_MARGIN, EDIT_TOP_MARGIN, 0, 0);
+  m_cActions.SetSize(CTRLACTION_COUNT);
   CVarArray<SCtrlActionBtn>& rcActions = m_cActions;
-  rcActions.SetSize(CTRLACTION_COUNT);
   for (unsigned int i = 0u; i < rcActions.GetCount(); i++) {
+#if AOA_VERSION >= AOA_2_9_2
+    SCtrlActionBtn* psBtn = &rcActions[i];
+#else
     SCtrlActionBtn* psBtn = &m_cActions[i];
+#endif
     psBtn->m_pcBtn = new CWinBtn(NULL);
     psBtn->m_pcBtn->SetTag(CTRLBTN_ACTION | i);
     AddChild(psBtn->m_pcBtn, true);

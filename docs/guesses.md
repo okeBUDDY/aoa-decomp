@@ -40,7 +40,7 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 
 | File | Function | Trace |
 |---|---|---|
-| `AoAClientCode/AoA_KeyWin.cpp` | `GetKeyColumnName` | "pcKeyMgr" of an assert, "unable to create comm win frame", "Description", "General", and ~CKeyInfo (0x414150) among the functions; ~CKeyView in front of its deleting destructor shows that the constructor of `CKeyWin` did something, too |
+| `AoAClientCode/AoA_KeyConfig.cpp` | `GetKeyColumnName` | "pcKeyMgr" of an assert, "unable to create comm win frame", "Description", "General", and ~CKeyInfo (0x414150) among the functions; ~CKeyView in front of its deleting destructor shows that the constructor of `CKeyWin` did something, too |
 | `AoAClientCode/AoA_StationDlg.cpp` | `ClearListWnd` | the file's name in front of the texts of Activate, so an assert came first |
 | `AoAClientCode/AoA_UsrLstWin.cpp` | `CheckRow` | "false" of an assert |
 | `AoAClientCode/AoA_Scene.cpp` | `STextureHolder::HasTexture` | "m_pcTexture" of an assert in front of the texts of the constructor |
@@ -58,7 +58,7 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 | `AoADBaseCode/AoA_ShipSystem.cpp`, in 2.9.2 `GunSystemData.cpp` | `SetECMName` | "ECM" behind the texts of DoDamage; in 2.9.2 among those of GunSystemData.cpp |
 | `AoADBaseCode/AoA_ObjDBase.cpp` | `SOdbRecord::Write` | "Sco", "Gob", "Shs", "Msn" in front of the texts of Read |
 | `AoADBaseCode/AoA_SceneObj.cpp`, `AoA_ShipSystem.cpp` | `CSceneObj::Write`, `CShipSystemManager::Write` | only by the function above, which has to call something like them |
-| `GfxCode/FaceInfo.cpp` | `AddPieceFace` | "pcNewFace", the assert of a face's SetVertex, the numbers -18, 18 and 22, all as in CExplosionHdlr::Break |
+| `GfxCode/GfxMeshMdlr.cpp` | `AddPieceFace` | "pcNewFace", the assert of a face's SetVertex, the numbers -18, 18 and 22, all as in CExplosionHdlr::Break |
 | `GfxCode/TgaReader.cpp` | `CheckTextureMat` | "Texture" and "pcMat"; may have stood at the start of GfxDummy.cpp |
 | `UtilCode/LogFile.cpp` | `WriteLogStart` | the header line of a new log in front of the text of Close; probably a constructor that took a file name |
 | `WinUtilCode/MyDialog.cpp` | `SetListText` | the file's name in front of the texts of OnCtrlCommand |
@@ -118,22 +118,24 @@ What is left are functions known by a name alone, for which 2.7.1 has not been s
 | File | Function | Line | Trace |
 |---|---|---|---|
 | `AoAAICode/FighterAI.cpp` | `DoTick`, 2.9.2 only | a log "Aim dist[...]" that is switched off | the order of the sums above it needs about 40 temporaries more than the code shows. 2.9.2 has switched off many logs that 2.8.2 still prints, and such a line leaves no code. That there was such a line is likely, its text is ours |
+| `AoAIncludeCode/KeyMgr.cpp` | `CKeyMgr::CKeyMgr` and `ReadLockKeys`, 2.9.2 only | a log in each that is switched off | which calls VC6 expands in the constructor needs 53 to 62 units more in its own text and 45 or more in `ReadLockKeys` than their code counts. That something was there is certain by that count, that it was a log is likely, the texts are ours |
+| `AoAClientCode/CtrlCfgWin.cpp` | `CCtrlCfgWin::CCtrlCfgWin` | `m_iThumb = m_iTrack;` and `m_iRowBacks = m_iFrame;` where a plain `= 0` leaves the same code | the order of two loads in the loop over the buttons of 2.9.2 needs two expressions more above it than plain zeros give. Which two members were set that way is made up. 2.8.0 and 2.8.2 match with either wording |
 
 ## Files that left nothing but a count
 
-The tool stamp ("Rich header") of the exe counts the object files that the linker read, by compiler. In 2.8.0 and 2.8.2 it has 10 C++ files
-and one C file more than we could recover, in 2.9.2 17 C++ files and the C file. No code, data, text or import of most of them is in the exe, so all their
+The tool stamp ("Rich header") of the exe counts the object files that the linker read, by compiler. In 2.8.0 and 2.8.2 it has 11 C++ files
+and one C file more than we could recover, in 2.9.2 18 C++ files and the C file. No code, data, text or import of most of them is in the exe, so all their
 functions were never called, or they were empty like the `StdAfx.cpp` that Visual C++ makes for a project. `src/Unrecovered/` holds files with only a
 comment in their place. The count is proven. Names, contents and places are not, except that the C file can't be the first of the project, since the
 import tables would then have another order. If another build of the game shows what they were, they should be replaced. That happened to some of the
-first 15: in 2.9.2 every file that included the header with the terrain types has its own copy of their names, which showed that the range display and
+first ones: in 2.9.2 every file that included the header with the terrain types has its own copy of their names, which showed that the range display and
 three actions of the AI scripts were files of their own, and asserts in 2.7.1 name `ImgFx.cpp` and `3dsRdr.cpp`, whose functions the linker of 2.8.0 dropped.
-`3dsRdr.cpp` takes the place of one of the 15 in 2.8.0 and 2.8.2; that it was still in the project then is likely, not proven. `ImgFx.cpp` can't have been
+`3dsRdr.cpp` takes the place of one of them in 2.8.0 and 2.8.2; that it was still in the project then is likely, not proven. `ImgFx.cpp` can't have been
 among the objects linked there as 2.7.1 has it: it refers to OffsetRect and SetRectEmpty, and the import tables count only seven more functions of
 USER32.dll, which `InitGameWindow` uses up. In 2.9.2 both would have been in the graphics library, from which nothing takes them.
 
-The asserts of 2.7.1 also show the real names of files that we named ourselves: `AoA_KeyConfig.cpp` (our `AoA_KeyWin.cpp`), `AoA_Entities.cpp`
-(`GameShip.cpp`), `TargetBase.cpp` (`TargetWindow.cpp`), `GfxMeshMdlr.cpp` (`FaceInfo.cpp`) and `WinEditBox.cpp` (`WinTextBox.cpp`).
+The asserts of 2.7.1 also show the real names of files that no other build names: `AoA_KeyConfig.cpp`, `AoA_Entities.cpp`, `TargetBase.cpp`,
+`GfxMeshMdlr.cpp` and `WinEditBox.cpp`. Our own names for them, which older notes still use, were AoA_KeyWin, GameShip, TargetWindow, FaceInfo and WinTextBox.
 
 ## Data that nothing reads
 

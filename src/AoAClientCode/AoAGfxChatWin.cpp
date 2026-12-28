@@ -15,11 +15,11 @@
 #include "TerrainNames.hpp"
 #include "KeyMgr.hpp"
 // clang-format on
-#include "AoA_Notify.hpp"
 #include "ChatMsg.h"
 #include "KeyActions.hpp"
 #include "PlayerLoginInfo.hpp"
 #pragma hdrstop
+#include "AoA_Notify.hpp"
 #include "Dx7Api.hpp"
 #include "Str.hpp"
 #include "Timer.hpp"
@@ -567,7 +567,7 @@ void CGfxChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
         SGfxTableCell* psItem = m_cTable.CellAt(CPrivateChatWin::ceType, iRow);
         DWORD dwDisp = psItem->m_dwData;
         if (dwDisp) {
-          cTarget.AddDisp(dwDisp);
+          cTarget.AddDisp((EDisposition)dwDisp);
           cName.Format("Disp-%c", g_cDispMgr.m_cInfos[dwDisp].m_acKey[0]);
         }
       }

@@ -127,7 +127,7 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg) {
           while (IsAlnum(*pc)) {
             unsigned int uDisp = g_cDispMgr.Find(*pc);
             if (uDisp) {
-              psMsg->m_cTarget.AddDisp(uDisp);
+              psMsg->m_cTarget.AddDisp((EDisposition)uDisp);
               pc++;
             } else
               pc++;

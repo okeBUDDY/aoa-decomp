@@ -5,13 +5,16 @@
 // Picks targets for a ship's turrets (0x4E6DB0-0x4E9410, original file
 // D:\dv\aoa\src\AoAAICode\TargetingAI.cpp).
 // clang-format off: a function flips otherwise (docs/pch.md)
+#if AOA_VERSION >= AOA_2_9_2
+#include <errno.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #if AOA_VERSION >= AOA_2_8_2
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
 #include <new>  // its operator delete throws nothing
 #endif
 #include "Str.hpp"
-#include "GfxItemBase.hpp"
 #include "WinTypes.hpp"
+#include "GfxItemBase.hpp"
 #include <math.h>
 #include "AoAGame.h"
 #include "TerrainNames.hpp"

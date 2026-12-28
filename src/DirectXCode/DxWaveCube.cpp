@@ -23,9 +23,9 @@
 
 // where the camera is, for the distances of the sides: 2.9.2 copies it first
 #if AOA_VERSION >= AOA_2_9_2
-#define VIEW_POS vEye
+#define CAMERA_POS vEye
 #else
-#define VIEW_POS psView->GetPos()
+#define CAMERA_POS psView->GetPos()
 #endif
 
 // the distance of two points, the second by its parts
@@ -185,18 +185,18 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView) {
   CVector vEye = psView->GetPos();
 #endif
   float afDist[ceFaceCount];
-  afDist[SIDE_Z_HIGH] =
-      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y, m_vCenter.z + fHalf);
-  afDist[SIDE_Z_LOW] =
-      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y, m_vCenter.z - fHalf);
-  afDist[SIDE_X_LOW] =
-      GetPointDistance(VIEW_POS, m_vCenter.x - fHalf, m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_X_HIGH] =
-      GetPointDistance(VIEW_POS, m_vCenter.x + fHalf, m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_Y_HIGH] =
-      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y + fHalf, m_vCenter.z);
-  afDist[SIDE_Y_LOW] =
-      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y - fHalf, m_vCenter.z);
+  afDist[SIDE_Z_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x, m_vCenter.y,
+                                         m_vCenter.z + fHalf);
+  afDist[SIDE_Z_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x, m_vCenter.y,
+                                        m_vCenter.z - fHalf);
+  afDist[SIDE_X_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x - fHalf,
+                                        m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_X_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x + fHalf,
+                                         m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_Y_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x,
+                                         m_vCenter.y + fHalf, m_vCenter.z);
+  afDist[SIDE_Y_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x,
+                                        m_vCenter.y - fHalf, m_vCenter.z);
   m_cOrder.SetSize(ceFaceCount);
   int i;
   for (i = 0; i < ceFaceCount; i++) m_cOrder[i] = i;
@@ -320,18 +320,46 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
   // the order in which the sides are drawn: the farthest first
   float fHalf = m_sSize.u * 0.5f;
   float afDist[ceFaceCount];
-  afDist[SIDE_Z_HIGH] =
-      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y, m_vCenter.z + fHalf);
-  afDist[SIDE_Z_LOW] =
-      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y, m_vCenter.z - fHalf);
-  afDist[SIDE_X_LOW] =
-      GetPointDistance(VIEW_POS, m_vCenter.x - fHalf, m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_X_HIGH] =
-      GetPointDistance(VIEW_POS, m_vCenter.x + fHalf, m_vCenter.y, m_vCenter.z);
-  afDist[SIDE_Y_HIGH] =
-      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y + fHalf, m_vCenter.z);
-  afDist[SIDE_Y_LOW] =
-      GetPointDistance(VIEW_POS, m_vCenter.x, m_vCenter.y - fHalf, m_vCenter.z);
+  afDist[SIDE_Z_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x, m_vCenter.y,
+                                         m_vCenter.z + fHalf);
+  afDist[SIDE_Z_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x, m_vCenter.y,
+                                        m_vCenter.z - fHalf);
+  afDist[SIDE_X_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x - fHalf,
+                                        m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_X_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x + fHalf,
+                                         m_vCenter.y, m_vCenter.z);
+  afDist[SIDE_Y_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x,
+                                         m_vCenter.y + fHalf, m_vCenter.z);
+  afDist[SIDE_Y_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x,
+                                        m_vCenter.y - fHalf, m_vCenter.z);
+#if AOA_VERSION >= AOA_2_9_2
+  // Switched off. It leaves no code, but the order of the operands further down
+  // shows that text of about this size stood here or above; its words can't be
+  // known, so this only repeats the distances.
+  bool bMeasureAgain = false;
+  if (bMeasureAgain) {
+    afDist[SIDE_Z_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x, m_vCenter.y,
+                                           m_vCenter.z + fHalf);
+    afDist[SIDE_Z_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x, m_vCenter.y,
+                                          m_vCenter.z - fHalf);
+    afDist[SIDE_X_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x - fHalf,
+                                          m_vCenter.y, m_vCenter.z);
+    afDist[SIDE_X_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x + fHalf,
+                                           m_vCenter.y, m_vCenter.z);
+    afDist[SIDE_Y_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x,
+                                           m_vCenter.y + fHalf, m_vCenter.z);
+    afDist[SIDE_Y_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x,
+                                          m_vCenter.y - fHalf, m_vCenter.z);
+    afDist[SIDE_Z_HIGH] = GetPointDistance(CAMERA_POS, m_vCenter.x, m_vCenter.y,
+                                           m_vCenter.z + fHalf);
+    afDist[SIDE_Z_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x, m_vCenter.y,
+                                          m_vCenter.z - fHalf);
+    afDist[SIDE_X_LOW] = GetPointDistance(CAMERA_POS, m_vCenter.x - fHalf,
+                                          m_vCenter.y, m_vCenter.z);
+    for (unsigned int uSide = 0u; uSide < ceFaceCount; uSide++)
+      afDist[uSide] -= fHalf;
+  }
+#endif
   m_cOrder.SetSize(ceFaceCount);
   unsigned int i;
   for (i = 0u; i < ceFaceCount; i++) m_cOrder[i] = i;

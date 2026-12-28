@@ -30,15 +30,15 @@
 #include "GfxObj.hpp"
 #include "Point.hpp"
 #include "StrParser.hpp"
-#include "TargetWindow.hpp"
+#include "TargetBase.hpp"
 #include "Timer.hpp"
 
-#define TARGET_TEXT_COLOR 0x79u, 0x6Cu, 0x59u
-#define GRAPH_GRID_COLOR 0x34u, 0x33u, 0x0Au
-#define GRAPH_LINE_COLOR 0u, 0xFFu, 0u
-#define DAMAGE_COLOR 0xA2u, 0xFAu, 0xBBu
+#define TARGET_TEXT_COLOR 0x796C59
+#define GRAPH_GRID_COLOR 0x34330A
+#define GRAPH_LINE_COLOR 0x00FF00
+#define DAMAGE_COLOR 0xA2FABB
 #define SELECTED_BACK_COLOR 0x68u, 0x74u, 0x94u, 0xFFu
-#define TITLE_TEXT_COLOR 0x05u, 0x42u, 0x59u
+#define TITLE_TEXT_COLOR 0x054259
 // of the window, until the player moves it
 #define FIRST_TARGET_WIN_POS 100, 100
 // left, top, width and height of the window's parts
@@ -187,6 +187,13 @@ CDxTgtWin* CDxTgtWinSet::GetIndexedWin(unsigned int uIndex) {
 }
 #endif
 
+// sets a color from one number, red on top and blue in the low byte
+static inline void SetRGB(SGfxColor& rsColor, int iColor) {
+  rsColor.m_ucRed = (BYTE)(iColor >> RED_SHIFT);
+  rsColor.m_ucGreen = (BYTE)(iColor >> GREEN_SHIFT);
+  rsColor.m_ucBlue = (BYTE)iColor;
+}
+
 // FUNCTION: AOA_2_8_0 0x559570
 // ??0CDxTgtWin@@QAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x559870
@@ -210,12 +217,12 @@ CDxTgtWin::CDxTgtWin() : CGfxWin(NULL) {
   m_iLockPercent = 0;
   m_iShape = 0;
   m_iDisposition = 0;
-  m_sTextColor.m_sColor.SetRGB(TARGET_TEXT_COLOR);
-  m_sGridColor.m_sColor.SetRGB(GRAPH_GRID_COLOR);
-  m_sLineColor.m_sColor.SetRGB(GRAPH_LINE_COLOR);
-  m_sDamageColor.m_sColor.SetRGB(DAMAGE_COLOR);
+  SetRGB(m_sTextColor.m_sColor, TARGET_TEXT_COLOR);
+  SetRGB(m_sGridColor.m_sColor, GRAPH_GRID_COLOR);
+  SetRGB(m_sLineColor.m_sColor, GRAPH_LINE_COLOR);
+  SetRGB(m_sDamageColor.m_sColor, DAMAGE_COLOR);
   m_sSelBackColor.m_sColor.Set(SELECTED_BACK_COLOR);
-  m_sTitleColor.m_sColor.SetRGB(TITLE_TEXT_COLOR);
+  SetRGB(m_sTitleColor.m_sColor, TITLE_TEXT_COLOR);
   m_cBlock.Setup(true, true, false, 1u);
   m_cTexts.SetSize(ceTextCount);
   m_iGraphPos = 0;

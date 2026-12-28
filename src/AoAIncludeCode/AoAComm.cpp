@@ -2543,7 +2543,22 @@ void CAOAComm::SendWingCommand(BYTE byCommand, DWORD dwUnused, DWORD dwTarget) {
   psMsg->m_dwUnused = dwUnused;
   SendRetry(pcAddr, sizeof(SWingCommand), cePacketWingCommand, 0u, true);
 }
+#endif
 
+#if AOA_VERSION >= AOA_2_8_2
+// FUNCTION: AOA_2_9_2 0x48A1B0
+// ?SendStationReady@CAOAComm@@QAEXXZ
+// FUNCTION: AOA_2_8_2 0x48D570
+void CAOAComm::SendStationReady() {
+  if (m_pcPeerAddr != NULL && m_bPingStation) {
+    DWORD* pdwMsg = STATION_MSG(DWORD);
+    memset(pdwMsg, 0, sizeof(*pdwMsg));
+    SendRetry(m_pcPeerAddr, sizeof(DWORD), cePacketStationReady, 0u, true);
+  }
+}
+#endif
+
+#if AOA_VERSION >= AOA_2_9_2
 // FUNCTION: AOA_2_9_2 0x48A1F0
 // ?SendChangeMyArena@CAOAComm@@QAEXK@Z
 void CAOAComm::SendChangeMyArena(DWORD dwArena) {
@@ -2557,19 +2572,6 @@ void CAOAComm::SendChangeMyArena(DWORD dwArena) {
   psMsg->m_dwArena = dwArena;
   SendRetry(&pcSelf->m_pcNet->m_cServer, sizeof(SChangeMyArena),
             cePacketChangeMyArena, 0u, false);
-}
-#endif
-
-#if AOA_VERSION >= AOA_2_8_2
-// FUNCTION: AOA_2_9_2 0x48A1B0
-// ?SendStationReady@CAOAComm@@QAEXXZ
-// FUNCTION: AOA_2_8_2 0x48D570
-void CAOAComm::SendStationReady() {
-  if (m_pcPeerAddr != NULL && m_bPingStation) {
-    DWORD* pdwMsg = STATION_MSG(DWORD);
-    memset(pdwMsg, 0, sizeof(*pdwMsg));
-    SendRetry(m_pcPeerAddr, sizeof(DWORD), cePacketStationReady, 0u, true);
-  }
 }
 #endif
 

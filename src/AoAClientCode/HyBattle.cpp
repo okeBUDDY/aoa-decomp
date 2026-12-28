@@ -202,6 +202,15 @@ void AttachRobot(CAIScriptHdlr* pcScripts, CGameShip* pcShip, int iRange) {
 #define CARRIER_WAY 2000000.0f  // it flies that far
 #define PLAYER_START_SPEED 100.0f
 #define ENEMY_BEHIND_CARRIER 15000.0f
+#define PLAYER_START_POS 392.0f, 6988.0f, 203906.0f
+#define ESCORT_START_POS 1005.0f, 4249.0f, -190614.0f
+#define BESIDE_ESCORT_POS 3005.0f, 4249.0f, -188614.0f  // nothing starts there
+#define MEETING_POS -145717.0f, -8026.0f, 27209.0f
+#define CARRIER_POS -1042172.0f, -149789.0f, 1004.0f
+// How many ships a group gets besides those that it has
+#define PLAYER_WING_SHIPS 6u
+#define ESCORT_SHIPS 4u
+#define CARRIER_GUARD_SHIPS 5u
 
 #define UPDATE_PERIOD 100u  // ms
 #define MISSION_TEXT_TIME 3000u
@@ -319,11 +328,11 @@ void CHyBattle::CFormation::SetOffset(CVector* pvOut, unsigned int uIndex) {
 CHyBattle::CHyBattle() {
   m_dwStartTime = 0u;
   m_dwUpdateTime = 0u;
-  m_vStart.Set(392.0f, 6988.0f, 203906.0f);
-  m_vEscort.Set(1005.0f, 4249.0f, -190614.0f);
-  m_vUnused.Set(3005.0f, 4249.0f, -188614.0f);
-  m_vMeeting.Set(-145717.0f, -8026.0f, 27209.0f);
-  m_vCarrier.Set(-1042172.0f, -149789.0f, 1004.0f);
+  m_vStart.Set(PLAYER_START_POS);
+  m_vEscort.Set(ESCORT_START_POS);
+  m_vUnused.Set(BESIDE_ESCORT_POS);
+  m_vMeeting.Set(MEETING_POS);
+  m_vCarrier.Set(CARRIER_POS);
 }
 
 // FUNCTION: AOA_2_8_2 0x469400
@@ -466,13 +475,13 @@ void CHyBattle::Load(const char* pcMission) {
     psMember->m_uPlace = psGroup->AddShip();
     JoinTeam(*psMember, psGroup->GetName());
     AddShips(psGroup, GROUP_PLAYER, &m_vStart, &CVector(0.0f, 0.0f, -1.0f),
-             CFormation::ceLayoutWideWedge, 6u, "Foushar");
+             CFormation::ceLayoutWideWedge, PLAYER_WING_SHIPS, "Foushar");
   }
   {
     // the wing that meets it
     psGroup = m_cGroups.AddItem();
     AddShips(psGroup, GROUP_ESCORT, &m_vEscort, &CVector(0.0f, 0.0f, 1.0f),
-             CFormation::ceLayoutWideWedge, 4u, "Yagari");
+             CFormation::ceLayoutWideWedge, ESCORT_SHIPS, "Yagari");
     CAutoPilot* pcPilot = psGroup->m_cMembers[0].m_pcShip->GetAutoPilot();
     pcPilot->SetPos(m_vMeeting.x, m_vMeeting.y, m_vMeeting.z);
     pcPilot->SetSpeed(LEADER_SPEED);
@@ -486,7 +495,7 @@ void CHyBattle::Load(const char* pcMission) {
     CVector vPos(m_vCarrier.x, m_vCarrier.y,
                  m_vCarrier.z - ENEMY_BEHIND_CARRIER);
     AddShips(psGroup, GROUP_ENEMY, &vPos, &CVector(-1.0f, 0.0f, 0.0f),
-             CFormation::ceLayoutFours, 5u, "Zkole");
+             CFormation::ceLayoutFours, CARRIER_GUARD_SHIPS, "Zkole");
     psGroup->m_iDisposition = DISP_HOSTILE;
     for (unsigned int i = 0u; i < psGroup->m_cMembers.GetCount(); i++) {
       psMember = &psGroup->m_cMembers[i];

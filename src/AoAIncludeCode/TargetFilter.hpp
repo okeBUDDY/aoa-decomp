@@ -18,6 +18,10 @@ enum {
   FILTER_SYSTEM = 0x40
 };
 
+// AoA_DispMgr.hpp. That the list holds the enum shows in ~CTargetFilter of
+// build 2.9.2: its Remove is not the one of the lists of numbers.
+enum EDisposition;
+
 class CTargetFilter {
  public:
   CTargetFilter();                                         // 0x4C2520
@@ -31,12 +35,12 @@ class CTargetFilter {
   void SetStation(bool bOn);                               // 0x4C2940
   void AddTeamTag(DWORD dwTag);                            // 0x4C2960
   void AddSquad(const CStr& rcName);                       // 0x4C2A90
-  void AddDisp(DWORD dwDisp);                              // 0x4C2B70
+  void AddDisp(EDisposition eDisp);                        // 0x4C2B70
   void AddPlayerId(DWORD dwNetId);                         // 0x4C2CB0
   bool HasPlayerId(DWORD dwNetId);                         // 0x4C2DE0
   bool HasTeamTag(DWORD dwTag);                            // 0x4C2E20
   bool HasSquad(const char* pcName);                       // 0x4C2E50
-  bool HasDisp(DWORD dwDisp);                              // 0x4C2ED0
+  bool HasDisp(EDisposition eDisp);                        // 0x4C2ED0
 
   bool IsTeamsOn() const { return m_bTeams; }
   bool IsSquadsOn() const { return m_bSquads; }
@@ -60,11 +64,11 @@ class CTargetFilter {
       DWORD m_bStation : 1;
     };
   };
-  CStr m_cStationFrom;            // +0x04 the sender, for m_bStation
-  CVarArray<DWORD> m_cTeamTags;   // +0x10
-  CVarArray<CStr> m_cSquads;      // +0x24
-  CVarArray<DWORD> m_cDisps;      // +0x38
-  CVarArray<DWORD> m_cPlayerIds;  // +0x4C
+  CStr m_cStationFrom;               // +0x04 the sender, for m_bStation
+  CVarArray<DWORD> m_cTeamTags;      // +0x10
+  CVarArray<CStr> m_cSquads;         // +0x24
+  CVarArray<EDisposition> m_cDisps;  // +0x38
+  CVarArray<DWORD> m_cPlayerIds;     // +0x4C
 };
 
 #endif

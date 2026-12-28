@@ -28,7 +28,7 @@
 #include "ObjectAI.hpp"
 #include "SquadTest.hpp"
 #include "TargetFilter.hpp"
-#include "TargetWindow.hpp"
+#include "TargetBase.hpp"
 #include "Timer.hpp"
 #include "ZoneHandler.hpp"
 #include "Localization.hpp"
@@ -513,7 +513,7 @@ CAOAWorld::~CAOAWorld() {
 #if AOA_VERSION >= AOA_2_9_2
   SAFE_DELETE(m_pcUnusedBuffer);
 #endif
-  DeletePtr(m_pcSquadMgr);
+  SAFE_DELETE(m_pcSquadMgr);
   DeletePtr(m_pcZones);
   DeletePtr(m_pcIgnoreList);
   DeletePtr(m_pcPrefs);
@@ -2605,6 +2605,7 @@ static int s_iUnusedOne = 1;
 #endif
 char* GetWord(int iWord, const char* pcLine, char* pcWord,
               unsigned int uMax);  // 0x56D690
+#define MUSIC_VOLUME_FULL 256      // of the sound buffer for the music
 #define MAX_CANDIDATES 10
 #define MAX_ARGS 4
 #define MAX_ARG_LEN 120
@@ -3344,7 +3345,7 @@ void CAOAWorld::ProcessAsCommand(const char* pcText) {
       break;
     case CMD_MUSICVOL:
 #if AOA_VERSION >= AOA_2_8_2
-      i = atoi(acText) * 256 / 100;
+      i = atoi(acText) * MUSIC_VOLUME_FULL / FULL_PERCENT;
 #else
       i = atoi(acText);
 #endif

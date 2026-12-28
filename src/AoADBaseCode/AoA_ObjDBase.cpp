@@ -127,37 +127,6 @@ void SOdbRecord::Read(CDataStream& rcStream) {
     g_cLog.Printf("WARNING [SOdbRecord::Read]: Reading unkown record type.");
 }
 
-#if AOA_VERSION >= AOA_2_9_2
-// FUNCTION: AOA_2_9_2 0x4CDF90
-// ?GetFirstObjType@CResMgr@@QAEPAVCSceneObj@@XZ
-CSceneObj* CResMgr::GetFirstObjType() {
-  for (CLinkIDNode<SOdbRecord, unsigned int>* pcNode = m_cRecords.m_pcFirstNode;
-       pcNode; pcNode = pcNode->m_pcNext) {
-    SOdbRecord* psRecord = pcNode->m_pcItem;
-    if (psRecord->m_iType == ODBTYPE_SCENEOBJ) {
-      m_pcObjTypeNode = pcNode;
-      return psRecord->m_pcSceneObj;
-    }
-  }
-  return NULL;
-}
-
-// FUNCTION: AOA_2_9_2 0x4CDFC0
-// ?GetNextObjType@CResMgr@@QAEPAVCSceneObj@@XZ
-CSceneObj* CResMgr::GetNextObjType() {
-  CLinkIDNode<SOdbRecord, unsigned int>* pcNode = m_pcObjTypeNode;
-  pcNode = pcNode != NULL ? pcNode->GetNext() : NULL;
-  for (; pcNode; pcNode = pcNode->m_pcNext) {
-    SOdbRecord* psRecord = pcNode->m_pcItem;
-    if (psRecord->m_iType == ODBTYPE_SCENEOBJ) {
-      m_pcObjTypeNode = pcNode;
-      return psRecord->m_pcSceneObj;
-    }
-  }
-  return NULL;
-}
-#endif
-
 // FUNCTION: AOA_2_8_0 0x4CE340
 // ??0CResMgr@@QAE@XZ
 CResMgr::CResMgr() : m_cListeners(true) {
@@ -432,6 +401,37 @@ void* CResMgr::FindGfxObj(const char* pcName) {
   }
   return NULL;
 }
+
+#if AOA_VERSION >= AOA_2_9_2
+// FUNCTION: AOA_2_9_2 0x4CDF90
+// ?GetFirstObjType@CResMgr@@QAEPAVCSceneObj@@XZ
+CSceneObj* CResMgr::GetFirstObjType() {
+  for (CLinkIDNode<SOdbRecord, unsigned int>* pcNode = m_cRecords.m_pcFirstNode;
+       pcNode; pcNode = pcNode->m_pcNext) {
+    SOdbRecord* psRecord = pcNode->m_pcItem;
+    if (psRecord->m_iType == ODBTYPE_SCENEOBJ) {
+      m_pcObjTypeNode = pcNode;
+      return psRecord->m_pcSceneObj;
+    }
+  }
+  return NULL;
+}
+
+// FUNCTION: AOA_2_9_2 0x4CDFC0
+// ?GetNextObjType@CResMgr@@QAEPAVCSceneObj@@XZ
+CSceneObj* CResMgr::GetNextObjType() {
+  CLinkIDNode<SOdbRecord, unsigned int>* pcNode = m_pcObjTypeNode;
+  pcNode = pcNode != NULL ? pcNode->GetNext() : NULL;
+  for (; pcNode; pcNode = pcNode->m_pcNext) {
+    SOdbRecord* psRecord = pcNode->m_pcItem;
+    if (psRecord->m_iType == ODBTYPE_SCENEOBJ) {
+      m_pcObjTypeNode = pcNode;
+      return psRecord->m_pcSceneObj;
+    }
+  }
+  return NULL;
+}
+#endif
 
 // FUNCTION: AOA_2_8_0 0x4CF670
 // ?FindSystem@CResMgr@@QAEPAVCShipSystem@@PBD@Z

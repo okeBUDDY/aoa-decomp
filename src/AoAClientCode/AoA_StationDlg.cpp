@@ -10,7 +10,7 @@
 #include <new>  // 2.8.2 has a header of the C++ library here
 #endif
 #if AOA_VERSION >= AOA_2_9_2
-#include <memory.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#include <tchar.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #endif
 #include "StdAfx.h"
 

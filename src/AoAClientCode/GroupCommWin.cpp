@@ -622,7 +622,7 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
         SGfxTableCell* psItem = m_cTable.CellAt(ceType, iRow);
         DWORD dwDisp = psItem->m_dwData;
         if (dwDisp != 0u) {
-          cTarget.AddDisp(dwDisp);
+          cTarget.AddDisp((EDisposition)dwDisp);
           cName.Format("Disp-%c", g_cDispMgr.m_cInfos[dwDisp].m_acKey[0]);
         }
       }

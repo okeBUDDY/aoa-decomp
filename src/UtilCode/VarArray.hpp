@@ -62,14 +62,14 @@ class CVarArray {
   // a call.
   void RemoveAll() { Remove(-1, -1); }
 
-  void SetSize(unsigned int uNum) {
 #if AOA_VERSION >= AOA_2_9_2
-    Empty();
+  void SetSize(unsigned int uNum);
 #else
+  void SetSize(unsigned int uNum) {
     Remove(-1, -1);
-#endif
     Add(uNum, NULL);
   }
+#endif
   // replace the elements with a copy of uNum others
 #if AOA_VERSION >= AOA_2_9_2
   void Set(unsigned int uNum, const T* pcSrc);
@@ -137,6 +137,16 @@ class CVarArray {
   bool m_bSimpleCopy;      // +0x10 (copy with memcpy)
 };
 
+#if AOA_VERSION >= AOA_2_9_2
+// Behind the class, as the order of the copies in 2.9.2 shows: Add comes later
+// than in a file that calls it itself (docs/pch.md).
+template <class T>
+inline void CVarArray<T>::SetSize(unsigned int uNum) {
+  Empty();
+  Add(uNum, NULL);
+}
+#endif
+
 template <class T>
 void CVarArray<T>::Fill(unsigned char ucValue) {
   memset(m_pacList, ucValue, m_uCount * sizeof(T));
@@ -167,8 +177,12 @@ void CVarArray<T>::Remove(long lStart, long lEnd) {
   if (lStart < 0) {
     if (lEnd < 0) {
       SAFE_DELETE_ARRAY(m_pacList);
+#if AOA_VERSION >= AOA_2_9_2
+      m_uFree = m_uCount = 0u;
+#else
       m_uCount = 0u;
       m_uFree = 0u;
+#endif
       return;
     } else {
       lStart = 0;
@@ -176,12 +190,24 @@ void CVarArray<T>::Remove(long lStart, long lEnd) {
   }
   if (lEnd < (long)m_uCount - 1 && lEnd >= 0) {
     long lItems = m_uCount - lEnd - 1u;  // to move
+#if AOA_VERSION >= AOA_2_9_2
+    // Every function that expands this one depends on its length for VC6's
+    // inliner, so braces count here.
+    long i;
+    if (m_bSimpleCopy) {
+      i = lStart;
+      memcpy(m_pacList + i, m_pacList + lEnd + 1, lItems * sizeof(T));
+    } else
+      for (i = 0; i < lItems; i++)
+        m_pacList[lStart + i] = m_pacList[lEnd + 1 + i];
+#else
     if (m_bSimpleCopy)
       memcpy(m_pacList + lStart, m_pacList + lEnd + 1, lItems * sizeof(T));
     else
       for (long i = 0; i < lItems; i++) {
         m_pacList[lStart + i] = m_pacList[lEnd + 1 + i];
       }
+#endif
     lItems = lEnd + 1 - lStart;  // removed
     m_uCount = m_uCount - lItems;
     m_uFree = m_uFree + lItems;

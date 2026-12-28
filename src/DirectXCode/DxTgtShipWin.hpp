@@ -38,6 +38,9 @@ class CDxTgtShipWin : public CGfxWin,
   virtual ~CDxTgtShipWin();  // 0x557F30
   virtual void OnRestore();  // slot 3 0x558030 loads the ship again
   virtual void Update();     // slot 4 0x558050
+#if AOA_VERSION >= AOA_2_9_2
+  virtual void Draw();  // slot 5, does nothing
+#endif
   virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);  // 0x559020
 
   // shows that ship; with bAgain also when it is the one shown already

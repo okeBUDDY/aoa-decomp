@@ -4,12 +4,16 @@
 #endif
 // The mission file (0x4C9DA0-0x4CDE31).
 // clang-format off: the headers need each other in this order
+#if AOA_VERSION >= AOA_2_9_2
+#include <sys/stat.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #if AOA_VERSION >= AOA_2_8_2 && AOA_VERSION < AOA_2_9_2
 #include <process.h>  // not used here either
 #endif
 #include <setjmp.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #if AOA_VERSION >= AOA_2_9_2
-#include <crtdbg.h>  // nor this one
+#include <io.h>  // nor these two
+#include <tchar.h>
 #endif
 #include <memory.h>
 #include "Str.hpp"

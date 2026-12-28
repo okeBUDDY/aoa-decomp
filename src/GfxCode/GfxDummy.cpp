@@ -59,9 +59,9 @@ CGfxDummy::CGfxDummy(const CStr& rcName) : m_cStates(true) {
 // ??1CGfxDummy@@UAE@XZ
 
 // FUNCTION: AOA_2_9_2 0x54E520
-// ?SetValue@CNamedValues@@QAEXPBDK@Z
+// ?SetValue@?$CNamedValues@K@@QAEXPBDK@Z
 // FUNCTION: AOA_2_9_2 0x54E5D0
-// ?Read@CNamedValues@@QAEXAAVCDataStream@@@Z
+// ?Read@?$CNamedValues@K@@QAEXAAVCDataStream@@@Z
 
 // FUNCTION: AOA_2_8_0 0x50EF60
 // ?Copy@CGfxDummy@@QAEXABV1@@Z
@@ -74,7 +74,7 @@ void CGfxDummy::Copy(const CGfxDummy& rcOther) {
 // ?CopyData@CGfxDummy@@QAEXABV1@@Z
 void CGfxDummy::CopyData(const CGfxDummy& rcOther) {
 #if AOA_VERSION >= AOA_2_9_2
-  *(CNamedValues*)this = rcOther;
+  *(CNamedValues<DWORD>*)this = rcOther;
 #else
   m_dwKind = rcOther.m_dwKind;
   m_dwVariant = rcOther.m_dwVariant;
@@ -131,7 +131,7 @@ void CGfxDummy::Write(CDataStream& rcStream) {
                        m_cStates.GetCount() * sizeof(SDummyState));
   rcStream.Write((uint32)m_dwScale);
 #if AOA_VERSION >= AOA_2_9_2
-  CNamedValues::Write(rcStream);
+  CNamedValues<DWORD>::Write(rcStream);
 #endif
 }
 
@@ -202,7 +202,7 @@ void CGfxDummy::Read(CDataStream& rcStream) {
     m_dwScale = uScale;
   }
 #if AOA_VERSION >= AOA_2_9_2
-  if (uMinor >= DUMMY_VER_VALUES) CNamedValues::Read(rcStream);
+  if (uMinor >= DUMMY_VER_VALUES) CNamedValues<DWORD>::Read(rcStream);
 #endif
 }
 

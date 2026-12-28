@@ -70,6 +70,13 @@ CKeyMgr::CKeyMgr() : m_cJoyKey(0) {
   rcUp.m_bUniqueIDs = true;
   rcDown.m_bUniqueIDs = true;
   RestoreDefaults();
+#if AOA_VERSION >= AOA_2_9_2
+  // GUESS: as in ReadLockKeys; which calls are expanded shows how much
+  if (false)
+    g_cLog.Printf("KeyMgr: mods[%x] down[%d] char[%x] typed[%x] unused[%x]",
+                  m_byModifiers, m_bKeyDown, m_byLastChar, m_cTypedChar,
+                  m_byUnused);
+#endif
 }
 
 // The compiler makes the destructor: it does not set the vtables again.
@@ -84,6 +91,15 @@ void CKeyMgr::ReadLockKeys() {
   m_byNumLock = (unsigned char)(GetKeyState(VK_NUMLOCK) & KEYSTATE_TOGGLED);
   m_byModifiers = 0u;
   m_cJoyKey.SetMods(0u);
+#if AOA_VERSION >= AOA_2_9_2
+  // GUESS: the constructor calls this function where the shorter text would be
+  // expanded, so there was more here that leaves no code, like the logs that
+  // other files of this build have switched off. The text is ours.
+  if (false)
+    g_cLog.Printf("Lock keys: caps[%d] scroll[%d] num[%d] mods[%x] char[%x]",
+                  m_byCapsLock, m_byScrollLock, m_byNumLock, m_byModifiers,
+                  m_byLastChar);
+#endif
 }
 
 // FUNCTION: AOA_2_8_0 0x4BA290

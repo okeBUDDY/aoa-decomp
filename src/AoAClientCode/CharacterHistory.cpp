@@ -13,6 +13,11 @@
 CCharacterHistory::CCharacterHistory(CWnd* pcParent)
     : CDialog(IDD_CHARACTER_HISTORY, pcParent) {}
 
+// (folded with the one of CSquadTreatyDlg)
+void CCharacterHistory::DoDataExchange(CDataExchange* pDX) {
+  CDialog::DoDataExchange(pDX);
+}
+
 // FUNCTION: AOA_2_9_2 0x40B6B0
 // ?GetMessageMap@CCharacterHistory@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CCharacterHistory, CDialog)

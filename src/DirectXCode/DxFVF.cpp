@@ -759,7 +759,8 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
 #line 891
   AOA_ASSERT(cSegments.lx >= 1 && cSegments.ly >= 1);
 #if AOA_VERSION >= AOA_2_9_2
-  unsigned int uVertices = (cSegments.ly + 1) * (cSegments.lx + 1);
+  int iVertexRows = cSegments.ly + 1;
+  unsigned int uVertices = iVertexRows * (cSegments.lx + 1);
 #else
   int iVertices = (cSegments.ly + 1) * (cSegments.lx + 1);
 #endif
@@ -784,10 +785,18 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
 
   // the upper left corner, and the steps to the next vertex
   SFVFUV sPart = rsSize;
+#if AOA_VERSION >= AOA_2_9_2
+  float fHalfU = sPart.u * 0.5f;
+  sPart.u = fHalfU;
+  float fHalfV = sPart.v * 0.5f;
+  sPart.v = fHalfV;
+#else
   sPart.u = (sPart.u * 0.5f);
   sPart.v = sPart.v * 0.5f;
+#endif
   CVector vRow = -rvRight * sPart.u + rvUp * sPart.v + rvCenter;
-  sPart.u = (rsSize.u / cSegments.lx);
+  float fStepU = rsSize.u / cSegments.lx;
+  sPart.u = fStepU;
   sPart.v = rsSize.v / cSegments.ly;
   CVector vStepX = rvRight * sPart.u;
   CVector vStepY = -rvUp * sPart.v;
@@ -796,7 +805,8 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   unsigned int uColumns = cSegments.lx + 1;
   int uStride = m_uStride;
 #if AOA_VERSION >= AOA_2_9_2
-  float* pfRow = m_cDataArray.m_pacList + m_uStride * iFirst;
+  unsigned int uFirstValue = m_uStride * iFirst;
+  float* pfRow = &m_cDataArray[uFirstValue];
 #else
   DWORD* pdwRow = (DWORD*)&rcData[iFirst * uStride];
   float* pfRow = (float*)pdwRow;
@@ -804,7 +814,8 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   int uRow = m_uStride * uColumns;
   int iRow = 0;
   for (iRow = 0; iRow <= cSegments.ly; iRow++) {
-    float* pfPos = &pfRow[iRow * uRow];
+    int iRowStart = iRow * uRow;
+    float* pfPos = &pfRow[iRowStart];
     float fRow = (float)iRow;
     CVector vPos = vRow + vStepY * fRow;
     for (unsigned int i = 0u; i < uColumns; i++) {
@@ -822,9 +833,18 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   int iColumns = cSegments.lx + 1;
   const int& riRows = cSegments.ly + 1;
   int iBands = riRows - 1;
+#if AOA_VERSION >= AOA_2_9_2
+  int iBandIndices = (iColumns - 1) * INDICES_PER_RECT;
+  int iIndices = iBandIndices * iBands;
+#else
   int iIndices = (iColumns * INDICES_PER_RECT - INDICES_PER_RECT) * iBands;
+#endif
   int iIndex = m_cIndices.Add(iIndices, NULL);
+#if AOA_VERSION >= AOA_2_9_2
+  for (iRow = 0; iRow < riRows - 1; iRow++) {
+#else
   for (iRow = 0; iRow < iBands; iRow++) {
+#endif
     int iMiddle = cSegments.ly >> 1;
     bool bFlip = iRow > iMiddle;
     WORD wRow = iColumns * iRow;
@@ -832,7 +852,12 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
       m_cIndices[iIndex++] = sVertex;
       m_cIndices[iIndex++] = sVertex + 1;
       int iColumn = sVertex - wRow;
+#if AOA_VERSION >= AOA_2_9_2
+      int iHalf = cSegments.lx >> 1;
+      if (iColumn == iHalf) bFlip = bFlip == false;
+#else
       if (iColumn == cSegments.lx >> 1) bFlip = bFlip == false;
+#endif
       if (bFlip) {
         m_cIndices[iIndex++] = sVertex + iColumns + 1;
         m_cIndices[iIndex++] = sVertex;

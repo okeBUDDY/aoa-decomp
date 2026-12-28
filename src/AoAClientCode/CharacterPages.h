@@ -7,7 +7,6 @@
 #include "ClientComm.h"
 
 #define IDC_CHARACTER_SKIN 0x504  // ActiveSkin form control
-#define DISPID_BUTTON_CLICK 1     // _ISkinButtonEvents::Click
 #define IDC_CHARACTER_POINTS 0x581
 #define IDC_CHARACTER_GENDER 0x56B
 #define POINTS_TEXT_LEN 32
@@ -23,6 +22,7 @@ class CWarningDlg : public CDialog  // 0x160 bytes
  public:
   CWarningDlg(const char* pcText, CWnd* pcParent);
 
+  virtual void DoDataExchange(CDataExchange* pDX);
   virtual BOOL OnInitDialog();
 
   afx_msg void OnClose();
@@ -44,6 +44,7 @@ class CCharacterHistory : public CDialog  // 0x60 bytes
  public:
   CCharacterHistory(CWnd* pcParent);
 
+  virtual void DoDataExchange(CDataExchange* pDX);
   virtual BOOL OnInitDialog();
 
   afx_msg void OnClose();
@@ -62,6 +63,7 @@ class CCharacterAttributes : public CDialog,
   CCharacterAttributes(CWnd* pcParent);
   virtual ~CCharacterAttributes();
 
+  virtual void DoDataExchange(CDataExchange* pDX);
   virtual BOOL OnInitDialog();
   virtual void OnAttributeText(const char* pcText);
 
@@ -87,6 +89,7 @@ class CCharacterSkills : public CDialog,
   CCharacterSkills(CWnd* pcParent);
   virtual ~CCharacterSkills();
 
+  virtual void DoDataExchange(CDataExchange* pDX);
   virtual BOOL OnInitDialog();
   virtual void OnSkillText(const char* pcText);
   virtual void OnBackgroundText(const char* pcText);
@@ -217,6 +220,7 @@ class CCharacterStartPage : public CDialog  // 0x60 bytes
  public:
   CCharacterStartPage(CWnd* pcParent);
 
+  virtual void DoDataExchange(CDataExchange* pDX);
   virtual BOOL OnInitDialog();
 
   afx_msg void OnClose();
@@ -235,6 +239,7 @@ class CNewCharacterDlg : public CDialog,
   CNewCharacterDlg(CWnd* pcParent);
   virtual ~CNewCharacterDlg();
 
+  virtual void DoDataExchange(CDataExchange* pDX);
   virtual BOOL OnInitDialog();
   virtual void OnNations(STraitEntry* psNations, int iCount);
   virtual void OnRaces(STraitEntry* psRaces, int iCount);

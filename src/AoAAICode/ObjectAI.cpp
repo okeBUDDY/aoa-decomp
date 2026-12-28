@@ -370,7 +370,7 @@ CGameShip* CObjectAI::AquireHostileTarget() {
 #if AOA_VERSION >= AOA_2_9_2
   float fBest = MAX_HOSTILE_RANGE * MAX_HOSTILE_RANGE;
 #else
-  float fBest = m_sParams.m_fMaxAcquireRange2;
+  float fBest = m_sParams.m_fMaxAcquireRangeSq;
 #endif
   m_pcTarget = NULL;
   m_iTargetDist = 0;

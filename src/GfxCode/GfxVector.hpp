@@ -160,7 +160,11 @@ class CVector : public D3DVECTOR {
   // the same, but leaves a vector that is too short alone; the length has to be
   // a double
   float NormalizeSafe() {
+#if AOA_VERSION >= AOA_2_9_2
+    double dLen = sqrtf((x * x) + y * y + z * z);
+#else
     double dLen = GetLength();
+#endif
     float fLen = (float)dLen;
     if (fLen >= MIN_VECTOR_LEN) {
       x = (float)(x / dLen);

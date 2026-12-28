@@ -28,6 +28,11 @@ CCharacterAttributes::~CCharacterAttributes() {
   g_pcComm->RemoveChatListener(this);
 }
 
+// (folded with the one of CSquadTreatyDlg)
+void CCharacterAttributes::DoDataExchange(CDataExchange* pDX) {
+  CDialog::DoDataExchange(pDX);
+}
+
 // FUNCTION: AOA_2_9_2 0x40B8D0
 // ?GetMessageMap@CCharacterAttributes@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CCharacterAttributes, CDialog)

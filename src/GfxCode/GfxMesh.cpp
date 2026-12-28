@@ -310,7 +310,7 @@ void CGfxMesh::Update() {
     }
   }
   SetBox(cBox);
-  m_cPlanes.SetSize(m_cFaces.m_uCount);
+  m_cPlanes.Assign(m_cFaces.m_uCount, NULL);
   for (i = 0u; i < m_cFaces.m_uCount; i++) UpdatePlane(i);
 }
 
@@ -458,7 +458,11 @@ void CGfxMesh::Read(CDataStream& rcStream) {
   if (uFaces) {
     m_cFaces.SetSize(uFaces);
     rcStream.ReadData(m_cFaces.m_pacList,
+#if AOA_VERSION >= AOA_2_9_2
+                      m_cFaces.m_uCount * sizeof(SMeshFace));
+#else
                       m_cFaces.GetCount() * sizeof(SMeshFace));
+#endif
   } else
     m_cFaces.Remove(-1, -1);
   // the ways to draw it: states for each texture stage, a material, and states

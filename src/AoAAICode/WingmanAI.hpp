@@ -26,12 +26,12 @@ class CWingmanAI : public CRobotAI {
   void AnswerCommand(int iCommand, int iFlightMode);
   void TellLeader(const char* pcText);
 
-  BYTE m_abUnknownA[0x78];  // +0x2D0
-  int m_iFlightMode;        // +0x348 FLIGHTMODE_..
-  int m_iMissiles;          // +0x34C left to fire
-  DWORD m_dwUnknown;        // +0x350
-  CGameShip* m_pcLeader;    // +0x354
-  CGameShip* m_pcGuarded;   // +0x358 the ship that it protects
+  BYTE m_abUnusedA[0x78];  // +0x2D0
+  int m_iFlightMode;       // +0x348 FLIGHTMODE_..
+  int m_iMissiles;         // +0x34C left to fire
+  DWORD m_dwUnusedB;       // +0x350
+  CGameShip* m_pcLeader;   // +0x354
+  CGameShip* m_pcGuarded;  // +0x358 the ship that it protects
 };
 
 #endif

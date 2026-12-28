@@ -459,7 +459,7 @@ void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj,
 
 // only in 2.9.2 at a place of their own
 // FUNCTION: AOA_2_9_2 0x4F28D0
-// ??1CNamedValues@@UAE@XZ
+// ??1?$CNamedValues@K@@UAE@XZ
 // TEMPLATE: AOA_2_9_2 0x4F29D0
 // ??1?$auto_ptr@VCDxPoster@@@std@@QAE@XZ
 // TEMPLATE: AOA_2_9_2 0x4F29F0
@@ -467,7 +467,7 @@ void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj,
 // SYNTHETIC: AOA_2_9_2 0x4F30A0
 // ??_G?$pair@$$CBVCStr@@K@std@@QAEPAXI@Z
 // SYNTHETIC: AOA_2_9_2 0x4F2A70
-// ??_GCNamedValues@@UAEPAXI@Z
+// ??_G?$CNamedValues@K@@UAEPAXI@Z
 // TEMPLATE: AOA_2_9_2 0x4F2AF0
 // ?begin@?$_Tree@VCStr@@U?$pair@$$CBVCStr@@K@std@@U_Kfn@?$map@VCStr@@KU?$less@VCStr@@@std@@V?$allocator@K@3@@3@U?$less@VCStr@@@3@V?$allocator@K@3@@std@@QAE?AViterator@12@XZ
 // TEMPLATE: AOA_2_9_2 0x4F2B00

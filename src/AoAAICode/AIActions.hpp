@@ -90,7 +90,7 @@ class CActionAcquireHostile : public CAIAction {
   CActionAcquireHostile() {}
   virtual void DoAction(CObjectAI* pcObjAI);  // 0x4E0300
 
-  float m_fRange2;  // +0x08 compared with squares of distances
+  float m_fRangeSq;  // +0x08 compared with squares of distances
 };
 
 // Something that can happen, with what to do then (0x59E684).

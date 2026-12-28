@@ -16,9 +16,11 @@ class CAoA_Character_mfc : public CDialog, public IChatListener {
   CAoA_Character_mfc(CWnd* pcParent);
   virtual ~CAoA_Character_mfc();
 
+  virtual void DoDataExchange(CDataExchange* pDX);
   virtual BOOL OnInitDialog();
   virtual void OnCharacterListReturned(SCharacterEntry* psEntries,
                                        unsigned int uCount);
+  virtual void OnUnusedEventB(DWORD dwUnused);
 
   afx_msg void OnClose();
   // the four buttons at the top; without a character the first three offer to

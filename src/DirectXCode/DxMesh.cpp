@@ -339,8 +339,9 @@ void CDxMesh::MakeFaceLines() {
     AOA_ASSERT(puiIndexData);
     MakeFaceCenters();
     for (unsigned int i = 0u; i < uIndices; i++) puiIndexData[i] = (WORD)i;
-    float fLength =
-        (pcBase->m_cBox.m_fRadius / NORMAL_LINE_PART) + MIN_NORMAL_LINE;
+    float fRadius = pcBase->m_cBox.m_fRadius;
+    float fLength = (fRadius / NORMAL_LINE_PART);
+    fLength += MIN_NORMAL_LINE;
     for (unsigned int uFace = 0u; uFace < pcBase->m_cPlanes.GetCount();
          uFace++) {
       CVector* pvCenter = &m_cFaceCenters[uFace];

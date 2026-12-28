@@ -162,20 +162,20 @@ void CTargetFilter::AddSquad(const CStr& rcName) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2B70
-// ?AddDisp@CTargetFilter@@QAEXK@Z
-void CTargetFilter::AddDisp(DWORD dwDisp) {
+// ?AddDisp@CTargetFilter@@QAEXW4EDisposition@@@Z
+void CTargetFilter::AddDisp(EDisposition eDisp) {
   // the wrong bit is tested here first
   if (!IsPlayersOn())
     m_cDisps.RemoveAll();
   else if (IsDispsOn()) {
     unsigned int uNum = m_cDisps.m_uCount;
     for (unsigned int i = 0u; i < uNum; i++) {
-      DWORD dwItem = m_cDisps.m_pacList[i];
-      if (dwItem == dwDisp) return;
+      EDisposition eItem = m_cDisps.m_pacList[i];
+      if (eItem == eDisp) return;
     }
   }
   m_bDisps = true;
-  m_cDisps.Add(dwDisp);
+  m_cDisps.Add(eDisp);
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2CB0
@@ -228,11 +228,11 @@ bool CTargetFilter::HasSquad(const char* pcName) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2ED0
-// ?HasDisp@CTargetFilter@@QAE_NK@Z
-bool CTargetFilter::HasDisp(DWORD dwDisp) {
+// ?HasDisp@CTargetFilter@@QAE_NW4EDisposition@@@Z
+bool CTargetFilter::HasDisp(EDisposition eDisp) {
   if (IsDispsOn()) {
     for (unsigned int i = 0u; i < m_cDisps.m_uCount; i++) {
-      if (m_cDisps.m_pacList[i] == dwDisp) return true;
+      if (m_cDisps.m_pacList[i] == eDisp) return true;
     }
   }
   return false;

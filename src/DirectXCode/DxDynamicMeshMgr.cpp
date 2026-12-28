@@ -315,10 +315,9 @@ void CDxDynamicMesh::UpdateVertices() {
     m_cFrame.RotateAll(m_cCenters.GetList(), uCount);
     CVector* pvCenters = m_cCenters.GetList();
     for (unsigned int j = 0u; j < uCount; j++) {
-      CVector& rvCenter = pvCenters[j];
-      rvCenter.x += m_cFrame.m_vPos.x;
-      rvCenter.y += m_cFrame.m_vPos.y;
-      rvCenter.z += m_cFrame.m_vPos.z;
+      pvCenters[j].x += (m_cFrame.m_vPos.x);
+      pvCenters[j].y += m_cFrame.m_vPos.y;
+      pvCenters[j].z += m_cFrame.m_vPos.z;
     }
 #else
     m_cFrame.RotateAll(m_cCenters.GetList(), uCount);

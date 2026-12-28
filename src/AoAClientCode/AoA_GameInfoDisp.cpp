@@ -15,10 +15,6 @@
 #include "AoA_GameInfoDisp.hpp"
 #include "Str.hpp"
 #include "StrParser.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-// Not used here: decides the order of two register reloads.
-#include "AoA_DispMgr.hpp"
-#endif
 // clang-format on
 
 // GInfoWin.tga, the picture of the window, cut into its corners

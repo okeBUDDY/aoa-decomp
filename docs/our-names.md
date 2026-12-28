@@ -34,7 +34,6 @@ Except those that the comment at the head of the file, or at a class, calls the 
 - AoAClientCode/AoA_InfoWin.cpp
 - AoAClientCode/AoA_InfoWin.hpp
 - AoAClientCode/AoA_Input_Proc.hpp
-- AoAClientCode/AoA_KeyWin.cpp
 - AoAClientCode/AoA_PrefChange.hpp
 - AoAClientCode/AoA_RadarDisp.cpp
 - AoAClientCode/AoA_RadarDisp.hpp
@@ -52,7 +51,6 @@ Except those that the comment at the head of the file, or at a class, calls the 
 - AoAClientCode/ChatMsg.h
 - AoAClientCode/CtrlCfgWin.hpp
 - AoAClientCode/FighterSelectWin.hpp
-- AoAClientCode/GameShip.cpp
 - AoAClientCode/GroupCommWin.cpp
 - AoAClientCode/GroupCommWin.hpp
 - AoAClientCode/JoyCfgWinDx.hpp
@@ -106,7 +104,6 @@ Except those that the comment at the head of the file, or at a class, calls the 
 - AoAIncludeCode/SceneEntityList.hpp
 - AoAIncludeCode/ShipTurnFactor.cpp
 - AoAIncludeCode/SoundNames.hpp
-- AoAIncludeCode/TargetWindow.hpp
 - AoAIncludeCode/WingmanHdlr.cpp
 - AoAIncludeCode/WingmanHdlr.hpp
 - AoAIncludeCode/formation.cpp
@@ -172,7 +169,6 @@ Except those that the comment at the head of the file, or at a class, calls the 
 - GfxCode/WinDropList.hpp
 - GfxCode/WinSlider.cpp
 - GfxCode/WinTable.hpp
-- GfxCode/WinTextBox.cpp
 - UtilCode/AoAAssert.hpp
 - UtilCode/ClassLinker.hpp
 - UtilCode/Comm.hpp
@@ -389,7 +385,7 @@ AoAClientCode/AoAScene.h
 - CAOAScene::SaveKeymaps() 0x453680
 - CAOAScene::LoadKeymaps() 0x4539D0
 - CAOAScene::DrawFlight() 0x44D690
-- CAOAScene::UpdateShips()
+- CAOAScene::TickScene()
 - CAOAScene::SetPilotTarget() 0x4553B0
 - CAOAScene::SaveLoginInfo() 0x455950
 - CAOAScene::CheckLoginName() 0x455500
@@ -743,12 +739,12 @@ AoAIncludeCode/ShotPredictor.hpp
 
 - SShotPrediction
 
-AoAIncludeCode/TargetWindow.cpp
+AoAIncludeCode/TargetBase.cpp
 
 - CTargetWindow::ListSystems()
 - AsVessel()
 
-AoAIncludeCode/TargetWindow.hpp
+AoAIncludeCode/TargetBase.hpp
 
 - CTargetWindow::Select() 0x4C9580
 
@@ -812,7 +808,7 @@ DirectXCode/Dx7Api.hpp
 - CDxTextMgr::FindText()
 - CDxTextMgr::SLayer
 - CDx3DDeviceList
-- CDx7Api::SView
+- CDx7Api::SRowFormat, CDx7Api::SView
 - SDxSettings
 
 DirectXCode/DxBillboard.cpp
@@ -885,6 +881,7 @@ DirectXCode/DxTgtShipWin.cpp
 
 DirectXCode/DxTgtWin.cpp
 
+- SetRGB() of a color from one number (static, expanded everywhere)
 - GetText()
 - ReadRect()
 - HUD_ARCHIVE
@@ -908,7 +905,7 @@ DirectXCode/DxWin.hpp
 - CDxEditBox::SetFont() 0x527130
 - CDxDropList::SetFont() 0x524290
 
-GfxCode/FaceInfo.cpp
+GfxCode/GfxMeshMdlr.cpp
 
 - GetIndex()
 

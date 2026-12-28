@@ -98,12 +98,20 @@ class CAOAScene : public IKeyNotify, public CGameView {
   void GetConfigName(CStr& rcName,
                      const char* pcWindows);  // inline in AoA_Scene.cpp
 
-  bool Frame();                   // 0x44D410: one frame tick, false = rebuild
-  void DrawFlight();              // 0x44D690 m_pfnDraw while flying
-  void UpdateTime();              // 0x44BFC0
-  bool UpdateActiveEntityList();  // 0x44C090 (name from its log text)
-  // inline in AoA_Scene.cpp: moves the view and the ships
-  void UpdateShips(class CPlayer* pcSelf, class CGfxObj* pcGfxObj);
+  bool Frame();       // 0x44D410: one frame tick, false = rebuild
+  void DrawFlight();  // 0x44D690 m_pfnDraw while flying
+  void UpdateTime();  // 0x44BFC0
+  // 0x44C090: the mouse, the network and the joystick, with the list of ships
+  // between them
+  // (its name and protected are ours: they give its static variables the place
+  // in .bss that they have in all three builds)
+ protected:
+  bool TickScene();
+
+ public:
+  // inline in AoA_Scene.cpp: moves the view and the ships (name from its log
+  // text)
+  void UpdateActiveEntityList(class CPlayer* pcSelf, class CGfxObj* pcGfxObj);
   void AddMessageText(const char* pcText);  // 0x44EB70
   void MessageFrom(int iFrom, class CTargetFilter* pcTarget,
                    const char* pcText);      // 0x44ECC0

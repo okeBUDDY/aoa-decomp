@@ -15,7 +15,7 @@
 #define IMAGE_PIXEL_BYTES 4
 #define IMAGE_SURFACE_BITS 16
 #define IMAGE_BITCOUNTS_555 0x555u
-#define ALPHA_SHIFT 28
+#define ALPHA_TOP_BITS_SHIFT 28  // the upper four bits of the alpha
 #define FULL_ALPHA 15u
 #define ALPHA_LIFT 7u  // added to the alpha of a pixel's own color
 #define BLUE_MASK 0x1Fu
@@ -182,7 +182,7 @@ void CImgFx::FormatPixels() {
   DWORD* pdwPixel = (DWORD*)m_szImageBuf;
   for (int i = 0; i < m_iWidth * m_iHeight; i++) {
     DWORD dwPixel = *pdwPixel;
-    DWORD dwAlpha = dwPixel >> ALPHA_SHIFT;
+    DWORD dwAlpha = dwPixel >> ALPHA_TOP_BITS_SHIFT;
     DWORD dwWeight = min(dwAlpha + ALPHA_LIFT, FULL_ALPHA);
     DWORD dwColor = dwPixel >> iRedShift & dwRedMask |
                     dwPixel >> iGreenShift & dwGreenMask |

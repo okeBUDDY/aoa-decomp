@@ -662,7 +662,7 @@ void CSquadMgr::AddMessage(SSquadMessage* pMsg) {
   SSquadRequestEntry sEntry;
   sEntry.m_cText = pMsg->m_acText;
   sEntry.m_cFrom = pMsg->m_acFrom;
-  sEntry.m_sSquad.m_cName = pMsg->m_acSquad;
+  sEntry.m_sSquad.m_cName.Set(pMsg->m_acSquad);
   sEntry.m_sId.m_dwId = pMsg->m_dwId;
   sEntry.m_sId.m_dwKind = pMsg->m_byType;
   unsigned int uNew = m_cRequests.Add(sEntry);

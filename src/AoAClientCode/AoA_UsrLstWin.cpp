@@ -426,7 +426,7 @@ void CUserListWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
       DWORD dwDisp = psCell->m_dwData;
       cName.Format("Disp-%c", g_cDispMgr.m_cInfos[dwDisp].m_acKey[0]);
       pcWin = pcChatWin->OpenPrivate(cName.m_pcStr, false, NULL);
-      pcWin->m_cTarget.AddDisp(dwDisp);
+      pcWin->m_cTarget.AddDisp((EDisposition)dwDisp);
     } else if (iColumn == ceTeam) {
       CStr cName;
       cName.Format("Team %s", psCell->m_cText.Str());

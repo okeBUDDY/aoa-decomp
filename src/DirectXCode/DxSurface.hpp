@@ -282,7 +282,9 @@ class CDxSurface {
   // 2.8.x other files see no bodies: with them two reloads swap in 12
   // functions.
 #if AOA_VERSION >= AOA_2_9_2 || defined(PIXEL_ROUTINES)
-  void Unsupported() {
+  // stands for a copy that the current format can't do
+  void Unsupported(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch,
+                   POINT* pptDest) {
 #line 432 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #line 432 "..\\..\\Src\\DirectXCode\\DxSurface.hpp"
@@ -386,8 +388,8 @@ class CDxSurface {
   // packs an 8-bit-per-channel ARGB color into the current surface's format
   void SetPixelRGBA16(int x, int y, DWORD dwColor);    // 0x549D50
   void SetPixelRGBA16(unsigned int i, DWORD dwColor);  // 0x549E90
-  // pixel slot the current format can't do (DxSurface.hpp line 432)
-  void Unsupported();  // 0x549D00
+  // Unsupported (0x549D00) is not declared here: its four arguments would swap
+  // reloads in seven functions of other files.
 
   // pixel access on the locked surface, by column and row
   void SetPixel16(unsigned int x, unsigned int y, DWORD dwColor);  // 0x549D30

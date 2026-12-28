@@ -424,6 +424,10 @@ inline void CShieldSystemData::Tick(float fTime) {
 
 inline bool CShieldSystemData::TakeDamage(float* pfPercent, float* pfCracking,
                                           float* pfDeharm) {
+#if AOA_VERSION >= AOA_2_9_2
+  // switched off; the constants below still count in the files (docs/pch.md)
+  return true;
+#endif
   if (m_fLevel <= 0.0f) return false;
   if (*pfDeharm > m_fLevel) {
     m_fLevel = 0.0f;

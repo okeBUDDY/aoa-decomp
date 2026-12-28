@@ -26,7 +26,7 @@ typedef CVarArray<SDummyState> CDummyStates;
 class CGfxDummy : public CGfxItemBase
 #if AOA_VERSION >= AOA_2_9_2
     ,
-                  public CNamedValues
+                  public CNamedValues<DWORD>
 #endif
 {
  public:
@@ -79,6 +79,23 @@ class CGfxDummy : public CGfxItemBase
   void SetColor(const SGfxColor& rsColor) { m_sColor = rsColor; }
 
   // a render state for its picture
+#if AOA_VERSION >= AOA_2_9_2
+  // the clean-up code of SetTarget and SetShip counts both references
+  void SetState(DWORD dwType, DWORD dwValue) {
+    CDummyStates& rcStates = m_cStates;
+    for (unsigned int i = 0u; i < rcStates.GetCount(); i++) {
+      if (rcStates[i].m_dwType == dwType) {
+        SDummyState& rsState = rcStates[i];
+        rsState.m_dwValue = dwValue;
+        return;
+      }
+    }
+    SDummyState sState;
+    sState.m_dwType = dwType;
+    sState.m_dwValue = dwValue;
+    rcStates.Add(1u, &sState);
+  }
+#else
   void SetState(DWORD dwType, DWORD dwValue) {
     for (unsigned int i = 0u; i < m_cStates.GetCount(); i++) {
       if (m_cStates[i].m_dwType == dwType) {
@@ -91,6 +108,7 @@ class CGfxDummy : public CGfxItemBase
     sState.m_dwValue = dwValue;
     m_cStates.Add(1u, &sState);
   }
+#endif
 
   DWORD m_dwShape;  // +0x204 EShape
 #if AOA_VERSION >= AOA_2_9_2

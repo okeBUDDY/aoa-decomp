@@ -52,16 +52,16 @@ NAME = build_name()
 BUILD = BUILDS.get(NAME)
 TARGET = target(NAME)
 # Files that 2.9.2 took from its library of graphics code. That was built without asserts: their texts are gone from the exe.
-LIBRARY_2_9_2 = '''Dx3DSurface Dx7Api DxBox DxDynamicMeshMgr DxEffectMgr DxErrorString DxFVF DxFVFBlock DxFVFGroupMgr DxGamma DxImageMgr DxLight
-DxMat DxMatrix DxMesh DxObj DxPoster DxQuad DxRenderStates DxReportError DxSmokeEmitter DxSmokeShape DxStageStates DxSurface DxTex DxTextMgr
-ChaseView FaceInfo GdiFont GfxBox GfxBoxItem GfxDummy GfxDummyPhysics GfxFrame GfxItemBase GfxKtx GfxLight GfxLinePath GfxMat GfxMatrix GfxMesh
+LIBRARY_2_9_2 = '''Dx3DSurface Dx7Api DxBox DxCam DxDynamicMeshMgr DxEffectMgr DxErrorString DxFVF DxFVFBlock DxFVFGroupMgr DxGamma DxImageMgr DxLight
+DxMat DxMatrix DxMesh DxObj DxPoster DxRenderStates DxReportError DxSmokeEmitter DxSmokeShape DxStageStates DxSurface DxTex DxTextMgr
+ChaseView GdiFont GfxBox GfxBoxItem GfxDummy GfxDummyPhysics GfxFrame GfxItemBase GfxKtx GfxLight GfxLinePath GfxMat GfxMatrix GfxMesh GfxMeshMdlr
 GfxObj GfxSpline ImgFx Joystick TgaReader 3dsRdr'''.split()
 
 # All files of GfxCode.lib were still the objects that service pack 4 had made: the exe's stamp counts 18 such C++ objects,
 # as many as the exe took from that library.
 # <xtree> has a lock more since service pack 5, and that decides what is expanded in the range erase of GfxDummy's map (0x54E270).
-SP4_2_9_2 = '''ChaseView FaceInfo GdiFont GfxBox GfxBoxItem GfxDummy GfxDummyPhysics GfxFrame GfxItemBase GfxKtx GfxLight GfxLinePath GfxMat
-GfxMatrix GfxMesh GfxObj GfxSpline ImgFx TgaReader 3dsRdr'''.split()
+SP4_2_9_2 = '''ChaseView GdiFont GfxBox GfxBoxItem GfxDummy GfxDummyPhysics GfxFrame GfxItemBase GfxKtx GfxLight GfxLinePath GfxMat
+GfxMatrix GfxMesh GfxMeshMdlr GfxObj GfxSpline ImgFx TgaReader 3dsRdr'''.split()
 
 DEFINES = ['/D%s=%d' % (target(n), number(n)) for n in BUILDS] + ['/DAOA_VERSION=' + target(NAME)]
 
@@ -90,6 +90,10 @@ def libraries():
 def old_libraries():
     """the import libraries that were in the format from before VC6 when the exe was linked (tools/link.py makes them)"""
     return ['wsock32.lib'] if NAME == '2.9.2' else []
+
+def later_guid_library():
+    """whether the exe was linked with the dxguid.lib of a DirectX SDK later than 7 (tools/link.py makes a stand-in)"""
+    return NAME == '2.9.2'
 
 def defines(src):
     """the macros on cl's command line for a source file"""

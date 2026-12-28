@@ -17,7 +17,7 @@
 #include "GfxDummy.hpp"
 #include "GfxObj.hpp"
 #include "ResMgr.hpp"
-#include "TargetWindow.hpp"
+#include "TargetBase.hpp"
 #include "TerrainNames.hpp"
 
 #define SHOWN_SIZE 10000.0f  // the diameter that near ships are shown at
@@ -163,6 +163,12 @@ void CDxTgtShipWin::Update() {
   }
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// Folded with ~CTgaInfo (0x448020 in 2.8.0), so it was written here and not in
+// the class: the linker joined only functions of the same kind.
+void CDxTgtShipWin::Draw() {}
+#endif
+
 // (the calls that the exe keeps show that small functions
 // like these stood here)
 static inline unsigned int GetMeshId(CDxDynamicMesh* pcMesh) {
@@ -245,7 +251,8 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   } else
     m_fScale = SHOWN_SIZE / (fRadius + fRadius);
 #if AOA_VERSION >= AOA_2_9_2
-  m_vDir = psView->GetDirAxis();
+  const CVector& rvDir = psView->GetDirAxis();
+  m_vDir = rvDir;
 #else
   m_vDir = (CVector&)psView->m_cFrame.m_vDir;
 #endif

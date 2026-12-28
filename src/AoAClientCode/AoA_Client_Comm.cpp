@@ -30,6 +30,9 @@
 #include "AoAScene.h"
 #include "DxBox.hpp"
 #include "AoA_Gunshot.hpp"
+#if AOA_VERSION >= AOA_2_9_2
+#pragma hdrstop
+#endif
 #include "AoAGame.h"
 #include "TerrainNames.hpp"
 #include "AIScript.hpp"
@@ -2819,11 +2822,11 @@ void CClientComm::ReceiveMessage() {
         g_pcSound->Play(ceSoundBEEP1, false, true);
 #if AOA_VERSION >= AOA_2_9_2
       }
-      cFilter.AddDisp(iDisposition);
+      cFilter.AddDisp((EDisposition)iDisposition);
 #else
-        cFilter.AddDisp(iDisposition);
+        cFilter.AddDisp((EDisposition)iDisposition);
       } else
-        cFilter.AddDisp(iDisposition);
+        cFilter.AddDisp((EDisposition)iDisposition);
 #endif
     }
     g_pcScene->MessageFrom(pcSelf->GetNetId(), &cFilter, psMsg->m_acText);

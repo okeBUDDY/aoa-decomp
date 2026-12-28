@@ -243,6 +243,9 @@ class CLinkIDNode;  // LinkList.hpp
 class CPerceivedDamage {
  public:
   CPerceivedDamage() { Clear(); }
+#if AOA_VERSION >= AOA_2_9_2
+  ~CPerceivedDamage() {}
+#endif
   void Clear();                             // 0x495C00
   void AddEntry(DWORD dwNetId, char cGun);  // 0x495C20
 
@@ -1386,6 +1389,9 @@ struct SEnterPrivMode {
 };
 #pragma pack(pop)
 
+#if AOA_VERSION >= AOA_2_9_2
+#include "ChatMsg.h"
+#endif
 #include "AoA_MissionData.hpp"
 #if AOA_VERSION >= AOA_2_9_2
 #include "Character.hpp"

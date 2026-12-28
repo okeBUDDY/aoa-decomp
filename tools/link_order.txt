@@ -23,7 +23,7 @@ Unrecovered/Unrecovered12.cpp >= 2.9.2
 AoAClientCode/AoA_DamageDisp.cpp
 AoAClientCode/AoA_GameInfoDisp.cpp
 AoAClientCode/AoA_InfoWin.cpp
-AoAClientCode/AoA_KeyWin.cpp
+AoAClientCode/AoA_KeyConfig.cpp
 AoAClientCode/AoA_RadarDisp.cpp
 AoAClientCode/AoA_RangeDisp.cpp
 AoAClientCode/AoA_SquadListWin.cpp
@@ -85,7 +85,7 @@ AoAIncludeCode/SystemPacker.cpp
 AoAIncludeCode/TerrainObjectHdlr.cpp
 AoAIncludeCode/AoA_DispMgr.cpp
 AoAIncludeCode/PingStats.cpp
-AoAClientCode/GameShip.cpp
+AoAClientCode/AoA_Entities.cpp
 AoAIncludeCode/ChatMsg.cpp
 AoAIncludeCode/AoA_Notify.cpp
 AoAClientCode/ArenaInfo.cpp
@@ -117,7 +117,7 @@ AoAIncludeCode/ShotPredictor.cpp
 AoAIncludeCode/SoundNames.cpp
 AoAIncludeCode/SpawnObjectHdlr.cpp
 AoAIncludeCode/SquadMgr.cpp
-AoAIncludeCode/TargetWindow.cpp
+AoAIncludeCode/TargetBase.cpp
 AoAIncludeCode/TeamHdlr.cpp
 AoAIncludeCode/WingmanHdlr.cpp >= 2.9.2
 AoADBaseCode/AoA_MissionData.cpp
@@ -163,7 +163,7 @@ GfxCode/GfxKtx.cpp
 GfxCode/GfxLight.cpp
 GfxCode/GfxMat.cpp
 GfxCode/GfxMesh.cpp
-GfxCode/FaceInfo.cpp
+GfxCode/GfxMeshMdlr.cpp
 GfxCode/GfxObj.cpp
 GfxCode/ExplosionHdlr.cpp
 GfxCode/GdiFont.cpp
@@ -181,7 +181,7 @@ GfxCode/GfxLinePath.cpp
 GfxCode/WinBase.cpp
 GfxCode/WinBtn.cpp
 GfxCode/WinDropList.cpp
-GfxCode/WinTextBox.cpp
+GfxCode/WinEditBox.cpp
 GfxCode/WinMgr.cpp
 GfxCode/WinSlider.cpp
 GfxCode/WinTable.cpp
@@ -212,7 +212,6 @@ DirectXCode/DxMat.cpp
 DirectXCode/DxMesh.cpp
 DirectXCode/DxMslDisplay.cpp
 DirectXCode/DxObj.cpp
-DirectXCode/DxQuad.cpp
 DirectXCode/DxPoster.cpp
 DirectXCode/DxRenderStates.cpp
 DirectXCode/DxUnusedPoster.cpp < 2.9.2
@@ -259,6 +258,7 @@ Unrecovered/Unrecovered14.cpp >= 2.9.2
 Unrecovered/Unrecovered15.cpp >= 2.9.2
 Unrecovered/Unrecovered16.cpp >= 2.9.2
 Unrecovered/Unrecovered17.cpp >= 2.9.2
+Unrecovered/Unrecovered18.cpp
 [UtilCode.lib]
 UtilCode/Str.cpp
 UtilCode/LogFile.cpp

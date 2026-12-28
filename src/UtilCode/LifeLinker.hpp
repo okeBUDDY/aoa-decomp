@@ -123,7 +123,11 @@ class CLifeLinker {
   // change the value stored with the link to pcLink
   void SetLinkData(CLifeLinker* pcLink, unsigned long dwData) {
     bool bLinkFound = false;
+#if AOA_VERSION >= AOA_2_9_2
+    for (unsigned int i = 0u; i < m_cLinks.GetCount() && !bLinkFound; i++) {
+#else
     for (unsigned int i = 0u; i < m_cLinks.m_uCount && !bLinkFound; i++) {
+#endif
       if (m_cLinks.m_pacList[i].m_pcLink == pcLink) {
         bLinkFound = true;
         m_cLinks.m_pacList[i].m_dwData = dwData;

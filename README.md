@@ -11,7 +11,7 @@ One source text makes several builds of the game. Where they differ it says `#if
 |---|---|---|---|
 | 2.8.0 | 2002-01-03 | `build/v2.8.0` | the whole exe is identical |
 | 2.8.2 | 2002-02-26 | `build/v2.8.2` | the whole exe is identical |
-| 2.9.2 | 2003-09-26 | `build/v2.9.2` | in work |
+| 2.9.2 | 2003-09-26 | `build/v2.9.2` | the whole exe is identical |
 | 2.11.1 | 2003-12-27 | | comes after 2.9.2 |
 
 `tools/newversion.sh 2.9.2` makes the folder of a build: the original exe in `orig/`, everything that is built in `build/`, links to `src/`

@@ -167,9 +167,10 @@ float CGunshot::GetHitRadius(CGunshotItem* pcShot, CGameShip* pcShip) {
   if (pcShip->m_bMissile) {
     fRadius = HIT_SMALL_RADIUS - fSize;
     if (fRadius < 0.0f) fRadius = 0.0f;
-    float fDist2 = fDist + fDist;
-    if (fDist2 > HIT_FAR_RANGE)
-      fRadius += (1.0f - HIT_FAR_RANGE / fDist2) * (fSize * HIT_SMALL_SCALE);
+    float fTwiceDist = fDist + fDist;
+    if (fTwiceDist > HIT_FAR_RANGE)
+      fRadius +=
+          (1.0f - HIT_FAR_RANGE / fTwiceDist) * (fSize * HIT_SMALL_SCALE);
   } else if (fDist > HIT_FAR_RANGE && fSize < HIT_LARGE_RADIUS)
     return (1.0f - HIT_FAR_RANGE / fDist) * (fSize * HIT_FAR_SCALE);
   return fRadius;

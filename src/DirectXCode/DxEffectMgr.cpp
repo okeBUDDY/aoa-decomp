@@ -32,6 +32,17 @@ unsigned int CGfxSfxMgr::s_uNextEmitter = 1u;
 // 2.8.0 on; build 2.7.1 has it at 0x5A7090.
 float GetRandomPart() { return rand() * (1.0f / RAND_MAX); }
 
+#if AOA_VERSION >= AOA_2_9_2
+// The list of the emitters' free places copies with memcpy from the start.
+inline CVarArray<CIndexList<CDxSmokeEmitter>::SFree>::CVarArray() {
+  m_uCount = 0u;
+  m_uFree = 0u;
+  m_uGrowBy = 2u;
+  m_pacList = NULL;
+  m_bSimpleCopy = true;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x527340
 // ??0CGfxSfxMgr@@QAE@XZ
 #if AOA_VERSION >= AOA_2_9_2
@@ -134,7 +145,7 @@ void CGfxSfxMgr::RemoveEmitter(unsigned int uId) {
 // FUNCTION: AOA_2_9_2 0x56A620
 // ?AddGroup@CGfxSfxMgr@@QAEPAVCGfxSfx@@PBDI@Z
 CGfxSfx* CGfxSfxMgr::AddGroup(const char* pcName, unsigned int uId) {
-  CGfxSfx* pcGroup = m_cGroups.AddNode()->m_pcItem;
+  CGfxSfx* pcGroup = m_cGroups.AddItem();
   pcGroup->SetName(pcName);
   pcGroup->SetId(uId ? uId : s_uNextGroup++);
   pcGroup->SetMgr(this);

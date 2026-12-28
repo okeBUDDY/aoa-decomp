@@ -9,7 +9,7 @@
 #include "GfxObj.hpp"
 #include "PlayerLoginInfo.hpp"
 #include "Str.hpp"
-#include "TargetWindow.hpp"
+#include "TargetBase.hpp"
 #include "TerrainNames.hpp"
 #include "Timer.hpp"
 #include "WinTypes.hpp"

@@ -683,6 +683,13 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
   return true;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+// the length of the display's rows for uWidth pixels (our name)
+inline void SetRowWidth(CDx7Api::SRowFormat& rsRows, unsigned int uWidth) {
+  rsRows.m_dwPitch = uWidth * rsRows.m_uBytesPerPixel;
+}
+#endif
+
 // FUNCTION: AOA_2_8_0 0x51B400
 // ?SetDisplayMode@CDx7Api@@QAEXPAU_DDSURFACEDESC2@@@Z
 void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
@@ -718,9 +725,15 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
   pcPrimary->SetCurrent(iSurfaces - 1);
   m_uWidth = m_cPrimary.GetSurfWidth();
   m_uHeight = m_cPrimary.GetSurfHeight();
+#if AOA_VERSION >= AOA_2_9_2
+  m_sRows.m_dwPitch = pcPrimary->m_cSurfaceList[0u].sDDSD.lPitch;
+  m_sRows.m_uBitCount = m_cPrimary.GetPixelBits();
+  m_sRows.m_uBytesPerPixel = m_cPrimary.GetPixelBytes();
+#else
   m_dwPitch = pcPrimary->m_cSurfaceList[0u].sDDSD.lPitch;
   m_uBitCount = m_cPrimary.GetPixelBits();
   m_uBytesPerPixel = m_cPrimary.GetPixelBytes();
+#endif
   m_rcClip.SetPos(0, 0);
   m_rcClip.SetSize(GetWidth(), GetHeight());
   SetPoint(m_ptCenter, m_rcClip.right >> 1, m_rcClip.bottom >> 1);
@@ -730,6 +743,7 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
   if (m_iCoopLevel == GFXMODE_EXCLUSIVE) {
     g_cLog.Printf("(LoginTrace) IntiD3D for exclusive mode");
     m_c3DSurface.Create(m_rcClip, pcPrimary);
+    On3dGfxInitialized();
   } else if (m_iCoopLevel == GFXMODE_NORMAL) {
     g_cLog.Printf("(LoginTrace) IntiD3D for normal mode");
     SRect rc = m_rcClip;
@@ -739,7 +753,11 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
 #endif
     m_uWidth = rc.GetWidth();
     m_uHeight = rc.GetHeight();
+#if AOA_VERSION >= AOA_2_9_2
+    SetRowWidth(m_sRows, m_uWidth);
+#else
     m_dwPitch = m_uWidth * m_uBytesPerPixel;
+#endif
     m_rcClip = rc;
     pcPrimary->SetArea(&rc);
     m_c3DSurface.Create(rc, NULL);
@@ -748,11 +766,8 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
     piClipper->SetHWnd(0u, m_hWnd);
     m_cPrimary.m_cSurfaceList[0u].piDxSurface->SetClipper(piClipper);
     piClipper->Release();
-  } else {
-    g_cLog.Printf("(LoginTrace) SetDisplayMode()..End");
-    return;
+    On3dGfxInitialized();
   }
-  On3dGfxInitialized();
   g_cLog.Printf("(LoginTrace) SetDisplayMode()..End");
 }
 
@@ -881,7 +896,11 @@ static inline unsigned int CountBits(DWORD dwMask) {
 
 // the display's bits per pixel
 static inline unsigned int GetDisplayBits(const CDx7Api* pcApi) {
+#if AOA_VERSION >= AOA_2_9_2
+  return pcApi->m_sRows.m_uBitCount;
+#else
   return pcApi->m_uBitCount;
+#endif
 }
 
 // Tries out what the drivers do not tell about their textures.
@@ -891,7 +910,11 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice) {
   HRESULT hr;
   CDxSurface cSurface;
   cSurface.SetName("GfxCapsTestSurface");
+#if AOA_VERSION >= AOA_2_9_2
+  cSurface.SetFormat(TEST_TEXTURE_SIZE, m_sRows.m_uBitCount, false);
+#else
   cSurface.SetFormat(TEST_TEXTURE_SIZE, m_uBitCount, false);
+#endif
   bool bVideo = cSurface.Allocate(1u, false, true);
   if (bVideo) {
     g_cLog.Printf("(Status) Texture Caps test surface created.");

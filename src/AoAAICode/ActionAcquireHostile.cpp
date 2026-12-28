@@ -44,7 +44,7 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI) {
     fZ = pcObj->GetState()->m_vPos.z;
   }
   // the nearest player of another team in range
-  float fBest2 = m_fRange2;
+  float fBestSq = m_fRangeSq;
   pcObjAI->m_iTargetDist = 0;
   int i;
   for (i = 0; i < g_pcWorld->GetSelfCount(); i++) {
@@ -54,10 +54,10 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI) {
       float fDZ = pcSelf->GetState()->m_vPos.z - fZ;
       float fDY = pcSelf->GetState()->m_vPos.y - fY;
       float fDX = pcSelf->GetState()->m_vPos.x - fX;
-      float fDist2 = fDX * fDX + fDY * fDY + fDZ * fDZ;
-      if (fDist2 < fBest2) {
-        fBest2 = fDist2;
-        pcObjAI->m_iTargetDist = (int)sqrtf(fDist2);
+      float fDistSq = fDX * fDX + fDY * fDY + fDZ * fDZ;
+      if (fDistSq < fBestSq) {
+        fBestSq = fDistSq;
+        pcObjAI->m_iTargetDist = (int)sqrtf(fDistSq);
         pcObjAI->SetTarget(pcSelf);
       }
     }
@@ -70,10 +70,10 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI) {
       float fDZ = pcShip->GetState()->m_vPos.z - fZ;
       float fDY = pcShip->GetState()->m_vPos.y - fY;
       float fDX = pcShip->GetState()->m_vPos.x - fX;
-      float fDist2 = fDX * fDX + fDY * fDY + fDZ * fDZ;
-      if (fDist2 < fBest2) {
-        fBest2 = fDist2;
-        pcObjAI->m_iTargetDist = (int)sqrtf(fDist2);
+      float fDistSq = fDX * fDX + fDY * fDY + fDZ * fDZ;
+      if (fDistSq < fBestSq) {
+        fBestSq = fDistSq;
+        pcObjAI->m_iTargetDist = (int)sqrtf(fDistSq);
         pcObjAI->SetTarget(pcShip);
       }
     }

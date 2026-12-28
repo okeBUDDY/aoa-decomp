@@ -6,4 +6,6 @@
 
 #import "ActiveSkin.ocx" no_namespace
 
+#define DISPID_BUTTON_CLICK 1  // _ISkinButtonEvents::Click
+
 #endif

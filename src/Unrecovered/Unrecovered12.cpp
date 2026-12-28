@@ -4,7 +4,7 @@
 // AoAMainWnd.cpp. All names here are ours. See docs/guesses.md.
 #include "StdAfx.h"
 
-DWORD g_adwUnread2[2];  // nothing in the exe refers to it
+// (the damage display behind it starts at a place that 8 divides)
 
 // A dialog with ActiveX controls, like the pages of the character window.
 class CUnrecoveredDlg : public CDialog {

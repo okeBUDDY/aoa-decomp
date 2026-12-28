@@ -135,7 +135,5 @@ void CLoginDlg::OnClose() {
 
 // TEMPLATE: AOA_2_8_0 0x403280
 // ?_Release@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEXXZ
-// FUNCTION: AOA_2_9_2 0x404110
-// ??1CStr@@QAE@XZ
 // comip.h's _com_ptr_t::_Release, emitted here for ISkinFormPtr. The linker
 // folds it with every other _com_ptr_t _Release/destructor (98 references).

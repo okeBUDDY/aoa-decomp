@@ -114,9 +114,11 @@ void CNavItem::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   m_pcMesh->SetFrame(&cPlace, false);
 }
 
+// for m_cEntities; static, since the linker joined it with none of the equal
+// member functions
 // FUNCTION: AOA_2_9_2 0x5241B0
-// ?OnValidate@CNavDisplay@@SA_NPAVCGameShip@@PAX@Z
-bool CNavDisplay::OnValidate(CGameShip* pcShip, void* pvArg) { return false; }
+// ?OnValidateEntity@@YA_NPAVCGameShip@@PAX@Z
+static bool OnValidateEntity(CGameShip* pcShip, void* pvArg) { return false; }
 
 // FUNCTION: AOA_2_9_2 0x5241C0
 // ?OnRemoved@CNavDisplay@@SAXPAVCGameShip@@PAX@Z
@@ -345,7 +347,7 @@ void CNavDisplay::LoadImages() {
   m_cDummy.SetImage(m_pcTex->m_cName);
 
   m_cEntities.SetRemovalCallback(OnRemoved, this);
-  m_cEntities.SetValidateCallback(OnValidate, this);
+  m_cEntities.SetValidateCallback(OnValidateEntity, this);
   m_cEntities.Fill();
 }
 

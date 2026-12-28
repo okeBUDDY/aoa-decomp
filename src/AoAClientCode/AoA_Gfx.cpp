@@ -1,5 +1,8 @@
 // D:\dv\aoa\src\AoAClientCode\AoA_Gfx.cpp (0x43A0E0-0x443CBF): the
 // 3D view of the game, its marks, texts and head-up display.
+#if AOA_VERSION >= AOA_2_9_2
+#include <search.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #if AOA_VERSION >= AOA_2_8_2
 #if AOA_VERSION >= AOA_2_9_2
 #include "Rect.hpp"  // here for the number of declarations
@@ -35,7 +38,7 @@
 #include "AoAAssert.hpp"
 #include "DxStarBkg.hpp"
 #include "DxGunshot.hpp"
-#include "TargetWindow.hpp"
+#include "TargetBase.hpp"
 #pragma hdrstop
 #include "AoA_ShipSystem.hpp"
 #include "DxTgtIcon.hpp"
@@ -1648,8 +1651,7 @@ void CAOAGfx::UpdateView(CDx7Api::SView* pView) {
   m_pcSfxMgr->SetMatrix(0u, NULL);
   m_pcSfxMgr->Update(pView, true);
 #if AOA_VERSION >= AOA_2_9_2
-  GetMeshMgr()->ProjectBumpTextures((CVector*)&rvPos, rvDir,
-                                    (CVector*)&rvRight);
+  GetMeshMgr()->ProjectBumpTextures(&rvPos, (const D3DVECTOR&)rvDir, &rvRight);
 #else
   GetMeshMgr()->ProjectBumpTextures((CVector*)&rvPos, pView->m_cFrame.m_vDir,
                                     (CVector*)&pView->m_cFrame.m_vRight);
@@ -1760,6 +1762,10 @@ inline void Shrink(SRect& rrc, int iX, int iY) {
   rrc.bottom -= iY;
 }
 
+#if AOA_VERSION >= AOA_2_9_2
+#define PRE_RENDER_TO_TEXTURE 0  // the items go straight into the picture
+#endif
+
 // Draws the next pre-rendered item on its texture, and then the far-away items
 // that need a new picture on the textures of their billboards, until that has
 // taken long enough.
@@ -1831,13 +1837,29 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
   cQuad.Setup(true, true, false, 0u);
   cQuad.AddRect(false);
   cQuad.SetAllColors(SGfxColor(0u, 0u, 0u, 0u));
+#endif
 
   // one pre-rendered item in each frame, in turn
+#if AOA_VERSION >= AOA_2_9_2
+  // Switched off here. It leaves no code, but the order of the operands further
+  // down shows that a text of about this size was still compiled; its words
+  // can't be known. This is the older build's with the item's corners and view
+  // added as for the billboards.
+  if (PRE_RENDER_TO_TEXTURE && m_cPreRenderItems.GetCount()) {
+    CDxTex* pcTex = m_pcImageMgr->GetTexture(m_dwPreRenderTexture, 0);
+    int iTexWidth = pcTex->m_pcSurface->m_dwSurfWidth;
+    int iTexHeight = pcTex->m_pcSurface->m_dwSurfHeight;
+#else
   if (m_cPreRenderItems.GetCount()) {
+#endif
     piTarget = pcTex->m_pcSurface->GetSurface(ACTIVE_SURFACE).piDxSurface;
     if (!piTarget) {
       g_cLog.Printf("Error (UpdateRenderElements) render target is NULL.");
+#if AOA_VERSION >= AOA_2_9_2
+      goto Done;
+#else
       return;
+#endif
     }
     HRESULT hr = piTarget->AddAttachedSurface(piZBuffer);
     if (FAILED(hr)) {
@@ -1845,7 +1867,11 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
       DxReportError(
           hr, "Error (AoAGfx) Unable to attach Z-Buffer to render texture",
           __FILE__, __LINE__);
+#if AOA_VERSION >= AOA_2_9_2
+      goto Done;
+#else
       return;
+#endif
     }
     rc3DSurface.SetProjection(MATRIX_PI / PICTURE_VIEW_PART, PICTURE_NEAREST,
                               PICTURE_FARTHEST, false);
@@ -1858,8 +1884,12 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
                     "as device render target",
                     __FILE__, __LINE__);
     if (bScene) piDevice->BeginScene();
+#if AOA_VERSION >= AOA_2_9_2
+    unsigned int uItem = g_cFrameStats.m_dwTime % m_cPreRenderItems.GetCount();
+#else
     static unsigned int s_uNextItem = 0u;  // 0x5E2F70
     unsigned int uItem = s_uNextItem++ % m_cPreRenderItems.GetCount();
+#endif
     SPlacedImage* psItem = &m_cPreRenderItems[uItem];
     CGfxItemBase* pcItem = psItem->m_pcItem;
     if (pcItem) {
@@ -1879,6 +1909,22 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
       piDevice->SetViewport(&sView);
       rc3DSurface.SetSize(iWidth, iHeight, true);
       SRect rcClear = rcArea;
+#if AOA_VERSION >= AOA_2_9_2
+      CVector avCorners[BILLBOARD_CORNERS];
+      for (int i = 0; i < BILLBOARD_CORNERS; i++)
+        avCorners[i] = pcItem->GetPos();
+      GetItemFrame(pcItem)->TransformAll(avCorners, BILLBOARD_CORNERS);
+      TransformBack((CMatrix*)&psItem->m_sMatrix, avCorners, BILLBOARD_CORNERS);
+      sMatrix = ViewMatrix(
+          CVector(pcCamera->GetPos().x, pcCamera->GetPos().y,
+                  pcCamera->GetPos().z),
+          CVector(pcItem->GetPos().x, pcItem->GetPos().y, pcItem->GetPos().z),
+          CVector(0.0f, 1.0f, 0.0f), 0.0f);
+      SRect rcTex = rcArea;
+      rcTex.Offset(iWidth >> 1, iHeight >> 1);
+      rcClear.Offset(-rcArea.left, -rcArea.top);
+      Shrink(rcClear, 1, 1);
+#endif
       cQuad.SetPosition(0, &rcClear, ALMOST_FARTHEST, 1.0f);
       m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS);
       m_c3DSurface.m_cStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_DISABLE);
@@ -1903,7 +1949,6 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
     }
     m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_CLIPPING, TRUE);
   }
-#endif
 
   // the billboards that need a new picture
   if (m_byBillboarding) {
@@ -1950,14 +1995,23 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
         // the rectangle around the corners; the picture is as large to both
         // sides of its middle
         float fMinX, fMaxX, fMinY, fMaxY;
+#if AOA_VERSION >= AOA_2_9_2
+        fMaxX = fMinX = cScreen[0].x;
+        fMaxY = fMinY = cScreen[0].y;
+#else
         fMaxX = fMinX = cScreen.m_pacList[0].x;
         fMaxY = fMinY = cScreen.m_pacList[0].y;
+#endif
         float fMax = max(fMinX, fMinY);
         for (int j = 0; j < BILLBOARD_CORNERS; j++) {
           float fX = cScreen.m_pacList[j].x;
           if (fMinX > fX) fMinX = fX;
           if (fMaxX < fX) fMaxX = fX;
+#if AOA_VERSION >= AOA_2_9_2
+          float fY = cScreen[j].y;
+#else
           float fY = cScreen.m_pacList[j].y;
+#endif
           if (fMinY > fY) fMinY = fY;
           if (fMaxY < fY) fMaxY = fY;
           if (fMaxX > fMax) fMax = fMaxX;
@@ -2912,7 +2966,11 @@ void CAOAGfx::CaptureScreenImage(const char* pcFile) {
   sHeader.m_wY = 0u;
   sHeader.m_wWidth = (WORD)pcScreen->GetSurfWidth();
   sHeader.m_wHeight = (WORD)pcScreen->GetSurfHeight();
+#if AOA_VERSION >= AOA_2_9_2
+  unsigned int uBits = m_sRows.m_uBitCount;
+#else
   unsigned int uBits = m_uBitCount;
+#endif
   sHeader.m_byBits = (BYTE)uBits;
   sHeader.m_byFlags = TGA_TOP_ROW_FIRST;
   CDataFile cFile(pcFile, FILE_BINARY | FILE_WRITE);

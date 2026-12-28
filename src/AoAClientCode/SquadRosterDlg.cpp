@@ -10,7 +10,6 @@
 #include "ClientComm.h"
 #include "SquadRosterDlg.h"
 
-#define DISPID_BUTTON_CLICK 1
 // Skin controls, named by their captions.
 #define IDC_INFO_PANEL 0x550
 #define IDC_LIST_PANEL 0x551

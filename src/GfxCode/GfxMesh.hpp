@@ -58,7 +58,22 @@ struct SMeshOldVertex {
 
 #define FACE_NO_CORNER 3
 
+#if AOA_VERSION >= AOA_2_9_2
+// not used here: it only sets how many names VC6 has seen (docs/pch.md)
+#include <malloc.h>
+// In 2.9.2 a face copies its data in one piece.
+struct SFaceData {
+  WORD m_awVertex[MESH_FACE_CORNERS];  // +0x00
+  WORD m_wUnused;
+  CVector m_vUnusedNormal;
+  int m_iLongest;                       // +0x14 the longest side
+  float m_afLength[MESH_FACE_CORNERS];  // +0x18 of the sides
+};
+struct SMeshFace : public SFaceData {
+  void operator=(const SMeshFace& rsOther);
+#else
 struct SMeshFace {
+#endif
   enum EIndex { ceIndexINVALID = 3 };
 
   SMeshFace() {
@@ -74,7 +89,7 @@ struct SMeshFace {
   int MeasureSides(const CVector& rvA, const CVector& rvB, const CVector& rvC);
 #endif
   // the corner that uses vertex iVertex, or FACE_NO_CORNER
-  int FindCorner(int iVertex) const;  // 0x503230 (FaceInfo.cpp)
+  int FindCorner(int iVertex) const;  // 0x503230 (GfxMeshMdlr.cpp)
   // the indices are checked (asserts in FaceInfo.hpp)
   WORD GetVertex(unsigned int uIndex) const {
 #line 246 "..\\..\\Src\\GfxCode\\FaceInfo.hpp"
@@ -91,12 +106,19 @@ struct SMeshFace {
     m_awVertex[uIndex] = wVertex;
   }
 
+#if AOA_VERSION < AOA_2_9_2
   WORD m_awVertex[MESH_FACE_CORNERS];  // +0x00
   WORD m_wUnused;
   CVector m_vUnusedNormal;
   int m_iLongest;                       // +0x14 the longest side
   float m_afLength[MESH_FACE_CORNERS];  // +0x18 of the sides
+#endif
 };
+#if AOA_VERSION >= AOA_2_9_2
+inline void SMeshFace::operator=(const SMeshFace& rsOther) {
+  (SFaceData&)* this = rsOther;
+}
+#endif
 
 // A triangle worked out for hit tests: its two ends of the longest side first.
 struct SMeshPlane {

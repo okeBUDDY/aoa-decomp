@@ -37,8 +37,7 @@
 #define IDC_BREAK_TREATY 0x545   // "Break"
 #define IDC_REFUSE_TREATY 0x546  // beside "YES", without a caption
 #define IDC_ACCEPT_TREATY 0x547  // "YES"
-#define DISPID_BUTTON_CLICK 1
-#define DISPID_SKIN_DBLCLICK 6  // _ISkinFormEvents::DblClick
+#define DISPID_SKIN_DBLCLICK 6   // _ISkinFormEvents::DblClick
 #define TREATY_NAME_LEN 60
 #define IDR_TREATY_PROPOSE_MENU 0xBC
 #define IDR_TREATY_CANCEL_MENU 0xBD

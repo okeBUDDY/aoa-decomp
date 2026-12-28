@@ -83,8 +83,7 @@ class CNavDisplay : public CGfxWin  // 0x710 bytes
   virtual void OnChanged(bool bMoved, bool bSized);  // slot 9 0x5250D0
 
   // for m_cEntities
-  static bool OnValidate(CGameShip* pcShip, void* pvArg);  // 0x5241B0
-  static void OnRemoved(CGameShip* pcShip, void* pvArg);   // 0x5241C0
+  static void OnRemoved(CGameShip* pcShip, void* pvArg);  // 0x5241C0
 
   void CreateBlocks();  // 0x525010
   void LoadImages();    // 0x5251A0

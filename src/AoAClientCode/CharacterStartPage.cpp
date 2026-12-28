@@ -12,6 +12,11 @@ CCharacterStartPage::CCharacterStartPage(CWnd* pcParent)
 // SYNTHETIC: AOA_2_9_2 0x40D4E0
 // ??_GCCharacterStartPage@@UAEPAXI@Z
 
+// (folded with the one of CSquadTreatyDlg)
+void CCharacterStartPage::DoDataExchange(CDataExchange* pDX) {
+  CDialog::DoDataExchange(pDX);
+}
+
 // FUNCTION: AOA_2_9_2 0x40D500
 // ?GetMessageMap@CCharacterStartPage@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CCharacterStartPage, CDialog)

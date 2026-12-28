@@ -13,7 +13,11 @@
 #define GROUPS_STEP 32u  // how the lists grow
 
 // Lists of ids copy with memcpy from the start (compare SquadMgr.hpp).
+#if AOA_VERSION >= AOA_2_9_2
+inline CVarArray<CIndexList<SDxFVFBlock>::SFree>::CVarArray() {
+#else
 inline CVarArray<DWORD>::CVarArray() {
+#endif
   m_uCount = 0u;
   m_uFree = 0u;
   m_uGrowBy = 2u;
@@ -284,8 +288,7 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem,
                           WORD wIndices) {
   if (wVertices == 0u || wIndices == 0u) return;
   // count what is drawn
-  unsigned int uStats = SDxDrawStats::s_cStats.AddNew(1u);
-  SDxDrawStats* psStats = &SDxDrawStats::s_cStats[uStats];
+  SDxDrawStats* psStats = &SDxDrawStats::s_cStats.AddNewItem(NULL);
   psStats->Clear();
   psStats->m_dwIndices += wIndices;
   psStats->m_dwVertices += wVertices;

@@ -4,7 +4,6 @@
 #ifndef SCENEENTITYLIST_HPP
 #define SCENEENTITYLIST_HPP
 
-#include "GameView.hpp"
 #include "VarArray.hpp"
 
 class CAOAWorld;
@@ -62,6 +61,7 @@ template <class T>
 class CItemList {
  public:
 #if AOA_VERSION >= AOA_2_9_2
+  CItemList() {}
   virtual ~CItemList() {}                  // slot 0
   virtual void Update(CGameShip* pcShip);  // slot 1
   virtual bool Remove(CGameShip* pcShip);  // slot 2
@@ -172,14 +172,33 @@ class CRefCount {
  public:
   CRefCount() { m_iRefs = 1; }
   void AddRef() { m_iRefs++; }
+#if AOA_VERSION >= AOA_2_9_2
+  int Release() {
+    SetRefs(m_iRefs - 1);
+    return GetRefs();
+  }
+  // The count is never negative.
+  void SetRefs(int iRefs) {
+    m_iRefs = iRefs;
+    if (iRefs < 0) m_iRefs = 0;
+  }
+  int GetRefs() const {
+    int iRefs = m_iRefs;
+    if (iRefs > 0) return iRefs;
+    return 0;
+  }
+#else
   int Release() {
     m_iRefs--;
     if (m_iRefs < 0) m_iRefs = 0;
     return m_iRefs;
   }
+#endif
 
   int m_iRefs;  // +0x00
 };
+
+#include "GameView.hpp"
 
 // The view the lists share; it lives as long as any of them.
 // VTABLE: AOA_2_8_0 0x59DE38

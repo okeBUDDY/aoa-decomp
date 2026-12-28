@@ -192,8 +192,8 @@ class CAOAComm : public CComm {
   // Connecting.
   void SetTimeout(DWORD dwMs);  // 0x4899A0
   int SendConnectRequest(CGamePlayer* pLogin, CSockAddr* pAddr,
-                         char cWithAccount);  // 0x4899D0
-  void SetServerHost(const char* pcHost);     // 0x4889D0
+                         char cWithAccount);      // 0x4899D0
+  void SetServerHost(const char* pcHost);         // 0x4889D0
   void RunOffline();                              // 0x488A10
   void BeginConnect();                            // 0x488C70
   void EndConnect();                              // 0x488CB0

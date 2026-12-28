@@ -9,7 +9,6 @@
 #include "PlayerLoginInfo.hpp"
 #include "StationDlg.h"
 
-#define DISPID_BUTTON_CLICK 1
 #define IDC_LEAVE_SQUAD 0x546
 #define IDC_RETIRE_SQUAD 0x547
 #define IDC_CREATE_SQUAD 0x548  // "New Squad"

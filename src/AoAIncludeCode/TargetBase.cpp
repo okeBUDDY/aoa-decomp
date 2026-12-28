@@ -10,7 +10,7 @@
 
 #include "AoAGame.h"
 #include "ResMgr.hpp"
-#include "TargetWindow.hpp"
+#include "TargetBase.hpp"
 #include "TerrainNames.hpp"
 
 // GLOBAL: AOA_2_8_0 0x5DA060

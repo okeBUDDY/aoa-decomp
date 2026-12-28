@@ -91,10 +91,27 @@ enum ERequestKind {
   REQUEST_SOLICITATION  // a player asks to join the own squad
 };
 
+#if AOA_VERSION >= AOA_2_9_2
+// A squad's name, a class of its own as CActionName is: only so does
+// GetRequestList of 2.9.2 (0x45C800) call the array's clean-up.
+class CSquadName : public CStr {
+ public:
+  void operator=(const CSquadName& rcName) {
+    const CStr& rcFrom = rcName;
+    CStr& rcTo = *this;
+    rcTo = rcFrom;
+  }
+};
+#endif
+
 // The squad of a request: a struct of its own around the name, which the copy
 // loop in CSquadMgr::AddMessage (0x4C7090) shows.
 struct SRequestSquad {
+#if AOA_VERSION >= AOA_2_9_2
+  CSquadName m_cName;  // +0x00
+#else
   CStr m_cName;  // +0x00
+#endif
 };
 
 // The number and the kind of a request, also a struct of their own: only so

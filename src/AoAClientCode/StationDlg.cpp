@@ -60,7 +60,6 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
 
 #define IDC_STATION_SKIN 0x504  // ActiveSkin form control
 #define DISPID_SKIN_CLICK 5     // _ISkinFormEvents::Click
-#define DISPID_BUTTON_CLICK 1   // _ISkinButtonEvents::Click
 
 // ActiveSkin buttons (SkinButton controls) drawn over the classic push buttons
 // of the dialog template (IDC_ST_.. in AOAStationDlg.h).

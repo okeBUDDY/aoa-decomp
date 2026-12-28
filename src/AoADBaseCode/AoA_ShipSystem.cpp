@@ -15,6 +15,9 @@
 #include <new>
 #endif
 #endif
+#if AOA_VERSION >= AOA_2_9_2
+#include <search.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#endif
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
@@ -28,10 +31,6 @@
 #include "Random.hpp"
 #include "ShipSysView.hpp"
 #include "ShipSystemsView.hpp"
-#if AOA_VERSION >= AOA_2_9_2
-// not used here, it only sets the number of declarations
-#include "AIScript.hpp"
-#endif
 
 #define HIT_ROLLS 16  // s_acHitRows: the random numbers for a hit
 // Ran1() stays below 1, so the last row is never drawn
@@ -122,7 +121,7 @@ CSystemConfig::CSystemConfig() {
 // FUNCTION: AOA_2_8_0 0x4D19E0
 // ?Save@CSystemConfig@@QAEXAAV?$CPtrDataList@VCShipSystem@@@@@Z
 void CSystemConfig::Save(CPtrDataList<CShipSystem>& rcSystems) {
-  m_cEntries.Assign(rcSystems.GetCount(), NULL);
+  m_cEntries.SetSize(rcSystems.GetCount());
   unsigned int i = 0u;
   for (CPtrDNode<CShipSystem>* pcNode = rcSystems.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
@@ -230,7 +229,7 @@ void CSystemConfig::Read(CDataStream& rcStream) {
   rcStream.Read(uSize);
   uint32 uCount;
   rcStream.Read(uCount);
-  m_cEntries.Assign(uCount, NULL);
+  m_cEntries.Set(uCount, NULL);
   for (uint32 i = 0u; i < uCount; i++) {
     SSystemConfigEntry* psEntry = &m_cEntries[i];
     psEntry->m_cName.Read(rcStream);
@@ -1992,3 +1991,5 @@ bool CShipSystem::IsActive() { return true; }
 // ??_G?$CPtrDataList@VCShipSystem@@@@QAEPAXI@Z
 // TEMPLATE: AOA_2_9_2 0x4DA410
 // ?DeleteFree@?$CIndexList@V?$CPtrDataList@VCShipSystem@@@@@@QAEXXZ
+// TEMPLATE: AOA_2_9_2 0x4D9BA0
+// ?Set@?$CVarArray@USSystemConfigEntry@@@@QAEXIPBUSSystemConfigEntry@@@Z
