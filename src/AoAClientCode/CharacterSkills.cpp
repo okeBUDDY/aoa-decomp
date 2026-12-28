@@ -5,15 +5,8 @@
 
 #include "CharacterPages.h"
 #include "ClientComm.h"
+#include "Resource.h"
 
-#define IDC_SKILLS_LIST 0x57A
-#define IDC_PERKS_LIST 0x49C
-#define IDC_BACKGROUNDS_LIST 0x49D
-#define IDC_SKILL_TEXT 0x582
-#define IDC_PERK_TEXT 0x583
-#define IDC_BACKGROUND_TEXT 0x475
-#define IDC_SKILL_INCREASE 0x584
-#define IDC_SKILL_DECREASE 0x585
 #define SKILL_ROW_LEN 128
 
 // FUNCTION: AOA_2_9_2 0x40BE20

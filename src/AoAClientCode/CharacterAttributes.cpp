@@ -4,14 +4,8 @@
 
 #include "CharacterPages.h"
 #include "ClientComm.h"
+#include "Resource.h"
 
-#define IDC_ATTRIBUTES_LIST 0x574
-#define IDC_ATTRIBUTE_TEXT 0x56F
-#define IDC_ATTRIBUTES_ORGANIZATION 0x56D
-#define IDC_ATTRIBUTES_NATION 0x582
-#define IDC_ATTRIBUTES_RACE 0x583
-#define IDC_ATTRIBUTE_INCREASE 0x580
-#define IDC_ATTRIBUTE_DECREASE 0x443
 #define ATTRIBUTE_MIN 10.0f
 #define ATTRIBUTE_ROW_LEN 128
 

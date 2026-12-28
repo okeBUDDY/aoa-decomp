@@ -18,6 +18,7 @@
 #include "DataFile.hpp"
 #include "LoginDlg.h"
 #include "PlayerLoginInfo.hpp"
+#include "Resource.h"
 #include "Str.hpp"
 #include "TerrainNames.hpp"
 
@@ -28,43 +29,9 @@
 #define LOGIN_RETRY_SLEEP 50u
 #define BYTES_PER_KB_SHOWN 1000.0f
 #define SOUND_LIST_FILE "schk.dat"
-// Login dialog controls (IDD 0x7F).
-#define IDC_LOGIN_EMAIL 0x3F1
-#define IDC_SAVE_PASSWORD 0x3F2
-#define IDC_SAVE_LOGIN 0x3F3
-#define IDC_SERVER 0x3F5
-#define IDC_PASSWORD 0x3F9
-#define IDC_QUIT 0x432
-#define IDC_LOGIN_STATUS 0x434
-#define IDD_ACCOUNT 0x89
 #define SIGNUP_URL_LEN 128  // room for the address of the sign-up page
 // The password-reminder control's text also serves as the connect status line.
 #define IDC_STATUS_LINE IDC_SEND_PASSWORD
-
-// Dialogs opened while logging in.
-#define IDD_RELOGIN 0x65
-#define IDD_HANDLE 0x9B
-#define IDD_UPDATE 0x9D
-#define IDD_LOGIN_ERR 0x9F
-
-// Controls of the login error dialog (IDD_LOGIN_ERR).
-#define IDC_ERR_TITLE 0x402
-#define IDC_ERR_OK 0x403
-#define IDC_ERR_TEXT 0x404
-
-// Controls of the "use this handle?" dialog (IDD_HANDLE).
-#define IDC_HANDLE_LOGIN 0x40B
-#define IDC_HANDLE_NO 0x40C
-#define IDC_HANDLE_YES 0x40D
-
-// Buttons shared by the relogin and new account dialogs.
-#define IDC_ACCOUNT_OK 0x4A7
-
-// Controls of the relogin, new account and account dialogs.
-#define IDC_RELOGIN_EMAIL 0x3F3
-#define IDC_NEW_ACCOUNT_FOCUS 0x473
-#define IDC_ACCOUNT_EMAIL 0x43F
-#define IDC_FORM_FIRST_NAME 0x41B
 
 // The processors to choose from in the form for a new account
 #define PROCESSOR_OTHER 0
@@ -89,23 +56,6 @@
 #define MIN_SPEED_CHOICE 300
 #define SPEED_CHOICE_STEP 100
 #define MAX_SPEED_CHOICE 9999
-
-// Controls of the resource update dialog (IDD_UPDATE).
-#define IDC_UPD_QUIT 0x40E
-#define IDC_UPD_FILE 0x413
-#define IDC_UPD_NEXT_FILE 0x414
-// the status of the file and of its record, up to 2.3.1's dialog
-#define IDC_UPD_FILE_STATUS 0x415
-#define IDC_UPD_RECORD_STATUS 0x416
-#define IDC_UPD_TOTAL_PERCENT 0x417
-#define IDC_UPD_FILE_PERCENT 0x418
-#define IDC_UPD_RATE 0x419
-#define IDC_UPD_ACTION 0x491
-#define IDC_UPD_RESOURCE_LABEL 0x492
-#define IDC_UPD_FILE_COUNT 0x554
-#define IDC_UPD_TOTAL_COUNT 0x555
-#define IDC_UPD_FILE_BAR 0x556
-#define IDC_UPD_TOTAL_BAR 0x557
 
 // SYNTHETIC: AOA_2_8_0 0x445960
 // $E

@@ -3,10 +3,7 @@
 #include "StdAfx.h"
 
 #include "CharacterPages.h"
-
-#define IDC_BIRTH_REGION 0x577
-#define IDC_POLITICAL_VIEW 0x497
-#define IDC_POLITICAL_PARTY 0x495
+#include "Resource.h"
 
 // FUNCTION: AOA_2_9_2 0x40B690
 // ??0CCharacterHistory@@QAE@PAVCWnd@@@Z

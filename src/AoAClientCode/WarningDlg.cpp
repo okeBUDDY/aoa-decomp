@@ -4,11 +4,7 @@
 
 #include "ActiveSkin.h"
 #include "CharacterPages.h"
-
-#define IDC_WARNING_TEXT 0x565
-// ActiveSkin buttons (SkinButton controls)
-#define IDC_WARNING_YES 0x564
-#define IDC_WARNING_NO 0x563
+#include "Resource.h"
 
 // FUNCTION: AOA_2_9_2 0x40B420
 // ??0CWarningDlg@@QAE@PBDPAVCWnd@@@Z

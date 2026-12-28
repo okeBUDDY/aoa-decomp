@@ -33,7 +33,9 @@ Each linked exe is the original byte for byte (`tools/samebytes.py`):
 | 2.11.1 | `12ab88ca950e7b2c6297489c590c7b144a062e3a6651a06b2e23bc003967f469` |
 
 What does not come from our source:
-- The resources, which `tools/link.py` takes out of the original exe, and the build time that it writes into the header.
+- The pictures, cursors and the skins of the windows, which are files of the game: `tools/exeres.py` takes them out of the original exe
+  when `src/AoAClientCode/AoAClient.rc` is compiled. The dialogs and menus are written out in that file. Also the build time in the header,
+  which `tools/link.py` writes.
 - The order of the functions, which the linker gets as a list, as a linker script would give it: which of several equal functions
   it keeps depends on functions that the original dropped without a trace (`tools/linkorder.py`).
 - Code and files that the game never uses are guesses where only traces of them are left (`docs/guesses.md`), among them the empty files in

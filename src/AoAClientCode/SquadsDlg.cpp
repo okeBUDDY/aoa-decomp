@@ -8,15 +8,8 @@
 #include "AoA_Notify.hpp"
 #include "ClientComm.h"
 #include "PlayerLoginInfo.hpp"
+#include "Resource.h"
 #include "StationDlg.h"
-
-#define IDC_LEAVE_SQUAD 0x546
-#define IDC_RETIRE_SQUAD 0x547
-#define IDC_CREATE_SQUAD 0x548  // "New Squad"
-#define IDC_PAGE_FRAME 0x549    // where the pages sit
-#define IDC_ROSTERS 0x54A       // these three show a page each
-#define IDC_DIPLOMACY 0x54B
-#define IDC_SQUAD_MESSAGES 0x54C
 
 // FUNCTION: AOA_2_8_0 0x404C10
 CAoA_Squad_mfc::CAoA_Squad_mfc(CWnd* pcParent)

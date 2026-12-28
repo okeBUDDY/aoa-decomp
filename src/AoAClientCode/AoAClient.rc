@@ -1,0 +1,1735 @@
+// The resources of the game: icon, cursors, dialogs, pictures and menus. The ids
+// are in Resource.h.
+// The order is that of the original's resources. Pictures, cursors and the data
+// of the ActiveX controls (which holds the skins of the windows) are files of
+// the game: tools/exeres.py takes them out of the original exe, see
+// docs/tools.md.
+
+#include "Resource.h"
+#include "afxres.h"
+#include "commctrl.h"
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+#pragma code_page(1252)
+
+// The controls of ActiveSkin
+#define SKIN_BUTTON "{53FA8D41-2CDD-11D3-9DD0-D3CD4078982A}"
+#define SKIN_PANEL "{53FA8D47-2CDD-11D3-9DD0-D3CD4078982A}"
+#define SKIN_LABEL "{53FA8D4A-2CDD-11D3-9DD0-D3CD4078982A}"
+#define SKIN_FORM "{972DE6C2-8B09-11D2-B652-A1FD6CC34260}"
+
+// In a DLGINIT resource: add a text to a combo box
+#define INIT_ADD_STRING 0x403
+
+/////////////////////////////////////////////////////////////////////////////
+// Icon
+//
+
+AOA_ICON ICON DISCARDABLE "icon.ico"
+
+/////////////////////////////////////////////////////////////////////////////
+// Cursors
+//
+
+IDC_GAME_ARROW CURSOR DISCARDABLE "cursor102.cur"
+IDC_GAME_CROSS CURSOR DISCARDABLE "cursor103.cur"
+
+/////////////////////////////////////////////////////////////////////////////
+// Dialogs
+//
+
+IDD_STATION DIALOGEX 0, 0, 459, 228
+STYLE WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU |
+      WS_MINIMIZEBOX | WS_MAXIMIZEBOX | DS_ABSALIGN | DS_MODALFRAME |
+      DS_CENTER
+CAPTION "Ace of Angels: Station"
+FONT 8, "Verdana", 0, 0, 0x1
+BEGIN
+    CTEXT           "", IDC_STATUS, 295, 10, 140, 15, SS_CENTERIMAGE | SS_SUNKEN
+    CTEXT           "AoA Notify", IDC_STATIC, 290, 130, 102, 9, SS_CENTERIMAGE |
+                    SS_SUNKEN | NOT WS_VISIBLE
+    EDITTEXT        IDC_ST_FIND_EDIT, 307, 142, 85, 12, ES_AUTOHSCROLL |
+                    NOT WS_VISIBLE | NOT WS_TABSTOP, WS_EX_TRANSPARENT
+    COMBOBOX        IDC_ST_FIND_COLUMN, 352, 155, 41, 35, CBS_DROPDOWN |
+                    CBS_SORT | WS_VSCROLL | NOT WS_VISIBLE, WS_EX_TRANSPARENT
+    LTEXT           "Find:", IDC_STATIC, 371, 170, 20, 10, NOT WS_VISIBLE,
+                    WS_EX_TRANSPARENT
+    CONTROL         "", IDC_ST_TEXT_ANCHOR, "STATIC", SS_GRAYRECT |
+                    NOT WS_VISIBLE, 280, 195, 166, 25
+    PUSHBUTTON      "Play", IDC_ST_PLAY, 295, 60, 46, 14, NOT WS_TABSTOP
+    PUSHBUTTON      "Bug Report", IDC_ST_BUG_REPORT, 295, 75, 46, 14,
+                    WS_DISABLED | NOT WS_TABSTOP
+    PUSHBUTTON      "Quit", IDC_ST_QUIT, 295, 90, 46, 14, NOT WS_TABSTOP
+    CONTROL         "Show All (online/offline)", IDC_SRV_SHOW_ALL, "BUTTON",
+                    BS_AUTORADIOBUTTON | NOT WS_VISIBLE, 302, 120, 90, 10,
+                    WS_EX_TRANSPARENT
+    PUSHBUTTON      "Squad Manager", IDC_BTN_SQUADMGR, 390, 175, 61, 14,
+                    WS_DISABLED | NOT WS_TABSTOP
+    PUSHBUTTON      "Player Info", IDC_ST_PLAYER_INFO, 405, 120, 46, 14,
+                    NOT WS_TABSTOP
+    PUSHBUTTON      "Outerchange", IDC_ST_OUTERCHANGE, 400, 105, 51, 14,
+                    NOT WS_TABSTOP
+    DEFPUSHBUTTON   "Add Handle", IDC_ST_ADD_HANDLE, 405, 135, 46, 12,
+                    NOT WS_TABSTOP
+    PUSHBUTTON      "View Messages", IDC_ST_MESSAGES, 275, 30, 166, 14,
+                    NOT WS_VISIBLE | NOT WS_TABSTOP
+    GROUPBOX        "Defunct", IDC_STATIC, 260, 0, 195, 225, NOT WS_VISIBLE
+    PUSHBUTTON      "Commit", IDC_ST_COMMIT, 285, 160, 44, 11, WS_DISABLED |
+                    WS_GROUP | NOT WS_VISIBLE | NOT WS_TABSTOP
+    DEFPUSHBUTTON   "Change Password", IDC_ST_CHANGE_PASSWORD, 275, 180, 70, 11,
+                    NOT WS_VISIBLE | NOT WS_TABSTOP
+    COMBOBOX        IDC_PRF_SQUAD, 43, 32, 118, 77, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_PRF_HANDLE, 43, 16, 68, 77, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+#if AOA_VERSION < AOA_2_9_2
+    EDITTEXT        IDC_PRF_OLD_PASSWORD, 93, 88, 99, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP | NOT WS_VISIBLE
+    EDITTEXT        IDC_PRF_NEW_PASSWORD, 93, 106, 99, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP | NOT WS_VISIBLE
+    EDITTEXT        IDC_PRF_CONFIRM_PASSWORD, 93, 124, 99, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP | NOT WS_VISIBLE
+#else
+    EDITTEXT        IDC_PRF_OLD_PASSWORD, 93, 96, 99, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP | NOT WS_VISIBLE
+    EDITTEXT        IDC_PRF_NEW_PASSWORD, 93, 114, 99, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP | NOT WS_VISIBLE
+    EDITTEXT        IDC_PRF_CONFIRM_PASSWORD, 93, 132, 99, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP | NOT WS_VISIBLE
+#endif
+    CONTROL         "", IDC_SKIN_ADD_HANDLE, SKIN_BUTTON, NOT WS_VISIBLE,
+                    115, 15, 45, 14
+    CONTROL         "", IDC_PRF_HANDLE_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 16, 17, 25, 10
+    CONTROL         "", IDC_PRF_SQUAD_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 16, 34, 25, 10
+#if AOA_VERSION < AOA_2_9_2
+    CONTROL         "", IDC_SKIN_OUTERCHANGE, SKIN_BUTTON, NOT WS_VISIBLE,
+                    15, 50, 165, 25
+    CONTROL         "", IDC_SKIN_PROFILE_PASSWORD, SKIN_BUTTON, NOT WS_VISIBLE,
+                    20, 90, 10, 10
+    CONTROL         "", IDC_SKIN_COMMIT, SKIN_BUTTON, WS_DISABLED |
+                    NOT WS_VISIBLE, 148, 143, 44, 11
+    CONTROL         "", IDC_PRF_OLD_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 43, 90, 45, 8
+    CONTROL         "", IDC_PRF_NEW_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 43, 109, 45, 8
+    CONTROL         "", IDC_PRF_CONFIRM_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 43, 128, 45, 8
+    CONTROL         "", IDC_PRF_PANEL, SKIN_PANEL, NOT WS_VISIBLE,
+                    15, 85, 180, 73
+#else
+    CONTROL         "", IDC_SKIN_OUTERCHANGE, SKIN_BUTTON, NOT WS_VISIBLE,
+                    15, 52, 146, 17
+    CONTROL         "", IDC_SKIN_PROFILE_PASSWORD, SKIN_BUTTON, NOT WS_VISIBLE,
+                    20, 98, 10, 10
+    CONTROL         "", IDC_SKIN_COMMIT, SKIN_BUTTON, WS_DISABLED |
+                    NOT WS_VISIBLE, 148, 150, 44, 11
+    CONTROL         "", IDC_PRF_OLD_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 43, 98, 45, 8
+    CONTROL         "", IDC_PRF_NEW_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 43, 117, 45, 8
+    CONTROL         "", IDC_PRF_CONFIRM_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 43, 136, 45, 8
+    CONTROL         "", IDC_PRF_PANEL, SKIN_PANEL, NOT WS_VISIBLE,
+                    15, 93, 180, 73
+#endif
+    COMBOBOX        IDC_OPT_DEVICE, 47, 22, 93, 40, CBS_DROPDOWNLIST |
+                    WS_DISABLED | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_OPT_MODE, 47, 38, 93, 75, CBS_DROPDOWNLIST |
+                    WS_DISABLED | WS_VSCROLL | NOT WS_VISIBLE
+    CONTROL         "", IDC_OPT_BILLBOARDING, "BUTTON", BS_AUTOCHECKBOX |
+                    BS_VCENTER | BS_CENTER | BS_FLAT | WS_TABSTOP |
+                    NOT WS_VISIBLE, 94, 62, 8, 8
+    CONTROL         "", IDC_OPT_SIMPLE_SAFE_ZONE, "BUTTON", BS_AUTOCHECKBOX |
+                    BS_VCENTER | BS_CENTER | BS_FLAT | WS_TABSTOP |
+                    NOT WS_VISIBLE, 24, 62, 8, 8
+    CONTROL         "", IDC_OPT_SOUND, "BUTTON", BS_AUTOCHECKBOX | BS_VCENTER |
+                    BS_CENTER | BS_FLAT | WS_TABSTOP | NOT WS_VISIBLE,
+                    162, 148, 8, 8
+    CONTROL         "", IDC_OPT_MUSIC, "BUTTON", BS_AUTOCHECKBOX | BS_VCENTER |
+                    BS_CENTER | BS_FLAT | WS_TABSTOP | NOT WS_VISIBLE,
+                    162, 161, 8, 8
+    COMBOBOX        IDC_OPT_FLIGHT_CONTROL, 23, 137, 129, 45, CBS_DROPDOWNLIST |
+                    WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    PUSHBUTTON      "<-\n\n<-", IDC_OPT_DETECT, 142, 22, 15, 30, BS_MULTILINE |
+                    NOT WS_VISIBLE | NOT WS_TABSTOP
+    CONTROL         "", IDC_OPT_INVERT_Y, "BUTTON", BS_AUTOCHECKBOX |
+                    BS_VCENTER | BS_CENTER | BS_FLAT | WS_TABSTOP |
+                    NOT WS_VISIBLE, 24, 155, 8, 8
+    COMBOBOX        IDC_OPT_THROTTLE_TRIM, 23, 180, 129, 45, CBS_DROPDOWNLIST |
+                    WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    CONTROL         "", IDC_OPT_NEBULAE, "BUTTON", BS_AUTOCHECKBOX |
+                    BS_VCENTER | BS_CENTER | BS_FLAT | WS_TABSTOP |
+                    NOT WS_VISIBLE, 94, 76, 8, 8
+    CONTROL         "-2", IDC_OPT_GAMMA_M2, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP | NOT WS_VISIBLE, 22, 102, 20, 10
+    CONTROL         "-1", IDC_OPT_GAMMA_M1, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP | NOT WS_VISIBLE, 44, 102, 20, 10
+    CONTROL         "Normal", IDC_OPT_GAMMA_NORMAL, "BUTTON",
+                    BS_AUTORADIOBUTTON | WS_TABSTOP | NOT WS_VISIBLE,
+                    68, 102, 35, 10
+    CONTROL         "+1", IDC_OPT_GAMMA_P1, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP | NOT WS_VISIBLE, 104, 102, 20, 10
+    CONTROL         "+2", IDC_OPT_GAMMA_P2, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP | NOT WS_VISIBLE, 128, 102, 20, 10
+    CONTROL         "", IDC_OPT_PANEL2, SKIN_PANEL, NOT WS_VISIBLE,
+                    20, 100, 135, 13
+    CONTROL         "", IDC_OPT_SOUND_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    172, 147, 45, 10
+    CONTROL         "", IDC_OPT_MUSIC_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    172, 161, 45, 10
+    CONTROL         "", IDC_OPT_PANEL4, SKIN_PANEL, NOT WS_VISIBLE,
+                    159, 142, 62, 34
+    CONTROL         "", IDC_OPT_DEVICE_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    24, 25, 20, 10
+    CONTROL         "", IDC_OPT_MODE_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    24, 41, 20, 10
+    CONTROL         "", IDC_OPT_SAFE_ZONE_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    35, 60, 52, 10
+    CONTROL         "", IDC_OPT_BILLBOARDING_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    105, 60, 45, 10
+    CONTROL         "", IDC_OPT_NEBULAE_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    105, 76, 45, 10
+    CONTROL         "", IDC_OPT_PANEL1, SKIN_PANEL, NOT WS_VISIBLE,
+                    20, 20, 139, 70
+    CONTROL         "", IDC_SKIN_RESET_HUD, SKIN_BUTTON, NOT WS_VISIBLE,
+                    160, 121, 50, 13
+    CONTROL         "", IDC_OPT_GAMMA_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    160, 100, 52, 10
+    CONTROL         "", IDC_OPT_CONTROL_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    24, 126, 100, 10
+    CONTROL         "", IDC_OPT_THROTTLE_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    24, 169, 100, 10
+    CONTROL         "", IDC_OPT_INVERT_Y_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    34, 155, 100, 9
+    CONTROL         "", IDC_OPT_PANEL3, SKIN_PANEL, NOT WS_VISIBLE,
+                    20, 118, 135, 80
+    CONTROL         "List1", IDC_ST_PLAYER_LIST, "SysListView32", LVS_REPORT |
+                    LVS_SHOWSELALWAYS | WS_TABSTOP, 23, 134, 187, 71
+    CONTROL         "List2", IDC_SRV_LIST, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_TABSTOP, 22, 18, 133, 55
+    CTEXT           "", IDC_SRV_TOTAL_PLAYERS, 175, 116, 30, 9, SS_SUNKEN
+    CTEXT           "", IDC_SRV_TOTAL_PLAYERS2, 175, 106, 30, 9, SS_SUNKEN
+    CTEXT           "", IDC_SRV_ARENA_PLAYERS, 175, 96, 30, 9, SS_SUNKEN
+    CONTROL         "", IDC_SRV_LOGINS_LABEL, SKIN_LABEL, 0, 176, 81, 28, 12
+    CONTROL         "", IDC_SKIN_PLAY, SKIN_BUTTON, 0, 20, 82, 50, 15
+    CONTROL         "", IDC_SKIN_QUIT, SKIN_BUTTON, 0, 20, 112, 50, 15
+    CONTROL         "", IDC_SKIN_BUG_REPORT, SKIN_BUTTON, 0, 20, 97, 50, 15
+    CONTROL         "", IDC_SKIN_SHOW_ALL, SKIN_BUTTON, NOT WS_VISIBLE,
+                    210, 0, 11, 10
+    CONTROL         "", IDC_SKIN_ONLINE_SELECTED, SKIN_BUTTON, NOT WS_VISIBLE,
+                    210, 10, 11, 10
+    CONTROL         "", IDC_SKIN_ONLINE_STATION, SKIN_BUTTON, NOT WS_VISIBLE,
+                    210, 20, 11, 10
+    CONTROL         "", IDC_SRV_SELECTED_LABEL, SKIN_LABEL, 0, 88, 95, 85, 10
+    CONTROL         "", IDC_SRV_ALL_LABEL, SKIN_LABEL, 0, 88, 105, 85, 10
+    CONTROL         "", IDC_SRV_STATION_LABEL, SKIN_LABEL, 0, 88, 115, 85, 10
+    CONTROL         "", IDC_SRV_PANEL1, SKIN_PANEL, 0, 20, 131, 195, 78
+    CONTROL         "", IDC_SRV_PANEL2, SKIN_PANEL, 0, 20, 15, 140, 62
+    CONTROL         "Show Online (selected)", IDC_SRV_SHOW_SELECTED, "BUTTON",
+                    BS_AUTORADIOBUTTON, 75, 95, 8, 10, WS_EX_TRANSPARENT
+    CONTROL         "Show Online (all servers)", IDC_SRV_SHOW_ONLINE, "BUTTON",
+                    BS_AUTORADIOBUTTON, 75, 105, 8, 10, WS_EX_TRANSPARENT
+    CONTROL         "Show Online (station)", IDC_SRV_SHOW_STATION, "BUTTON",
+                    BS_AUTORADIOBUTTON, 75, 115, 8, 10, WS_EX_TRANSPARENT
+    CONTROL         "Gfx Debug", IDC_GFX_DEBUG, "BUTTON", BS_AUTOCHECKBOX |
+                    WS_TABSTOP | NOT WS_VISIBLE, 90, 212, 56, 9
+#if AOA_VERSION < AOA_2_8_2
+    CONTROL         "", IDC_STATION_SKIN, SKIN_FORM, 0, 9, 203, 16, 16
+#else
+    CONTROL         "", IDC_STATION_SKIN, SKIN_FORM, 0, 23, 205, 16, 16
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+    CONTROL         "", IDC_SKIN_CHARACTER, SKIN_BUTTON, NOT WS_VISIBLE,
+                    15, 72, 146, 16
+#endif
+END
+
+NOGFX_DIALOG DIALOGEX 0, 0, 312, 246
+STYLE WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU | DS_ABSALIGN |
+      DS_MODALFRAME | DS_CENTER
+CAPTION "Ace of Angles (No Gfx)"
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    PUSHBUTTON      "Terminate Session", IDC_CHAT_QUIT, 120, 225, 72, 14
+    GROUPBOX        "Keyboard focus control", IDC_STATIC, 73, 170, 165, 45
+    CONTROL         "Return Focus to Game Engine", IDC_CHAT_ACTIVATE, "BUTTON",
+                    BS_AUTOCHECKBOX | BS_VCENTER | BS_CENTER | BS_PUSHLIKE |
+                    WS_TABSTOP, 88, 185, 135, 20
+    EDITTEXT        IDC_CHAT_LINE, 10, 150, 295, 12, ES_MULTILINE |
+                    ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN
+    CONTROL         "List1", IDC_CHAT_MESSAGES, "SysListView32", LVS_REPORT |
+                    LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP, 10, 5, 295, 140,
+                    WS_EX_STATICEDGE
+END
+
+IDD_ASSERT DIALOG DISCARDABLE 0, 0, 114, 50
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME |
+      DS_SETFOREGROUND | DS_CENTER
+CAPTION "Assertion"
+FONT 8, "Verdana"
+BEGIN
+    DEFPUSHBUTTON   "OK", IDOK, 30, 30, 50, 14
+    CTEXT           "ASSERT!!!", IDC_STATIC, 5, 10, 103, 15, SS_CENTERIMAGE |
+                    SS_SUNKEN
+END
+
+IDD_LOGIN_ERR DIALOGEX 0, 0, 183, 67
+STYLE WS_POPUP | WS_VISIBLE | DS_ABSALIGN | DS_SYSMODAL | DS_3DLOOK |
+      DS_MODALFRAME | DS_CENTER
+FONT 8, "Verdana", 0, 0, 0x1
+BEGIN
+    DEFPUSHBUTTON   "Ok", IDC_ERR_OK, 66, 46, 50, 14
+    CTEXT           "Message...", IDC_ERR_TITLE, 7, 7, 169, 10, SS_CENTERIMAGE |
+                    SS_SUNKEN
+    EDITTEXT        IDC_ERR_TEXT, 7, 19, 169, 21, ES_CENTER | ES_MULTILINE |
+                    ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER,
+                    WS_EX_STATICEDGE
+END
+
+IDD_HANDLE DIALOG DISCARDABLE 0, 0, 174, 84
+STYLE WS_POPUP | WS_VISIBLE | WS_CAPTION | DS_ABSALIGN | DS_SYSMODAL |
+      DS_3DLOOK | DS_MODALFRAME | DS_CENTER
+CAPTION "Dialog"
+FONT 8, "MS Sans Serif"
+BEGIN
+    DEFPUSHBUTTON   "Yes", IDC_HANDLE_YES, 18, 57, 50, 14
+    PUSHBUTTON      "No", IDC_HANDLE_NO, 108, 57, 50, 14
+    CTEXT           "name", IDC_HANDLE_LOGIN, 18, 21, 141, 10, SS_CENTERIMAGE |
+                    SS_SUNKEN
+    GROUPBOX        "New Character", IDC_STATIC, 7, 7, 160, 70
+    LTEXT           "Name not found, would you like to create it?", IDC_STATIC,
+                    23, 39, 135, 10
+END
+
+IDD_UPDATE DIALOGEX 0, 0, 186, 148
+STYLE WS_POPUP | WS_CAPTION | DS_MODALFRAME | DS_CENTER
+CAPTION "Ace of Angels Game Update"
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    LTEXT           "Data File:", IDC_STATIC, 15, 27, 31, 11, SS_CENTERIMAGE
+    LTEXT           "Resource:", IDC_UPD_RESOURCE_LABEL, 12, 40, 35, 13,
+                    SS_CENTERIMAGE
+    CTEXT           "File name", IDC_UPD_FILE, 53, 28, 119, 10, SS_CENTERIMAGE |
+                    SS_SUNKEN
+    CTEXT           "Record name", IDC_UPD_NEXT_FILE, 53, 43, 119, 10,
+                    SS_CENTERIMAGE | SS_SUNKEN, WS_EX_STATICEDGE
+    GROUPBOX        "", IDC_STATIC, 5, 15, 175, 114
+    CTEXT           "Synchronizing Game Resources", IDC_UPD_ACTION,
+                    5, 2, 175, 14, SS_CENTERIMAGE | SS_SUNKEN
+    LTEXT           "Total:", IDC_STATIC, 26, 73, 22, 10
+    CTEXT           "0", IDC_UPD_TOTAL_PERCENT, 151, 72, 21, 10,
+                    SS_CENTERIMAGE | SS_SUNKEN
+    PUSHBUTTON      "Abort", IDC_UPD_QUIT, 145, 132, 35, 13, 0,
+                    WS_EX_TRANSPARENT
+    CTEXT           "x/y", IDC_UPD_TOTAL_COUNT, 53, 72, 92, 10, SS_CENTERIMAGE |
+                    SS_SUNKEN
+    LTEXT           "This File:", IDC_STATIC, 16, 58, 32, 10
+    CTEXT           "0", IDC_UPD_FILE_PERCENT, 151, 57, 21, 10, SS_CENTERIMAGE |
+                    SS_SUNKEN
+    CTEXT           "x/y", IDC_UPD_FILE_COUNT, 53, 57, 92, 10, SS_CENTERIMAGE |
+                    SS_SUNKEN
+    CONTROL         "Progress1", IDC_UPD_FILE_BAR, "msctls_progress32",
+                    WS_BORDER, 13, 86, 159, 9
+    CONTROL         "Progress1", IDC_UPD_TOTAL_BAR, "msctls_progress32",
+                    WS_BORDER, 13, 100, 159, 9
+    LTEXT           "KB/Sec:", IDC_STATIC, 99, 114, 34, 10
+    CTEXT           "0", IDC_UPD_RATE, 138, 113, 34, 10, SS_CENTERIMAGE |
+                    SS_SUNKEN
+END
+
+IDD_LOGIN DIALOG DISCARDABLE 0, 0, 179, 221
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER
+CAPTION "AoA Login Dialog"
+FONT 8, "Verdana"
+BEGIN
+    LTEXT           "Handle", IDC_STATIC, 10, 90, 30, 10, SS_CENTERIMAGE |
+                    NOT WS_VISIBLE
+    LTEXT           "Password:", IDC_STATIC, 10, 104, 35, 10, SS_CENTERIMAGE |
+                    NOT WS_VISIBLE
+    EDITTEXT        IDC_LOGIN_EMAIL, 45, 2, 70, 12, ES_AUTOHSCROLL
+    EDITTEXT        IDC_PASSWORD, 45, 20, 70, 12, ES_PASSWORD | ES_AUTOHSCROLL
+    CONTROL         "", IDC_SAVE_PASSWORD, "BUTTON", BS_AUTOCHECKBOX | BS_FLAT,
+                    120, 22, 8, 8
+    CONTROL         "", IDC_SAVE_LOGIN, "BUTTON", BS_AUTOCHECKBOX | BS_FLAT,
+                    120, 4, 8, 8
+    COMBOBOX        IDC_SERVER, 45, 37, 88, 35, CBS_DROPDOWN | WS_VSCROLL |
+                    WS_TABSTOP
+    LTEXT           "Station IP:", IDC_STATIC, 10, 137, 35, 10, SS_CENTERIMAGE |
+                    NOT WS_VISIBLE
+    DEFPUSHBUTTON   "Play Online", IDC_LOGIN, 5, 180, 53, 17, NOT WS_VISIBLE |
+                    NOT WS_TABSTOP
+    PUSHBUTTON      "Offline", IDC_PLAY_OFFLINE, 60, 180, 50, 17,
+                    NOT WS_VISIBLE | NOT WS_TABSTOP
+    PUSHBUTTON      "Quit", IDC_QUIT, 5, 200, 160, 16, NOT WS_VISIBLE |
+                    NOT WS_TABSTOP
+#if AOA_VERSION < AOA_2_8_2
+    CTEXT           "", IDC_LOGIN_STATUS, 5, 155, 160, 15, SS_CENTERIMAGE |
+                    SS_SUNKEN | NOT WS_VISIBLE
+#else
+    CTEXT           "", IDC_LOGIN_STATUS, 5, 156, 160, 15, SS_CENTERIMAGE |
+                    SS_SUNKEN | NOT WS_VISIBLE
+#endif
+    PUSHBUTTON      "Tutorial Mode", IDC_TUTORIAL_MODE, 112, 180, 53, 17,
+                    NOT WS_VISIBLE | NOT WS_TABSTOP
+    PUSHBUTTON      "Create New Account", IDC_CREATE_ACCOUNT, 7, 122, 76, 11,
+                    NOT WS_VISIBLE | NOT WS_TABSTOP
+    PUSHBUTTON      "Send Password", IDC_SEND_PASSWORD, 83, 122, 80, 11,
+                    NOT WS_VISIBLE | NOT WS_TABSTOP
+#if AOA_VERSION < AOA_2_8_2
+    CONTROL         "", IDC_LOGIN_SKIN, SKIN_FORM, 0, 6, 9, 20, 20
+#else
+    CONTROL         "", IDC_LOGIN_SKIN, SKIN_FORM, 0, 88, 70, 20, 20
+#endif
+END
+
+IDD_DISCLAIMER DIALOG DISCARDABLE 0, 0, 248, 215
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME
+CAPTION "AoA Disclaimer"
+FONT 8, "Verdana"
+BEGIN
+    DEFPUSHBUTTON   "Continue", IDC_DISCLAIMER_CONTINUE, 55, 195, 50, 14
+    PUSHBUTTON      "Quit", IDC_DISCLAIMER_QUIT, 135, 195, 50, 14
+    CTEXT           "Ace of Angels Legal Disclaimer", IDC_DISCLAIMER_TITLE,
+                    5, 5, 234, 20, SS_CENTERIMAGE
+    CONTROL         "I have read the disclaimer and agree to it's conditions",
+                    IDC_DISCLAIMER_AGREE, "BUTTON", BS_AUTOCHECKBOX |
+                    WS_TABSTOP, 10, 180, 190, 10
+    CONTROL         "", IDC_DISCLAIMER_FRAME, "STATIC", SS_BLACKFRAME,
+                    5, 25, 235, 150
+END
+
+IDD_BUG_REPORT DIALOGEX 0, 0, 247, 181
+STYLE WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU |
+      DS_MODALFRAME | DS_CENTER
+CAPTION "AoA Bug Reporting Tool"
+FONT 8, "Verdana", 0, 0, 0x1
+BEGIN
+    PUSHBUTTON      "Submit", IDC_RPT_SEND, 55, 160, 50, 14
+    PUSHBUTTON      "Cancel", IDC_RPT_CANCEL, 135, 160, 50, 14
+    LTEXT           "Please use this dialog to submit a bug report to the Ace of Angels Development team. Briefly describe the problem you are experiencing and how is it produced.",
+                    IDC_STATIC, 5, 5, 235, 30, SS_SUNKEN
+    EDITTEXT        IDC_RPT_TEXT, 5, 55, 235, 95, ES_MULTILINE |
+                    ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL,
+                    WS_EX_CLIENTEDGE
+    LTEXT           "Message Length:", IDC_STATIC, 10, 40, 55, 10
+    LTEXT           "", IDC_RPT_COUNT, 70, 40, 20, 10, SS_SUNKEN
+    LTEXT           "/", IDC_STATIC, 95, 40, 8, 10
+    LTEXT           "", IDC_RPT_MAX, 105, 40, 20, 10, SS_SUNKEN
+END
+
+IDD_STATION_SQUADS DIALOG DISCARDABLE 0, 0, 305, 256
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_ABSALIGN | DS_3DLOOK |
+      DS_MODALFRAME | DS_CENTER
+CAPTION "Squad Manager"
+FONT 8, "MS Sans Serif"
+BEGIN
+    COMBOBOX        IDC_SQUAD_COMBO, 2, 2, 125, 77, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP
+#if AOA_VERSION < AOA_2_9_2
+    GROUPBOX        "", IDC_PAGE_FRAME, 1, 35, 300, 220, BS_CENTER | BS_FLAT |
+                    NOT WS_VISIBLE
+#else
+    GROUPBOX        "", IDC_PAGE_FRAME, 2, 36, 300, 220, BS_CENTER | BS_FLAT |
+                    NOT WS_VISIBLE
+#endif
+    CONTROL         "", IDC_LEAVE_SQUAD, SKIN_BUTTON, 0, 130, 2, 57, 14
+    CONTROL         "", IDC_RETIRE_SQUAD, SKIN_BUTTON, 0, 188, 2, 57, 14
+    CONTROL         "", IDC_CREATE_SQUAD, SKIN_BUTTON, 0, 246, 2, 57, 14
+    CONTROL         "", IDC_ROSTERS, SKIN_BUTTON, 0, 205, 20, 94, 16
+    CONTROL         "", IDC_DIPLOMACY, SKIN_BUTTON, 0, 105, 20, 94, 16
+    CONTROL         "", IDC_SQUAD_MESSAGES, SKIN_BUTTON, 0, 5, 20, 94, 16
+#if AOA_VERSION < AOA_2_8_2
+    CONTROL         "", IDC_SQUADS_SKIN, SKIN_FORM, 0, 37, 223, 16, 16
+#endif
+#if AOA_VERSION == AOA_2_8_2
+    CONTROL         "", IDC_SQUADS_SKIN, SKIN_FORM, 0, 94, 209, 16, 16
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+    CONTROL         "", IDC_SQUADS_SKIN, SKIN_FORM, 0, 289, 240, 16, 16
+#endif
+END
+
+IDD_ST_ROSTER_PANE DIALOG DISCARDABLE 0, 0, 167, 170
+STYLE WS_CHILD
+FONT 8, "MS Sans Serif"
+BEGIN
+    CONTROL         "Deny Solicitations", IDC_ST_DENY_SOLICITATIONS, "BUTTON",
+                    BS_AUTOCHECKBOX | BS_PUSHLIKE | WS_TABSTOP, 4, 154, 159, 13
+    CONTROL         "List7", IDC_ST_ROSTER_LIST, "SysListView32", LVS_REPORT |
+                    LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP, 4, 9, 159, 144
+    GROUPBOX        "Roster", IDC_ST_ROSTER_ANCHOR, 0, 0, 167, 170, BS_CENTER |
+                    BS_FLAT
+END
+
+IDD_ST_DISPOSITION DIALOG DISCARDABLE 0, 0, 171, 187
+STYLE WS_CHILD
+FONT 8, "MS Sans Serif"
+BEGIN
+    PUSHBUTTON      "A", IDC_DISPOSITION_ALLY, 9, 142, 18, 14
+    PUSHBUTTON      "F", IDC_DISPOSITION_FRIEND, 42, 142, 18, 14
+    PUSHBUTTON      "U", IDC_DISPOSITION_UNFRIENDLY, 109, 142, 18, 14
+    PUSHBUTTON      "H", IDC_DISPOSITION_HOSTILE, 143, 142, 18, 14
+    PUSHBUTTON      "N", IDC_DISPOSITION_NEUTRAL, 75, 142, 18, 14
+    CONTROL         "List8", IDC_DISPOSITION_LIST, "SysListView32", LVS_REPORT |
+                    WS_BORDER | WS_TABSTOP, 7, 11, 157, 130
+    PUSHBUTTON      "Clear All", IDC_DISPOSITION_CLEAR_ALL, 58, 162, 50, 14
+    GROUPBOX        "Disposition", IDC_ST_DISPOSITION_FRAME, 0, 0, 171, 187
+END
+
+IDD_ST_FIND_PANE DIALOGEX 0, 0, 130, 214
+STYLE WS_CHILD
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+#if AOA_VERSION < AOA_2_9_2
+    PUSHBUTTON      "Invite", IDC_ST_INVITE, 4, 196, 39, 14, WS_DISABLED,
+                    WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Solicit", IDC_ST_SOLICIT, 44, 196, 40, 14, WS_DISABLED,
+                    WS_EX_CLIENTEDGE
+#endif
+    PUSHBUTTON      "Info", IDC_ST_SQUAD_INFO, 85, 196, 39, 14, WS_DISABLED,
+                    WS_EX_CLIENTEDGE
+#if AOA_VERSION < AOA_2_8_2
+    EDITTEXT        IDC_ST_FIND_EDIT, 4, 21, 100, 14, ES_MULTILINE |
+                    ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN
+#else
+    EDITTEXT        IDC_ST_FIND_EDIT, 4, 21, 100, 14, ES_AUTOHSCROLL |
+                    ES_WANTRETURN
+#endif
+    DEFPUSHBUTTON   "Go", IDC_ST_FIND_GO, 106, 21, 18, 14, BS_VCENTER |
+                    BS_CENTER, WS_EX_CLIENTEDGE
+    CONTROL         "Players", IDC_ST_FIND_PLAYERS, "BUTTON",
+                    BS_AUTORADIOBUTTON, 4, 9, 39, 10
+    CONTROL         "Squads", IDC_ST_FIND_SQUADS, "BUTTON", BS_AUTORADIOBUTTON,
+                    48, 9, 40, 10
+    CONTROL         "List6", IDC_ST_FIND_LIST, "SysListView32", LVS_REPORT |
+                    LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP, 4, 37, 119, 158
+    GROUPBOX        "Search", IDC_ST_FIND_ANCHOR, 0, 0, 130, 214, BS_CENTER |
+                    BS_FLAT
+END
+
+IDD_ST_NEW_SQUAD DIALOG DISCARDABLE 0, 0, 186, 95
+STYLE WS_POPUP | WS_CAPTION | DS_MODALFRAME | DS_SETFOREGROUND |
+      DS_CENTER
+CAPTION "Create New Squad"
+FONT 8, "MS Sans Serif"
+BEGIN
+    DEFPUSHBUTTON   "OK", IDOK, 81, 78, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 134, 78, 50, 14
+#if AOA_VERSION < AOA_2_8_2
+    EDITTEXT        IDC_NEW_SQUAD_NAME, 57, 39, 123, 15, ES_MULTILINE |
+                    ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN
+#else
+    EDITTEXT        IDC_NEW_SQUAD_NAME, 57, 39, 123, 15, ES_AUTOHSCROLL |
+                    ES_WANTRETURN
+#endif
+    LTEXT           "Leader", IDC_NEW_SQUAD_LEADER, 58, 62, 122, 11
+    LTEXT           "Squad Name:", IDC_STATIC, 6, 41, 44, 8
+    LTEXT           "Squad Leader:", IDC_STATIC, 6, 62, 48, 8
+    LTEXT           "This will create a new squad and you will be the leader of this squad.  Type the name of the squad below.  If you don't want to create this squad press Cancel.",
+                    IDC_STATIC, 8, 6, 172, 27, NOT WS_GROUP
+END
+
+IDD_ACCOUNT DIALOG DISCARDABLE 0, 0, 183, 121
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME |
+      DS_SETFOREGROUND | DS_CENTER
+CAPTION "New AoA Player Account:"
+FONT 8, "Verdana"
+BEGIN
+    DEFPUSHBUTTON   "OK", IDOK, 18, 91, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 116, 92, 50, 14
+    EDITTEXT        IDC_ACCOUNT_EMAIL, 51, 51, 115, 12, ES_AUTOHSCROLL
+    LTEXT           "Handle", IDC_STATIC, 14, 52, 22, 10
+    GROUPBOX        "New Account", IDC_STATIC, 5, 7, 170, 107
+    LTEXT           "Please enter the handle and password you wish to use, if it is already taken you will be prompted for a different one.",
+                    IDC_STATIC, 12, 20, 158, 27
+    EDITTEXT        IDC_PASSWORD, 51, 67, 115, 12, ES_PASSWORD | ES_AUTOHSCROLL
+    LTEXT           "Password", IDC_STATIC, 14, 68, 33, 10
+END
+
+IDD_ST_PLAYER_INFO DIALOG DISCARDABLE 0, 0, 228, 213
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER
+CAPTION "Player Information"
+FONT 8, "MS Sans Serif"
+BEGIN
+    GROUPBOX        "", IDC_STATIC, 4, 128, 220, 81, WS_GROUP
+    EDITTEXT        IDC_PRF_OLD_PASSWORD, 100, 135, 115, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP
+    EDITTEXT        IDC_PRF_NEW_PASSWORD, 100, 153, 115, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP
+    EDITTEXT        IDC_PRF_CONFIRM_PASSWORD, 100, 171, 115, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP
+    LTEXT           "Old Password:", IDC_INFO_OLD_LABEL, 12, 138, 46, 8,
+                    WS_DISABLED
+    LTEXT           "New Password :", IDC_INFO_NEW_LABEL, 12, 156, 52, 8,
+                    WS_DISABLED
+    LTEXT           "Re-Type New Password :", IDC_INFO_CONFIRM_LABEL,
+                    12, 174, 82, 8, WS_DISABLED
+    PUSHBUTTON      "Commit", IDC_ST_COMMIT, 164, 190, 51, 11, WS_DISABLED |
+                    WS_GROUP
+    CONTROL         "List1", IDC_INFO_LIST, "SysListView32", LVS_REPORT |
+                    WS_BORDER, 10, 25, 208, 84
+    LTEXT           "Handle:", IDC_STATIC, 12, 7, 26, 8
+    CTEXT           "Static", IDC_INFO_HANDLE, 57, 6, 158, 10, SS_CENTERIMAGE |
+                    SS_SUNKEN
+    DEFPUSHBUTTON   "Change Password", IDC_ST_CHANGE_PASSWORD, 73, 114, 80, 11
+END
+
+IDD_ST_OPTIONS DIALOG DISCARDABLE 0, 0, 169, 181
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME
+CAPTION "AoA Options"
+FONT 8, "Verdana"
+BEGIN
+    DEFPUSHBUTTON   "OK", IDOK, 60, 160, 50, 14
+    CONTROL         "Invert Y-Axis (pitch)", IDC_OPT_INVERT_Y, "BUTTON",
+                    BS_AUTOCHECKBOX | WS_TABSTOP, 10, 20, 80, 12
+    COMBOBOX        IDC_OPT_THROTTLE_TRIM, 10, 60, 110, 45, CBS_DROPDOWNLIST |
+                    WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Joystick throttle acts as:", IDC_STATIC, 10, 50, 100, 10
+    PUSHBUTTON      "Reset HUD displays", IDC_OPT_RESET_HUD, 10, 80, 110, 13
+    CONTROL         "Enable Graphics", IDC_ST_ADD_HANDLE, "BUTTON",
+                    BS_AUTOCHECKBOX | WS_TABSTOP, 10, 10, 73, 8
+    CONTROL         "Space Nebulae", IDC_OPT_NEBULAE, "BUTTON",
+                    BS_AUTOCHECKBOX | WS_TABSTOP, 10, 35, 62, 8
+    GROUPBOX        "Display Gamma Settings", IDC_STATIC, 10, 105, 150, 35
+    CONTROL         "-2", IDC_OPT_GAMMA_M2, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP, 20, 120, 20, 10
+    CONTROL         "-1", IDC_OPT_GAMMA_M1, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP, 45, 120, 20, 10
+    CONTROL         "Normal", IDC_OPT_GAMMA_NORMAL, "BUTTON",
+                    BS_AUTORADIOBUTTON | WS_TABSTOP, 70, 120, 35, 10
+    CONTROL         "+1", IDC_OPT_GAMMA_P1, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP, 110, 120, 20, 10
+    CONTROL         "+2", IDC_OPT_GAMMA_P2, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP, 135, 120, 20, 10
+END
+
+IDD_OC_MAIN DIALOGEX 0, 0, 285, 308
+STYLE WS_POPUP | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_CAPTION |
+      WS_SYSMENU | DS_MODALFRAME | DS_CENTER
+CAPTION "Outerchange"
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "", IDC_OC_PAGE_FRAME, 3, 32, 278, 275, NOT WS_VISIBLE
+    CONTROL         "Tab2", IDC_OC_TAB, "SysTabControl32", 0, 0, 19, 285, 289,
+                    WS_EX_TRANSPARENT
+    LTEXT           "New Troy", IDC_STATIC, 3, 4, 32, 8
+    PUSHBUTTON      "Refresh", IDC_OC_REFRESH, 235, 0, 50, 14, 0,
+                    WS_EX_CLIENTEDGE | WS_EX_STATICEDGE
+END
+
+IDD_OC_BANK DIALOGEX 0, 0, 280, 277
+STYLE WS_CHILD
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    CONTROL         "Account Balance:", IDC_STATIC, "STATIC",
+                    SS_LEFTNOWORDWRAP | WS_GROUP, 166, 17, 58, 8
+    LTEXT           "Current Fighter Maintence:", IDC_STATIC, 140, 36, 84, 8
+    LTEXT           "Cumulative Tax %:", IDC_STATIC, 165, 55, 59, 8
+    CONTROL         "List1", IDC_OC_HISTORY, "SysListView32", LVS_REPORT |
+                    LVS_NOSORTHEADER | WS_TABSTOP, 5, 97, 269, 76,
+                    WS_EX_CLIENTEDGE
+    LTEXT           "0", IDC_BANK_CREDITS, 233, 17, 38, 11, SS_CENTERIMAGE,
+                    WS_EX_CLIENTEDGE
+    LTEXT           "0", IDC_BANK_MAINTENANCE, 233, 36, 38, 11, SS_CENTERIMAGE,
+                    WS_EX_CLIENTEDGE
+    EDITTEXT        IDC_OC_AMOUNT, 103, 250, 78, 12, ES_AUTOHSCROLL |
+                    ES_NUMBER | NOT WS_BORDER, WS_EX_CLIENTEDGE |
+                    WS_EX_STATICEDGE
+    EDITTEXT        IDC_OC_TRANSFER_TO, 103, 225, 107, 12, ES_AUTOHSCROLL |
+                    NOT WS_BORDER, WS_EX_CLIENTEDGE | WS_EX_STATICEDGE
+    LTEXT           "Amount to Transfer:", IDC_STATIC, 35, 253, 63, 8
+    LTEXT           "Receiving Account:", IDC_STATIC, 34, 226, 64, 8
+    CONTROL         "Player", IDC_BANK_TO_PLAYER, "BUTTON", BS_AUTORADIOBUTTON,
+                    103, 193, 35, 10
+    CONTROL         "Squad", IDC_BANK_TO_SQUAD, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_DISABLED, 103, 206, 37, 10
+    LTEXT           "Receiving Account Type:", IDC_STATIC, 16, 193, 82, 8
+    PUSHBUTTON      "Search", IDC_OC_SEARCH, 212, 225, 41, 12, 0,
+                    WS_EX_CLIENTEDGE
+    GROUPBOX        "Transfers", IDC_STATIC, 2, 178, 275, 94, BS_CENTER
+    PUSHBUTTON      "Transfer", IDC_OC_TRANSFER, 182, 250, 41, 12, 0,
+                    WS_EX_CLIENTEDGE
+    LTEXT           "0", IDC_BANK_TAX, 233, 55, 38, 11, SS_CENTERIMAGE,
+                    WS_EX_CLIENTEDGE
+    GROUPBOX        "Transaction Record", IDC_STATIC, 2, 88, 276, 88, BS_CENTER
+    CONTROL         "List2", IDC_OC_INVENTORY, "SysListView32", LVS_REPORT |
+                    LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP, 3, 5, 130, 74
+END
+
+IDD_RELOGIN DIALOG DISCARDABLE 0, 0, 187, 144
+STYLE WS_POPUP | WS_CAPTION | DS_MODALFRAME | DS_SETFOREGROUND |
+      DS_CENTER
+CAPTION "New Account"
+FONT 8, "MS Sans Serif"
+BEGIN
+    LTEXT           "The handle you entered does not yet have a valid email account.",
+                    IDC_STATIC, 19, 18, 152, 23
+    DEFPUSHBUTTON   "Submit", IDC_ACCOUNT_OK, 12, 120, 54, 12
+    PUSHBUTTON      "Cancel", IDC_ACCOUNT_CANCEL, 120, 120, 54, 12
+    LTEXT           "Please enter a valid email and password below, if you do not have an account with Ace of Angels, simply enter the email address and one will be created for you.",
+                    IDC_STATIC, 19, 42, 152, 36
+    GROUPBOX        "Email Account", IDC_STATIC, 7, 7, 173, 130
+    LTEXT           "Email :", IDC_STATIC, 18, 83, 24, 10
+    EDITTEXT        IDC_RELOGIN_EMAIL, 56, 81, 118, 13, ES_AUTOHSCROLL
+    LTEXT           "Password :", IDC_STATIC, 18, 100, 35, 10
+    EDITTEXT        IDC_PASSWORD, 56, 98, 118, 13, ES_PASSWORD | ES_AUTOHSCROLL
+END
+
+IDD_OC_HANGER DIALOGEX 0, 0, 280, 277
+STYLE WS_CHILD
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    CONTROL         "List1", IDC_RACKS_MISSILES, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_BORDER | WS_TABSTOP, 93, 2, 87, 82
+    CONTROL         "", IDC_HANGER_ICON, "STATIC", SS_BLACKFRAME, 2, 2, 90, 83,
+                    WS_EX_CLIENTEDGE
+    COMBOBOX        IDC_OC_CONFIG, 184, 12, 91, 78, CBS_DROPDOWN | CBS_SORT |
+                    WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Configuration:", IDC_STATIC, 184, 2, 44, 8
+    LTEXT           "Maintenance:", IDC_STATIC, 184, 30, 44, 8
+    CTEXT           "Static", IDC_HANGER_PRICE, 184, 40, 43, 12, SS_CENTERIMAGE,
+                    WS_EX_CLIENTEDGE
+    LTEXT           "/ hour", IDC_STATIC, 230, 42, 20, 8
+    CONTROL         "Tab1", IDC_HANGER_TAB, "SysTabControl32", 0,
+                    3, 88, 274, 185
+    LTEXT           "System Config Not Yet Implemented", IDC_OC_NOT_YET,
+                    85, 145, 114, 8, NOT WS_VISIBLE
+    EDITTEXT        IDC_HANGER_NAME, 94, 173, 120, 12, ES_AUTOHSCROLL |
+                    NOT WS_VISIBLE, WS_EX_STATICEDGE
+    LTEXT           "Configuration Name:", IDC_HANGER_NAME_LABEL,
+                    24, 174, 65, 8, NOT WS_VISIBLE
+    PUSHBUTTON      "Save Configuration", IDC_OC_SAVE, 200, 69, 75, 15,
+                    BS_VCENTER | BS_CENTER, WS_EX_CLIENTEDGE
+    CONTROL         "", IDC_HANGER_TAB_FRAME, "STATIC", SS_BLACKRECT |
+                    NOT WS_VISIBLE, 5, 105, 270, 165
+END
+
+IDD_OC_NAME_SEARCH DIALOGEX 0, 0, 134, 197
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER |
+      DS_CENTERMOUSE
+CAPTION "Search"
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    PUSHBUTTON      "Close", IDCLOSE, 42, 178, 50, 14, 0, WS_EX_CLIENTEDGE
+    CONTROL         "List1", IDC_OC_RESULTS, "SysListView32", LVS_LIST |
+                    WS_BORDER | WS_TABSTOP, 4, 54, 126, 119, WS_EX_CLIENTEDGE
+    EDITTEXT        IDC_OC_NAME, 4, 34, 126, 14, ES_AUTOHSCROLL,
+                    WS_EX_STATICEDGE
+    CONTROL         "Squad", IDC_OC_SQUADS, "BUTTON", BS_AUTORADIOBUTTON,
+                    4, 19, 37, 10
+    CONTROL         "Player", IDC_OC_SEARCH_PLAYERS, "BUTTON",
+                    BS_AUTORADIOBUTTON, 4, 6, 35, 10
+    DEFPUSHBUTTON   "Search", IDC_OC_SEARCH, 57, 11, 50, 14, 0, WS_EX_CLIENTEDGE
+END
+
+IDD_OC_STORE DIALOGEX 0, 0, 279, 279
+STYLE WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    CONTROL         "List1", IDC_OC_SHIPS, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_BORDER | WS_TABSTOP, 5, 30, 246, 83
+    CONTROL         "Tab2", IDC_OC_TAB, "SysTabControl32", TCS_RIGHT |
+                    TCS_VERTICAL | TCS_BUTTONS, 256, 30, 15, 215
+    PUSHBUTTON      "Purchase", IDC_OC_BUY, 213, 254, 45, 12, 0,
+                    WS_EX_CLIENTEDGE
+    EDITTEXT        IDC_OC_QUANTITY, 126, 255, 26, 12, ES_CENTER |
+                    ES_AUTOHSCROLL | ES_NUMBER, WS_EX_STATICEDGE
+    CTEXT           "Cost", IDC_OC_TOTAL, 164, 255, 44, 12, SS_CENTERIMAGE,
+                    WS_EX_CLIENTEDGE
+    CTEXT           "#", IDC_STATIC, 118, 257, 8, 8
+    CTEXT           "$", IDC_STATIC, 156, 257, 8, 8
+    LTEXT           "Static", IDC_OC_ITEM2, 6, 255, 109, 12, SS_CENTERIMAGE,
+                    WS_EX_CLIENTEDGE
+    LTEXT           "Name:", IDC_STATIC, 163, 205, 22, 8
+    LTEXT           "Price per Unit:", IDC_STATIC, 163, 221, 46, 8
+    CTEXT           "Static", IDC_OC_ITEM, 188, 204, 64, 11, SS_CENTERIMAGE,
+                    WS_EX_CLIENTEDGE
+    CTEXT           "Static", IDC_STORE_PRICE, 210, 220, 42, 11, SS_CENTERIMAGE,
+                    WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Sell", IDC_OC_SELL, 213, 254, 46, 12, NOT WS_VISIBLE,
+                    WS_EX_CLIENTEDGE
+    LTEXT           "Current Funds:", IDC_STATIC, 178, 9, 47, 8
+    EDITTEXT        IDC_STORE_CREDITS, 230, 8, 41, 12, ES_AUTOHSCROLL |
+                    ES_READONLY, WS_EX_STATICEDGE
+    EDITTEXT        IDC_OC_DESCRIPTION, 5, 118, 146, 126, ES_MULTILINE |
+                    ES_AUTOVSCROLL | ES_READONLY | ES_WANTRETURN
+    LTEXT           "", IDC_STATIC, 5, 250, 254, 1, SS_ETCHEDHORZ | NOT WS_GROUP
+    CONTROL         "", IDC_STORE_ICON, "STATIC", SS_BLACKFRAME | SS_SUNKEN,
+                    163, 118, 89, 82, WS_EX_TRANSPARENT
+    CONTROL         "List1", IDC_STORE_MISSILES, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_BORDER | WS_TABSTOP | NOT WS_VISIBLE, 5, 30, 246, 83
+    CONTROL         "List1", IDC_OC_PODS, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_BORDER | WS_TABSTOP | NOT WS_VISIBLE, 5, 30, 246, 83
+    CONTROL         "List1", IDC_OC_OWNED, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_BORDER | WS_TABSTOP | NOT WS_VISIBLE, 5, 30, 246, 83
+    CONTROL         "List1", IDC_OC_GUNS, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_BORDER | WS_TABSTOP | NOT WS_VISIBLE, 5, 30, 246, 83
+END
+
+IDD_ACCOUNT_INFO DIALOG DISCARDABLE 0, 0, 193, 236
+STYLE WS_POPUP | WS_CAPTION | DS_SETFOREGROUND | DS_CENTER
+CAPTION "Account Info"
+FONT 8, "MS Sans Serif"
+BEGIN
+    LTEXT           "First Name", IDC_STATIC, 15, 81, 38, 12
+    LTEXT           "Last Name", IDC_STATIC, 15, 95, 36, 12
+    LTEXT           "Email", IDC_STATIC, 15, 110, 31, 12
+    LTEXT           "Your password will be emailed to you. (please verify that the email shown is correct)",
+                    IDC_STATIC, 18, 51, 158, 21
+    GROUPBOX        "Account Information", IDC_STATIC, 7, 7, 179, 222
+    DEFPUSHBUTTON   "Submit", IDC_ACCOUNT_SEND, 14, 207, 50, 14
+    PUSHBUTTON      "Cancel", IDC_ACCOUNT_CANCEL, 128, 208, 50, 14
+    EDITTEXT        IDC_ACCOUNT_FIRST_NAME, 67, 80, 108, 12, ES_AUTOHSCROLL
+    EDITTEXT        IDC_ACCOUNT_LAST_NAME, 67, 95, 108, 12, ES_AUTOHSCROLL
+    EDITTEXT        IDC_NEW_ACCOUNT_EMAIL, 67, 110, 108, 12, ES_AUTOHSCROLL
+    COMBOBOX        IDC_ACCOUNT_CPU, 67, 154, 85, 85, CBS_DROPDOWN | CBS_SORT |
+                    WS_VSCROLL | WS_TABSTOP
+    LTEXT           "System Type", IDC_STATIC, 15, 157, 46, 11
+    CONTROL         "Notify me of Updates", IDC_ACCOUNT_NOTIFY_UPDATES,
+                    "BUTTON", BS_AUTOCHECKBOX | WS_TABSTOP, 67, 127, 78, 10
+    CONTROL         "Notify me of game events", IDC_ACCOUNT_NOTIFY_EVENTS,
+                    "BUTTON", BS_AUTOCHECKBOX | WS_TABSTOP, 67, 140, 90, 10
+    LTEXT           "Please fill out the following information to be considered for the Outerchange",
+                    IDC_STATIC, 17, 22, 158, 21
+    LTEXT           "GFX Card", IDC_STATIC, 16, 171, 46, 11
+    COMBOBOX        IDC_ACCOUNT_VIDEO, 67, 169, 85, 85, CBS_DROPDOWN |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP
+END
+
+IDD_ST_ADD_HANDLE DIALOG DISCARDABLE 0, 0, 251, 130
+STYLE WS_POPUP | WS_CAPTION | DS_SETFOREGROUND | DS_CENTER
+CAPTION "Add Account"
+FONT 8, "MS Sans Serif"
+BEGIN
+    GROUPBOX        "Add Handle", IDC_STATIC, 7, 7, 237, 116
+    LTEXT           "Enter the Handle and Password you wish to associate with the current email account:",
+                    IDC_STATIC, 15, 20, 221, 22
+    EDITTEXT        IDC_NEW_HANDLE_EMAIL, 66, 44, 164, 12, ES_AUTOHSCROLL |
+                    WS_DISABLED
+    LTEXT           "Email", IDC_STATIC, 16, 47, 33, 9
+    LTEXT           "Handle", IDC_STATIC, 16, 64, 33, 9
+    LTEXT           "Password", IDC_STATIC, 16, 81, 33, 9
+    EDITTEXT        IDC_NEW_HANDLE_NAME, 66, 61, 164, 12, ES_AUTOHSCROLL
+    EDITTEXT        IDC_NEW_HANDLE_PASSWORD, 66, 78, 164, 12, ES_PASSWORD |
+                    ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "Request Handle", IDC_NEW_HANDLE_REQUEST, 94, 101, 61, 14
+    PUSHBUTTON      "Cancel", IDC_NEW_HANDLE_CANCEL, 181, 101, 50, 14
+END
+
+IDD_OC_PROGRESS DIALOGEX 0, 0, 187, 47
+STYLE WS_POPUP | WS_CAPTION | DS_ABSALIGN | DS_SYSMODAL |
+      DS_MODALFRAME | DS_SETFOREGROUND | DS_CENTER
+EXSTYLE WS_EX_CLIENTEDGE
+CAPTION "AoA Outerchange"
+FONT 8, "Lucida Console", 0, 0, 0x1
+BEGIN
+    DEFPUSHBUTTON   "Abort", IDC_OC_STOP, 135, 27, 46, 16, 0, WS_EX_STATICEDGE
+    CONTROL         "Progress1", IDC_OC_PROGRESS, "msctls_progress32",
+                    WS_BORDER, 3, 28, 127, 14, WS_EX_CLIENTEDGE |
+                    WS_EX_STATICEDGE
+    LTEXT           "Gathering Information about your account.",
+                    IDC_OC_PROGRESS_TEXT, 10, 10, 165, 8
+END
+
+IDD_MOTD_LIST DIALOGEX 0, 0, 335, 90
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER
+EXSTYLE WS_EX_CLIENTEDGE
+CAPTION "Message of the Day"
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    CONTROL         "List1", IDC_MOTD_MESSAGES, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_BORDER | WS_TABSTOP, 3, 3, 296, 84
+    PUSHBUTTON      "view", IDC_MOTD_READ, 302, 3, 31, 14, 0, WS_EX_STATICEDGE
+    PUSHBUTTON      "delete", IDC_MOTD_DELETE, 302, 19, 31, 14, 0,
+                    WS_EX_STATICEDGE
+END
+
+IDD_MOTD_MESSAGE DIALOGEX 0, 0, 235, 74
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER
+EXSTYLE WS_EX_CLIENTEDGE
+CAPTION "Dialog"
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    EDITTEXT        IDC_MOTD_TEXT, 3, 2, 229, 71, ES_MULTILINE |
+                    ES_AUTOVSCROLL | ES_READONLY | NOT WS_BORDER |
+                    NOT WS_TABSTOP
+END
+
+IDD_OC_SYSTEMS DIALOGEX 0, 0, 271, 151
+STYLE WS_CHILD
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    LISTBOX         IDC_SYSTEM_LIST1, 5, 15, 79, 27, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | LBS_WANTKEYBOARDINPUT | WS_VSCROLL |
+                    WS_TABSTOP | NOT WS_VISIBLE, WS_EX_ACCEPTFILES
+    LISTBOX         IDC_SYSTEM_LIST2, 95, 15, 79, 27, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP |
+                    NOT WS_VISIBLE, WS_EX_ACCEPTFILES
+    LISTBOX         IDC_SYSTEM_LIST3, 185, 15, 79, 27, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP |
+                    NOT WS_VISIBLE, WS_EX_ACCEPTFILES
+    LISTBOX         IDC_SYSTEM_LIST5, 95, 63, 79, 27, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP |
+                    NOT WS_VISIBLE, WS_EX_ACCEPTFILES
+    LISTBOX         IDC_SYSTEM_LIST4, 5, 62, 79, 27, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP |
+                    NOT WS_VISIBLE, WS_EX_ACCEPTFILES
+    LISTBOX         IDC_SYSTEM_LIST6, 185, 63, 79, 27, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP |
+                    NOT WS_VISIBLE, WS_EX_ACCEPTFILES
+    LISTBOX         IDC_SYSTEM_LIST7, 5, 111, 79, 27, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP |
+                    NOT WS_VISIBLE, WS_EX_ACCEPTFILES
+    LISTBOX         IDC_SYSTEM_LIST8, 95, 111, 79, 27, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP |
+                    NOT WS_VISIBLE, WS_EX_ACCEPTFILES
+    COMBOBOX        IDC_SYSTEM_COMBO8, 95, 100, 79, 48, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_SYSTEM_COMBO5, 95, 52, 79, 54, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_SYSTEM_COMBO2, 95, 5, 79, 54, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_SYSTEM_COMBO3, 185, 5, 79, 54, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_SYSTEM_COMBO1, 5, 5, 79, 54, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_SYSTEM_COMBO4, 5, 53, 79, 54, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_SYSTEM_COMBO6, 185, 53, 79, 54, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_SYSTEM_COMBO7, 5, 101, 79, 48, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    PUSHBUTTON      "CLEAR", IDC_SYSTEMS_CLEAR, 190, 100, 67, 11,
+                    NOT WS_VISIBLE, WS_EX_CLIENTEDGE
+END
+
+IDD_OC_GUNS DIALOG DISCARDABLE 0, 0, 271, 151
+STYLE WS_CHILD
+FONT 8, "MS Sans Serif"
+BEGIN
+    COMBOBOX        IDC_OC_GUN1, 14, 12, 103, 61, CBS_DROPDOWNLIST | CBS_SORT |
+                    WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_OC_GUN2, 14, 34, 103, 61, CBS_DROPDOWNLIST | CBS_SORT |
+                    WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_OC_GUN3, 14, 56, 103, 61, CBS_DROPDOWNLIST | CBS_SORT |
+                    WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_OC_GUN4, 14, 78, 103, 61, CBS_DROPDOWNLIST | CBS_SORT |
+                    WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_OC_GUN5, 14, 100, 103, 61, CBS_DROPDOWNLIST | CBS_SORT |
+                    WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_OC_GUN6, 14, 122, 103, 61, CBS_DROPDOWNLIST | CBS_SORT |
+                    WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    GROUPBOX        "Gun Specifications", IDC_STATIC, 130, 5, 135, 135
+    COMBOBOX        IDC_OC_GUN_SPEC, 150, 31, 100, 30, CBS_DROPDOWN | CBS_SORT |
+                    WS_DISABLED | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Maintenance :", IDC_STATIC, 150, 51, 46, 8, WS_DISABLED
+    LTEXT           "Mount :", IDC_STATIC, 150, 65, 25, 8, WS_DISABLED
+    LTEXT           "Damage:", IDC_STATIC, 150, 80, 30, 8, WS_DISABLED
+    LTEXT           "Heat Dissipation :", IDC_STATIC, 150, 96, 56, 8,
+                    WS_DISABLED
+    LTEXT           "Cyclic Rate :", IDC_STATIC, 150, 111, 41, 8, WS_DISABLED
+END
+
+IDD_OC_RACKS DIALOGEX 0, 0, 270, 165
+STYLE WS_CHILD
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    CTEXT           "Rack ?", IDC_OC_RACK, 41, 9, 51, 9, SS_CENTERIMAGE |
+                    SS_SUNKEN
+    CTEXT           "0", IDC_OC_RACK_LEFT, 90, 54, 20, 9, SS_SUNKEN
+    LISTBOX         IDC_OC_RACK_LIST, 20, 68, 92, 74, LBS_NOINTEGRALHEIGHT |
+                    WS_VSCROLL | WS_TABSTOP
+    CTEXT           "0", IDC_OC_RACK_SPACE, 90, 39, 20, 9, SS_SUNKEN
+    CTEXT           "0", IDC_OC_RACK_SIZE, 90, 24, 20, 9, SS_SUNKEN
+    CONTROL         "List1", IDC_RACKS_MISSILES, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_BORDER, 129, 5, 132, 140
+    PUSHBUTTON      ">>>", IDC_OC_NEXT_RACK, 91, 9, 19, 9, BS_VCENTER |
+                    BS_CENTER | BS_FLAT
+    PUSHBUTTON      "<<<", IDC_OC_PREV_RACK, 21, 9, 20, 9, BS_VCENTER |
+                    BS_CENTER | BS_FLAT
+    LTEXT           "Mount Class:", IDC_STATIC, 21, 24, 42, 8
+    LTEXT           "Total Space :", IDC_STATIC, 21, 39, 47, 8
+    LTEXT           "Space Remaining :", IDC_OC_RACK_LEFT_LABEL, 21, 54, 61, 8
+    GROUPBOX        "", IDC_STATIC, 10, 0, 110, 160
+    PUSHBUTTON      "Add To Rack", IDC_OC_ADD_MISSILE, 129, 145, 133, 14, 0,
+                    WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Remove", IDC_OC_REMOVE_MISSILE, 20, 142, 93, 14, 0,
+                    WS_EX_CLIENTEDGE
+END
+
+IDD_STATION_CHAT DIALOG DISCARDABLE 0, 0, 265, 143
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX |
+      WS_MAXIMIZEBOX | DS_MODALFRAME
+CAPTION "Chat"
+FONT 8, "Courier"
+BEGIN
+#if AOA_VERSION < AOA_2_8_2
+    EDITTEXT        IDC_CHAT_EDIT, 5, 114, 175, 12, ES_MULTILINE |
+                    ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN
+    CONTROL         "", IDC_CHAT_SKIN, SKIN_FORM, 0, 182, 114, 18, 20
+#else
+    EDITTEXT        IDC_CHAT_EDIT, 4, 114, 175, 12, ES_MULTILINE |
+                    ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN
+    CONTROL         "", IDC_CHAT_SKIN, SKIN_FORM, 0, 188, 116, 18, 20
+#endif
+    LISTBOX         IDC_CHAT_LIST, 0, 5, 217, 99, LBS_NOINTEGRALHEIGHT |
+                    LBS_NOSEL | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP
+END
+
+IDD_STATION_PROFILE DIALOG DISCARDABLE 0, 0, 226, 216
+STYLE WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU |
+      WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | DS_ABSALIGN |
+      DS_3DLOOK | DS_CENTER
+CAPTION "Ace of Angels: Station"
+FONT 8, "Verdana"
+BEGIN
+    COMBOBOX        IDC_PRF_SQUAD, 43, 32, 118, 77, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_PRF_HANDLE, 43, 16, 68, 77, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+#if AOA_VERSION < AOA_2_8_2
+    CONTROL         "", IDC_STATION_SKIN, SKIN_FORM, 0, 0, 5, 18, 20
+#endif
+#if AOA_VERSION == AOA_2_8_2
+    CONTROL         "", IDC_STATION_SKIN, SKIN_FORM, 0, 11, 7, 20, 20
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+    CONTROL         "", IDC_STATION_SKIN, SKIN_FORM, 0, 3, 7, 20, 20
+#endif
+    EDITTEXT        IDC_PRF_OLD_PASSWORD, 93, 88, 99, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP | NOT WS_VISIBLE
+    EDITTEXT        IDC_PRF_NEW_PASSWORD, 93, 106, 99, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP | NOT WS_VISIBLE
+    EDITTEXT        IDC_PRF_CONFIRM_PASSWORD, 93, 124, 99, 14, ES_PASSWORD |
+                    ES_AUTOHSCROLL | WS_DISABLED | WS_GROUP | NOT WS_VISIBLE
+    CONTROL         "", IDC_SKIN_ADD_HANDLE, SKIN_BUTTON, NOT WS_VISIBLE,
+                    115, 15, 45, 14
+    CONTROL         "", IDC_PRF_HANDLE_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 16, 17, 25, 10
+    CONTROL         "", IDC_PRF_SQUAD_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 16, 34, 25, 10
+#if AOA_VERSION < AOA_2_9_2
+    CONTROL         "", IDC_SKIN_OUTERCHANGE, SKIN_BUTTON, NOT WS_VISIBLE,
+                    15, 50, 165, 25
+#else
+    CONTROL         "", IDC_SKIN_OUTERCHANGE, SKIN_BUTTON, NOT WS_VISIBLE,
+                    15, 50, 146, 11
+#endif
+    CONTROL         "", IDC_SKIN_PROFILE_PASSWORD, SKIN_BUTTON, NOT WS_VISIBLE,
+                    20, 90, 10, 10
+    CONTROL         "", IDC_SKIN_COMMIT, SKIN_BUTTON, WS_DISABLED |
+                    NOT WS_VISIBLE, 148, 143, 44, 11
+    CONTROL         "", IDC_PRF_OLD_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 43, 90, 45, 8
+    CONTROL         "", IDC_PRF_NEW_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 43, 109, 45, 8
+    CONTROL         "", IDC_PRF_CONFIRM_LABEL, SKIN_LABEL, WS_DISABLED |
+                    NOT WS_VISIBLE, 43, 128, 45, 8
+    CONTROL         "", IDC_PRF_PANEL, SKIN_PANEL, NOT WS_VISIBLE,
+                    15, 85, 180, 73
+#if AOA_VERSION >= AOA_2_9_2
+    CONTROL         "", IDC_SKIN_CHARACTER, SKIN_BUTTON, NOT WS_VISIBLE,
+                    15, 67, 146, 11
+#endif
+END
+
+IDD_STATION_SERVERS DIALOGEX 0, 0, 223, 217
+STYLE WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU |
+      WS_MINIMIZEBOX | DS_ABSALIGN | DS_3DLOOK | DS_MODALFRAME |
+      DS_CENTER
+CAPTION "Ace of Angels: Station"
+FONT 8, "Verdana", 0, 0, 0x1
+BEGIN
+    CONTROL         "List1", IDC_ST_PLAYER_LIST, "SysListView32", LVS_REPORT |
+                    LVS_SHOWSELALWAYS | WS_TABSTOP, 23, 134, 187, 71
+    CONTROL         "List2", IDC_SRV_LIST, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_TABSTOP, 22, 18, 133, 55
+    CTEXT           "", IDC_SRV_TOTAL_PLAYERS, 175, 116, 30, 9, SS_SUNKEN
+    CTEXT           "", IDC_SRV_TOTAL_PLAYERS2, 175, 106, 30, 9, SS_SUNKEN
+    CTEXT           "", IDC_SRV_ARENA_PLAYERS, 175, 96, 30, 9, SS_SUNKEN
+    CONTROL         "", IDC_SRV_LOGINS_LABEL, SKIN_LABEL, 0, 176, 81, 28, 12
+    CONTROL         "", IDC_SKIN_PLAY, SKIN_BUTTON, 0, 20, 82, 50, 15
+    CONTROL         "", IDC_SKIN_QUIT, SKIN_BUTTON, 0, 20, 112, 50, 15
+    CONTROL         "", IDC_SKIN_BUG_REPORT, SKIN_BUTTON, 0, 20, 97, 50, 15
+    CONTROL         "", IDC_SKIN_SHOW_ALL, SKIN_BUTTON, NOT WS_VISIBLE,
+                    210, 0, 11, 10
+    CONTROL         "", IDC_SKIN_ONLINE_SELECTED, SKIN_BUTTON, NOT WS_VISIBLE,
+                    210, 10, 11, 10
+    CONTROL         "", IDC_SKIN_ONLINE_STATION, SKIN_BUTTON, NOT WS_VISIBLE,
+                    210, 20, 11, 10
+    CONTROL         "", IDC_SRV_SELECTED_LABEL, SKIN_LABEL, 0, 88, 95, 85, 10
+    CONTROL         "", IDC_SRV_ALL_LABEL, SKIN_LABEL, 0, 88, 105, 85, 10
+    CONTROL         "", IDC_SRV_STATION_LABEL, SKIN_LABEL, 0, 88, 115, 85, 10
+    CONTROL         "", IDC_SRV_PANEL1, SKIN_PANEL, 0, 20, 131, 195, 78
+    CONTROL         "", IDC_SRV_PANEL2, SKIN_PANEL, 0, 20, 15, 140, 62
+    CONTROL         "Show Online (selected)", IDC_SRV_SHOW_SELECTED, "BUTTON",
+                    BS_AUTORADIOBUTTON, 75, 95, 8, 10, WS_EX_TRANSPARENT
+    CONTROL         "Show Online (all servers)", IDC_SRV_SHOW_ONLINE, "BUTTON",
+                    BS_AUTORADIOBUTTON, 75, 105, 8, 10, WS_EX_TRANSPARENT
+    CONTROL         "Show Online (station)", IDC_SRV_SHOW_STATION, "BUTTON",
+                    BS_AUTORADIOBUTTON, 75, 115, 8, 10, WS_EX_TRANSPARENT
+#if AOA_VERSION < AOA_2_8_2
+    CONTROL         "", IDC_STATION_SKIN, SKIN_FORM, 0, 142, 0, 16, 16
+#else
+    CONTROL         "", IDC_STATION_SKIN, SKIN_FORM, 0, 136, 7, 16, 16
+#endif
+END
+
+IDD_STATION_OPTIONS DIALOG DISCARDABLE 0, 0, 227, 216
+STYLE WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU |
+      WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | DS_ABSALIGN |
+      DS_3DLOOK | DS_CENTER
+CAPTION "Ace of Angels: Station"
+FONT 8, "Verdana"
+BEGIN
+    COMBOBOX        IDC_OPT_DEVICE, 47, 22, 93, 40, CBS_DROPDOWNLIST |
+                    WS_DISABLED | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    COMBOBOX        IDC_OPT_MODE, 47, 38, 93, 75, CBS_DROPDOWNLIST |
+                    WS_DISABLED | WS_VSCROLL | NOT WS_VISIBLE
+    CONTROL         "", IDC_OPT_BILLBOARDING, "BUTTON", BS_AUTOCHECKBOX |
+                    BS_VCENTER | BS_CENTER | BS_FLAT | WS_TABSTOP |
+                    NOT WS_VISIBLE, 94, 62, 8, 8
+    CONTROL         "", IDC_OPT_SIMPLE_SAFE_ZONE, "BUTTON", BS_AUTOCHECKBOX |
+                    BS_VCENTER | BS_CENTER | BS_FLAT | WS_TABSTOP |
+                    NOT WS_VISIBLE, 24, 62, 8, 8
+    CONTROL         "", IDC_OPT_SOUND, "BUTTON", BS_AUTOCHECKBOX | BS_VCENTER |
+                    BS_CENTER | BS_FLAT | WS_TABSTOP | NOT WS_VISIBLE,
+                    162, 148, 8, 8
+    CONTROL         "", IDC_OPT_MUSIC, "BUTTON", BS_AUTOCHECKBOX | BS_VCENTER |
+                    BS_CENTER | BS_FLAT | WS_TABSTOP | NOT WS_VISIBLE,
+                    162, 161, 8, 8
+    COMBOBOX        IDC_OPT_FLIGHT_CONTROL, 23, 137, 129, 45, CBS_DROPDOWNLIST |
+                    WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    PUSHBUTTON      "<-\n\n<-", IDC_OPT_DETECT, 142, 22, 15, 30, BS_MULTILINE |
+                    NOT WS_VISIBLE | NOT WS_TABSTOP
+    CONTROL         "", IDC_OPT_INVERT_Y, "BUTTON", BS_AUTOCHECKBOX |
+                    BS_VCENTER | BS_CENTER | BS_FLAT | WS_TABSTOP |
+                    NOT WS_VISIBLE, 24, 155, 8, 8
+    COMBOBOX        IDC_OPT_THROTTLE_TRIM, 23, 180, 129, 45, CBS_DROPDOWNLIST |
+                    WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    CONTROL         "", IDC_OPT_NEBULAE, "BUTTON", BS_AUTOCHECKBOX |
+                    BS_VCENTER | BS_CENTER | BS_FLAT | WS_TABSTOP |
+                    NOT WS_VISIBLE, 94, 76, 8, 8
+    CONTROL         "-2", IDC_OPT_GAMMA_M2, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP | NOT WS_VISIBLE, 22, 102, 20, 10
+    CONTROL         "-1", IDC_OPT_GAMMA_M1, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP | NOT WS_VISIBLE, 44, 102, 20, 10
+    CONTROL         "Normal", IDC_OPT_GAMMA_NORMAL, "BUTTON",
+                    BS_AUTORADIOBUTTON | WS_TABSTOP | NOT WS_VISIBLE,
+                    68, 102, 35, 10
+    CONTROL         "+1", IDC_OPT_GAMMA_P1, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP | NOT WS_VISIBLE, 104, 102, 20, 10
+    CONTROL         "+2", IDC_OPT_GAMMA_P2, "BUTTON", BS_AUTORADIOBUTTON |
+                    WS_TABSTOP | NOT WS_VISIBLE, 128, 102, 20, 10
+    CONTROL         "", IDC_OPT_PANEL2, SKIN_PANEL, NOT WS_VISIBLE,
+                    20, 100, 135, 13
+    CONTROL         "", IDC_OPT_SOUND_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    172, 147, 45, 10
+    CONTROL         "", IDC_OPT_MUSIC_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    172, 161, 45, 10
+    CONTROL         "", IDC_OPT_PANEL4, SKIN_PANEL, NOT WS_VISIBLE,
+                    159, 142, 62, 34
+    CONTROL         "", IDC_OPT_DEVICE_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    24, 25, 20, 10
+    CONTROL         "", IDC_OPT_MODE_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    24, 41, 20, 10
+    CONTROL         "", IDC_OPT_SAFE_ZONE_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    35, 60, 52, 10
+    CONTROL         "", IDC_OPT_BILLBOARDING_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    105, 60, 45, 10
+    CONTROL         "", IDC_OPT_NEBULAE_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    105, 76, 45, 10
+    CONTROL         "", IDC_OPT_PANEL1, SKIN_PANEL, NOT WS_VISIBLE,
+                    20, 20, 139, 70
+    CONTROL         "", IDC_SKIN_RESET_HUD, SKIN_BUTTON, NOT WS_VISIBLE,
+                    160, 121, 50, 13
+    CONTROL         "", IDC_OPT_GAMMA_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    160, 100, 52, 10
+    CONTROL         "", IDC_OPT_CONTROL_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    24, 126, 100, 10
+    CONTROL         "", IDC_OPT_THROTTLE_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    24, 169, 100, 10
+    CONTROL         "", IDC_OPT_INVERT_Y_LABEL, SKIN_LABEL, NOT WS_VISIBLE,
+                    34, 155, 100, 9
+#if AOA_VERSION < AOA_2_8_2
+    CONTROL         "", IDC_STATION_SKIN, SKIN_FORM, 0, 0, 0, 20, 20
+#else
+    CONTROL         "", IDC_STATION_SKIN, SKIN_FORM, 0, 3, 7, 20, 20
+#endif
+    CONTROL         "", IDC_OPT_PANEL3, SKIN_PANEL, NOT WS_VISIBLE,
+                    20, 118, 135, 80
+END
+
+IDD_SQUAD_TREATY DIALOG DISCARDABLE 0, 0, 300, 220
+STYLE WS_CHILD
+FONT 8, "MS Sans Serif"
+BEGIN
+    EDITTEXT        IDC_TREATY_FIND_NAME, 8, 11, 67, 14, ES_AUTOHSCROLL
+    CONTROL         "List1", IDC_TREATY_SQUAD_LIST, "SysListView32",
+                    LVS_REPORT | LVS_NOCOLUMNHEADER | LVS_NOSORTHEADER |
+                    WS_TABSTOP, 8, 28, 100, 110
+    CONTROL         "", IDC_TREATY_FIND, SKIN_BUTTON, 0, 77, 11, 32, 13
+    CONTROL         "List2", IDC_TREATY_WITH_LIST, "SysListView32", LVS_REPORT |
+                    LVS_NOCOLUMNHEADER | WS_TABSTOP, 123, 18, 171, 51
+    CONTROL         "List2", IDC_TREATY_TO_LIST, "SysListView32", LVS_REPORT |
+                    LVS_NOCOLUMNHEADER | WS_TABSTOP, 123, 91, 171, 50
+    CONTROL         "List2", IDC_TREATY_FROM_LIST, "SysListView32", LVS_REPORT |
+                    LVS_NOCOLUMNHEADER | WS_TABSTOP, 123, 163, 171, 51
+    CONTROL         "", IDC_PROPOSED_PANEL, SKIN_PANEL, 0, 118, 78, 180, 67
+    CONTROL         "", IDC_DECLARE_WAR, SKIN_BUTTON, 0, 8, 139, 100, 14
+    CONTROL         "", IDC_NON_AGGRESSION, SKIN_BUTTON, 0, 8, 154, 100, 14
+    CONTROL         "", IDC_NEUTRALITY, SKIN_BUTTON, 0, 8, 169, 100, 14
+    CONTROL         "", IDC_PARTNERSHIP, SKIN_BUTTON, 0, 8, 184, 100, 14
+    CONTROL         "", IDC_ALLIANCE, SKIN_BUTTON, 0, 8, 199, 100, 14
+    CONTROL         "", IDC_SQUADS_PANEL, SKIN_PANEL, 0, 3, 6, 110, 212
+    CONTROL         "", IDC_BREAK_TREATY, SKIN_BUTTON, 0, 253, 7, 40, 10
+    CONTROL         "", IDC_ACTIVE_PANEL, SKIN_PANEL, 0, 118, 5, 180, 68
+    CONTROL         "", IDC_REFUSE_TREATY, SKIN_BUTTON, 0, 262, 152, 31, 10
+    CONTROL         "", IDC_ACCEPT_TREATY, SKIN_BUTTON, 0, 229, 152, 31, 10
+    CONTROL         "", IDC_OFFERED_PANEL, SKIN_PANEL, 0, 118, 150, 180, 68
+#if AOA_VERSION < AOA_2_8_2
+    CONTROL         "", IDC_SQUADS_SKIN, SKIN_FORM, 0, 0, 0, 21, 20
+#else
+    CONTROL         "", IDC_SQUADS_SKIN, SKIN_FORM, 0, 98, 184, 20, 20
+#endif
+END
+
+IDD_ST_SQUAD_MGR DIALOGEX 0, 0, 309, 335
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_ABSALIGN | DS_3DLOOK |
+      DS_MODALFRAME | DS_CENTER
+CAPTION "Squad Manager"
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    COMBOBOX        IDC_ST_SQUAD_COMBO, 7, 10, 160, 77, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Leave Squad", IDC_ST_LEAVE_SQUAD, 7, 25, 53, 14,
+                    BS_VCENTER | BS_CENTER, WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Retire Squad", IDC_ST_RETIRE_SQUAD, 61, 25, 55, 14,
+                    BS_VCENTER | BS_CENTER | WS_DISABLED, WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Accept", IDC_ST_ACCEPT_REQUEST, 7, 300, 73, 14, 0,
+                    WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Deny", IDC_ST_DENY_REQUEST, 81, 300, 73, 14, 0,
+                    WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Clear All", IDC_ST_CLEAR_REQUESTS, 230, 300, 72, 14, 0,
+                    WS_EX_CLIENTEDGE
+    CONTROL         "Deny Invites", IDC_ST_DENY_INVITES, "BUTTON",
+                    BS_AUTOCHECKBOX | BS_LEFTTEXT | BS_PUSHLIKE | WS_TABSTOP,
+                    8, 316, 293, 13
+    GROUPBOX        "Messages", IDC_STATIC, 3, 215, 302, 117, BS_FLAT
+    CONTROL         "List5", IDC_ST_MOTD_LIST, "SysListView32", LVS_REPORT |
+                    LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER |
+                    WS_TABSTOP, 7, 225, 293, 74
+    GROUPBOX        "Roster", IDC_ST_ROSTER_ANCHOR, 3, 44, 167, 170, BS_CENTER |
+                    BS_FLAT | NOT WS_VISIBLE
+    PUSHBUTTON      "New Squad", IDC_ST_NEW_SQUAD, 117, 25, 50, 14, BS_VCENTER |
+                    BS_CENTER, WS_EX_CLIENTEDGE
+    GROUPBOX        "Search", IDC_ST_FIND_ANCHOR, 175, 0, 130, 214, BS_CENTER |
+                    BS_FLAT | NOT WS_VISIBLE
+    PUSHBUTTON      "Clear Selected", IDC_ST_CLEAR_SELECTED, 155, 300, 73, 14,
+                    0, WS_EX_CLIENTEDGE
+    GROUPBOX        "Current Squad", IDC_STATIC, 3, 0, 167, 43, BS_FLAT
+END
+
+IDD_SQUAD_ROSTER DIALOG DISCARDABLE 0, 0, 300, 220
+STYLE WS_CHILD
+FONT 8, "MS Sans Serif"
+BEGIN
+    CONTROL         "Deny Solicitations", IDC_ST_DENY_SOLICITATIONS, "BUTTON",
+                    BS_AUTOCHECKBOX | WS_TABSTOP | NOT WS_VISIBLE,
+                    9, 203, 75, 11
+    CONTROL         "List7", IDC_ROSTER_LIST, "SysListView32", LVS_REPORT |
+                    LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOCOLUMNHEADER |
+                    LVS_NOSORTHEADER | WS_TABSTOP, 150, 11, 144, 133
+    CONTROL         "", IDC_ROSTER_KILLS, SKIN_LABEL, 0, 8, 10, 67, 10
+    CONTROL         "", IDC_ROSTER_SCORE, SKIN_LABEL, 0, 8, 25, 67, 10
+    CONTROL         "", IDC_ROSTER_DEATHS, SKIN_LABEL, 0, 8, 40, 67, 10
+    CONTROL         "", IDC_ROSTER_WEBSITE_LABEL, SKIN_LABEL, 0, 8, 55, 67, 10
+    EDITTEXT        IDC_ROSTER_WEBSITE, 8, 70, 125, 14, ES_AUTOHSCROLL
+    CONTROL         "", IDC_ROSTER_AGENDA_LABEL, SKIN_LABEL, 0, 8, 90, 67, 10
+    EDITTEXT        IDC_ROSTER_AGENDA, 8, 105, 125, 95, ES_AUTOHSCROLL
+    CONTROL         "", IDC_INFO_PANEL, SKIN_PANEL, 0, 3, 6, 136, 210
+    CONTROL         "", IDC_KICK, SKIN_BUTTON, 0, 150, 147, 70, 15
+    CONTROL         "", IDC_SUSPEND, SKIN_BUTTON, 0, 223, 147, 70, 15
+    CONTROL         "", IDC_MAKE_MEMBER, SKIN_BUTTON, 0, 150, 163, 70, 15
+    CONTROL         "", IDC_MAKE_FLIGHT_LEADER, SKIN_BUTTON, 0, 223, 163, 70, 15
+    CONTROL         "", IDC_MAKE_DEPUTY, SKIN_BUTTON, 0, 150, 179, 70, 15
+    CONTROL         "", IDC_MAKE_EXECUTIVE, SKIN_BUTTON, 0, 223, 179, 70, 15
+    CONTROL         "", IDC_TRANSFER_LEADER, SKIN_BUTTON, 0, 150, 195, 143, 15
+    CONTROL         "", IDC_LIST_PANEL, SKIN_PANEL, 0, 145, 6, 154, 210
+#if AOA_VERSION < AOA_2_8_2
+    CONTROL         "", IDC_SQUADS_SKIN, SKIN_FORM, 0, 275, 200, 21, 20
+#else
+    CONTROL         "", IDC_SQUADS_SKIN, SKIN_FORM, 0, 248, 200, 20, 20
+#endif
+END
+
+IDD_STATION_DEFUNCT DIALOGEX 0, 0, 232, 228
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME
+CAPTION "Dialog"
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    CTEXT           "", IDC_STATUS, 41, 10, 163, 15, SS_CENTERIMAGE | SS_SUNKEN
+    CTEXT           "AoA Notify", IDC_STATIC, 35, 130, 119, 9, SS_CENTERIMAGE |
+                    SS_SUNKEN | NOT WS_VISIBLE
+    EDITTEXT        IDC_ST_FIND_EDIT, 55, 142, 99, 12, ES_AUTOHSCROLL |
+                    NOT WS_VISIBLE | NOT WS_TABSTOP, WS_EX_TRANSPARENT
+    COMBOBOX        IDC_ST_FIND_COLUMN, 107, 155, 47, 35, CBS_DROPDOWN |
+                    CBS_SORT | WS_VSCROLL | NOT WS_VISIBLE, WS_EX_TRANSPARENT
+    LTEXT           "Find:", IDC_STATIC, 129, 170, 23, 10, NOT WS_VISIBLE,
+                    WS_EX_TRANSPARENT
+    CONTROL         "", IDC_ST_TEXT_ANCHOR, "STATIC", SS_GRAYRECT |
+                    NOT WS_VISIBLE, 23, 195, 193, 25
+    PUSHBUTTON      "Play", IDC_ST_PLAY, 41, 60, 53, 14, NOT WS_TABSTOP
+    PUSHBUTTON      "Bug Report", IDC_ST_BUG_REPORT, 41, 75, 53, 14,
+                    WS_DISABLED | NOT WS_TABSTOP
+    PUSHBUTTON      "Quit", IDC_ST_QUIT, 41, 90, 53, 14, NOT WS_TABSTOP
+    CONTROL         "Show All (online/offline)", IDC_SRV_SHOW_ALL, "BUTTON",
+                    BS_AUTORADIOBUTTON | NOT WS_VISIBLE, 49, 120, 105, 10,
+                    WS_EX_TRANSPARENT
+    CONTROL         "Show Online (selected)", IDC_SRV_SHOW_SELECTED, "BUTTON",
+                    BS_AUTORADIOBUTTON, 105, 65, 105, 10, WS_EX_TRANSPARENT
+    CONTROL         "Show Online (all servers)", IDC_SRV_SHOW_ONLINE, "BUTTON",
+                    BS_AUTORADIOBUTTON, 105, 75, 111, 10, WS_EX_TRANSPARENT
+    CONTROL         "Show Online (station)", IDC_SRV_SHOW_STATION, "BUTTON",
+                    BS_AUTORADIOBUTTON, 105, 85, 111, 10, WS_EX_TRANSPARENT
+    PUSHBUTTON      "Squad Manager", IDC_BTN_SQUADMGR, 152, 175, 71, 14,
+                    WS_DISABLED | NOT WS_TABSTOP
+    PUSHBUTTON      "Player Info", IDC_ST_PLAYER_INFO, 169, 120, 53, 14,
+                    NOT WS_TABSTOP
+    PUSHBUTTON      "Outerchange", IDC_ST_OUTERCHANGE, 163, 105, 59, 14,
+                    NOT WS_TABSTOP
+    DEFPUSHBUTTON   "Add Handle", IDC_ST_ADD_HANDLE, 169, 135, 53, 12,
+                    NOT WS_TABSTOP
+    PUSHBUTTON      "View Messages", IDC_ST_MESSAGES, 18, 30, 193, 14,
+                    NOT WS_VISIBLE | NOT WS_TABSTOP
+    GROUPBOX        "Defunct", IDC_STATIC, 0, 0, 227, 225, NOT WS_VISIBLE
+    PUSHBUTTON      "Commit", IDC_ST_COMMIT, 29, 160, 51, 11, WS_DISABLED |
+                    WS_GROUP | NOT WS_VISIBLE | NOT WS_TABSTOP
+    DEFPUSHBUTTON   "Change Password", IDC_ST_CHANGE_PASSWORD, 18, 180, 81, 11,
+                    NOT WS_VISIBLE | NOT WS_TABSTOP
+END
+
+#if AOA_VERSION < AOA_2_9_2
+IDD_SQUAD_MESSAGES DIALOG DISCARDABLE 0, 0, 300, 220
+#else
+IDD_SQUAD_MESSAGES DIALOGEX 0, 0, 300, 220
+#endif
+STYLE WS_CHILD | DS_ABSALIGN | DS_3DLOOK | DS_CENTER
+#if AOA_VERSION < AOA_2_9_2
+FONT 8, "MS Sans Serif"
+#else
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+#endif
+BEGIN
+#if AOA_VERSION < AOA_2_9_2
+    PUSHBUTTON      "Accept", IDC_ACCEPT_REQUEST, 5, 202, 65, 14
+    PUSHBUTTON      "Deny", IDC_DENY_REQUEST, 75, 202, 65, 14
+    PUSHBUTTON      "Clear All", IDC_CLEAR_REQUESTS, 225, 202, 70, 14
+#endif
+#if AOA_VERSION < AOA_2_8_2
+    CONTROL         "Deny Invites", IDC_DENY_INVITES, "BUTTON",
+                    BS_AUTOCHECKBOX | BS_LEFTTEXT | WS_TABSTOP | NOT WS_VISIBLE,
+                    200, 106, 95, 13
+    CONTROL         "List5", IDC_MESSAGES_REQUESTS, "SysListView32",
+                    LVS_REPORT | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER |
+                    WS_BORDER | WS_TABSTOP, 5, 123, 290, 74
+#endif
+#if AOA_VERSION == AOA_2_8_2
+    CONTROL         "Deny Invites", IDC_DENY_INVITES, "BUTTON",
+                    BS_AUTOCHECKBOX | BS_LEFTTEXT | WS_TABSTOP | NOT WS_VISIBLE,
+                    241, 106, 50, 13
+#endif
+#if AOA_VERSION < AOA_2_9_2
+    PUSHBUTTON      "Clear Selected", IDC_DELETE_REQUESTS, 145, 202, 75, 14
+    PUSHBUTTON      "Invite", IDC_INVITE, 150, 40, 39, 14
+    PUSHBUTTON      "Solicit", IDC_SOLICIT, 150, 55, 39, 14
+    PUSHBUTTON      "Info", IDC_SQUAD_INFO, 150, 70, 39, 14, NOT WS_VISIBLE
+#endif
+#if AOA_VERSION < AOA_2_8_2
+    EDITTEXT        IDC_MESSAGES_NAME, 5, 21, 100, 14, ES_MULTILINE |
+                    ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN
+    DEFPUSHBUTTON   "Search", IDC_SEARCH, 106, 21, 34, 14, BS_VCENTER |
+                    BS_CENTER
+#endif
+#if AOA_VERSION == AOA_2_8_2
+    EDITTEXT        IDC_MESSAGES_NAME, 6, 21, 100, 14, ES_AUTOHSCROLL |
+                    ES_WANTRETURN
+    DEFPUSHBUTTON   "Search", IDC_SEARCH, 109, 21, 34, 14, BS_VCENTER |
+                    BS_CENTER
+#endif
+#if AOA_VERSION < AOA_2_9_2
+    CONTROL         "Players", IDC_MESSAGES_PLAYERS, "BUTTON",
+                    BS_AUTORADIOBUTTON, 5, 6, 39, 10
+    CONTROL         "Squads", IDC_MESSAGES_SQUADS, "BUTTON", BS_AUTORADIOBUTTON,
+                    48, 6, 40, 10
+#endif
+#if AOA_VERSION < AOA_2_8_2
+    CONTROL         "List6", IDC_SEARCH_RESULTS, "SysListView32", LVS_REPORT |
+                    LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP, 5, 39, 141, 76
+    CONTROL         "", IDC_SQUADS_SKIN, SKIN_FORM, 0, 275, 0, 21, 20
+#endif
+#if AOA_VERSION == AOA_2_8_2
+    CONTROL         "", IDC_SQUADS_SKIN, SKIN_FORM, 0, 237, 43, 20, 20
+    LISTBOX         IDC_SEARCH_RESULTS, 6, 39, 136, 78, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    LISTBOX         IDC_MESSAGES_REQUESTS, 6, 128, 287, 67,
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+#endif
+#if AOA_VERSION >= AOA_2_9_2
+    PUSHBUTTON      "Accept", IDC_ACCEPT_REQUEST, 7, 198, 68, 14, 0,
+                    WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Deny", IDC_DENY_REQUEST, 77, 198, 69, 14, 0,
+                    WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Clear All", IDC_CLEAR_REQUESTS, 219, 198, 72, 14, 0,
+                    WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Clear Selected", IDC_DELETE_REQUESTS, 148, 198, 69, 14, 0,
+                    WS_EX_CLIENTEDGE
+    LISTBOX         IDC_MESSAGES_REQUESTS, 7, 135, 284, 59, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    EDITTEXT        IDC_MESSAGES_NAME, 6, 19, 94, 12, ES_AUTOHSCROLL |
+                    ES_WANTRETURN
+    PUSHBUTTON      "Invite", IDC_INVITE, 136, 50, 39, 14, 0, WS_EX_CLIENTEDGE
+    PUSHBUTTON      "Solicit", IDC_SOLICIT, 136, 64, 39, 14, 0, WS_EX_CLIENTEDGE
+    DEFPUSHBUTTON   "Search", IDC_SEARCH, 106, 19, 38, 14, BS_VCENTER |
+                    BS_CENTER, WS_EX_CLIENTEDGE
+    CONTROL         "Players", IDC_MESSAGES_PLAYERS, "BUTTON",
+                    BS_AUTORADIOBUTTON, 6, 5, 39, 10
+    CONTROL         "Squads", IDC_MESSAGES_SQUADS, "BUTTON", BS_AUTORADIOBUTTON,
+                    50, 5, 40, 10
+    LISTBOX         IDC_SEARCH_RESULTS, 5, 36, 126, 84, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "", IDC_SQUADS_SKIN, SKIN_FORM, 0, 271, 89, 16, 16
+#endif
+END
+
+IDD_SCENARIO DIALOG DISCARDABLE 0, 0, 215, 106
+STYLE WS_POPUP | WS_BORDER
+FONT 8, "MS Sans Serif"
+BEGIN
+    LTEXT           "Select the scenario you wish for offline play", IDC_STATIC,
+                    37, 22, 129, 14
+    GROUPBOX        "Scenario Selection", IDC_STATIC, 7, 7, 201, 92
+    COMBOBOX        IDC_SCENARIO_MISSION, 51, 40, 138, 93, CBS_DROPDOWN |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    COMBOBOX        IDC_SCENARIO_GROUP, 51, 57, 138, 89, CBS_DROPDOWN |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Mission", IDC_STATIC, 16, 42, 27, 12
+    LTEXT           "Group", IDC_STATIC, 18, 58, 19, 12
+    PUSHBUTTON      "Continue", IDC_SCENARIO_CONTINUE, 38, 78, 140, 13
+END
+
+#if AOA_VERSION >= AOA_2_9_2
+
+IDD_CHARACTER DIALOG DISCARDABLE 0, 0, 305, 251
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_ABSALIGN | DS_3DLOOK |
+      DS_MODALFRAME | DS_CENTER
+CAPTION "Character Manager"
+FONT 8, "MS Sans Serif"
+BEGIN
+    GROUPBOX        "", IDC_CHARACTER_FRAME, 2, 22, 300, 228, BS_CENTER |
+                    BS_FLAT | NOT WS_VISIBLE
+    CONTROL         "", IDC_CHARACTER_SKIN, SKIN_FORM, 0, 280, 235, 16, 16
+    CONTROL         "", IDC_CHARACTER_ATTRIBUTES, SKIN_BUTTON, 0, 4, 5, 66, 14
+    CONTROL         "", IDC_CHARACTER_SKILLS, SKIN_BUTTON, 0, 80, 5, 66, 14
+    CONTROL         "", IDC_CHARACTER_HISTORY, SKIN_BUTTON, 0, 157, 5, 66, 14
+    CONTROL         "", IDC_CHARACTER_DELETE, SKIN_BUTTON, 0, 233, 5, 66, 14
+END
+
+IDD_WARNING DIALOG DISCARDABLE 0, 0, 142, 54
+STYLE WS_POPUP | WS_CAPTION | DS_SETFOREGROUND | DS_CENTER
+CAPTION "Warning"
+FONT 8, "Verdana"
+BEGIN
+    CTEXT           "Warning Here", IDC_WARNING_TEXT, 7, 7, 128, 20,
+                    SS_CENTERIMAGE | SS_SUNKEN
+    CONTROL         "", IDC_CHARACTER_SKIN, SKIN_FORM, 0, 61, 31, 16, 16
+    CONTROL         "", IDC_WARNING_YES, SKIN_BUTTON, 0, 7, 33, 59, 14
+    CONTROL         "", IDC_WARNING_NO, SKIN_BUTTON, 0, 76, 33, 59, 14
+END
+
+IDD_NEW_CHARACTER DIALOGEX 0, 0, 304, 143
+STYLE WS_POPUP | WS_CAPTION | DS_MODALFRAME | DS_SETFOREGROUND |
+      DS_CENTER
+CAPTION "Create New Character"
+FONT 8, "MS Sans Serif", 0, 0, 0x1
+BEGIN
+    LISTBOX         IDC_NATIONS_LIST, 10, 16, 131, 36, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    EDITTEXT        IDC_NATION_TEXT, 10, 55, 132, 42, ES_MULTILINE |
+                    ES_READONLY | WS_VSCROLL, WS_EX_STATICEDGE
+    LISTBOX         IDC_RACES_LIST, 162, 16, 133, 36, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    COMBOBOX        IDC_CHARACTER_GENDER, 67, 126, 35, 51, CBS_DROPDOWNLIST |
+                    WS_VSCROLL | WS_TABSTOP
+    EDITTEXT        IDC_RACE_TEXT, 162, 55, 132, 42, ES_MULTILINE |
+                    ES_READONLY | WS_VSCROLL, WS_EX_STATICEDGE
+    LTEXT           "Gender", IDC_STATIC, 32, 128, 24, 8
+    PUSHBUTTON      "Create", IDC_CREATE_CHARACTER, 202, 125, 50, 14
+    PUSHBUTTON      "Cancel", IDC_CANCEL_CHARACTER, 252, 125, 50, 14
+    PUSHBUTTON      "Show All Races", IDC_SHOW_ALL_RACES, 198, 101, 62, 14
+    PUSHBUTTON      "Show All Nations", IDC_SHOW_ALL_NATIONS, 42, 102, 69, 14
+    CONTROL         "", IDC_CHARACTER_PAGE_SKIN, SKIN_FORM, 0, 161, 123, 16, 16
+    CTEXT           "Nations", IDC_STATIC, 11, 2, 128, 12, SS_CENTERIMAGE |
+                    WS_BORDER
+    CTEXT           "Races", IDC_STATIC, 165, 2, 128, 12, SS_CENTERIMAGE |
+                    WS_BORDER
+END
+
+IDD_CHARACTER_ATTRIBUTES DIALOG DISCARDABLE 0, 0, 300, 220
+STYLE WS_CHILD | DS_ABSALIGN | DS_3DLOOK | DS_CENTER
+FONT 8, "MS Sans Serif"
+BEGIN
+    LTEXT           "Nation", IDC_STATIC, 30, 22, 21, 8
+    LTEXT           "Race", IDC_STATIC, 31, 37, 18, 8
+    LTEXT           "Gender", IDC_STATIC, 28, 53, 24, 8
+    LISTBOX         IDC_ATTRIBUTES_LIST, 190, 63, 88, 52, LBS_NOINTEGRALHEIGHT |
+                    WS_VSCROLL | WS_TABSTOP
+    EDITTEXT        IDC_ATTRIBUTES_ORGANIZATION, 39, 97, 111, 12, ES_CENTER |
+                    ES_AUTOHSCROLL | ES_READONLY
+    EDITTEXT        IDC_ATTRIBUTES_ORG_TEXT, 26, 116, 137, 81, ES_AUTOHSCROLL |
+                    ES_READONLY
+    EDITTEXT        IDC_ATTRIBUTE_TEXT, 190, 123, 88, 65, ES_MULTILINE |
+                    ES_READONLY | WS_VSCROLL
+    PUSHBUTTON      "Increase", IDC_ATTRIBUTE_INCREASE, 196, 194, 38, 10
+    PUSHBUTTON      "Decrease", IDC_ATTRIBUTE_DECREASE, 234, 194, 38, 10
+    CTEXT           "Static", IDC_CHARACTER_POINTS, 207, 20, 54, 10,
+                    SS_CENTERIMAGE | SS_SUNKEN
+    CTEXT           "Static", IDC_ATTRIBUTES_NATION, 57, 22, 100, 10,
+                    SS_CENTERIMAGE | SS_SUNKEN
+    CTEXT           "Static", IDC_ATTRIBUTES_RACE, 57, 37, 100, 10,
+                    SS_CENTERIMAGE | SS_SUNKEN
+    CTEXT           "Static", IDC_CHARACTER_GENDER, 57, 53, 100, 10,
+                    SS_CENTERIMAGE | SS_SUNKEN
+    CONTROL         "", IDC_CHARACTER_PAGE_SKIN, SKIN_FORM, 0, 284, 204, 16, 16
+    CTEXT           "Special Organization", IDC_STATIC, 26, 78, 139, 12,
+                    SS_CENTERIMAGE | WS_BORDER
+    CTEXT           "Stats", IDC_STATIC, 27, 4, 139, 12, SS_CENTERIMAGE |
+                    WS_BORDER
+    CTEXT           "Character Points", IDC_STATIC, 194, 4, 78, 12,
+                    SS_CENTERIMAGE | WS_BORDER
+    CTEXT           "Attributes", IDC_STATIC, 194, 45, 78, 12, SS_CENTERIMAGE |
+                    WS_BORDER
+END
+
+IDD_CHARACTER_SKILLS DIALOG DISCARDABLE 0, 0, 300, 220
+STYLE WS_CHILD | DS_ABSALIGN | DS_3DLOOK | DS_CENTER
+FONT 8, "MS Sans Serif"
+BEGIN
+    LISTBOX         IDC_SKILLS_LIST, 12, 46, 129, 154, LBS_NOINTEGRALHEIGHT |
+                    WS_VSCROLL | WS_TABSTOP
+    LISTBOX         IDC_PERKS_LIST, 12, 113, 129, 31, LBS_NOINTEGRALHEIGHT |
+                    WS_DISABLED | WS_VSCROLL | WS_TABSTOP | NOT WS_VISIBLE
+    GROUPBOX        "Perks", IDC_STATIC, 5, 100, 290, 53, WS_DISABLED |
+                    NOT WS_VISIBLE
+    LISTBOX         IDC_BACKGROUNDS_LIST, 12, 165, 129, 32,
+                    LBS_NOINTEGRALHEIGHT | WS_DISABLED | WS_TABSTOP |
+                    NOT WS_VISIBLE
+    GROUPBOX        "Background", IDC_STATIC, 6, 154, 289, 53, WS_DISABLED |
+                    NOT WS_VISIBLE
+    CTEXT           "Static", IDC_CHARACTER_POINTS, 207, 20, 54, 10,
+                    SS_CENTERIMAGE | SS_SUNKEN
+    EDITTEXT        IDC_SKILL_TEXT, 153, 85, 133, 54, ES_MULTILINE |
+                    ES_READONLY | WS_VSCROLL
+    EDITTEXT        IDC_PERK_TEXT, 153, 112, 88, 33, ES_MULTILINE |
+                    ES_READONLY | WS_DISABLED | WS_VSCROLL | NOT WS_VISIBLE
+    EDITTEXT        IDC_BACKGROUND_TEXT, 153, 165, 88, 33, ES_MULTILINE |
+                    ES_READONLY | WS_DISABLED | WS_VSCROLL | NOT WS_VISIBLE
+    PUSHBUTTON      "Increase", IDC_SKILL_INCREASE, 249, 150, 38, 10
+    PUSHBUTTON      "Decrease", IDC_SKILL_DECREASE, 249, 160, 38, 10
+    PUSHBUTTON      "Increase", IDC_PERK_INCREASE, 249, 125, 38, 10,
+                    WS_DISABLED | NOT WS_VISIBLE
+    PUSHBUTTON      "Decrease", IDC_PERK_DECREASE, 249, 135, 38, 10,
+                    WS_DISABLED | NOT WS_VISIBLE
+    PUSHBUTTON      "Increase", IDC_BACKGROUND_INCREASE, 249, 178, 38, 10,
+                    WS_DISABLED | NOT WS_VISIBLE
+    PUSHBUTTON      "Decrease", IDC_BACKGROUND_DECREASE, 249, 188, 38, 10,
+                    WS_DISABLED | NOT WS_VISIBLE
+    CONTROL         "", IDC_SKILLS_SKIN, SKIN_FORM, 0, 284, 204, 16, 16
+    CTEXT           "Character Points", IDC_STATIC, 194, 4, 78, 12,
+                    SS_CENTERIMAGE | WS_BORDER
+    CTEXT           "Skills", IDC_STATIC, 13, 31, 128, 12, SS_CENTERIMAGE |
+                    WS_BORDER
+    CTEXT           "Description", IDC_STATIC, 156, 69, 128, 12,
+                    SS_CENTERIMAGE | WS_BORDER
+END
+
+IDD_CHARACTER_HISTORY DIALOG DISCARDABLE 0, 0, 300, 220
+STYLE WS_CHILD | DS_ABSALIGN | DS_3DLOOK | DS_CENTER
+FONT 8, "MS Sans Serif"
+BEGIN
+    COMBOBOX        IDC_BIRTH_REGION, 69, 31, 84, 76, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    EDITTEXT        IDC_REGION_TEXT, 161, 12, 117, 32, ES_MULTILINE |
+                    ES_AUTOHSCROLL | ES_READONLY | WS_VSCROLL
+    COMBOBOX        IDC_POLITICAL_VIEW, 70, 66, 84, 68, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    EDITTEXT        IDC_VIEW_TEXT, 161, 47, 117, 32, ES_MULTILINE |
+                    ES_AUTOHSCROLL | ES_READONLY | WS_VSCROLL
+    COMBOBOX        IDC_POLITICAL_PARTY, 70, 100, 84, 69, CBS_DROPDOWNLIST |
+                    CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    EDITTEXT        IDC_PARTY_TEXT, 161, 82, 117, 32, ES_MULTILINE |
+                    ES_AUTOHSCROLL | ES_READONLY | WS_VSCROLL
+    EDITTEXT        IDC_HISTORY_TEXT, 25, 144, 208, 59, ES_MULTILINE |
+                    ES_AUTOHSCROLL | WS_VSCROLL
+    PUSHBUTTON      "Submit", IDC_HISTORY_SUBMIT, 244, 188, 30, 14
+    CONTROL         "", IDC_CHARACTER_PAGE_SKIN, SKIN_FORM, 0, 284, 204, 16, 16
+    CTEXT           "History", IDC_STATIC, 25, 127, 128, 12, SS_CENTERIMAGE |
+                    WS_BORDER
+    CTEXT           "Political Party", IDC_STATIC, 25, 83, 128, 12,
+                    SS_CENTERIMAGE | WS_BORDER
+    CTEXT           "Political View", IDC_STATIC, 25, 50, 128, 12,
+                    SS_CENTERIMAGE | WS_BORDER
+    CTEXT           "Birth Region", IDC_STATIC, 25, 14, 128, 12,
+                    SS_CENTERIMAGE | WS_BORDER
+END
+
+IDD_CHARACTER_START DIALOG DISCARDABLE 0, 0, 300, 220
+STYLE WS_CHILD | DS_ABSALIGN | DS_3DLOOK | DS_CENTER
+FONT 8, "MS Sans Serif"
+BEGIN
+END
+
+IDD_SELECT DIALOG DISCARDABLE 0, 0, 123, 207
+STYLE WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME |
+      DS_SETFOREGROUND | DS_CENTER
+CAPTION "Select"
+FONT 8, "MS Sans Serif"
+BEGIN
+    GROUPBOX        "", IDC_STATIC, 6, 4, 110, 196
+    EDITTEXT        IDC_SELECT_NAME, 14, 17, 94, 19, ES_CENTER | ES_MULTILINE |
+                    ES_AUTOHSCROLL | ES_READONLY
+    EDITTEXT        IDC_SELECT_TEXT, 14, 133, 94, 41, ES_CENTER | ES_MULTILINE |
+                    ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON      "Select", IDC_SELECT_OK, 15, 181, 46, 12
+    PUSHBUTTON      "Cancel", IDC_SELECT_CANCEL, 61, 181, 46, 12
+    LISTBOX         IDC_SELECT_LIST, 14, 43, 94, 82, LBS_SORT |
+                    LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+END
+
+#endif  // AOA_VERSION >= AOA_2_9_2
+
+/////////////////////////////////////////////////////////////////////////////
+// Texts and data that the controls of the dialogs start with
+//
+
+IDD_STATION DLGINIT DISCARDABLE "dlginit128.bin"
+
+IDD_ACCOUNT_INFO DLGINIT DISCARDABLE
+BEGIN
+    IDC_ACCOUNT_CPU, INIT_ADD_STRING, 11, 0, "Pentium II\0"
+    IDC_ACCOUNT_CPU, INIT_ADD_STRING, 12, 0, "Pentium III\0"
+    IDC_ACCOUNT_CPU, INIT_ADD_STRING, 11, 0, "Pentium IV\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 12, 0, "Generic 8MB\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 13, 0, "Generic 16MB\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 13, 0, "Generic 32MB\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 9, 0, "Voodoo 2\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 9, 0, "Voodoo 3\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 9, 0, "Voodoo 5\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 8, 0, "GeForce\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 6, 0, "TNT 2\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 12, 0, "Matrox G200\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 16, 0, "Matrox G400/450\0"
+    IDC_ACCOUNT_VIDEO, INIT_ADD_STRING, 4, 0, "ATI\0"
+    0
+END
+
+IDD_STATION_PROFILE DLGINIT DISCARDABLE "dlginit172.bin"
+
+IDD_STATION_SERVERS DLGINIT DISCARDABLE "dlginit173.bin"
+
+IDD_STATION_OPTIONS DLGINIT DISCARDABLE "dlginit174.bin"
+
+IDD_LOGIN DLGINIT DISCARDABLE "dlginit127.bin"
+
+IDD_SQUAD_TREATY DLGINIT DISCARDABLE "dlginit186.bin"
+
+IDD_STATION_SQUADS DLGINIT DISCARDABLE "dlginit132.bin"
+
+IDD_SQUAD_ROSTER DLGINIT DISCARDABLE "dlginit188.bin"
+
+IDD_STATION_CHAT DLGINIT DISCARDABLE "dlginit171.bin"
+
+#if AOA_VERSION >= AOA_2_9_2
+IDD_CHARACTER DLGINIT DISCARDABLE "dlginit195.bin"
+IDD_WARNING DLGINIT DISCARDABLE "dlginit196.bin"
+#endif
+
+IDD_SQUAD_MESSAGES DLGINIT DISCARDABLE "dlginit192.bin"
+
+#if AOA_VERSION >= AOA_2_9_2
+IDD_CHARACTER_ATTRIBUTES DLGINIT DISCARDABLE "dlginit198.bin"
+IDD_CHARACTER_SKILLS DLGINIT DISCARDABLE "dlginit199.bin"
+IDD_CHARACTER_HISTORY DLGINIT DISCARDABLE "dlginit200.bin"
+IDD_NEW_CHARACTER DLGINIT DISCARDABLE "dlginit197.bin"
+#endif
+
+/////////////////////////////////////////////////////////////////////////////
+// Bitmaps
+//
+
+IDB_SYMBOLS BITMAP DISCARDABLE "bitmap123.bmp"
+IDB_SYMBOL_MASKS BITMAP DISCARDABLE "bitmap125.bmp"
+IDB_ST_HANDLES BITMAP DISCARDABLE "bitmap129.bmp"
+
+/////////////////////////////////////////////////////////////////////////////
+// Menus
+//
+
+IDR_SQUAD_MENU MENU DISCARDABLE
+BEGIN
+    POPUP "Roster"
+    BEGIN
+        MENUITEM "Make Squad Leader", ID_MAKE_LEADER
+        MENUITEM "Make Deputy", ID_MAKE_DEPUTY
+        MENUITEM "Make Wing Leader", ID_MAKE_WING_LEADER
+        MENUITEM "Demote", ID_DEMOTE
+        MENUITEM "Kick", ID_KICK
+        MENUITEM SEPARATOR
+        MENUITEM "Player Info", ID_PLAYER_INFO
+    END
+    POPUP "Search"
+    BEGIN
+        MENUITEM "Info", ID_SEARCH_INFO
+    END
+    POPUP "MOTD"
+    BEGIN
+        MENUITEM "Accept", ID_ACCEPT_MESSAGE
+        MENUITEM "Deny", ID_DENY_MESSAGE
+        MENUITEM "Delete", ID_DELETE_MESSAGE
+        MENUITEM "Clear", ID_CLEAR_MESSAGES
+    END
+END
+
+IDR_TREATY_PROPOSE_MENU MENU DISCARDABLE
+BEGIN
+    POPUP "Search"
+    BEGIN
+        MENUITEM "Declare War", ID_DECLARE_WAR
+        MENUITEM "Propose Non-Aggression", ID_PROPOSE_NON_AGGRESSION
+        MENUITEM "Propose Neutrality Pact", ID_PROPOSE_NEUTRALITY
+        MENUITEM "Propose Strategic Partnership", ID_PROPOSE_PARTNERSHIP
+        MENUITEM "Propose Alliance", ID_PROPOSE_ALLIANCE
+        MENUITEM SEPARATOR
+        MENUITEM "Squad Information", ID_SQUAD_DETAILS
+    END
+END
+
+IDR_TREATY_CANCEL_MENU MENU DISCARDABLE
+BEGIN
+    POPUP "Active"
+    BEGIN
+        MENUITEM "Cancel Treaty", ID_CANCEL_TREATY
+    END
+END

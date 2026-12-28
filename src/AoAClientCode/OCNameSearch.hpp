@@ -4,8 +4,6 @@
 
 #include "AOAStationDlg.h"
 
-#define IDD_OC_NAME_SEARCH 0x91
-
 // sizeof 0xC. It listens to the squad manager, which
 // delivers the search results.
 // VTABLE: AOA_2_8_0 0x595ABC

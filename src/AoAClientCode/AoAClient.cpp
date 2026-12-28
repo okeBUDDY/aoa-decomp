@@ -12,6 +12,7 @@
 #include "AoAScene.h"
 #include "Dx7Api.hpp"
 #include "LoginDlg.h"
+#include "Resource.h"
 #include "StationDlg.h"
 #include "Str.hpp"
 
@@ -22,7 +23,6 @@
 #else
 #define FRAME_TIME 10
 #endif
-#define IDP_SOCKETS_INIT_FAILED 0x68
 
 // CStr's inline destructor (Str.hpp); the out-of-line COMDAT copy the linker
 // kept. Every EH unwind funclet that destroys a CStr calls it.

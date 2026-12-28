@@ -8,6 +8,7 @@ void __cdecl operator delete(void* pvMem) throw();
 #include "AoAClient.h"
 #include "ClientComm.h"
 #include "PlayerLoginInfo.hpp"
+#include "Resource.h"
 #include "SquadsDlg.h"
 #include "StationDlg.h"
 #if AOA_VERSION >= AOA_2_9_2
@@ -57,57 +58,6 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
     lResult = CMyDialog::DefWindowProc(message, wParam, lParam);
   return lResult;
 }
-
-#define IDC_STATION_SKIN 0x504  // ActiveSkin form control
-
-// ActiveSkin buttons (SkinButton controls) drawn over the classic push buttons
-// of the dialog template (IDC_ST_.. in AOAStationDlg.h).
-#define IDC_SKIN_PLAY 0x509
-#define IDC_SKIN_QUIT 0x50A
-#define IDC_SKIN_BUG_REPORT 0x50B
-#define IDC_SKIN_SHOW_ALL 0x50C  // player list filter tabs
-#define IDC_SKIN_ONLINE_SELECTED 0x50D
-#define IDC_SKIN_ONLINE_STATION 0x50E
-#define IDC_SKIN_RESET_HUD 0x52D         // options page
-#define IDC_SKIN_PROFILE_PASSWORD 0x52F  // profile page
-#define IDC_SKIN_ADD_HANDLE 0x530
-#define IDC_SKIN_COMMIT 0x531
-#define IDC_SKIN_OUTERCHANGE 0x538
-#define IDC_SKIN_CHARACTER 0x53A  // 2.9.2
-
-// Controls on the three lobby pages, from the dialog template. The skin
-// controls have no caption, so most names only say what kind of control
-// they are (SkinPanel, SkinLabel) and which page they belong to.
-// Servers page
-#define IDC_SRV_PANEL1 0x514
-#define IDC_SRV_PANEL2 0x515
-#define IDC_SRV_SELECTED_LABEL 0x50F
-#define IDC_SRV_ALL_LABEL 0x510
-#define IDC_SRV_STATION_LABEL 0x511
-#define IDC_SRV_LOGINS_LABEL 0x508
-// Options page
-#define IDC_OPT_PANEL1 0x51E
-#define IDC_OPT_PANEL2 0x523
-#define IDC_OPT_PANEL3 0x522
-#define IDC_OPT_PANEL4 0x521
-#define IDC_OPT_DEVICE_LABEL 0x527
-#define IDC_OPT_MODE_LABEL 0x528
-#define IDC_OPT_SAFE_ZONE_LABEL 0x529
-#define IDC_OPT_NEBULAE_LABEL 0x52C
-#define IDC_OPT_BILLBOARDING_LABEL 0x52B
-#define IDC_OPT_SOUND_LABEL 0x51F
-#define IDC_OPT_MUSIC_LABEL 0x520
-#define IDC_OPT_GAMMA_LABEL 0x52E
-#define IDC_OPT_CONTROL_LABEL 0x524
-#define IDC_OPT_THROTTLE_LABEL 0x525
-#define IDC_OPT_INVERT_Y_LABEL 0x526
-// Profile page
-#define IDC_PRF_PANEL 0x535
-#define IDC_PRF_HANDLE_LABEL 0x536
-#define IDC_PRF_SQUAD_LABEL 0x537
-#define IDC_PRF_OLD_LABEL 0x532
-#define IDC_PRF_NEW_LABEL 0x533
-#define IDC_PRF_CONFIRM_LABEL 0x534
 
 #define STATION_WIDTH 575
 #define STATION_HEIGHT 400

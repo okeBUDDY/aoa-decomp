@@ -7,8 +7,6 @@
 #include <memory>
 #include "CharacterPages.h"
 
-#define IDD_CHARACTER 0xC3
-
 // VTABLE: AOA_2_9_2 0x58C798 IChatListener
 // VTABLE: AOA_2_9_2 0x58C7FC CDialog
 class CAoA_Character_mfc : public CDialog, public IChatListener {

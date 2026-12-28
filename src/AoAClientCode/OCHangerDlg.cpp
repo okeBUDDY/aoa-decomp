@@ -16,26 +16,8 @@
 #include "AoAGame.h"
 #include "ClientComm.h"
 #include "OCHangerDlg.hpp"
+#include "Resource.h"
 #include "TerrainNames.hpp"
-
-// the hanger page
-#define IDC_OC_SAVE 0x443
-#define IDC_HANGER_TAB 0x4B2
-#define IDC_OC_CONFIG 0x4B4
-#define IDC_HANGER_PRICE 0x4B6
-#define IDC_HANGER_ICON 0x4F1
-#define IDC_HANGER_TAB_FRAME 0x4FC
-// the racks page
-#define IDC_OC_PREV_RACK 0x443
-#define IDC_OC_ADD_MISSILE 0x444
-#define IDC_OC_REMOVE_MISSILE 0x445
-#define IDC_RACKS_MISSILES 0x49B
-#define IDC_OC_RACK_LIST 0x4FD
-#define IDC_OC_RACK 0x4FF
-#define IDC_OC_RACK_SIZE 0x500
-#define IDC_OC_RACK_SPACE 0x501
-#define IDC_OC_RACK_LEFT 0x502
-#define IDC_OC_NEXT_RACK 0x53A
 
 #define OC_EMPTY_CONFIG "--EMPTY--"
 // the columns of the list of missiles

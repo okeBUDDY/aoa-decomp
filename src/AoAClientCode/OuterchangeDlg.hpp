@@ -10,9 +10,6 @@ class COCBankDlg;
 class COCHangerDlg;
 class COCStoreDlg;
 
-#define IDD_OC_MAIN 0x8C
-#define IDD_OC_PROGRESS 0xA1
-
 // Counts the replies and closes itself after the last one.
 // sizeof 0x10
 // VTABLE: AOA_2_8_0 0x595C50

@@ -24,6 +24,7 @@
 #include "AoAAssert.hpp"
 // not used here, it only sets the number of declarations (docs/pch.md)
 #include "KeyMgr.hpp"
+#include "Resource.h"
 #if AOA_VERSION >= AOA_2_9_2
 #include "OCBankDlg.hpp"  // the same there
 #include "TerrainNames.hpp"
@@ -34,20 +35,6 @@
 #define LOW_STOCK_PART 4u   // a store that has less than this part pays more
 #define LOW_STOCK_PRICE 2u  // times the normal price, which is then the highest
 #define FULL_STOCK_PRICE 0.5f  // and more the lower the stock is
-#define IDC_OC_QUANTITY 0x473
-#define IDC_OC_DESCRIPTION 0x474
-#define IDC_STORE_CREDITS 0x475
-#define IDC_STORE_MISSILES 0x49C
-#define IDC_OC_PODS 0x49D
-#define IDC_OC_OWNED 0x49E
-#define IDC_OC_GUNS 0x49F
-#define IDC_OC_BUY 0x4AA
-#define IDC_OC_SELL 0x4AB
-#define IDC_STORE_ICON 0x4AC
-#define IDC_OC_ITEM 0x4AD
-#define IDC_STORE_PRICE 0x4AE
-#define IDC_OC_ITEM2 0x4AF
-#define IDC_OC_TOTAL 0x4B0
 // the columns of its lists
 #define STORECOL_NAME 0
 #define STORECOL_QUANTITY 1

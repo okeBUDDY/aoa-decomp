@@ -67,6 +67,7 @@ Except those that the comment at the head of the file, or at a class, calls the 
 - AoAClientCode/OuterchangeDlg.hpp
 - AoAClientCode/PointProjection.hpp
 - AoAClientCode/PracticeDrones.hpp
+- AoAClientCode/Resource.h
 - AoAClientCode/ShipSysBar.cpp
 - AoAClientCode/ShipSysBar.hpp
 - AoAClientCode/ShipSysBarFrame.cpp

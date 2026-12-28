@@ -17,29 +17,9 @@
 #include "SquadTreatyDlg.h"
 #include "Str.hpp"
 #pragma hdrstop
+#include "Resource.h"
 
-#define IDC_TREATY_FIND_NAME 0x476
-#define IDC_TREATY_SQUAD_LIST 0x49B  // the squads found
-#define IDC_TREATY_WITH_LIST 0x4FD   // active treaties
-#define IDC_TREATY_TO_LIST 0x4FE     // treaties we have proposed
-#define IDC_TREATY_FROM_LIST 0x4FF   // treaties offered to us
-// Skin controls, named by their captions.
-#define IDC_PROPOSED_PANEL 0x516  // "Treaties you have proposed"
-#define IDC_OFFERED_PANEL 0x517   // "Treaties offered to you"
-#define IDC_TREATY_FIND 0x53D
-#define IDC_SQUADS_PANEL 0x53E
-#define IDC_ACTIVE_PANEL 0x53F  // "Active Pacts and Declarations"
-#define IDC_DECLARE_WAR 0x540
-#define IDC_NON_AGGRESSION 0x541
-#define IDC_NEUTRALITY 0x542
-#define IDC_PARTNERSHIP 0x543  // "Strategic Partner"
-#define IDC_ALLIANCE 0x544
-#define IDC_BREAK_TREATY 0x545   // "Break"
-#define IDC_REFUSE_TREATY 0x546  // beside "YES", without a caption
-#define IDC_ACCEPT_TREATY 0x547  // "YES"
 #define TREATY_NAME_LEN 60
-#define IDR_TREATY_PROPOSE_MENU 0xBC
-#define IDR_TREATY_CANCEL_MENU 0xBD
 #define TREATY_COLUMN_WIDTH 95   // of the squad and of the treaty with it
 #define SQUADS_COLUMN_WIDTH 145  // of the squads that a search found
 
@@ -56,16 +36,6 @@
 #define TEXT_NEUTRALITY "Neutrality Pact"
 #define TEXT_STRATEGIC_PARTNER "Strategic Partner"
 #define TEXT_ALLIANCE "Alliance"
-
-// Context menu commands. The original has the numbers of "Non-Aggression" and
-// "Neutrality Pact" the wrong way round, here and in the two buttons.
-#define ID_DECLARE_WAR 40014
-#define ID_PROPOSE_NON_AGGRESSION 40015
-#define ID_PROPOSE_NEUTRALITY 40016
-#define ID_PROPOSE_PARTNERSHIP 40017
-#define ID_PROPOSE_ALLIANCE 40018
-#define ID_SQUAD_DETAILS 40019
-#define ID_CANCEL_TREATY 40020
 
 #define MENU_X 100  // of the menu that the button opens
 #define MENU_Y 100

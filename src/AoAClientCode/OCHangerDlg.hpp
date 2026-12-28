@@ -3,18 +3,8 @@
 #define OCHANGERDLG_HPP
 
 #include "OCHdlr.hpp"
+#include "Resource.h"
 #include "Str.hpp"
-
-#define IDD_OC_HANGER 0x90
-#define IDD_OC_GUNS 0xA7
-#define IDD_OC_RACKS 0xA8
-#define IDC_OC_NOT_YET 0x4DB  // "System Config Not Yet Implemented"
-#define IDC_OC_GUN1 0x4DF
-#define IDC_OC_GUN2 0x49E
-#define IDC_OC_GUN3 0x4E2
-#define IDC_OC_GUN4 0x49F
-#define IDC_OC_GUN5 0x4E7
-#define IDC_OC_GUN6 0x4A0
 
 // The tabs of the hanger page
 #define HANGERTAB_RACKS 0

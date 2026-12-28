@@ -3,10 +3,9 @@
 #ifndef SQUADMESSAGESDLG_H
 #define SQUADMESSAGESDLG_H
 
+#include "Resource.h"
 #include "SquadRosterDlg.h"
 
-#define IDD_SQUAD_MESSAGES 0xC0
-#define IDC_SEARCH_RESULTS 0x468
 // VTABLE: AOA_2_8_0 0x593320 IChatListener
 // VTABLE: AOA_2_8_0 0x593340 ISquadListener
 // VTABLE: AOA_2_8_0 0x5933A0 CDialog

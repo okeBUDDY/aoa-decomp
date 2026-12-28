@@ -4,14 +4,8 @@
 #include "ActiveSkin.h"
 #include "CharacterDlg.h"
 #include "ClientComm.h"
+#include "Resource.h"
 #include "StationDlg.h"
-
-// ActiveSkin buttons (SkinButton controls)
-#define IDC_CHARACTER_ATTRIBUTES 0x561
-#define IDC_CHARACTER_SKILLS 0x562
-#define IDC_CHARACTER_HISTORY 0x563
-#define IDC_CHARACTER_DELETE 0x55F
-#define IDC_CHARACTER_FRAME 0x56F  // where the pages sit
 
 // GUESS: not in the exe, the linker dropped it. Known from: GetWindowRect
 // stands in front of EnableWindow among the exe's imports, and that one is in

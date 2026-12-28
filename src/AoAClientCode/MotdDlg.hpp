@@ -8,8 +8,6 @@
 #define MOTD_TEXT_LEN 0x400
 #define MOTD_PATH "%s\\%s.motd"  // the player's name twice
 
-#define IDD_MOTD_LIST 0xA3
-#define IDD_MOTD_MESSAGE 0xA4
 #define MAX_SAVED_MOTDS 100u
 
 // One message in the file (0x4C0 bytes).

@@ -11,8 +11,6 @@
 #define STORETAB_GUNS 3
 #define STORETAB_SELL 4
 
-#define IDD_OC_STORE 0x92
-
 // What a tab shows, as its item data and ShowItem have it: its place + 1.
 enum {
   OC_TAB_SHIPS = 1,

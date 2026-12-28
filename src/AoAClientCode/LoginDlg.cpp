@@ -7,6 +7,7 @@
 #include "AoAClient.h"
 #include "ClientComm.h"
 #include "LoginDlg.h"
+#include "Resource.h"
 
 #define VERSION_TEXT_LEN 0x20
 

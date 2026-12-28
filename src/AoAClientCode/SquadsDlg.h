@@ -9,8 +9,6 @@
 #include "SquadRosterDlg.h"
 #include "SquadTreatyDlg.h"
 
-#define IDC_SQUAD_COMBO 0x465
-
 // VTABLE: AOA_2_8_0 0x5930D0 IChatListener
 // VTABLE: AOA_2_8_0 0x5930F0 ISquadListener
 // VTABLE: AOA_2_8_0 0x593150 CDialog

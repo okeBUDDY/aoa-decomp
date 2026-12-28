@@ -36,7 +36,8 @@ Every script says at its top how it is called.
 | `tools/filemap.py` | Lists the `__FILE__` strings and the code that references them (a rough obj map) |
 | `tools/vtable.py` | Prints an MFC class's vtable and message map |
 | `tools/dec.sh` | Decompiles addresses with Ghidra, without changing the project. `GHIDRA` names Ghidra's folder, `GHIDRA_PROJ` the one that holds the project `AoA` |
-| `tools/coff.py`, `tools/exeres.py`, `tools/mslink.py` | Parts of others: reading objects, the resources for the linker, and the linker with Microsoft's qsort |
+| `tools/exeres.py` | Takes the pictures, the cursors and the data of the dialogs' ActiveX controls (with the skins) out of the original exe into `build/link/res`, where `src/AoAClientCode/AoAClient.rc` finds them. `tools/link.py` runs it and compiles that file with the VC6 `rc` |
+| `tools/coff.py`, `tools/mslink.py` | Parts of others: reading objects, and the linker with Microsoft's qsort |
 | `tools/ghidra/` | Scripts for Ghidra without its window: create the functions that its analysis misses, export the function list, decompile a list of addresses |
 | `tools/setup.sh` | Sets up a new container: Wine, the toolchain, reccmp, clang-format and the folder of 2.8.0 |
 | `tools/linkorder.py`, `tools/link_order.txt` | The order of the functions and of the source files for `link.py` |

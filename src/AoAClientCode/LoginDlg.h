@@ -4,15 +4,6 @@
 
 #include "MyDialog.hpp"
 
-#define IDD_LOGIN 0x7F
-#define IDC_LOGIN_SKIN 0x504  // ActiveSkin form control
-// Buttons of the login window; the skin's objects for them have other names.
-#define IDC_LOGIN 0x3F4           // "PlayOnlineButton"
-#define IDC_PLAY_OFFLINE 0x3F6    // "PlayOfflineButton"
-#define IDC_TUTORIAL_MODE 0x3F7   // "TutorialModeButton": offline too
-#define IDC_SEND_PASSWORD 0x3F8   // "SendPasswordButton"
-#define IDC_CREATE_ACCOUNT 0x43E  // "CreateAccountButton"
-
 // Gives a dialog's controls the Arial font and scales them to match (ctor
 // 0x4C99B0, dtor 0x407750).
 class CLoginUI {

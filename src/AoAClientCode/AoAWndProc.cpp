@@ -21,6 +21,7 @@
 #include "Localization.hpp"
 #include "MissionProcessHdlr.hpp"
 #include "Params.hpp"
+#include "Resource.h"
 #include "TerrainNameTable.hpp"
 
 // Bytes of a block that only moves what is allocated behind it (its size is a
@@ -29,10 +30,6 @@
 #define HEAP_SHIFT_MAX 5000
 #define JOYSTICK_RANGE 100     // of an axis to each side
 #define JOYSTICK_DEAD_ZONE 10  // in percent
-
-// cursors in the resources of 2.7.1
-#define IDC_GAME_ARROW 102
-#define IDC_GAME_CROSS 103
 
 // GLOBAL: AOA_2_8_0 0x5E34D4
 HWND g_hMain;

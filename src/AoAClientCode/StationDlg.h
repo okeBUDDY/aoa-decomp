@@ -8,7 +8,6 @@
 #include "MyDialog.hpp"
 
 // Lobby chat window (IDD 0xAB, StationChatDlg.cpp).
-#define IDD_STATION_CHAT 0xAB
 // VTABLE: AOA_2_8_0 0x5935F8 IChatListener
 // VTABLE: AOA_2_8_0 0x593618 CDialog
 class CStationChatDlg : public CDialog,
@@ -36,8 +35,6 @@ class CStationChatDlg : public CDialog,
 
 // A modeless dialog (template 0x84) the Squads skin button opens (SquadsDlg.h).
 class CAoA_Squad_mfc;
-
-#define IDD_STATION_SQUADS 0x84
 
 // sizeof 0xEC. CLoginUI is a second (non-polymorphic) base,
 // which is what makes the dtor null-check the address of the +0xD4 subobject.

@@ -3,6 +3,7 @@
 #include "StdAfx.h"
 
 #include "CharacterPages.h"
+#include "Resource.h"
 
 // FUNCTION: AOA_2_9_2 0x40D4C0
 // ??0CCharacterStartPage@@QAE@PAVCWnd@@@Z

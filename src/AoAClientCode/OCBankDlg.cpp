@@ -8,6 +8,7 @@
 #include "AoAGame.h"
 #include "ClientComm.h"
 #include "OCBankDlg.hpp"
+#include "Resource.h"
 #include "TerrainNameTable.hpp"
 
 #define INVENTORYCOLUMN_ITEM 0
@@ -18,13 +19,6 @@
 #define HISTORYCOLUMN_ITEM 3
 #define HISTORYCOLUMN_QUANTITY 4
 #define HISTORYCOLUMN_PRICE 5
-#define IDC_OC_SEARCH 0x443
-#define IDC_OC_AMOUNT 0x474
-#define IDC_OC_TRANSFER_TO 0x475
-#define IDC_OC_HISTORY 0x49B
-#define IDC_BANK_CREDITS 0x4A1
-#define IDC_OC_TRANSFER 0x4A5
-#define IDC_OC_INVENTORY 0x4F2
 #define ITEM_COLUMN_WIDTH 125  // of the inventory
 #define QUANTITY_COLUMN_WIDTH 65
 #define HISTORY_TEXT_COLUMN_WIDTH 70

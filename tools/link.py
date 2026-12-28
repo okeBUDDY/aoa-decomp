@@ -3,8 +3,8 @@
 
 usage: tools/link.py [--strict] [--plain]
 Objects are taken from build/obj and compiled where they are missing or old. The order of the objects is tools/link_order.txt (2.9.2: docs/versions/2.9.2/link_order.txt).
-The resources come out of orig/AoAClient.exe and xaudio.lib and, from 2.9.2 on, dxguid.lib out of the folder library
-beside the clone (or LIBRARY=...). Nothing of that goes into the repo.
+The resources are compiled from src/AoAClientCode/AoAClient.rc; the pictures in them come out of orig/AoAClient.exe (tools/exeres.py).
+xaudio.lib and, from 2.9.2 on, dxguid.lib come out of the folder library beside the clone (or LIBRARY=...). Nothing of that goes into the repo.
 The functions, those of the libraries too, are put in the original's order (tools/linkorder.py) if build/check_full.log is there, unless --plain is given.
 Without --strict the linker writes an exe even if symbols are missing (/FORCE).
 The exe gets the original's build time, so two links of the same objects are equal byte for byte.
@@ -33,6 +33,19 @@ def tool(name, args):
     rsp = os.path.join(OUT, name + '.rsp')
     with open(rsp, 'w') as f: f.writelines((a if a[0] == '/' else a.replace('/', '\\')) + '\n' for a in args)
     return subprocess.run([*exe, '@build/link/%s.rsp' % name], capture_output=True, text=True, errors='replace').stdout
+
+RESOURCES = 'src/AoAClientCode/AoAClient.rc'
+
+def resources():
+    """compile the resources to build/link/AoAClient.res; the game's pictures and the data of its controls come out of the original exe"""
+    exeres.main(check.EXE, os.path.join(OUT, 'res'))
+    res = os.path.join(OUT, 'AoAClient.res')
+    if os.path.exists(res): os.remove(res)
+    said = subprocess.run([os.path.join(os.path.dirname(shutil.which('cl')), 'rc'), *(d.replace('/D', '/d') for d in version.DEFINES),
+                           '/i', 'build\\link\\res', '/fo', 'build\\link\\AoAClient.res', RESOURCES.replace('/', '\\')],
+                          capture_output=True, text=True, errors='replace').stdout
+    if not os.path.exists(res): sys.exit('%s does not compile:\n%s' % (RESOURCES, said))
+    if said.strip(): print(said.strip())
 
 def objects():
     """the objects in link order, compiled if needed: (those of the exe, {library: its objects})"""
@@ -123,7 +136,7 @@ def main():
     os.chdir(ROOT); os.makedirs(OUT, exist_ok=True)
     os.environ.pop('TMPDIR', None)      # Wine 9 crashes if it is set
     objs, libs = objects()
-    exeres.main(check.EXE, os.path.join(OUT, 'AoAClient.res'))
+    resources()
     xaudio = os.path.join(OUT, 'xaudio.lib')
     if not os.path.exists(xaudio):
         with zipfile.ZipFile(os.path.join(LIBRARY, XAUDIO[0])) as z, open(xaudio, 'wb') as f: f.write(z.read(XAUDIO[1]))

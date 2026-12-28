@@ -8,11 +8,8 @@
 #include "ActiveSkin.h"
 #include "ClientComm.h"
 #include "PlayerLoginInfo.hpp"
+#include "Resource.h"
 #include "StationDlg.h"
-
-#define IDC_CHAT_SKIN 0x504  // ActiveSkin form control
-#define IDC_CHAT_EDIT 0x473
-#define IDC_CHAT_LIST 0x49B
 
 #define CHAT_UI_WIDTH 0x20D
 #if AOA_VERSION >= AOA_2_8_2

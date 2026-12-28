@@ -9,18 +9,9 @@
 #include "ActiveSkin.h"
 #include "AoA_Notify.hpp"
 #include "ClientComm.h"
+#include "Resource.h"
 #include "SquadRosterDlg.h"
 
-// Skin controls, named by their captions.
-#define IDC_INFO_PANEL 0x550
-#define IDC_LIST_PANEL 0x551
-#define IDC_KICK 0x552
-#define IDC_SUSPEND 0x553
-#define IDC_MAKE_MEMBER 0x554
-#define IDC_MAKE_FLIGHT_LEADER 0x555
-#define IDC_MAKE_DEPUTY 0x556
-#define IDC_MAKE_EXECUTIVE 0x557
-#define IDC_TRANSFER_LEADER 0x558  // "Transfer Wingleader Status"
 #define HANDLE_COLUMN_WIDTH 80
 #define RANK_COLUMN_WIDTH 130
 #define NO_PRIVILEGE_TEXT "Insufficient Squad Privilege level"

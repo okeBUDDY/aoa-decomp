@@ -10,11 +10,8 @@
 // Every state of a list's item, for ListView_SetItemState
 #define LVIS_ALL (LVIS_FOCUSED | LVIS_SELECTED | LVIS_CUT | LVIS_DROPHILITED)
 
-// Controls and places that the pages of the Outerchange share
-#define IDC_OC_TAB 0x498
-#define IDC_OC_SHIPS 0x49B
-#define IDC_OC_PAGE_FRAME 0x49E  // on the parent: where the page goes
-#define ITEM_ICON_PLACE 1, 1     // inside its frame
+// Places that the pages of the Outerchange share
+#define ITEM_ICON_PLACE 1, 1  // inside its frame
 #define ITEM_ICON_SIZE 128, 128
 
 #include "ClientComm.h"

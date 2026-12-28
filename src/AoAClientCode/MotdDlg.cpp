@@ -7,14 +7,11 @@
 #include "AoAGame.h"
 #include "ClientComm.h"
 #include "MotdDlg.hpp"
+#include "Resource.h"
 #include "TerrainNames.hpp"
 
 #define MOTD_BACK_COLOR RGB(75, 75, 75)
 #define MOTD_TEXT_COLOR RGB(0, 255, 64)  // green
-#define IDC_MOTD_DELETE 0x443
-#define IDC_MOTD_TEXT 0x473
-#define IDC_MOTD_MESSAGES 0x49B
-#define IDC_MOTD_READ 0x4F9
 #define MOTDCOL_DATE 0
 #define MOTDCOL_SUBJECT 1
 #define DATE_COLUMN_WIDTH 125

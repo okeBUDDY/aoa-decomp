@@ -12,13 +12,9 @@
 #include <windowsx.h>
 #include "AoAGame.h"
 #include "OCNameSearch.hpp"
+#include "Resource.h"
 #include "TerrainNames.hpp"
 
-#define IDC_OC_NAME 0x473
-#define IDC_OC_SEARCH 0x443
-#define IDC_OC_RESULTS 0x49B
-#define IDC_OC_SQUADS 0x49D  // radio buttons
-#define IDC_OC_PLAYERS 0x49F
 #define RESULT_COLUMN_WIDTH 350
 
 // GLOBAL: AOA_2_8_0 0x5E3838

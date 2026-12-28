@@ -18,6 +18,7 @@
 #elif AOA_VERSION >= AOA_2_9_2
 #include <tchar.h>
 #endif
+#include "Resource.h"
 #include "WinTypes.hpp"
 
 #include <hlink.h>
@@ -45,7 +46,7 @@
 #include "PlayerLoginInfo.hpp"
 #include "Timer.hpp"
 #if AOA_VERSION >= AOA_2_11_1
-#include <errno.h>  // not used here, it only sets the number of declarations (docs/pch.md)
+#include <sys/utime.h>  // not used here, it only sets the number of declarations (docs/pch.md)
 #line 56 "C:\\dv\\aoa\\src\\AoAClientCode\\AoA_StationDlg.cpp"
 #elif AOA_VERSION >= AOA_2_9_2
 #include <search.h>  // not used here, it only sets the number of declarations (docs/pch.md)
@@ -72,13 +73,6 @@
 #define BEEP_TIME 100u  // ms
 #define SECONDS_PER_HOUR 3600u
 
-// Controls of the login dialog (IDC_NAME, IDC_LOGIN_BUTTON and IDC_SERVER are
-// looked for in the station window, where the last two are Play and Bug
-// Report).
-#define IDC_NAME 0x3F1
-#define IDC_LOGIN_BUTTON 0x3F4
-#define IDC_SERVER 0x3F5
-#define IDC_STATUS 0x3F8
 // ms that the server gets for its first packet, on top of the usual ones
 #define PEER_START_TIME 10000u
 #define CHECKED_IMAGE 2u      // the state image of a list's box that is on
@@ -305,17 +299,6 @@ void CAOAStationDlg::ReceiveRemoteLogData(SStationText* pMsg,
 
 /////////////////////////////////////////////////////////////////////////////
 // StationDlgProc
-
-// Station dialog controls used only here; the others are in AOAStationDlg.h.
-#define IDC_SRV_SHOW_ALL 0x428  // players that are offline too
-#define IDC_ST_FIND_COLUMN 0x477
-#define IDC_ST_TEXT_ANCHOR 0x436  // where the text window sits
-#define IDD_ST_ROSTER_PANE 0x85   // panes of the squad window
-#define IDD_ST_DISPOSITION 0x86
-#define IDD_ST_FIND_PANE 0x87
-#define IDD_ST_NEW_SQUAD 0x88
-#define IDD_ST_SQUAD_MGR 0xBB
-#define IDB_ST_HANDLES 0x81  // loaded and freed again, unused
 
 // Fills the station dialog when it opens: the squad windows, the text, the
 // lists of players and arenas. Then the server is told that the player is in
@@ -869,8 +852,6 @@ connected:
   }
   return true;
 }
-#define IDC_ST_CHAT_EDIT 0x473
-#define IDC_ST_MESSAGE_LIST 0x485  // the chat, up to 2.3.1
 
 // WM_SIZE: keep the measured controls at their distance from the bottom-right
 // corner, and stretch the message list's one column to its new width.
@@ -1297,63 +1278,7 @@ void CAOAStationDlg::OnDataReceived(int iUnused, const void* pvData,
     fclose(pFile);
   }
 }
-#define IDC_ST_OPTIONS 0x405      // "More Options...", up to 2.3.1
-#define IDC_GFX_DEBUG 0x43D       // "Gfx Debug": play in a window
-#define IDC_ST_PLAYER_INFO 0x465  // station window
-#define IDC_ST_SQUAD_COMBO 0x465  // squad manager
 #define PASSWORD_LEN 31
-#define IDC_ST_FIND_LIST 0x468    // find pane results
-#define IDC_ST_MOTD_LIST 0x45A    // squad pane: message-of-the-day list
-#define IDC_ST_ROSTER_LIST 0x45C  // squad pane: roster list
-#define IDC_ST_DENY_INVITES 0x452
-#define IDC_ST_CLEAR_SELECTED 0x453      // squad manager
-#define IDC_ST_DENY_SOLICITATIONS 0x453  // roster
-#define IDC_ST_EXPEL_MEMBER 0x444        // roster page buttons
-#define IDC_ST_SET_LEADER 0x445
-#define IDC_ST_ROSTER_ANCHOR 0x470  // where the roster pane sits
-#define IDC_ST_INVITE 0x469         // find pane buttons
-#define IDC_ST_SOLICIT 0x46A
-#define IDC_ST_SQUAD_INFO 0x46B
-#define IDC_ST_FIND_SQUADS 0x46F   // find pane: search squads (else players)
-#define IDC_ST_FIND_GO 0x46D       // find pane: search
-#define IDC_ST_FIND_PLAYERS 0x46E  // find pane: search players
-#define IDC_ST_FIND_ANCHOR 0x471   // where the find pane sits
-#define IDC_ST_FIND_EDIT 0x476
-#define IDC_ST_ACCEPT_REQUEST 0x44F  // of the MOTD pane, by what they do
-#define IDC_ST_DENY_REQUEST 0x450
-#define IDC_ST_CLEAR_REQUESTS 0x451
-#define IDC_ST_RETIRE_SQUAD 0x443
-#define IDC_ST_NEW_SQUAD 0x466
-#define IDC_ST_LEAVE_SQUAD 0x467
-#define IDC_ST_SQUAD_NAME 0x478  // roster pane, up to 2.3.1: the squad's name
-#define IDC_ST_MY_SQUAD 0x47A    // roster pane, up to 2.3.1: show the own squad
-// these four stand in no dialog of any build, and nothing reads their choice
-#define IDC_ST_RADIO1 0x479
-#define IDC_ST_RADIO2 0x47A
-#define IDC_ST_RADIO3 0x47B
-#define IDC_ST_RADIO4 0x47C
-// the button "Reset HUD" of the options dialog is 0x48D, so nothing sends this
-#define IDC_ST_RESET_HUD 0x490
-// More options dialog.
-#define IDC_OPT_GRAPHICS 0x3F6
-// New squad, user info and new handle dialogs.
-#define IDC_ST_DISPOSITION_FRAME 0x472
-#define IDC_ST_FIND_DISPOSITION 0x46C  // find pane, up to 2.3.1
-#define IDC_ST_NOT_THERE_474 0x474     // in no dialog of the squad window
-#define IDC_NEW_SQUAD_NAME 0x473
-#define IDC_NEW_SQUAD_LEADER 0x475
-#define IDC_INFO_LIST 0x47F
-#define IDC_INFO_HANDLE 0x482
-#define IDC_NEW_HANDLE_NAME 0x442
-#define IDC_NEW_HANDLE_CANCEL 0x443
-#define IDC_NEW_HANDLE_EMAIL 0x473
-#define IDC_NEW_HANDLE_PASSWORD 0x475
-#define IDC_NEW_HANDLE_REQUEST 0x4A7
-
-#define IDD_BUG_REPORT 0x83
-#define IDD_ST_PLAYER_INFO 0x8A
-#define IDD_ST_OPTIONS 0x8B
-#define IDD_ST_ADD_HANDLE 0x93
 
 BOOL CALLBACK BugReportDlgProc(HWND, UINT, WPARAM, LPARAM);    // 0x45B4C0
 BOOL CALLBACK UserInfoDlgProc(HWND, UINT, WPARAM, LPARAM);     // 0x45EB30
@@ -2045,11 +1970,6 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 
 // The Bug Report button's dialog (IDD 0x83): up to 490 characters, with a
 // running count, sent to the station with CClientComm::SendReportLogData.
-#define IDC_RPT_SEND 0x40E
-#define IDC_RPT_CANCEL 0x40F
-#define IDC_RPT_TEXT 0x439
-#define IDC_RPT_COUNT 0x43A
-#define IDC_RPT_MAX 0x43B
 #define RPT_MAX_CHARS 490u
 
 // The dialog for a bug report, which is sent to the server. It counts the
@@ -3573,14 +3493,6 @@ int CPlayerLoginInfo::FindNotify(DWORD dwId, bool bAdd) {
   }
   return iIndex;
 }
-
-#define IDC_ACCOUNT_FIRST_NAME 0x473
-#define IDC_ACCOUNT_LAST_NAME 0x474
-#define IDC_ACCOUNT_CPU 0x4F7
-#define IDC_ACCOUNT_NOTIFY_UPDATES 0x4F8
-#define IDC_ACCOUNT_NOTIFY_EVENTS 0x4F9
-#define IDC_ACCOUNT_VIDEO 0x4FD
-#define IDC_ACCOUNT_SEND 0x4A7
 
 // Asks for the player's details and computer; fills g_sAcctInfo.
 // FUNCTION: AOA_2_8_0 0x45F8F0

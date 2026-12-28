@@ -18,12 +18,9 @@
 #include "AoAScene.h"
 #include "ChatMsg.h"
 #include "PlayerLoginInfo.hpp"
+#include "Resource.h"
 #include "TerrainNames.hpp"
 
-#define IDC_CHAT_QUIT 0x3F5
-#define IDC_CHAT_ACTIVATE 0x3F6  // check box: give the game window the focus
-#define IDC_CHAT_LINE 0x40F
-#define IDC_CHAT_MESSAGES 0x43B
 // the columns of the list
 #define CHATCOL_FROM 0
 #define CHATCOL_TYPE 1

@@ -10,6 +10,7 @@
 #include "OCHangerDlg.hpp"
 #include "OCStoreDlg.hpp"
 #include "OuterchangeDlg.hpp"
+#include "Resource.h"
 #include "TerrainNameTable.hpp"
 
 // The pages of the window.
@@ -17,9 +18,6 @@
 #define OCTAB_STORE 1
 #define OCTAB_HANGER 2
 
-#define IDC_OC_PROGRESS 0x4F4
-#define IDC_OC_STOP 0x4F5
-#define IDC_OC_REFRESH 0x53C
 #define START_REPLIES 15   // that the progress window waits for
 #define CHANGE_REPLIES 12  // the same after the account has changed
 

@@ -12,20 +12,9 @@
 #include "AoA_Notify.hpp"
 #include "ClientComm.h"
 #include "PlayerLoginInfo.hpp"
+#include "Resource.h"
 #include "Str.hpp"
 
-#define IDC_MESSAGES_REQUESTS 0x45A
-#define IDC_MESSAGES_PLAYERS 0x46E
-#define IDC_MESSAGES_SQUADS 0x46F
-#define IDC_MESSAGES_NAME 0x476
-#define IDC_ACCEPT_REQUEST 0x44F
-#define IDC_DENY_REQUEST 0x450
-#define IDC_CLEAR_REQUESTS 0x451   // "Clear All"
-#define IDC_DELETE_REQUESTS 0x453  // "Clear Selected"
-#define IDC_INVITE 0x469
-#define IDC_SOLICIT 0x46A
-#define IDC_SEARCH 0x46D
-#define IDC_SQUAD_INFO 0x553
 #define PLAYER_COLUMN_WIDTH 150
 #define REQUEST_COLUMN_WIDTH 400
 

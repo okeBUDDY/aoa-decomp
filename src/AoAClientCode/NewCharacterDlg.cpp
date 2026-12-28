@@ -5,15 +5,8 @@
 #include "CharacterPages.h"
 #include "ClientComm.h"
 #include "PlayerLoginInfo.hpp"
+#include "Resource.h"
 
-#define IDC_NATIONS_LIST 0x567
-#define IDC_NATION_TEXT 0x566
-#define IDC_RACES_LIST 0x568
-#define IDC_RACE_TEXT 0x569
-#define IDC_CREATE_CHARACTER 0x56E
-#define IDC_CANCEL_CHARACTER 0x443
-#define IDC_SHOW_ALL_RACES 0x56F
-#define IDC_SHOW_ALL_NATIONS 0x570
 #define ATTRIBUTE_START 10.0f
 
 struct SAttributeKinds {

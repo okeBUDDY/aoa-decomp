@@ -6,14 +6,10 @@
 #include "ChatListener.h"
 #include "ClientComm.h"
 
-#define IDC_CHARACTER_SKIN 0x504  // ActiveSkin form control
-#define IDC_CHARACTER_POINTS 0x581
-#define IDC_CHARACTER_GENDER 0x56B
 #define POINTS_TEXT_LEN 32
 #define NO_CHARACTER_TEXT \
   "PANIC- got into character handler without a character"
 
-#define IDD_WARNING 0xC4
 #define WARNING_TEXT_LEN 0x100
 // A question with a yes and a no button.
 // VTABLE: AOA_2_9_2 0x58DF98
@@ -35,7 +31,6 @@ class CWarningDlg : public CDialog  // 0x160 bytes
   DECLARE_EVENTSINK_MAP()
 };
 
-#define IDD_CHARACTER_HISTORY 0xC8
 // Where the character comes from and what it thinks; unfinished in the
 // original.
 // VTABLE: AOA_2_9_2 0x58E0E0
@@ -53,7 +48,6 @@ class CCharacterHistory : public CDialog  // 0x60 bytes
   DECLARE_EVENTSINK_MAP()
 };
 
-#define IDD_CHARACTER_ATTRIBUTES 0xC6
 // VTABLE: AOA_2_9_2 0x58E270 IChatListener
 // VTABLE: AOA_2_9_2 0x58E2D4 CDialog
 class CCharacterAttributes : public CDialog,
@@ -79,7 +73,6 @@ class CCharacterAttributes : public CDialog,
   DECLARE_EVENTSINK_MAP()
 };
 
-#define IDD_CHARACTER_SKILLS 0xC7
 // VTABLE: AOA_2_9_2 0x58E500 IChatListener
 // VTABLE: AOA_2_9_2 0x58E564 CDialog
 class CCharacterSkills : public CDialog,
@@ -212,7 +205,6 @@ class CCharacterSkills : public CDialog,
   DECLARE_EVENTSINK_MAP()
 };
 
-#define IDD_CHARACTER_START 0xC9
 // What the character window shows first: nothing.
 // VTABLE: AOA_2_9_2 0x58E6E8
 class CCharacterStartPage : public CDialog  // 0x60 bytes
@@ -229,7 +221,6 @@ class CCharacterStartPage : public CDialog  // 0x60 bytes
   DECLARE_EVENTSINK_MAP()
 };
 
-#define IDD_NEW_CHARACTER 0xC5
 // VTABLE: AOA_2_9_2 0x58E8C0 IChatListener
 // VTABLE: AOA_2_9_2 0x58E924 CDialog
 class CNewCharacterDlg : public CDialog,

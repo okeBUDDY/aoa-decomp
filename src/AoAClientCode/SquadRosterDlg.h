@@ -6,16 +6,14 @@
 
 #include "AOAStationDlg.h"
 #include "ChatListener.h"
+#include "Resource.h"
 #include "Str.hpp"
 
-#define IDD_SQUAD_ROSTER 0xBC
-#define IDC_ROSTER_LIST 0x45C
 #define ROSTER_HANDLE_LEN 60
 #define ROSTERCOL_HANDLE 0
 #define ROSTERCOL_RANK 1
 
 // What the pages of the Squads window share.
-#define IDC_SQUADS_SKIN 0x504            // ActiveSkin form control
 #define SQUADS_BACK_COLOR RGB(0, 0, 81)  // of their lists
 #define SQUADS_TEXT_COLOR RGB(0, 255, 64)
 

@@ -6,8 +6,6 @@
 #include "OCHdlr.hpp"
 #include "OCNameSearch.hpp"
 
-#define IDD_OC_BANK 0x8F
-
 // sizeof 0x10
 // VTABLE: AOA_2_8_0 0x5959C8
 class COCBankDlg : public IOCNotify {
