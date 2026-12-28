@@ -19,7 +19,7 @@ their own that are not in this repo ("RULES" below). Include order and precompil
 - A callee that needs clean-up on an exception is expanded only in callers that have an exception frame themselves.
 - Where the exe calls something that our build expands, or the other way round, look for a small helper, accessor or setter in between. `cList.Add(rcItem)` and `cList.Add(1, &rcItem)`, `SetPosSize` and `SetOrigin` + `SetSize`, `GetCount()` and `m_uCount` are different sources.
 - That is why the source has so many small `static inline` functions, some with one line and one caller. The exe holds no names for them. It shows them by what they change around them: a call that stays a call, a register, a stack slot, the order of two loads. Writing such a helper out by hand in its caller usually loses the match, so try it with `tools/check.py` first. Their names and comments are ours.
-- `#pragma auto_inline(off)` is a last resort. Two functions still have it (see the README's status).
+- `#pragma auto_inline(off)` is a last resort. Three functions of the game still have it (see the README's status).
 
 ## Registers, stack and the order of operands (RULES 2 to 6)
 

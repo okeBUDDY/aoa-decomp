@@ -133,8 +133,7 @@ STATION_RUNONPORT 6033
   `CPlayerLoginInfo::Write` (0x47B380).
 - The file is plain: **no compression and no encryption**.
 
-The four builds write the same file but for the game's version in row 3. `make_lgn.py` writes the same bytes as 2.8.0, and
-with `--build 2` as 2.8.2. Later builds read its file too, but take it for an older version's.
+The four builds write the same file but for the game's version in row 3, and `make_lgn.py` writes the same bytes as each of them.
 
 ### CStr encoding
 
@@ -219,8 +218,8 @@ CStr ""
 00 00 00 00                  u32
 ```
 
-`python3 tools/make_lgn.py NAME PASSWORD EMAIL [--out DIR | --path FILE] [--build N] [--notify IP]` writes exactly this, to
-`DIR/NAME/NAME_.lgn` by default. `--build` is the last number of the game version, 0 for 2.8.0. `--notify IP` also writes `DIR/notify_state.dat` (section 1).
+`python3 tools/make_lgn.py NAME PASSWORD EMAIL [--out DIR | --path FILE] [--version 2.8.0] [--notify IP]` writes exactly this, to
+`DIR/NAME/NAME_.lgn` by default. `--version` is the build that will read it. `--notify IP` also writes `DIR/notify_state.dat` (section 1).
 
 ## 6. Recipe: start straight into the station login
 

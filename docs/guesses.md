@@ -57,7 +57,7 @@ after its code. "Equal" says how much of the instruction sequence (registers, of
 | `AoADBaseCode/AoA_ShipSystem.cpp` | `SetSystemLink` | 0x53D9B0 | 93% | "bLinkFound", the assert of SetLinkData, between "%sPower" and "pcSystem" |
 | `AoADBaseCode/AoA_ObjDBase.cpp` | `SOdbRecord::Write`, `GetOdbExt` | 0x5320D0, 0x532810 | 80% | "Sco", "Gob", "Shs", "Msn" in front of the texts of Read |
 | `AoADBaseCode/AoA_SceneObj.cpp`, `AoA_ShipSystem.cpp` | `CSceneObj::Write`, `CShipSystemManager::Write` | 0x537860, 0x53E730 | 63%, all | called by the function above; both write the same values in the same order there |
-| `GfxCode/ImgFx.cpp` (2.9.2 only) | the whole class | 0x58EC10 to 0x58F8A5 | not counted | the graphics library |
+| `GfxCode/ImgFx.cpp` (from 2.9.2 on) | the whole class | 0x58EC10 to 0x58F8A5 | not counted | the graphics library |
 
 ## Known by their texts, numbers or an assert
 
@@ -103,8 +103,8 @@ files in 2.9.2 shows two references that no function in the exe makes. Which fun
 The names of the imports stand in the exe in the order in which the linker first met them, also in functions that it dropped later. And it sorts the
 import table by DLL in a way that depends on how many imports of each DLL it saw, so the table shows how many more there were than the exe has, and
 mostly where: in 2.8.0 seven of USER32.dll, two of WSOCK32.dll, one each of KERNEL32.dll, MSVCRT.dll and COMCTL32.dll, in 2.9.2 also one of GDI32.dll.
-Build 2.7.1 has the real functions behind all of these (above), and with them all names and tables of the three builds stand in the original's order.
-What is left are functions known by a name alone, for which 2.7.1 has not been searched yet or has nothing.
+Build 2.7.1 has the real functions behind all of these (above), and with them all names and tables of the four builds stand in the original's order.
+What is left are functions known by a name alone, for which 2.7.1 has nothing.
 
 | File | Function | Trace |
 |---|---|---|
@@ -115,14 +115,14 @@ What is left are functions known by a name alone, for which 2.7.1 has not been s
 
 | File | Function | Line | Trace |
 |---|---|---|---|
-| `AoAAICode/FighterAI.cpp` | `DoTick`, 2.9.2 only | a log "Aim dist[...]" that is switched off | the order of the sums above it needs about 40 temporaries more than the code shows. 2.9.2 has switched off many logs that 2.8.2 still prints, and such a line leaves no code. That there was such a line is likely, its text is ours |
-| `AoAIncludeCode/KeyMgr.cpp` | `CKeyMgr::CKeyMgr` and `ReadLockKeys`, 2.9.2 only | a log in each that is switched off | which calls VC6 expands in the constructor needs 53 to 62 units more in its own text and 45 or more in `ReadLockKeys` than their code counts. That something was there is certain by that count, that it was a log is likely, the texts are ours |
+| `AoAAICode/FighterAI.cpp` | `DoTick` (the trace is in 2.9.2 and 2.11.1) | a log "Aim dist[...]" that is switched off | the order of the sums above it needs about 40 temporaries more than the code shows. 2.9.2 has switched off many logs that 2.8.2 still prints, and such a line leaves no code. That there was such a line is likely, its text is ours |
+| `AoAIncludeCode/KeyMgr.cpp` | `CKeyMgr::CKeyMgr` and `ReadLockKeys`, from 2.9.2 on | a log in each that is switched off | which calls VC6 expands in the constructor needs 53 to 62 units more in its own text and 45 or more in `ReadLockKeys` than their code counts. That something was there is certain by that count, that it was a log is likely, the texts are ours |
 | `AoAClientCode/CtrlCfgWin.cpp` | `CCtrlCfgWin::CCtrlCfgWin` | `m_iThumb = m_iTrack;` and `m_iRowBacks = m_iFrame;` where a plain `= 0` leaves the same code | the order of two loads in the loop over the buttons of 2.9.2 needs two expressions more above it than plain zeros give. Which two members were set that way is made up. 2.8.0 and 2.8.2 match with either wording |
 
 ## Files that left nothing but a count
 
 The tool stamp ("Rich header") of the exe counts the object files that the linker read, by compiler. In 2.8.0 and 2.8.2 it has 10 C++ files
-and one C file more than we could recover, in 2.9.2 17 C++ files and the C file. No code, data, text or import of most of them is in the exe, so all their
+and one C file more than we could recover, in 2.9.2 and 2.11.1 17 C++ files and the C file. No code, data, text or import of most of them is in the exe, so all their
 functions were never called, or they were empty like the `StdAfx.cpp` that Visual C++ makes for a project. `src/Unrecovered/` holds files with only a
 comment in their place. The count is proven. Names, contents and places are not, except that the C file can't be the first of the project, since the
 import tables would then have another order. If another build of the game shows what they were, they should be replaced. That happened to some of the

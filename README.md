@@ -17,26 +17,35 @@ One source text makes several builds of the game. Where they differ it says `#if
 `tools/newversion.sh 2.9.2` makes the folder of a build: the original exe in `orig/`, everything that is built in `build/`, links to `src/`
 and `tools/`, and as `docs/` the build's lists from `docs/versions/2.9.2`. Go into that folder and run the scripts there; paths like `build/check_full.log` in
 these pages are meant from there. `tools/version.py` describes how it works. Run from the repo itself, a script works on 2.8.0. A build is written with dots everywhere but in C++ and in reccmp's names, which allow
-none: there it is `AOA_2_9_2`. The rest of this page is about 2.8.0, whose addresses the marks with `AOA_2_8_0` in `src/` have.
+none: there it is `AOA_2_9_2`. Addresses on this page are those of 2.8.0, which the marks with `AOA_2_8_0` in `src/` have.
 
 ## Status
 
-As of 2026-12-28: all 4,474 functions of 2.8.0 match, 1,461,631 bytes, with their texts, numbers, jump tables, call targets and globals.
-`tools/checkall.sh` gives the current numbers, `tools/reccmp_build.py` those of reccmp.
-The linked exe is the original byte for byte (`tools/samebytes.py`, sha256 809ecfc42c9b...). What does not come from our source:
+As of 2026-12-28 all functions of all four builds match, with their texts, numbers, jump tables, call targets and globals, and reccmp is at 100% for each.
+In 2.8.0 that is 4,474 functions and 1,461,631 bytes. `tools/checkall.sh` gives the current numbers, `tools/reccmp_build.py` those of reccmp.
+Each linked exe is the original byte for byte (`tools/samebytes.py`):
+
+| Build | sha256 of `AoAClient.exe` |
+|---|---|
+| 2.8.0 | `809ecfc42c9b2cdb1b2dc54e0945160649f40c32e267d6a96ec7e207f44a9145` |
+| 2.8.2 | `4783759e27e5ae64fcc554008037e6a191dba3488067ee945d95caeab000aaba` |
+| 2.9.2 | `4b6c35e2b3ab473bd98c0afa6538079ee78678d85c28406c07bc27a08cc78c7e` |
+| 2.11.1 | `12ab88ca950e7b2c6297489c590c7b144a062e3a6651a06b2e23bc003967f469` |
+
+What does not come from our source:
 - The resources, which `tools/link.py` takes out of the original exe, and the build time that it writes into the header.
 - The order of the functions, which the linker gets as a list, as a linker script would give it: which of several equal functions
   it keeps depends on functions that the original dropped without a trace (`tools/linkorder.py`).
-- Code and files that the game never uses are guesses where only traces of them are left (`docs/guesses.md`), among them 11 empty
-  files in `src/Unrecovered/`, of which the exe holds nothing but their number.
+- Code and files that the game never uses are guesses where only traces of them are left (`docs/guesses.md`), among them the empty files in
+  `src/Unrecovered/`, 11 in 2.8.x and 18 from 2.9.2 on, of which the exe holds nothing but their number.
 
-Two functions keep `#pragma auto_inline(off)`, 0x4c7b00 and 0x4af420, with the reason beside them. The linked exe has been
-played side by side with the original without a real difference: station, flight, fights, flags, tutorial, terrain editor,
+Three functions of the game keep `#pragma auto_inline(off)`, with a note beside them: 0x4C7B00, 0x4AF420 and, from 2.9.2 on, `SMeshFace::FindCorner`
+(0x50D0F0 there). The linked exe of 2.8.0 has been played side by side with the original without a real difference: station, flight, fights, flags, tutorial, terrain editor,
 sound and a virtual joystick.
 
 ## Setup
 
-The exe was built with **Visual C++ 6.0 SP4** (no Processor Pack), MFC 4.2 as a DLL and DirectX 7. The game, the compilers and the SDKs are not in this repo.
+The exe was built with **Visual C++ 6.0** (Service Pack 4 for 2.8.x, 5 from 2.9.2 on, no Processor Pack), MFC 4.2 as a DLL and DirectX 7. The game, the compilers and the SDKs are not in this repo.
 The scripts look for them in the folder `library` beside the clone, or in the one that `LIBRARY` names:
 
 | Path in `library` | What |
@@ -63,6 +72,8 @@ tools/samebytes.py                   # compares it with the original: "IDENTICAL
 The toolchain goes to `~/vc6`, reccmp and clang-format to the folder `ext` beside the clone. `VC6_DIR`, `RECCMP_VENV` and `CLANG_FORMAT_VENV` name other places;
 keep them set for the later steps.
 
+For 2.9.2 and 2.11.1 make the folder with `tools/newversion.sh` and put `$HOME/vc6/vc6sp5/bin` in front of `PATH`.
+
 The flags are `/nologo /c /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS`; a `// FLAGS:` line near the top of a file replaces them.
 
 ## Layout
@@ -78,7 +89,7 @@ The flags are `/nologo /c /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AF
 | `src/Xaudio` | A small file that compiles the player class of the MP3 library; the third-party SDK's own files are not in the repo ([docs/XAUDIO.md](docs/XAUDIO.md)) |
 | `tools/` | Scripts, listed in [docs/tools.md](docs/tools.md) |
 | `docs/` | See the end of this page |
-| `docs/versions/` | For each build its functions and their addresses, for 2.8.0 also source files, library functions and calls |
+| `docs/versions/` | For each build its functions and their addresses, for 2.8.0 also source files, library functions and imports |
 | `build/v2.8.0` and so on | A folder for each build, with the original exe and everything that is built; not in git |
 
 The folders are the original's own; asserts and log texts in the exe hold the paths.
@@ -105,9 +116,9 @@ The folders are the original's own; asserts and log texts in the exe hold the pa
 5. `tools/reccmp_build.py` compares the linked exe with the original in reccmp, with names from a second link that has debug information; all four builds are at 100%. `build/reccmp/different.txt` lists what differs, `--verbose 0xADDR` shows one function.
 6. For a function that differs only in registers or order, read [docs/vc6.md](docs/vc6.md) first. [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) tries variations by itself: `tools/perm_import.py src/File.cpp 0xADDR` ([docs/tools.md](docs/tools.md#permuter)).
 
-## Binary map
+## Binary map of 2.8.0
 
-- `0x401000–0x56dcc0`: game code, about 245 C++ objects. Obj order follows the project file, e.g. `AoA_DamageDisp.cpp` at 0x40c…, `KeyInfo.cpp` at 0x4b9…, `MyDialog.cpp` at 0x567….
+- `0x401000–0x56dcc0`: game code, 245 objects. Obj order follows the project file, e.g. `AoA_DamageDisp.cpp` at 0x40c…, `KeyInfo.cpp` at 0x4b9…, `MyDialog.cpp` at 0x567….
 - `0x56dcc0–0x583f80`: **Xaudio MP3 SDK 3.2.8c** from MpegTV, the static `mt` library (third-party C). All 34 linked objs are byte-identical to the SDK lib; see `docs/XAUDIO.md`. It is not decompiled.
 - `0x583fbc–`: MFC import thunks, CRT startup (`WinMainCRTStartup` at 0x5845ea), `ehvecdtr`, comsupp (`_com_issue_error`), and `.text$x` EH funclets.
 - No RTTI (`/GR-`). The only type descriptors come from comsupp and Xaudio.

@@ -13,32 +13,36 @@ Every script says at its top how it is called.
 | `tools/strcheck.py`, `tools/check_data.py` | Compare the texts, numbers, jump tables and data that matched functions use; `checkall.sh` runs them |
 | `tools/check_eh.py` | Compares the clean-up tables (states of the exception handling) of all matched functions, which nothing else does; `-v` prints both sides. `checkall.sh` runs it and writes `build/check_eh.log` |
 | `tools/checkdefines.py` | Reports a `#define` name with several values, or one in a `.cpp` that repeats a header's; nothing else shows either. `checkall.sh` runs it and writes `build/checkdefines.log` |
-| `tools/link.py` | Links all objects into `build/link/AoAClient.exe` as the original was, with the functions in the original's order (`tools/linkorder.py`, needs `build/check_full.log`; `--plain` leaves that out); `--strict` fails on missing or doubled symbols. For 2.9.2 it also makes `wsock32.lib` in the old long format from service pack 5's: the tool stamp of that exe counts one import library in that format, and only as such does WSOCK32.dll take its place in the import tables. `tools/version.py` says which files go into `GfxCode.lib` and that service pack 4 compiled that library: the stamp counts 18 C++ objects of it, as many as the link takes from there. The original took its DirectX ids from the `dxguid.lib` of the DirectX 9.0 SDK Update of 2003 (`toolchain/dxsdk9` in the folder `library`), which link.py puts in front of 7's. |
+| `tools/link.py` | Links all objects into `build/link/AoAClient.exe` as the original was, with the functions in the original's order (`tools/linkorder.py`, needs `build/check_full.log`; `--plain` leaves that out); `--strict` fails on missing or doubled symbols. From 2.9.2 on it also makes `wsock32.lib` in the old long format from service pack 5's: the tool stamp of those exes counts one import library in that format, and only as such does WSOCK32.dll take its place in the import tables. `tools/version.py` says which files go into `GfxCode.lib` and that service pack 4 compiled that library: the stamp counts 18 C++ objects of it, as many as the link takes from there. The originals took their DirectX ids from the `dxguid.lib` of the DirectX 9.0 SDK Update of 2003 (`toolchain/dxsdk9` in the folder `library`), which link.py puts in front of 7's. |
 | `tools/exediff.py` | Compares that exe with the original, section by section |
 | `tools/linkdata.py` | What still differs in the data of that exe: tables word by word, places of the variables without a start value, and the form of divisions (`x / 20.0f` or `x * 0.05f`) |
 | `tools/callcheck.py` | Whether every call, every stored function address and every virtual table entry of the matching functions leads to the same function as in the original; `check.py` masks addresses and can't see that. Run it after each `tools/link.py` |
 | `tools/samebytes.py` | Counts the bytes of that exe that equal the original at the same place, per section; `-l` lists what differs |
 | `tools/newversion.sh 2.8.2` | Makes `build/v2.8.2`, the folder in which another build of the game (here 2.8.2) is worked on: run the same scripts through it, `build/v2.8.2/tools/checkall.sh` |
 | `tools/shifts.py` | For another build: the open functions whose instructions are the exe's but for numbers, and which number changes (`0x348->0x34C`) stand in the most functions. Mostly members that moved, so a class put right settles many functions; `-s` prints the sums only |
-| (compiler of 2.9.2) | 2.9.2 was built with VC6 SP5, 2.8.0 and 2.8.2 with SP4. Both make the same code from all 221 of our objects; only two adjustor functions of AoA_ShipSystem.obj change places. So a function that differs in 2.9.2 has other source |
-| `tools/version.py` | Describes the builds and how their differences are written (`#if AOA_VERSION >= AOA_2_8_2`) |
-| `tools/versionfuncs.py` | Makes the function list of another build, `docs/versions/2.8.2/functions.txt` |
+| `tools/version.py` | Describes the builds: their code ranges, files, libraries and compiler, and how their differences are written (`#if AOA_VERSION >= AOA_2_8_2`) |
+| `tools/versionfuncs.py` | Makes the function list of another build, like `docs/versions/2.8.2/functions.txt` |
 | `tools/layout.py` | Puts the layout of `.clang-format` on the sources and keeps the line numbers of the asserts right |
 | `tools/declrows.py` | After a change of shared headers: checks in all builds the files whose functions turn with the number of declarations (20 seconds) and puts the right `#include` row there where one turned (about 15 seconds per file); `-n` only reports, `--anew` also drops rows that are no longer needed |
 | `tools/flipfix.py` | The same for one build, by moving a file's own `#include` rows; for the few cases that declrows.py doesn't settle |
 | `tools/reccmp_build.py` | Builds the exe with debug information and runs reccmp on it (see reccmp below) |
 | `tools/marks.py` | The form of the function marks in `src/`, and the reader that all tools use |
-| `tools/progress.py` | Reads a full check log (`tools/check.py \| tee build/check_full.log`) and prints matched functions and bytes against all game code (0x401000-0x56dcc0) |
+| `tools/progress.py` | Reads a full check log (`tools/check.py \| tee build/check_full.log`) and prints matched functions and bytes against all game code of the build (0x401000-0x56dcc0 in 2.8.0) |
 | `tools/objdiff.py` | Diffs one obj symbol against an exe address (`-b` shows bytes) |
 | `tools/disasm.py` | Disassembles the exe at an address |
 | `tools/libmatch.py` | Finds statically linked library functions by masked signature |
 | `tools/mfcords.py` | Maps MFC42.DLL ordinals (and the exe's MFC import thunks) to decorated names, from the toolchain's `mfc42.lib`. `docs/versions/2.8.0/import_thunks.json` is its output for the exe |
-| `tools/make_lgn.py` | Writes a v13 `.lgn` player login file (and optionally `notify_state.dat`) for autologin. See `docs/AUTOLOGIN.md` |
+| `tools/make_lgn.py` | Writes a v13 `.lgn` player login file for any of the builds (and optionally `notify_state.dat`) for autologin. See `docs/AUTOLOGIN.md` |
 | `tools/filemap.py` | Lists the `__FILE__` strings and the code that references them (a rough obj map) |
 | `tools/vtable.py` | Prints an MFC class's vtable and message map |
-| `tools/dec.sh` | Decompiles addresses with Ghidra on a copy of the project |
+| `tools/dec.sh` | Decompiles addresses with Ghidra, without changing the project. `GHIDRA` names Ghidra's folder, `GHIDRA_PROJ` the one that holds the project `AoA` |
 | `tools/coff.py`, `tools/exeres.py`, `tools/mslink.py` | Parts of others: reading objects, the resources for the linker, and the linker with Microsoft's qsort |
-| `tools/ghidra/` | Headless Ghidra scripts (export the function list, batch decompile) |
+| `tools/ghidra/` | Scripts for Ghidra without its window: create the functions that its analysis misses, export the function list, decompile a list of addresses |
+| `tools/setup.sh` | Sets up a new container: Wine, the toolchain, reccmp, clang-format and the folder of 2.8.0 |
+| `tools/linkorder.py`, `tools/link_order.txt` | The order of the functions and of the source files for `link.py` |
+| `tools/pdbmove.py` | Corrects places in the PDB for reccmp (see below) |
+| `tools/perm_import.py`, `tools/perm_compile.py`, `tools/perm_norm.py` | Connect the [permuter](#permuter) |
+| `tools/stlnames/` | The STL headers by their long names, for the include path |
 
 ## check.py
 
@@ -59,8 +63,8 @@ cd build/reccmp && reccmp-vtable --target AOA_2_8_0       # also reccmp-datacmp,
 ```
 
 - The marks in `src/` have reccmp's form with the target `AOA_2_8_0`; all variants are at the top of `tools/marks.py`. `FUNCTION` without a name stands right above the function's text. In files with more than one `#line` row reccmp can't find a function by its line, so the symbol follows on the next line there.
-- Each build is a target of its own in `reccmp-project.yml`: `AOA_2_8_0`, `AOA_2_8_2`, `AOA_2_9_2`, `AOA_2_11_1`. Run `build/v2.8.2/tools/reccmp_build.py` or `build/v2.9.2/tools/reccmp_build.py`; the results are in that folder's `build/reccmp`. The marks in `src/` have the addresses of 2.8.0, so for the other two the script writes the addresses from `docs/versions/` into `marks.csv`; only functions that 2.8.0 lacks have a mark with the build's name. Every function of 2.11.1 is in 2.9.2 too, so it has no marks of its own: `docs/versions/2.11.1/from-2.9.2.txt` gives the address for each mark of 2.9.2.
-- The names come from a second link in `build/reccmp`, with `/Z7` and a PDB and the functions in the original's order. What reccmp compares is `build/link/AoAClient.exe` itself, which has no debug information, like the original: `tools/pdbmove.py` corrects the PDB's places in `.rdata`, where the debug link has 28 bytes more. If the two links differ in the code, the exe of the debug link is compared and the script says so.
+- Each build is a target of its own in `reccmp-project.yml`: `AOA_2_8_0`, `AOA_2_8_2`, `AOA_2_9_2`, `AOA_2_11_1`. Run `build/v2.8.2/tools/reccmp_build.py` or `build/v2.9.2/tools/reccmp_build.py`; the results are in that folder's `build/reccmp`. The marks in `src/` have the addresses of 2.8.0, so for the other three the script writes the addresses from `docs/versions/` into `marks.csv`; only functions that 2.8.0 lacks have a mark with the build's name. Every function of 2.11.1 is in 2.9.2 too, so it has no marks of its own: `docs/versions/2.11.1/from-2.9.2.txt` gives the address for each mark of 2.9.2.
+- The names come from a second link in `build/reccmp`, with `/Z7` and a PDB and the functions in the original's order. What reccmp compares is `build/link/AoAClient.exe` itself, which has no debug information, like the original: `tools/pdbmove.py` corrects the PDB's places in `.rdata`, where the debug link has a few bytes more (28 in 2.8.0). If the two links differ in the code, the exe of the debug link is compared and the script says so.
 - `build/reccmp/marks.csv` is written by the script. It holds the addresses of library functions, vtables and global data, taken from the operands of the matched functions, and the names of folded functions. An address with two objects is listed in `build/reccmp/two_objects.txt`. Once our exe is the original byte for byte, every name of the PDB stands at the same address there, so nothing has to be concluded and also static functions and the libraries' data get their names.
 - reccmp names the target of each operand and sees what the linker chose, so it finds more than `check.py`, which masks operands and looks at the objects. `check.py` stays the quick check for one file. A function counts as matched if `check.py` says so; what only reccmp calls different is a question of the link: another folded copy, another place, or a wrong name.
 - All four builds are at 100% (every function paired, at the original's address and equal, class tables too). reccmp warns about an ambiguous match for the initialisers of global objects (`$E`), whose names are not unique; they pair in the order of their addresses.
@@ -98,6 +102,6 @@ How the pieces fit:
   - padding is dropped;
   - the original's extent is Ghidra's size extended over any switch table.
 
-  This agrees with check.py on 733 of the 737 annotated functions. The other 4 differ only because `docs/versions/2.8.0/functions.txt` has the wrong extent.
+  When this was made, it agreed with check.py on 733 of 737 functions; the other 4 had a wrong size in `docs/versions/2.8.0/functions.txt`.
 
 Limits: the permuter only edits the parsed body, so changes to headers, inline helpers or other functions are still manual. Statements wrapped in `PERM_IGNORE` stay where they are. A run takes about 1,000 candidates a minute with `-j4`.

@@ -1070,10 +1070,6 @@ UtilCode/Str.hpp
 UtilCode/StrUtil.cpp
 
 
-UtilCode/Timer.cpp
-
-- g_adwUnused1
-
 UtilCode/VarArray.hpp
 
 - CVarArray::Set() 0x4CDD20

@@ -2,7 +2,7 @@
 
 The original was built with `/YX` (automatic precompiled headers, one file for the whole project). Signs:
 - Copies of inline functions of some headers stand far behind their first user or at the end of the file. The compiler does that
-  only for headers that were in a precompiled header (compiler/RULES.md section 66: it always compiles the needed function whose
+  only for headers that were in a precompiled header (it always compiles the needed function whose
   body lies first, and the bodies of the precompiled part keep their old places).
 - Variables without a start value stand in the hash order of their names. With `/Yu` their order would be the source order turned round.
 
@@ -16,24 +16,24 @@ How far the precompiled part reached in a file hangs on the files that were comp
   and not behind its first user, so SquadMgr.hpp was in it, with about 128,000 places in front. The headers of MFC alone are longer, so the file had none.
   It compiles without them in all builds.
 
-# The graphics library of 2.9.2
+## The graphics library from 2.9.2 on
 
 All its files had their headers precompiled: copies of DxSurface.hpp's, DxMat.hpp's and GfxVector.hpp's inlines stand at the end of the objects there,
-in 2.8.x behind their first user. So `tools/check.py` compiles these files with `/YX` for 2.9.2 only (version.precompiled), without a `#pragma hdrstop`.
+in 2.8.x behind their first user. So `tools/check.py` compiles these files with `/YX` only from 2.9.2 on (version.precompiled), without a `#pragma hdrstop`.
 Their `#line` row with the file's name stands behind the includes, since one in front leaves nothing precompiled. GfxMesh.cpp and GfxMeshMdlr.cpp have a `#pragma hdrstop` in
 front of the includes: nothing was precompiled there.
 A copy stands at the end only if the headers in front of its own are longer than the rest of the file; that is why DxSurface.cpp and DxSmokeEmitter.cpp
 include `<comdef.h>`, a guess.
 
-# Files without MFC
+## Files without MFC
 
 Most files include `WinTypes.hpp` (guessed name: windows.h, small CSize and CPoint) and not `StdAfx.h`. The number in the
 hidden names of static objects (`$S13`) shows that TargetingAI, DxDynamicMeshMgr, DxFVFGroupMgr and AoA_DamageDisp were built without
 afxwin.h, which alone uses 117 numbers. Only the dialog, login and application files, which need MFC classes, still have it.
 
-# Two reloads that swap: the order of a file's own includes
+## Two reloads that swap: the order of a file's own includes
 
-Two reloads in a function can swap with the number of a name (RULES.md: a table of 64 places, symbol number modulo 64). The
+Two reloads in a function can swap with the number of a name (a table of 64 places, symbol number modulo 64). The
 original's headers had declarations that we don't know, so our numbers are off by some amount. Moving one `#include` row changes
 the numbers of all names between the two places, and one such move nearly always brings the function back. The order found so is
 one of several that fit, not proof of the original's.
@@ -50,7 +50,7 @@ code. No single change in a shared header would make the rows "it only sets the 
 nothing about which headers the original had. A new row belongs in the one file that needs it: in a shared header it moves the
 number for every other file, and those then need rows that cancel it.
 
-# Where a header function or copy stands
+## Where a header function or copy stands
 
 The compiler always compiles the needed function with the smallest place next. The place comes from the source:
 
@@ -61,7 +61,7 @@ The compiler always compiles the needed function with the smallest place next. T
   the first pass; one that only another template member calls (`Add` through `AddItem`) comes one pass later.
 - The MFC headers take about 320,000 places and `<math.h>` about 4,500, so the exe's order shows what the precompiled part held.
 
-## The order of the #include rows and the layout
+### The order of the #include rows and the layout
 
 - `tools/layout.py` puts the layout of .clang-format on the sources and sorts the #include rows. Where only
   some headers have to come first, they stand in a block of their own with a blank row behind it, which clang-format sorts for
@@ -72,7 +72,7 @@ The compiler always compiles the needed function with the smallest place next. T
   `tools/check_refs.py -a` and reccmp show that.
 - `tools/flipfix.py` moves rows as before and puts them between off and on.
 
-# List members behind their class in 2.9.2
+## List members behind their class from 2.9.2 on
 
 `CVarArray::Set` and `SetSize` stand behind the class in 2.9.2 (`VarArray.hpp`). The compiler writes the copies of a template's
 members in passes: first what plain code calls, one pass later what only another member behind the class calls. In 2.9.2 `Add` comes
@@ -83,7 +83,7 @@ object, has it at that place. The change turned a few bytes in seven files; a sm
 ## Functions at another place in a later build
 
 In 2.8.0 every ordinary function stands in the exe where our source has it. `tools/link.py` gives the linker the order as a list, so
-the linked exe doesn't show where a later build differs from that; the object files do. What was found for 2.8.2 and 2.9.2:
+the linked exe doesn't show where a later build differs from that; the object files do. What was found for the later builds:
 
 - Inline from a later build on. VC6 writes the copy of an inline function right after the function that first needs it, a virtual
   one after the constructor. So these have `inline` at their definition from that build on (`INLINE_FROM_2_9_2`, AoAAssert.hpp): `CShipSystem::SetEnabled` (2.8.2),
