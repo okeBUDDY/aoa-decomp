@@ -3,6 +3,8 @@
 This is a byte-matching decompilation of `AoAClient.exe`, the client of the space combat game Ace of Angels.
 The goal is C++ source that gives the same machine code as the shipped exe when the original compiler builds it.
 
+This decompilation was completed using generative AI (Claude Opus 5.5 and Claude Opus 5.6).
+
 ## Builds
 
 One source text makes several builds of the game. Where they differ it says `#if AOA_VERSION >= AOA_2_9_2`.
