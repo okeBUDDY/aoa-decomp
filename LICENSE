@@ -1,3 +1,30 @@
+What this license covers
+========================
+
+The MIT License at the end of this file covers only the original work of the
+AoAClient decomp contributors in this repository. It does not cover the
+repository as a whole.
+
+Covered:
+
+- the scripts in tools/ and the configuration files
+- the documentation: README.md and the pages in docs/
+- in src/, only what the contributors added themselves, such as comments and
+  the names they made up
+
+Not covered:
+
+- Ace of Angels itself. The source in src/ is a reconstruction of the code of
+  AoAClient.exe. The game, its code, its texts and its data belong to their
+  owners, and nothing here gives any rights to them.
+- the compiler, the SDKs, the libraries and the other tools that are needed to
+  build or compare the program. They have licenses of their own and are not
+  part of this repository.
+
+In the license below, "the Software" means only the covered work.
+
+------------------------------------------------------------------------------
+
 MIT License
 
 Copyright (c) 2026 The AoAClient decomp contributors
